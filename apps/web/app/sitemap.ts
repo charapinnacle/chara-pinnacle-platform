@@ -14,7 +14,7 @@ import { sitemapEntries, vacancyCapacity } from "@/lib/seo/sitemap";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [released, corridors] = await Promise.all([releasedSwitches(), listSitemapCorridorPaths()]);
-  const capacity = vacancyCapacity(legalSlugs.length + networkFeatures.length + rankingGroup.links.length + corridors.length);
+  const capacity = vacancyCapacity(legalSlugs.length + networkFeatures.length + rankingGroup.links.length + 1 + corridors.length);
   const [published, vacancies, partners, companies] = await Promise.all([
     listPublishedLegalSlugs(legalSlugs),
     listSitemapVacancies(capacity),
