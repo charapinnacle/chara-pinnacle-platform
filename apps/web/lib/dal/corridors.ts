@@ -2,7 +2,7 @@ import "server-only";
 import * as z from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-// The workforce corridors and the network view (brief sections 18 to 20; 20270305100000_workforce_corridors.sql). The
+// The workforce corridors and the network view (brief sections 18 to 20; 20270309100000_workforce_corridors.sql). The
 // database answers aggregates only: a count it holds back below stats_min_count is null, the workforce a range or null.
 // It answers CHARA_NOT_FOUND (P0002) while release_corridors is off and for an address that is not a corridor or a
 // country; the reads below answer null then, so the page is not found. The workforce range comes only to a signed-in
