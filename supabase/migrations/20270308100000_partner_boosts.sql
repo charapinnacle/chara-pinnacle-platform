@@ -15,8 +15,9 @@ insert into private.settings (key, value) values ('release_boosts', 'false');
 insert into private.setting_rules (key, value_type, min, max, label, release_feature) values
   ('release_boosts', 'boolean', null, null, 'Boosts: partners buy paid visibility in the partner directories', null);
 
--- get_public_settings of 20270216200200_contact_request_public_periods.sql with release_boosts, so the directories, the
--- boost page and the workforce profile follow it.
+-- get_public_settings of 20270306100000_chara_match.sql with release_boosts, so the directories, the
+-- boost page and the workforce profile follow it. release_corridors (20270309100000_workforce_corridors.sql) is listed
+-- too, so the list is right in whichever order the two are merged; a key with no settings row returns nothing.
 create or replace function public.get_public_settings() returns table (key text, value text)
 language sql
 stable
@@ -33,7 +34,7 @@ as $$
     'release_job_orders', 'release_candidate_submissions', 'release_messaging', 'release_find_workers',
     'release_data_export', 'requirement_open_days', 'requirement_extension_days', 'requirement_closing_reminder_days',
     'response_documents_max', 'message_body_max_chars', 'contact_request_repeat_days', 'contact_request_decline_days',
-    'contact_request_expiry_days', 'release_boosts'
+    'contact_request_expiry_days', 'release_boosts', 'release_chara_match', 'release_corridors'
   ])
 $$;
 

@@ -195,7 +195,7 @@ values
 on conflict (plan_code, feature_key) do nothing;
 
 -- Boost products (ARCHITECTURE.md section 10.1; OPEN_QUESTIONS.md C8, draft prices): one per partner type and duration,
--- EUR minor units, exclusive of VAT. As in migration 20270304100000_partner_boosts.sql.
+-- EUR minor units, exclusive of VAT. As in migration 20270308100000_partner_boosts.sql.
 insert into billing.boost_products (sku, target_type, org_type, days, price_minor, currency, sort)
 values
   ('boost_recruitment_7d', 'organization', 'recruitment_company', 7, 5900, 'EUR', 10),
@@ -205,3 +205,12 @@ values
   ('boost_staffing_14d', 'organization', 'staffing_company', 14, 8900, 'EUR', 20),
   ('boost_staffing_30d', 'organization', 'staffing_company', 30, 13900, 'EUR', 30)
 on conflict (sku) do nothing;
+
+-- CHARA Match is on every paid employer plan and never reserved for a higher one (OPEN_QUESTIONS.md C2, R21; migration
+-- 20270306100000_chara_match.sql holds the same rows).
+insert into billing.plan_features (plan_code, feature_key)
+values
+  ('employer_starter', 'chara_match'),
+  ('employer_professional', 'chara_match'),
+  ('employer_enterprise', 'chara_match')
+on conflict (plan_code, feature_key) do nothing;
