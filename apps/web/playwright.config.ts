@@ -186,6 +186,7 @@ const config = defineConfig({
         "**/release-2c-journey.spec.ts",
         "**/worker-identity.spec.ts",
         "**/partner-boosts.spec.ts",
+        "**/workforce-corridors.spec.ts",
         "**/chara-match.spec.ts",
       ],
     },
@@ -786,16 +787,25 @@ const config = defineConfig({
       testMatch: "**/worker-identity.spec.ts",
       dependencies: ["release-2c-journey"],
     },
+    // The workforce corridors set release_corridors and release 2a for the whole database and hide the partners serving
+    // their destination, so they follow the worker identity checks and come before the sitemap.
+    {
+      name: "workforce-corridors-release",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: "**/workforce-corridors.spec.ts",
+      dependencies: ["worker-identity-release"],
+    },
     // The boosts (ARCHITECTURE.md section 10.1) set release 2a and release_boosts for the whole database, so they follow
-    // the release 2c projects and come before the sitemap.
+    // the corridors and come before CHARA Match and the sitemap.
     {
       name: "partner-boosts-release",
       use: { ...devices["Desktop Chrome"] },
       testMatch: "**/partner-boosts.spec.ts",
-      dependencies: ["worker-identity-release"],
+      dependencies: ["workforce-corridors-release"],
     },
     // CHARA Match (section 9.3) sets release_chara_match with releases 2a and 2c for the whole database, makes workers
-    // visible and lists partners, so it follows the release 2c projects and the boosts and comes before the sitemap.
+    // visible and lists partners, so it follows the release 2c projects, the corridors and the boosts and comes before the
+    // sitemap.
     {
       name: "chara-match-release",
       use: { ...devices["Desktop Chrome"] },
