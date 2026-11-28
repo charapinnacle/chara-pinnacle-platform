@@ -131,7 +131,8 @@ test.describe("boosted partner profiles (ARCHITECTURE.md section 10.1)", () => {
     const secret = await enrollTotp(partner.user);
     await signInAtAal2(page, partner.user, secret, `/en/org/${partner.slug}/workforce-profile`);
     await expect(page.getByRole("link", { name: "Boost your profile" })).toHaveCount(0);
-    expect((await page.goto(boostPath(partner.slug)))?.status()).toBe(404);
+    await page.goto(boostPath(partner.slug));
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     expect(await (await request.get("/en/legal/ranking")).text()).not.toContain("Boosted companies");
 
     setBoostRelease(true);
