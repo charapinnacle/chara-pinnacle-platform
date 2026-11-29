@@ -185,6 +185,7 @@ const config = defineConfig({
         "**/messaging-dashboard-blocks.spec.ts",
         "**/release-2c-journey.spec.ts",
         "**/worker-identity.spec.ts",
+        "**/partner-boosts.spec.ts",
         "**/workforce-corridors.spec.ts",
         "**/chara-match.spec.ts",
       ],
@@ -794,13 +795,22 @@ const config = defineConfig({
       testMatch: "**/workforce-corridors.spec.ts",
       dependencies: ["worker-identity-release"],
     },
+    // The boosts (ARCHITECTURE.md section 10.1) set release 2a and release_boosts for the whole database, so they follow
+    // the corridors and come before CHARA Match and the sitemap.
+    {
+      name: "partner-boosts-release",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: "**/partner-boosts.spec.ts",
+      dependencies: ["workforce-corridors-release"],
+    },
     // CHARA Match (section 9.3) sets release_chara_match with releases 2a and 2c for the whole database, makes workers
-    // visible and lists partners, so it follows the release 2c projects and the corridors and comes before the sitemap.
+    // visible and lists partners, so it follows the release 2c projects, the corridors and the boosts and comes before the
+    // sitemap.
     {
       name: "chara-match-release",
       use: { ...devices["Desktop Chrome"] },
       testMatch: "**/chara-match.spec.ts",
-      dependencies: ["workforce-corridors-release"],
+      dependencies: ["partner-boosts-release"],
     },
     // The sitemap is compared with every public vacancy of the database, so no other spec may open or close one while
     // these tests run: they follow every other project.

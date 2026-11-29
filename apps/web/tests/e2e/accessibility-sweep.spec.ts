@@ -152,7 +152,8 @@ const accountStatePages = [
 // corridor, a corridor below the threshold) and the network page of a destination are checked in
 // workforce-corridors.spec.ts. The For partners page of release 2a is checked in partner-network-pages.spec.ts. CHARA
 // Match of an employer (the form, the summary and the matches, and the plan notice of a free employer) is checked in
-// chara-match.spec.ts.
+// chara-match.spec.ts. The boost page of a partner (switched off, the products and a running boost) is checked in
+// partner-boosts.spec.ts.
 const releasedPages = [
   "/[lang]/appeals",
   "/[lang]/appeals/[id]",
@@ -175,6 +176,7 @@ const releasedPages = [
   "/[lang]/notifications",
   "/[lang]/org/[slug]/analytics",
   "/[lang]/org/[slug]/applicants/submissions/[id]",
+  "/[lang]/org/[slug]/boost",
   "/[lang]/org/[slug]/contact-requests",
   "/[lang]/org/[slug]/find-employers",
   "/[lang]/org/[slug]/find-workers",
