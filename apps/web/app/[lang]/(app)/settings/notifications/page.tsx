@@ -7,18 +7,21 @@ import { TextLink } from "@/components/forms/text-link";
 import { EmailKindsForm } from "@/components/settings/email-kinds-form";
 import { NotificationForm } from "@/components/settings/notification-form";
 import { getEmailDelivery, getNotificationKinds } from "@/lib/dal/notifications";
+import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { requireUser } from "@/lib/dal/session";
 import { dataExportPath, homePath, settingsPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Notification settings", robots: { index: false } };
+export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
 export default async function NotificationSettingsPage({ params }: PageProps<"/[lang]/settings/notifications">) {
   const { lang } = await params;
   const user = await requireUser(lang);
   if (user.accountKind !== "worker" && user.accountKind !== "company") redirect(homePath(lang, user.accountKind));
+  // The way to hear about new applications is for employers: a recruitment or staffing company has no vacancies.
+  const employer = user.accountKind === "company" && (await getMyOrganizations(user.id)).some(({ type }) => type === "employer");
   const [delivery, kinds, exportLink] = await Promise.all([
-    user.accountKind === "company" ? getEmailDelivery() : null,
+    employer ? getEmailDelivery() : null,
     isReleased("release_partner_directories").then((released) => (released ? getNotificationKinds() : null)),
     user.accountKind === "company" ? isReleased("release_data_export") : false,
   ]);
@@ -27,14 +30,19 @@ export default async function NotificationSettingsPage({ params }: PageProps<"/[
 
   return (
     <div className="grid w-full max-w-3xl gap-page">
+      {/* A company user reaches this page as Settings from the account menu, so it is named so; a candidate's Settings is the
+          page above it. */}
       <PageHeader
-        title="Notification settings"
+        title={user.accountKind === "company" ? "Settings" : "Notification settings"}
+        description={user.accountKind === "company" ? "Notifications and emails for your account." : undefined}
         breadcrumb={
           <Breadcrumbs
             items={[
               { label: "Dashboard", href: homePath(lang, user.accountKind) },
-              ...(user.accountKind === "worker" ? [{ label: "Settings", href: settingsPath(lang) }] : []),
-              { label: "Notification settings" },
+              user.accountKind === "worker"
+                ? { label: "Settings", href: settingsPath(lang) }
+                : { label: "Settings" },
+              ...(user.accountKind === "worker" ? [{ label: "Notification settings" }] : []),
             ]}
           />
         }
@@ -57,7 +65,7 @@ export default async function NotificationSettingsPage({ params }: PageProps<"/[
           ) : null}
           <NotificationForm delivery={delivery} />
         </Section>
-      ) : (
+      ) : user.accountKind === "worker" ? (
         <Section
           id="application-updates"
           title="Application updates"
@@ -65,7 +73,7 @@ export default async function NotificationSettingsPage({ params }: PageProps<"/[
         >
           <p className="text-body">Application status emails are always sent. They cannot be switched off.</p>
         </Section>
-      )}
+      ) : null}
       {kinds ? (
         <Section
           id="email-notifications"
