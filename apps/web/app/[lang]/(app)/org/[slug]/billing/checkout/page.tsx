@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { checkoutDisclosures, formatPrice, type SoldPlan } from "@/lib/billing/presentation";
-import { getBillingState, getSubscription, listSoldPlans, type BillingState } from "@/lib/dal/billing";
+import { getBillingState, getSubscription, listSoldPlans, paymentsAvailable, type BillingState } from "@/lib/dal/billing";
 import { getLegalDocument } from "@/lib/dal/legal";
 import { getCountries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
@@ -34,6 +34,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   if (organization.type !== "employer" && !(await isReleased("release_partner_directories"))) notFound();
   const code = planCodeSchema.safeParse(typeof planParam === "string" ? planParam : "");
   if (!code.success) notFound();
+  // While payments are not set up the billing page says so, and there is nothing to confirm here.
+  if (!(await paymentsAvailable())) redirect(billingPath(lang, slug));
 
   // Only the plans of the organisation's type: a plan of another type is not found here, as its checkout refuses it.
   const [plans, state, subscription, terms, countries] = await Promise.all([

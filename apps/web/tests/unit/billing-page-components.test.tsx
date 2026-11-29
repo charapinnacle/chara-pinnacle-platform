@@ -132,6 +132,12 @@ describe("the plan choices (FR-G5 AC9)", () => {
     expect(text(html)).toContain("No free trial");
   });
 
+  it("lists the plans with their prices and no way to buy while online payments are not set up", () => {
+    const html = renderToStaticMarkup(<PlanChoices plans={[BASIC, PROFESSIONAL]} checkoutHref={null} offerTrial />);
+    expect(text(html)).toContain("EUR 39.00 per month excl. VAT");
+    expect(html).not.toContain("href=");
+  });
+
   it("offers no trial for a plan whose record has none", () => {
     const html = renderToStaticMarkup(
       <PlanChoices plans={[{ ...BASIC, trialDays: 0 }]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial />,

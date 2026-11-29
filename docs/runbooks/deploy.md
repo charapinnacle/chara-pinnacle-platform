@@ -43,6 +43,8 @@ npx supabase secrets list --project-ref <project-ref>
 
 The file uses the names of `supabase/functions/.env.example`: `EDGE_SHARED_SECRET`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EMAIL_FROM`, `SITE_URL`, `BILLING_PROVIDER=stripe`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, the `AUDIT_ARCHIVE_*` values (`audit-log.md` section 5); `BILLING_WEBHOOK_SECRET` and `MAIL_CATCHER_URL` are for the local stack only. `SUPABASE_URL` and the service key are provided by the platform and cannot be set. `secrets list` shows names and digests only. Delete the file after use. Then, in Stripe, the webhook endpoint `https://<project-ref>.supabase.co/functions/v1/billing-webhook` (`webhook-processing.md`); in Resend, the event webhook to `.../functions/v1/notify` (`transactional-emails.md`).
 
+Once the Stripe secrets and the webhook are in place, a Platform Administrator turns on `payments_available` in the settings editor of the console. Until then the billing, checkout and boost pages say that online payment is not available yet and start no payment, so no one meets a failing checkout; the functions also deploy with `--import-map supabase/functions/deno.json` (section 2), which the API bundler needs to resolve the shared imports.
+
 ## 4. Vault
 
 In the SQL editor of the project, as `postgres` (first deployment, or after a rotation):

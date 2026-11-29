@@ -77,3 +77,6 @@ export const legalEntityFormSchema = z
 export type LegalEntityFormInput = z.input<typeof legalEntityFormSchema>;
 
 export const BILLING_FAILURE = "We could not start the checkout. Nothing was charged. Try again.";
+
+// While the payment provider is not set up for the environment (payments_available off).
+export const PAYMENTS_UNAVAILABLE = "Online payment is not available yet.";

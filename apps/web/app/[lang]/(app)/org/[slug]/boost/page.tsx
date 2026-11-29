@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PaymentsUnavailableNotice } from "@/components/billing/payments-unavailable-notice";
 import { BoostButton } from "@/components/boosts/boost-button";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
@@ -9,6 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { daysText } from "@/lib/billing/presentation";
 import { boostPriceLine } from "@/lib/boosts/presentation";
+import { paymentsAvailable } from "@/lib/dal/billing";
 import { getBoostStatus, listBoostProducts } from "@/lib/dal/boosts";
 import { getPartnerReview } from "@/lib/dal/partner-review";
 import { isReleased } from "@/lib/dal/release";
@@ -27,13 +29,14 @@ export default async function BoostPage({ params }: PageProps<"/[lang]/org/[slug
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: true });
   const [directories, boosts] = await Promise.all([isReleased("release_partner_directories"), isReleased("release_boosts")]);
   if (!directories || !boosts) notFound();
-  const [products, status, review] = await Promise.all([
+  const [products, status, review, payable] = await Promise.all([
     listBoostProducts(organization.type),
     getBoostStatus(organization.id),
     getPartnerReview(organization.id),
+    paymentsAvailable(),
   ]);
   const listed = review !== null && review.listedAt !== null && review.status !== "declined";
-  const canBuy = organization.role !== "member" && listed && !organization.suspended;
+  const canBuy = organization.role !== "member" && listed && !organization.suspended && payable;
 
   return (
     <div className="grid w-full max-w-3xl gap-section">
@@ -67,7 +70,9 @@ export default async function BoostPage({ params }: PageProps<"/[lang]/org/[slug
         <h2 id="boost-products-heading" className="text-h2">
           Boosts
         </h2>
-        {!listed ? (
+        {!payable ? (
+          <PaymentsUnavailableNotice what="Boosts can be bought once payments are set up." />
+        ) : !listed ? (
           <Notice tone="info" role="status">
             Your company can buy a boost once its profile is listed.
           </Notice>

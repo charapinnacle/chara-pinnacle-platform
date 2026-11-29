@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LegalEntityForm } from "@/components/billing/legal-entity-form";
 import { PastDueAlert } from "@/components/billing/past-due-alert";
+import { PaymentsUnavailableNotice } from "@/components/billing/payments-unavailable-notice";
 import { PlanActions } from "@/components/billing/plan-actions";
 import { PlanChoices } from "@/components/billing/plan-choices";
 import { PlanSummary } from "@/components/billing/plan-summary";
@@ -11,7 +12,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { planChanges, type SubscriptionStatus } from "@/lib/billing/presentation";
-import { getBillingState, getSubscription, getUsage, listSoldPlans } from "@/lib/dal/billing";
+import { getBillingState, getSubscription, getUsage, listSoldPlans, paymentsAvailable } from "@/lib/dal/billing";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
 import { organizationProfilePath } from "@/lib/routes";
@@ -29,10 +30,11 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
   const { organization } = await requireOrgRole(lang, slug, "admin", { hideFromOutsiders: true, partner: "either" });
   const partner = organization.type !== "employer";
   if (partner && !(await isReleased("release_partner_directories"))) notFound();
-  const [subscription, state, plans] = await Promise.all([
+  const [subscription, state, plans, payable] = await Promise.all([
     getSubscription(organization.id),
     getBillingState(organization.id),
     listSoldPlans(organization.type),
+    paymentsAvailable(),
   ]);
   const live = subscription !== null && subscription.status !== "canceled";
   const entitled = subscription !== null && ENTITLED_STATUSES.includes(subscription.status);
@@ -51,6 +53,10 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
         breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Billing" }]} />}
       />
 
+      {payable ? null : (
+        <PaymentsUnavailableNotice what="You can compare the plans below. Subscribing online opens once payments are set up." />
+      )}
+
       {subscription?.status === "past_due" && subscription.pastDueSince ? (
         <PastDueAlert slug={slug} pastDueSince={new Date(subscription.pastDueSince)} now={new Date()} />
       ) : null}
@@ -65,7 +71,7 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
       {live ? null : (
         <PlanChoices
           plans={plans}
-          checkoutHref={(code) => `/${lang}/org/${slug}/billing/checkout?plan=${code}`}
+          checkoutHref={payable ? (code) => `/${lang}/org/${slug}/billing/checkout?plan=${code}` : null}
           offerTrial={subscription === null && !state.trial_used}
         />
       )}

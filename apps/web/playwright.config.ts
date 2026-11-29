@@ -98,6 +98,7 @@ const config = defineConfig({
   expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
+  globalSetup: "./tests/e2e/global-setup.ts",
   globalTeardown: "./tests/e2e/global-teardown.ts",
   use: { baseURL, trace: "retain-on-failure" },
   // Tests that publish legal versions cannot share a run with the others: they follow the main project.
