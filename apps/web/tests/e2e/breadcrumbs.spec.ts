@@ -59,7 +59,7 @@ test.describe("breadcrumbs on the nested pages (UX-01)", () => {
     await context.close();
   });
 
-  test("the settings pages lead back to the dashboard, and an employer's notification settings have no Settings step", async ({ browser }) => {
+  test("the settings pages lead back to the dashboard, and an employer's notification settings are its Settings", async ({ browser }) => {
     const worker = await createCommittedUser("worker");
     const session = await signedInPage(browser, worker);
     await session.page.goto("/en/settings/notifications");
@@ -76,7 +76,7 @@ test.describe("breadcrumbs on the nested pages (UX-01)", () => {
     const team = await newTeam();
     const employer = await signedInPage(browser, team.owner, { viewport: { width: 375, height: 812 } });
     await employer.page.goto("/en/settings/notifications");
-    await expect(breadcrumbs(employer.page).getByRole("listitem")).toHaveText(["Dashboard", "Notification settings"]);
+    await expect(breadcrumbs(employer.page).getByRole("listitem")).toHaveText(["Dashboard", "Settings"]);
     await expectNoAxeViolations(employer.page);
     await employer.context.close();
   });

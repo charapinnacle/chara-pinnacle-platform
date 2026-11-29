@@ -105,8 +105,11 @@ test.describe("The job order marketplace (FR-N1)", () => {
 
     await signInAtAal1(page, p1.owner, listUrl(p1.slug));
     await expect(page.getByRole("heading", { name: "Job orders", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "How job orders are ordered" })).toHaveAttribute("href", "/en/legal/ranking");
-    await expect(page.getByRole("link", { name: "switch on New job orders that fit" })).toHaveAttribute(
+    // The ordering is told in place, so the partner stays in its dashboard; the email switch is in Settings.
+    const ordering = page.getByRole("main").locator("details").filter({ hasText: "How job orders are ordered" });
+    await ordering.getByText("How job orders are ordered").click();
+    await expect(ordering).toContainText("Newest first");
+    await expect(page.getByRole("link", { name: "Email me about new job orders that fit" })).toHaveAttribute(
       "href",
       `/en/settings/notifications?org=${p1.slug}`,
     );
@@ -126,6 +129,8 @@ test.describe("The job order marketplace (FR-N1)", () => {
       "Iceland, 10 Welders and flame cutters",
     ]);
     await expect(page.getByRole("main")).not.toContainText("Reykjavik harbour welders");
+    // Destination, occupation and source country are in view; the other filters are under More filters.
+    await page.getByRole("search", { name: "Filter job orders" }).getByText("More filters").click();
     for (const label of ["Destination country", "Source country", "Occupation", "Industry", "Workers, at least", "Workers, at most", "Starts on or after", "Starts on or before", "Recruitment type"]) {
       await expect(page.getByLabel(label, { exact: true })).toBeVisible();
     }

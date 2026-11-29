@@ -5,6 +5,7 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { JobOrderFilterForm } from "@/components/job-orders/job-order-filter-form";
+import { JobOrderOrdering } from "@/components/job-orders/job-order-ordering";
 import { JobOrderResults } from "@/components/job-orders/job-order-results";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,7 +15,6 @@ import { getCountries, getIndustries, getOccupations } from "@/lib/dal/reference
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
 import { jobOrderQuery, parseJobOrderParams } from "@/lib/job-orders/search-params";
-import { RANKING_PATH } from "@/lib/public/navigation";
 import { notificationSettingsPath } from "@/lib/routes";
 import { JobOrderTabs } from "@/components/layout/section-tabs";
 
@@ -42,20 +42,15 @@ export default async function JobOrdersPage({ params, searchParams }: PageProps<
     <div className="grid w-full gap-section">
       <PageHeader title="Job orders" breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Job orders" }]} />}>
         <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Workforce requirements that employers published for recruitment and staffing companies, newest first. Job orders
-          that fit the countries you serve and the occupations you list are shown in full on a paid plan; the others show
-          their title.
-          {directories ? (
-            <>
-              {" "}
-              <TextLink href={`/${lang}/${RANKING_PATH}`}>How job orders are ordered</TextLink>
-            </>
-          ) : null}
+          Workforce requirements that employers published for recruitment and staffing companies. Job orders that fit the
+          countries you serve and the occupations you list show in full on a paid plan; the others show their title.
         </p>
-        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Get an email when a new job order fits your company:{" "}
-          <TextLink href={notificationSettingsPath(lang, slug)}>switch on New job orders that fit</TextLink>.
-        </p>
+        <div className="grid justify-items-start">
+          {directories ? <JobOrderOrdering /> : null}
+          <TextLink standalone href={notificationSettingsPath(lang, slug)}>
+            Email me about new job orders that fit
+          </TextLink>
+        </div>
       </PageHeader>
       <JobOrderTabs lang={lang} slug={slug} current="job-orders" />
 
