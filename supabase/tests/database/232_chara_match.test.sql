@@ -1,5 +1,5 @@
 begin;
-select plan(70);
+select plan(76);
 
 \ir jobs_fixture.inc
 
@@ -429,6 +429,28 @@ select is(
   'release off: the matches are not found'
 );
 update private.settings set value = 'true' where key = 'release_chara_match';
+
+-- Source countries ---------------------------------------------------------------------------------------------------------
+-- 20270310100000_chara_match_partner_sources.sql: a partner whose declared sources all lie on the other side of the search
+-- is left out; one that declares none stays. Both serve DE with welders and recruit locally and internationally.
+
+select pg_temp.partner('m-staff-de-only', 'staffing_company', 'both', '{DE}', '{7212}', '{DE}');
+select pg_temp.partner('m-staff-no-sources', 'staffing_company', 'both', '{DE}', '{7212}', '{}');
+select is(pg_temp.run(:'mem', current_setting('t.a')::uuid), 'ok', 'an international run with the two staffing companies');
+select is(pg_temp.results(:'mem', pg_temp.run_id(), 'staffing_partner'), 'ok', 'its staffing matches');
+select is(
+  (select string_agg(e ->> 'slug', ',' order by e ->> 'slug') from jsonb_array_elements(pg_temp.rows()) e),
+  'm-rec-staff,m-staff-no-sources',
+  'international: the staffing company sourcing only in the destination is left out, the one declaring no source stays'
+);
+select is(pg_temp.run(:'mem', current_setting('t.a')::uuid, 'local'), 'ok', 'a local run with the two staffing companies');
+select is(pg_temp.results(:'mem', pg_temp.run_id(), 'staffing_partner'), 'ok', 'its staffing matches');
+select is(
+  (select string_agg(e ->> 'slug', ',' order by e ->> 'slug') from jsonb_array_elements(pg_temp.rows()) e),
+  'm-rec-staff,m-staff-de-only,m-staff-local,m-staff-no-sources',
+  'local: the staffing company sourcing in the destination is matched'
+);
+update public.organizations set moderation_state = 'hidden' where slug in ('m-staff-de-only', 'm-staff-no-sources');
 
 -- Rate limit -----------------------------------------------------------------------------------------------------------------
 
