@@ -3,9 +3,10 @@ import { Notice } from "@/components/forms/notice";
 import { Card, CardFooter, CardHeader } from "@/components/layout/card";
 import { daysText, shortPriceLine, type SoldPlan } from "@/lib/billing/presentation";
 
-type PlanChoicesProps = { plans: SoldPlan[]; checkoutHref: (planCode: string) => string; offerTrial: boolean };
+type PlanChoicesProps = { plans: SoldPlan[]; checkoutHref: ((planCode: string) => string) | null; offerTrial: boolean };
 
-// The plans sold online, each leading to the confirmation step where the final trial eligibility is decided (FR-G2).
+// The plans sold online, each leading to the confirmation step where the final trial eligibility is decided (FR-G2); with
+// no checkoutHref (payments not available yet) they are listed without a way to buy.
 export function PlanChoices({ plans, checkoutHref, offerTrial }: PlanChoicesProps) {
   return (
     <section id="plans" aria-labelledby="plans-heading" className="grid gap-3">
@@ -28,15 +29,17 @@ export function PlanChoices({ plans, checkoutHref, offerTrial }: PlanChoicesProp
                   {trial ? `${daysText(plan.trialDays)} free trial` : "No free trial"}
                 </p>
               </CardHeader>
-              <CardFooter>
-                <TextLink
-                  standalone
-                  href={checkoutHref(plan.code)}
-                  aria-label={trial ? `${label} of ${plan.name}` : `${label} to ${plan.name}`}
-                >
-                  {label}
-                </TextLink>
-              </CardFooter>
+              {checkoutHref ? (
+                <CardFooter>
+                  <TextLink
+                    standalone
+                    href={checkoutHref(plan.code)}
+                    aria-label={trial ? `${label} of ${plan.name}` : `${label} to ${plan.name}`}
+                  >
+                    {label}
+                  </TextLink>
+                </CardFooter>
+              ) : null}
             </Card>
           );
         })}

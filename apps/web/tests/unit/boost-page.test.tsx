@@ -11,12 +11,14 @@ const releasedMock = vi.hoisted(() => vi.fn());
 const productsMock = vi.hoisted(() => vi.fn());
 const statusMock = vi.hoisted(() => vi.fn());
 const reviewMock = vi.hoisted(() => vi.fn());
+const paymentsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/boosts", () => ({ listBoostProducts: productsMock, getBoostStatus: statusMock }));
+vi.mock("@/lib/dal/billing", () => ({ paymentsAvailable: paymentsMock }));
 vi.mock("@/lib/dal/partner-review", () => ({ getPartnerReview: reviewMock }));
 vi.mock("@/lib/actions/boosts", () => ({ startBoostCheckout: vi.fn() }));
 
@@ -40,6 +42,7 @@ const review = (status: string, listedAt: string | null) => ({ status, submitted
 
 beforeEach(() => {
   vi.clearAllMocks();
+  paymentsMock.mockResolvedValue(true);
   releasedMock.mockResolvedValue(true);
   requireOrgRoleMock.mockResolvedValue(organization("owner"));
   productsMock.mockResolvedValue([
@@ -52,6 +55,14 @@ beforeEach(() => {
 });
 
 describe("the boost page (ARCHITECTURE.md section 10.1)", () => {
+  it("says online payment is not available yet and offers no button while payments are not set up", async () => {
+    paymentsMock.mockResolvedValue(false);
+    const html = await render();
+    expect(text(html)).toContain("Online payment is not available yet.");
+    expect(text(html)).toContain("Boosts can be bought once payments are set up.");
+    expect(html).not.toContain("<button");
+  });
+
   it("does not exist while the boosts or release 2a are off", async () => {
     for (const off of ["release_boosts", "release_partner_directories"]) {
       releasedMock.mockImplementation((key: string) => Promise.resolve(key !== off));

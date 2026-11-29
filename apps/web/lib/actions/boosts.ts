@@ -3,10 +3,12 @@
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { BOOST_FAILURE } from "@/lib/boosts/presentation";
+import { paymentsAvailable } from "@/lib/dal/billing";
 import { requestBoostCheckout } from "@/lib/dal/boosts";
 import { requireOrgRole } from "@/lib/dal/session";
 import { defaultLocale } from "@/lib/i18n/locale";
 import { boostPath, mfaPath } from "@/lib/routes";
+import { PAYMENTS_UNAVAILABLE } from "@/lib/validation/billing";
 import { slugSchema } from "@/lib/validation/team";
 
 const inputSchema = z.object({ slug: slugSchema, sku: z.string().regex(/^[a-z0-9_]{1,64}$/) });
@@ -27,6 +29,7 @@ export async function startBoostCheckout(slug: string, sku: string): Promise<{ m
   if (!parsed.success) return { message: BOOST_FAILURE };
   const back = boostPath(defaultLocale, parsed.data.slug);
   const { organization } = await requireOrgRole(defaultLocale, parsed.data.slug, "admin", { partner: true });
+  if (!(await paymentsAvailable())) return { message: PAYMENTS_UNAVAILABLE };
 
   const session = await requestBoostCheckout(organization.id, parsed.data.sku);
   if ("url" in session) redirect(session.url);

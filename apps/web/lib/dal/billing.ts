@@ -4,6 +4,7 @@ import { shownLimit, type OrganizationType } from "@/lib/billing/limits";
 import type { SoldPlan, SubscriptionStatus } from "@/lib/billing/presentation";
 import { PLAN_LIMIT_KEYS, type PlanLimitKey } from "@/lib/billing/pricing";
 import { listPublicPlans } from "@/lib/dal/pricing";
+import { getPublicSettings } from "@/lib/dal/settings";
 import { env } from "@/lib/env";
 import { serverEnv } from "@/lib/env.server";
 import { createClient } from "@/lib/supabase/server";
@@ -159,4 +160,9 @@ export async function requestHostedSession(body: Record<string, unknown>): Promi
   const endpoint = serverEnv().BILLING_CHECKOUT_ENDPOINT ?? `${env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/billing-checkout`;
   const result = await callBillingFunction(endpoint, body, sessionSchema);
   return "data" in result ? { url: result.data.url } : result;
+}
+
+// Whether plans and boosts can be paid online in this environment: off until the payment provider is set up.
+export async function paymentsAvailable(): Promise<boolean> {
+  return (await getPublicSettings()).payments_available === "true";
 }

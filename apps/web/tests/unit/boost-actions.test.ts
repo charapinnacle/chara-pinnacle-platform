@@ -7,11 +7,13 @@ const redirectMock = vi.hoisted(() =>
 );
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const requestMock = vi.hoisted(() => vi.fn());
+const paymentsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/boosts", () => ({ requestBoostCheckout: requestMock }));
+vi.mock("@/lib/dal/billing", () => ({ paymentsAvailable: paymentsMock }));
 
 const { startBoostCheckout } = await import("@/lib/actions/boosts");
 
@@ -21,11 +23,20 @@ const refusal = (status: number, reason: string | null = null) => ({ refusal: { 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  paymentsMock.mockResolvedValue(true);
   requireOrgRoleMock.mockResolvedValue({ organization: { id: ORG } });
   requestMock.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_boost" });
 });
 
 describe("startBoostCheckout", () => {
+  it("starts no payment while online payments are not set up", async () => {
+    paymentsMock.mockResolvedValue(false);
+    await expect(startBoostCheckout("manila-skills", "boost_recruitment_14d")).resolves.toEqual({
+      message: "Online payment is not available yet.",
+    });
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
   it("checks the owner or admin of a partner and goes to the provider's page for the product", async () => {
     await expect(startBoostCheckout("manila-skills", "boost_recruitment_14d")).rejects.toThrow(
       "REDIRECT:https://checkout.stripe.com/c/pay/cs_boost",

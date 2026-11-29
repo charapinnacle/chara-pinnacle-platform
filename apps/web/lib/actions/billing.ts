@@ -3,12 +3,12 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requestHostedSession, type HostedSession } from "@/lib/dal/billing";
+import { paymentsAvailable, requestHostedSession, type HostedSession } from "@/lib/dal/billing";
 import { requireOrgRole } from "@/lib/dal/session";
 import { defaultLocale } from "@/lib/i18n/locale";
 import { billingPath, mfaPath, organizationProfilePath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
-import { BILLING_FAILURE, checkoutInputSchema, legalEntityFormSchema, type CheckoutInput, type LegalEntityFormInput } from "@/lib/validation/billing";
+import { BILLING_FAILURE, PAYMENTS_UNAVAILABLE, checkoutInputSchema, legalEntityFormSchema, type CheckoutInput, type LegalEntityFormInput } from "@/lib/validation/billing";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 import { slugSchema } from "@/lib/validation/team";
 
@@ -53,6 +53,7 @@ export async function startCheckout(input: CheckoutInput): Promise<BillingResult
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { slug, ...fields } = parsed.data;
   const { organization } = await requireOrgRole(defaultLocale, slug, "admin", { partner: "either" });
+  if (!(await paymentsAvailable())) return { message: PAYMENTS_UNAVAILABLE };
 
   const session = await requestHostedSession({
     action: "checkout",
@@ -74,6 +75,7 @@ export async function openPortal(slug: string): Promise<BillingResult | undefine
   const parsed = slugSchema.safeParse(slug);
   if (!parsed.success) return { message: BILLING_FAILURE };
   const { organization } = await requireOrgRole(defaultLocale, parsed.data, "admin", { partner: "either" });
+  if (!(await paymentsAvailable())) return { message: PAYMENTS_UNAVAILABLE };
 
   const session = await requestHostedSession({ action: "portal", orgId: organization.id });
   if ("url" in session) redirect(session.url);

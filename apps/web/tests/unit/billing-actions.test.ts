@@ -8,13 +8,14 @@ const redirectMock = vi.hoisted(() =>
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const requestMock = vi.hoisted(() => vi.fn());
 const rpcMock = vi.hoisted(() => vi.fn());
+const paymentsMock = vi.hoisted(() => vi.fn());
 const revalidateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
-vi.mock("@/lib/dal/billing", () => ({ requestHostedSession: requestMock }));
+vi.mock("@/lib/dal/billing", () => ({ requestHostedSession: requestMock, paymentsAvailable: paymentsMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
 
 const { openPortal, saveLegalEntityIdentifier, startCheckout } = await import("@/lib/actions/billing");
@@ -35,6 +36,7 @@ const refusal = (status: number, reason: string | null = null, field: string | n
 
 beforeEach(() => {
   vi.clearAllMocks();
+  paymentsMock.mockResolvedValue(true);
   requireOrgRoleMock.mockResolvedValue({ organization: { id: ORG } });
   requestMock.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_1" });
   rpcMock.mockResolvedValue({ error: null });
@@ -42,6 +44,13 @@ beforeEach(() => {
 });
 
 describe("startCheckout", () => {
+  it("starts no checkout and no portal while online payments are not set up", async () => {
+    paymentsMock.mockResolvedValue(false);
+    await expect(startCheckout(input)).resolves.toEqual({ message: "Online payment is not available yet." });
+    await expect(openPortal("acme")).resolves.toEqual({ message: "Online payment is not available yet." });
+    expect(requestMock).not.toHaveBeenCalled();
+  });
+
   it("checks the role in the database, sends the shown terms and trial to the function and goes to the hosted page", async () => {
     await expect(startCheckout(input)).rejects.toThrow("REDIRECT:https://checkout.stripe.com/c/pay/cs_1");
     expect(requireOrgRoleMock).toHaveBeenCalledWith("en", "acme", "admin", { partner: "either" });
