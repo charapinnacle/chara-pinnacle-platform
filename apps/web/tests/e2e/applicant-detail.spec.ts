@@ -206,7 +206,7 @@ test.describe("the applicant detail page", () => {
     const candidatePage = await candidateContext.newPage();
     await candidatePage.goto(applicantUrl(company.slug, applicationId));
     await expect(candidatePage).toHaveURL(/\/en\/dashboard\/worker$/);
-    await expect(candidatePage.getByText("Ana Silva")).toHaveCount(0);
+    await expect(candidatePage.getByRole("main").getByText("Ana Silva")).toHaveCount(0);
     await candidateContext.close();
     await logIn(page, company.owner, applicantUrl(company.slug, applicationId));
     await expect(page).toHaveURL(/\/en\/mfa/);

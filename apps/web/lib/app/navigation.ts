@@ -15,7 +15,6 @@ import {
   membersPath,
   messagesPath,
   myReportsPath,
-  notificationSettingsPath,
   orgContactRequestsPath,
   requirementsPath,
   responsesPath,
@@ -222,25 +221,21 @@ export function organizationLinks(
   return links;
 }
 
-// What belongs to the person rather than to the organisation. A candidate edits the profile (the passport) and has the
-// settings (account deletion, with the way to the notification settings); an employer has Settings, which are the
-// notification settings (an employer is sent away from the account settings page, which is for candidates). orgSlug is
-// given to a person in several organisations, so that the page keeps the header of the one they work in.
-// profileSlug is the organisation whose company profile the person may edit: an owner or admin of the current one.
+// What belongs to the person rather than to the organisation, always in this order: the profile, the settings, the reports.
+// A candidate edits the passport; an owner or admin edits the company profile of the organisation they work in
+// (profileSlug), a plain member has none to edit. Settings is the same page for both (account, security, notifications
+// and data). orgSlug is given to a person in several organisations, so that the page keeps the header of the one they
+// work in.
 export function accountLinks(lang: string, accountKind: "worker" | "company", orgSlug?: string, profileSlug?: string): NavLink[] {
+  const settingsHref = orgSlug ? `${settingsPath(lang)}?org=${encodeURIComponent(orgSlug)}` : settingsPath(lang);
+  const settings: NavLink = { label: "Settings", href: settingsHref, match: settingsPath(lang), icon: "settings" };
   const reports: NavLink = { label: "My reports", href: myReportsPath(lang), match: myReportsPath(lang), icon: "reports" };
   if (accountKind === "worker") {
-    return [
-      { label: "Edit profile", href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" },
-      { label: "Settings", href: settingsPath(lang), match: settingsPath(lang), icon: "settings", exact: true },
-      reports,
-    ];
+    return [{ label: "Edit profile", href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" }, settings, reports];
   }
-  const settings: NavLink = { label: "Settings", href: notificationSettingsPath(lang, orgSlug), match: notificationSettingsPath(lang), icon: "settings" };
   if (!profileSlug) return [settings, reports];
-  // The company's legal details and identifiers are not in the sidebar, so the account menu holds them.
   const profile = organizationProfilePath(lang, profileSlug);
-  return [settings, { label: "Company profile", href: profile, match: profile, icon: "organisation", exact: true }, reports];
+  return [{ label: "Edit company profile", href: profile, match: profile, icon: "organisation", exact: true }, settings, reports];
 }
 
 // The consent page exists to finish a step that every other page waits for, so the header offers no links there (onboarding

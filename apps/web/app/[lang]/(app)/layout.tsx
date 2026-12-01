@@ -5,6 +5,7 @@ import { FooterLinks } from "@/components/layout/footer-links";
 import { getUnreadMessageCounts } from "@/lib/dal/messaging";
 import { getUnreadNotificationCount } from "@/lib/dal/notifications";
 import { getMyOrganizations } from "@/lib/dal/organizations";
+import { getAccountName } from "@/lib/dal/account";
 import { partnerSegments } from "@/lib/dashboard/segments";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
@@ -67,7 +68,7 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
   const { lang } = await params;
   const user = await getCurrentUser();
   const accountKind = user && !user.suspended ? user.accountKind : null;
-  const [organizations, notifications, unreadMessages, partnersReleased, jobOrdersReleased, submissionsReleased, messagingReleased, findWorkersReleased] = await Promise.all([
+  const [organizations, notifications, unreadMessages, partnersReleased, jobOrdersReleased, submissionsReleased, messagingReleased, findWorkersReleased, accountName] = await Promise.all([
     user && accountKind === "company" ? organizationsOrNone(user.id) : [],
     user && accountKind ? bellOrNone(user.id) : null,
     user && accountKind ? unreadMessagesOrNone() : null,
@@ -76,11 +77,12 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
     user && accountKind ? releasedOrOff("release_candidate_submissions") : false,
     user && accountKind ? releasedOrOff("release_messaging") : false,
     user && accountKind ? releasedOrOff("release_find_workers") : false,
+    user && accountKind ? getAccountName(user).catch(() => null) : null,
   ]);
   const navigation = user
     ? {
         lang,
-        email: user.email,
+        name: accountName ?? user.email,
         accountKind,
         // A partner organisation gets none of the employer links (FR-J1), and its own links only while release 2a is on.
         organizations: organizations

@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/actions/login", () => ({ signOut: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ getCurrentUser: userMock }));
 vi.mock("@/lib/dal/organizations", () => ({ getMyOrganizations: organizationsMock }));
+vi.mock("@/lib/dal/account", () => ({ getAccountName: async () => null }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/notifications", () => ({ getUnreadNotificationCount: unreadMock }));
 vi.mock("@/lib/actions/notifications", () => ({ fetchUnreadNotificationCount: vi.fn() }));
@@ -35,7 +36,7 @@ const beta: NavOrganization = { slug: "beta", displayName: "Beta GmbH", role: "m
 function nav(props: Partial<Parameters<typeof AppNav>[0]> = {}, pathname = "/en/dashboard/worker", org: string | null = null) {
   navigation.pathname = pathname;
   navigation.org = org;
-  return renderToStaticMarkup(<AppNav lang="en" email="ana@example.test" accountKind="worker" organizations={[]} {...props} />);
+  return renderToStaticMarkup(<AppNav lang="en" name="ana@example.test" accountKind="worker" organizations={[]} {...props} />);
 }
 
 const mainLabels = (html: string) => {
@@ -89,8 +90,8 @@ describe("the header of the signed-in area", () => {
     expect(two).toMatch(/aria-current="true"[^>]*>Beta GmbH</);
     expect(two).toContain("Member");
     expect(mainLabels(two)).not.toContain("Billing");
-    expect(two).toContain('href="/en/settings/notifications?org=beta"');
-    expect(one).toContain('href="/en/settings/notifications"');
+    expect(two).toContain('href="/en/settings?org=beta"');
+    expect(one).toContain('href="/en/settings"');
   });
 
   it("keeps the links, the organisations and the account in the menu panel below 1024 px, where a partner's row would not fit", () => {
@@ -100,9 +101,9 @@ describe("the header of the signed-in area", () => {
     expect(html).not.toMatch(/\bmd:/);
   });
 
-  it("offers an employer Settings, which lead to the notification settings, and no Edit profile", () => {
+  it("offers an employer Settings and no Edit profile", () => {
     const html = nav({ accountKind: "company", organizations: [acme] });
-    expect(html).toMatch(/<a [^>]*href="\/en\/settings\/notifications"[^>]*>Settings<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/en\/settings"[^>]*>Settings<\/a>/);
     expect(html).not.toContain("Edit profile");
   });
 
@@ -184,7 +185,7 @@ describe("the layout of the signed-in area", () => {
     userMock.mockResolvedValue({ ...user, accountKind: "worker" });
     const props = await shell();
     expect(props.homeHref).toBe("/en/dashboard/worker");
-    expect(props.headerActions?.props).toMatchObject({ accountKind: "worker", organizations: [], email: "ana@example.test" });
+    expect(props.headerActions?.props).toMatchObject({ accountKind: "worker", organizations: [], name: "ana@example.test" });
     expect(organizationsMock).not.toHaveBeenCalled();
   });
 
