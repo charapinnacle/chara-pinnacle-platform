@@ -12,7 +12,8 @@ import { formatShortDate } from "@/lib/i18n/format";
 import { adminPath } from "@/lib/routes";
 import type { NameCursor } from "@/lib/validation/admin";
 
-export function UserSearch({ lang }: { lang: string }) {
+// browse is what the page shows before a search (the list of all users); a search replaces it with its results.
+export function UserSearch({ lang, browse }: { lang: string; browse?: React.ReactNode }) {
   const { state, page, search, next, previous, retry } = usePagedSearch<string, UserRow, NonNullable<NameCursor>>(searchUsersAction);
 
   return (
@@ -23,6 +24,7 @@ export function UserSearch({ lang }: { lang: string }) {
         busy={state.status === "loading"}
         onSearch={search}
       />
+      {state.status === "idle" ? browse : null}
       <ResultsPanel
         status={state.status}
         empty="No users found"
@@ -43,7 +45,7 @@ export function UserSearch({ lang }: { lang: string }) {
                 </TextLink>
               </td>
               <td className={`${cell} wrap-break-word`}>{user.email}</td>
-              <td className={cell}>{user.accountKind === "company" ? "Employer" : user.accountKind === "worker" ? "Candidate" : "Not chosen"}</td>
+              <td className={cell}>{user.accountKind === "company" ? "Company" : user.accountKind === "worker" ? "Worker" : "Not chosen"}</td>
               <td className={cell}>
                 <AccountStatusBadge status={user.status} />
               </td>

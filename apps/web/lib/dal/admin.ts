@@ -152,6 +152,34 @@ export async function searchUsers(term: string, after: NameCursor): Promise<Page
   return paged(rows, (row) => ({ name: row.displayName ?? "", id: row.id }));
 }
 
+export type ListedUser = UserRow & { lastSignInAt: string | null; organizations: string | null };
+export type UserListCursor = { created: string; id: string };
+
+// All accounts, newest first, a page at a time (admin_list_users): the account as the search shows it, when it last signed
+// in and the organisations it belongs to.
+export async function listUsers(after: UserListCursor | null): Promise<Page<ListedUser, UserListCursor>> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.rpc("admin_list_users", {
+    p_limit: ADMIN_PAGE_SIZE + 1,
+    p_after_created: after?.created,
+    p_after_id: after?.id,
+  });
+  if (error) throw failure("The users", error);
+  const rows = data.map(
+    (row): ListedUser => ({
+      id: row.id,
+      displayName: row.display_name ?? null,
+      email: row.email,
+      accountKind: row.account_kind ?? null,
+      status: row.status,
+      createdAt: row.created_at,
+      lastSignInAt: row.last_sign_in_at ?? null,
+      organizations: row.organizations ?? null,
+    }),
+  );
+  return paged(rows, (row) => ({ created: row.createdAt, id: row.id }));
+}
+
 export async function searchOrganizations(
   term: string,
   after: NameCursor,
