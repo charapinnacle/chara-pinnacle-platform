@@ -7,7 +7,7 @@ import { enterCode, newOwner, staffUser } from "./support/mfa";
 import { signInAtAal2 } from "./support/team";
 import { expect, test } from "./support/test";
 
-const TRUST_ENTRIES = ["Users", "Organisations", "Reports", "Vacancy moderation", "Suspensions"];
+const TRUST_ENTRIES = ["Dashboard", "Users", "Organisations", "Reports", "Vacancy moderation", "Suspensions"];
 
 async function entries(page: Page): Promise<string[]> {
   return page.getByRole("navigation", { name: "Administration" }).getByRole("link").allInnerTexts();

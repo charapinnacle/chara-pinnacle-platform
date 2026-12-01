@@ -2646,6 +2646,11 @@ isOneToOne: false
               "min_count": number,"searches": number,"with_results": number,"zero_by_destination": Json,"zero_results": number
             }[]
                            },
+"admin_platform_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_subscriptions": number,"applications_30d": number,"applications_total": number,"company_users": number,"employers": number,"new_users_30d": number,"new_users_7d": number,"open_requirements": number,"open_vacancies": number,"partner_responses": number,"partners_declined": number,"partners_listed": number,"partners_onboarding": number,"partners_waiting": number,"recruitment_companies": number,"searchable_workers": number,"signed_in_24h": number,"signed_in_30d": number,"signed_in_7d": number,"staffing_companies": number,"users_total": number,"users_without_kind": number,"workers": number
+            }[]
+                           },
 "admin_record_plan_price":
 { Args: { "p_code": string,"p_price_minor": number,"p_price_ref": string,"p_reason": string }; Returns: boolean
                            },

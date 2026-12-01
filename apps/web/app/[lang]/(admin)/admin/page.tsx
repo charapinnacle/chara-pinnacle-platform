@@ -1,6 +1,7 @@
 import { ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { LegalOverview } from "@/components/admin/legal-overview";
+import { PlatformFigures } from "@/components/admin/platform-figures";
 import { Panel } from "@/components/dashboard/panel";
 import { StageTable } from "@/components/dashboard/stage-table";
 import { SummaryCard } from "@/components/dashboard/summary-card";
@@ -8,7 +9,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { TextLink } from "@/components/forms/text-link";
 import { PageHeader } from "@/components/layout/page-header";
 import { applicationCounts, listLegalDocuments } from "@/lib/dal/admin";
-import { moderationCounts, staffCount } from "@/lib/dal/admin-overview";
+import { moderationCounts, platformCounts, staffCount } from "@/lib/dal/admin-overview";
 import { isReleased } from "@/lib/dal/release";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { stageTotals, sumOf } from "@/lib/dashboard/stage-counts";
@@ -20,9 +21,10 @@ export const metadata: Metadata = { title: "Administration", robots: { index: fa
 
 const statRow = "animate-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
-// The administrator's figures: who holds a staff role, what was applied for in the last 30 days, which legal documents
-// are drafts. Counts only, as everything the console reads (FR-F1 AC3).
-function AdministratorOverview({ lang }: { lang: string }) {
+// The administrator's figures: the whole platform (people, companies, jobs and workforce), who holds a staff role, what
+// was applied for in the last 30 days, which legal documents are drafts. Counts only, as everything the console reads
+// (FR-F1 AC3).
+function AdministratorOverview({ lang, partners }: { lang: string; partners: boolean }) {
   const range = lastThirtyDays();
   const statisticsHref = `${adminPath(lang, "statistics")}?from=${range.from}&to=${range.to}`;
   const counts = applicationCounts(range.from, range.to).then((rows) => stageTotals(rows.map(({ status, count }) => ({ status, total: count }))));
@@ -32,6 +34,9 @@ function AdministratorOverview({ lang }: { lang: string }) {
       <h2 id="administrator-heading" className="text-h2">
         Platform overview
       </h2>
+      <Panel promise={platformCounts()} errorTitle="The platform figures could not be counted">
+        {(counts) => <PlatformFigures lang={lang} counts={counts} partners={partners} />}
+      </Panel>
       <div className={statRow}>
         <Panel promise={staffCount()} errorTitle="The staff could not be counted">
           {(count) => <SummaryCard label="Staff members" detail="With an active staff role now" value={count} href={adminPath(lang, "staff")} />}
@@ -140,7 +145,7 @@ export default async function AdminPage({ params }: PageProps<"/[lang]/admin">) 
       >
         <p className="text-small text-muted-foreground">{roles.map((role) => platformRoleLabels[role]).join(", ")}</p>
       </PageHeader>
-      {administrator ? <AdministratorOverview lang={lang} /> : null}
+      {administrator ? <AdministratorOverview lang={lang} partners={partnerReviews} /> : null}
       {trustSafety ? <TrustSafetyOverview lang={lang} /> : null}
       {partnerReviews ? <PartnerReviewsOverview lang={lang} /> : null}
       {administrator || trustSafety || partnerReviews ? null : (

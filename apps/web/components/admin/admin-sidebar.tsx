@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, BarChart3, Building2, FileText, Flag, Globe, Handshake, KeyRound, Layers, type LucideIcon, Scale, ScrollText, Settings2, ShieldAlert, UserCog, Users, EyeOff } from "lucide-react";
+import { Archive, BarChart3, Building2, FileText, Flag, Globe, Handshake, KeyRound, Layers, LayoutDashboard, type LucideIcon, Scale, ScrollText, Settings2, ShieldAlert, UserCog, Users, EyeOff } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SidebarIdentity } from "@/components/layout/sidebar-identity";
 import { SidebarLink } from "@/components/layout/sidebar-link";
@@ -10,6 +10,7 @@ import { isCurrent } from "@/lib/app/navigation";
 type Segment = (typeof adminEntries)[number]["segment"];
 
 const icons: Record<Segment, LucideIcon> = {
+  "": LayoutDashboard,
   users: Users,
   organizations: Building2,
   statistics: BarChart3,
@@ -44,7 +45,12 @@ export function AdminSidebar({ entries, email, roleLabel }: AdminSidebarProps) {
           <ul className="grid gap-1">
             {entries.map(({ label, href, segment }) => (
               <li key={href}>
-                <SidebarLink href={href} label={label} icon={icons[segment]} current={isCurrent(pathname, { match: href })} />
+                <SidebarLink
+                  href={href}
+                  label={label}
+                  icon={icons[segment]}
+                  current={isCurrent(pathname, { match: href, exact: segment === "" || undefined })}
+                />
               </li>
             ))}
           </ul>
