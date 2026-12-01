@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CompanyPageView } from "@/components/companies/company-page-view";
+import { getOrganizationLogoBySlug } from "@/lib/dal/organization-logos";
 import { ConnectionActions } from "@/components/connections/connection-actions";
 import { TextLink } from "@/components/forms/text-link";
 import { LinkButton } from "@/components/layout/link-button";
@@ -70,7 +71,7 @@ export default async function CompanyPage({ params }: PageProps<"/[lang]/compani
     ) : undefined;
   return (
     <PageContainer layout="page">
-      <CompanyPageView lang={lang} page={page} actions={actions} partnerSlug={partnerSlug} />
+      <CompanyPageView lang={lang} page={page} actions={actions} partnerSlug={partnerSlug} logoPath={await getOrganizationLogoBySlug(page.slug)} />
     </PageContainer>
   );
 }

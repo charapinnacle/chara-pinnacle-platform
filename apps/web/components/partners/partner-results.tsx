@@ -2,9 +2,11 @@ import { ConnectionActions } from "@/components/connections/connection-actions";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
+import { OrgLogo } from "@/components/organization/org-logo";
 import { LinkButton } from "@/components/layout/link-button";
 import { hasConnectionActions, type ConnectionAccess } from "@/lib/connections/access";
 import { getConnectionStates } from "@/lib/dal/connections";
+import { getOrganizationLogos } from "@/lib/dal/organization-logos";
 import { searchPartners, type PartnerResult } from "@/lib/dal/partner-search";
 import { getCountries } from "@/lib/dal/reference";
 import { getCurrentUser } from "@/lib/dal/session";
@@ -32,23 +34,27 @@ type CardProps = {
   basedIn: string;
   viewer: Viewer;
   connection: Connection;
+  logoPath: string | null;
 };
 
 // A card names what an employer decides on and nothing else (FR-L1 AC4, AC8; FR-L2 AC6): the partner's own fields, the
 // freshness of its capacity and the filters it matched. A staffing card adds its staffing types and the workers of its
 // fresh listings per occupation, each with its confirmation date, and marks a recruitment company that also offers
 // staffing. No badge, score, plan or word of verification [d1.1, d2.5].
-function PartnerCard({ lang, kind, partner, basedIn, viewer, connection }: CardProps) {
+function PartnerCard({ lang, kind, partner, basedIn, viewer, connection, logoPath }: CardProps) {
   const staffing = kind === "staffing";
   const profilePath = partnerProfilePath(lang, partner.slug);
   return (
     <li className="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-6">
       <div className="grid min-w-0 gap-1">
-        <h2 className="text-h2">
-          <TextLink href={profilePath} className="break-words">
-            {partner.displayName}
-          </TextLink>
-        </h2>
+        <div className="flex items-center gap-3">
+          <OrgLogo name={partner.displayName} path={logoPath} size="sm" />
+          <h2 className="min-w-0 text-h2">
+            <TextLink href={profilePath} className="break-words">
+              {partner.displayName}
+            </TextLink>
+          </h2>
+        </div>
         {staffing && partner.alsoOffersStaffing ? (
           <p className="text-small text-muted-foreground">Recruitment company, also offers staffing</p>
         ) : null}
@@ -183,7 +189,10 @@ export async function PartnerResults({ lang, kind, filters }: { lang: string; ki
 
   const { results, nextCursor } = search;
   const viewer = viewerOf(user);
-  const connections = await getConnectionStates(results.map(({ id, organizationType }) => ({ id, type: organizationType })));
+  const [connections, logos] = await Promise.all([
+    getConnectionStates(results.map(({ id, organizationType }) => ({ id, type: organizationType }))),
+    getOrganizationLogos(results.map(({ id }) => id)),
+  ]);
   const countryNames = new Map(countries.map(({ code, name }) => [code, name]));
   const filtered = hasPartnerFilters(filters);
 
@@ -225,6 +234,7 @@ export async function PartnerResults({ lang, kind, filters }: { lang: string; ki
             partner={partner}
             basedIn={countryNames.get(partner.basedInCountry) ?? partner.basedInCountry}
             viewer={viewer}
+            logoPath={logos.get(partner.id) ?? null}
             connection={{
               access: connections.access.get(partner.id) ?? { kind: "none" },
               saved: connections.saved.has(partner.id),

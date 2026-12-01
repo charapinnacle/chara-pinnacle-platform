@@ -225,8 +225,8 @@ select set_eq(
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
       and (p.prosrc ~* '(passport-documents|storage_path|object_path|createSignedUrl|storage\.objects)')$$,
   $$values ('document_access_grant'), ('delete_worker_document'), ('data_export_access_grant'), ('register_response_document'),
-    ('response_document_access_grant')$$,
-  'AC11: of the functions open to anon or authenticated, only the grant, the owner delete, the export broker and the response document brokers (FR-O2, their own bucket) mention the bucket or a storage path'
+    ('response_document_access_grant'), ('set_organization_logo')$$,
+  'AC11: of the functions open to anon or authenticated, only the grant, the owner delete, the export broker, the response document brokers (FR-O2, their own bucket) and the logo confirmation (the public organization-logos bucket) mention the bucket or a storage path'
 );
 select is(
   (select count(*) from pg_proc p
@@ -251,15 +251,17 @@ select is(
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace, 'audit'::regnamespace)
      and p.prosrc ~* '(passport-documents|storage_path|object_path|createSignedUrl|storage\.objects)'
      and p.proname not in ('document_access_grant', 'delete_worker_document', 'data_export_access_grant',
-       'register_response_document', 'response_document_access_grant')
+       'register_response_document', 'response_document_access_grant', 'set_organization_logo')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))),
   0::bigint, 'AC11: every other function that mentions the bucket is closed to anon and authenticated'
 );
 select is_empty(
   $$select polname::text from pg_policy where polrelid = 'storage.objects'::regclass
       and (coalesce(pg_get_expr(polqual, polrelid), '') || coalesce(pg_get_expr(polwithcheck, polrelid), ''))
-          ~* '(member_org_ids|is_org_member|platform|organization|passport_shares)'$$,
-  'AC11: no storage policy gives an organisation member or platform staff a read'
+          ~* '(member_org_ids|is_org_member|platform|organization|passport_shares)'
+      and (coalesce(pg_get_expr(polqual, polrelid), '') || coalesce(pg_get_expr(polwithcheck, polrelid), ''))
+          !~ 'organization-logos'$$,
+  'AC11: no storage policy gives an organisation member or platform staff a read, but those of the public company logos'
 );
 
 select * from finish();

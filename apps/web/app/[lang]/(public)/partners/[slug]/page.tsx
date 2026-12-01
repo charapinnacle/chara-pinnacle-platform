@@ -9,6 +9,7 @@ import { AuthCard } from "@/components/layout/auth-card";
 import { LinkButton } from "@/components/layout/link-button";
 import { PageContainer } from "@/components/layout/page-container";
 import { PartnerProfileView } from "@/components/partners/partner-profile-view";
+import { getOrganizationLogoBySlug } from "@/lib/dal/organization-logos";
 import { hasConnectionActions } from "@/lib/connections/access";
 import { offersStaffing } from "@/lib/connections/contact-actions";
 import { getContactEmployer, getContactPartner } from "@/lib/dal/connection-actions";
@@ -169,7 +170,13 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
   );
   return (
     <PageContainer layout="page">
-      <PartnerProfileView lang={lang} profile={profile} actions={actions} termsAndRecord={await getPublicTermsAndRecord(profile.slug)} />
+      <PartnerProfileView
+        lang={lang}
+        profile={profile}
+        actions={actions}
+        termsAndRecord={await getPublicTermsAndRecord(profile.slug)}
+        logoPath={await getOrganizationLogoBySlug(profile.slug)}
+      />
     </PageContainer>
   );
 }

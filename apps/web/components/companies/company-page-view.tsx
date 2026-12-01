@@ -3,6 +3,7 @@ import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
+import { OrgLogo } from "@/components/organization/org-logo";
 import type { CompanyJobOrder, CompanyPage, CompanyVacancy } from "@/lib/companies/page";
 import { formatDate } from "@/lib/i18n/format";
 import { formatSalary, publicWebsite } from "@/lib/jobs/presentation";
@@ -17,6 +18,7 @@ type CompanyPageViewProps = {
   actions?: React.ReactNode;
   // The viewer's own listed partner, whose job order pages the named job orders link to (V54).
   partnerSlug?: string | null;
+  logoPath?: string | null;
 };
 
 function VacancyRow({ lang, vacancy }: { lang: string; vacancy: CompanyVacancy }) {
@@ -67,7 +69,7 @@ function JobOrderRow({ lang, jobOrder, partnerSlug }: { lang: string; jobOrder: 
 // The public company page of an employer (FR-K5, spec section 17): the company's own details, its open vacancies and,
 // while release 2b is on, the job orders it chose to name; never the legal name, members, contact details, the plan or an
 // anonymous job order (DATA_MODEL.md section 10, NFR-S11).
-export function CompanyPageView({ lang, page, actions, partnerSlug = null }: CompanyPageViewProps) {
+export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoPath = null }: CompanyPageViewProps) {
   const website = publicWebsite(page.website);
   const details = [
     { label: "Based in", value: page.basedIn.name },
@@ -91,7 +93,11 @@ export function CompanyPageView({ lang, page, actions, partnerSlug = null }: Com
   return (
     <div className="@container">
       <article className={cn("grid gap-8", actions && "@4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-12")}>
-        <PageHeader title={page.displayName} className="animate-rise gap-3 @4xl:col-start-1">
+        <PageHeader
+          title={page.displayName}
+          breadcrumb={logoPath ? <OrgLogo name={page.displayName} path={logoPath} size="lg" /> : undefined}
+          className="animate-rise gap-3 @4xl:col-start-1"
+        >
           <p className="text-body break-words text-muted-foreground">
             {[page.industry?.name, `Based in ${page.basedIn.name}`].filter(Boolean).join(" · ")}
           </p>

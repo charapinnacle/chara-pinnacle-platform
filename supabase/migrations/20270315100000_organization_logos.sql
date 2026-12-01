@@ -66,6 +66,12 @@ create policy organization_logos_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'organization-logos' and private.organization_logo_removable(name));
 
+-- Storage finds an object before it deletes it, so the files that may be removed may also be read (the public address
+-- serves every logo to everyone in any case).
+create policy organization_logos_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'organization-logos' and private.organization_logo_removable(name));
+
 -- Functions -------------------------------------------------------------------------------------------------------------
 
 -- Reserves the name of a new logo of p_mime and answers it; the caller then asks Storage for a signed upload URL for it.
@@ -141,7 +147,7 @@ revoke all on function public.remove_organization_logo(uuid) from public, anon, 
 grant execute on function public.remove_organization_logo(uuid) to authenticated;
 
 -- The logos of the organisations of a page, for everyone: only those of an active organisation that moderation has not
--- hidden. At most 100 ids at a time.
+-- hidden (an employer has no moderation state: only partner profiles are hidden). At most 100 ids at a time.
 create function public.organization_logos(p_ids uuid[]) returns table (id uuid, logo_path text)
 language sql
 stable
@@ -150,8 +156,24 @@ set search_path = ''
 as $$
   select o.id, o.logo_path
   from public.organizations o
-  where o.id = any (p_ids[1:100]) and o.logo_path is not null and o.status = 'active' and o.moderation_state = 'visible'
+  where o.id = any (p_ids[1:100]) and o.logo_path is not null and o.status = 'active'
+    and (o.moderation_state is null or o.moderation_state = 'visible')
 $$;
 
 revoke all on function public.organization_logos(uuid[]) from public, anon, authenticated, service_role;
 grant execute on function public.organization_logos(uuid[]) to anon, authenticated;
+
+-- The logo of one organisation by its address, for its public page; under the same conditions.
+create function public.organization_logo(p_slug text) returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.logo_path
+  from public.organizations o
+  where o.slug = p_slug and o.status = 'active' and (o.moderation_state is null or o.moderation_state = 'visible')
+$$;
+
+revoke all on function public.organization_logo(text) from public, anon, authenticated, service_role;
+grant execute on function public.organization_logo(text) to anon, authenticated;
