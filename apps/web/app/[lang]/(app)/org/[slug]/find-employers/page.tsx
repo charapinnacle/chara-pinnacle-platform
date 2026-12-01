@@ -7,6 +7,7 @@ import { TextLink } from "@/components/forms/text-link";
 import { FindEmployersFilterForm } from "@/components/find-employers/find-employers-filter-form";
 import { FindEmployersRefusalNotice, FindEmployersResults, SavedSearches } from "@/components/find-employers/find-employers-results";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { HowOrdered } from "@/components/layout/how-ordered";
 import { PageHeader } from "@/components/layout/page-header";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
 import { organizationCrumb } from "@/lib/app/navigation";
@@ -14,8 +15,8 @@ import { getEmployerSearchAccess } from "@/lib/dal/find-employers";
 import { getCountries, getIndustries, getOccupations } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { findEmployersCopy } from "@/lib/partners/ranking";
 import { findEmployersQuery, parseFindEmployersParams } from "@/lib/find-employers/search-params";
-import { RANKING_PATH } from "@/lib/public/navigation";
 import { billingPath } from "@/lib/routes";
 
 // No employer is named in the title or anywhere in the metadata (NFR-S11).
@@ -52,13 +53,10 @@ export default async function FindEmployersPage({ params, searchParams }: PagePr
         <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
           Employers with a public company page, and the open job orders you can supply, newest activity first. Where an
           employer chose not to be named, its job order is listed on its own as “Company not named”.
-          {directories ? (
-            <>
-              {" "}
-              <TextLink href={`/${lang}/${RANKING_PATH}`}>How results are ordered</TextLink>
-            </>
-          ) : null}
         </p>
+        {directories ? (
+          <HowOrdered title="How results are ordered" paragraphs={[findEmployersCopy.order, findEmployersCopy.payment]} />
+        ) : null}
       </PageHeader>
 
       {access.state === "refused" ? (

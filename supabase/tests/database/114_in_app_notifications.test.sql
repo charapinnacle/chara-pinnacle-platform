@@ -189,6 +189,10 @@ select is(
 );
 
 -- set_notification_preferences(p_kinds) (DATA_MODEL.md section 4).
+-- adm and own1 create an employer here: application_received is a kind of employers only
+-- (20270312100000_employer_only_notification_kinds.sql), so a company user of no organisation is not offered it.
+select pg_temp.call_as(:'adm', 'authenticated', $$select public.create_organization('employer', 'Catalogue Employer GmbH', null, 'DE', 'F')$$, 'aal1') as adm_org \gset
+select pg_temp.call_as(:'own1', 'authenticated', $$select public.create_organization('employer', 'Preferences Employer GmbH', null, 'DE', 'F')$$, 'aal1') as own1_org \gset
 select pgmq.purge_queue('notifications');
 delete from public.notifications;
 delete from public.notification_preferences;
@@ -240,8 +244,6 @@ select is(pg_temp.prefs_as(:'adm', '{"application_received": true}'), 'ok', 'pre
 select is((select digest from public.notification_preferences where user_id = :'adm'), true, 'digest: and the per-kind save leaves the digest alone');
 
 -- notification_kind_catalogue(): the kinds of the caller's audience, with the email state.
--- adm belongs to no organisation until here; it creates an employer so that the employer-only kinds apply to it.
-select pg_temp.call_as(:'adm', 'authenticated', $$select public.create_organization('employer', 'Catalogue Employer GmbH', null, 'DE', 'F')$$, 'aal1') as adm_org \gset
 select is(
   (select jsonb_agg(c ->> 'kind' order by c ->> 'kind') from jsonb_array_elements(pg_temp.json_as(:'adm', 'select * from public.notification_kind_catalogue()')) c),
   (select jsonb_agg(kind order by kind) from private.notification_kinds

@@ -7,6 +7,7 @@ import { FindWorkersRefusalNotice, FindWorkersResults, SavedWorkers, type FindWo
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { HowOrdered } from "@/components/layout/how-ordered";
 import { PageHeader } from "@/components/layout/page-header";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
 import { organizationCrumb } from "@/lib/app/navigation";
@@ -18,7 +19,7 @@ import { isReleased } from "@/lib/dal/release";
 import { getRequirement } from "@/lib/dal/requirements";
 import { getCurrentUser, requireOrgRole } from "@/lib/dal/session";
 import { findWorkersQuery, parseFindWorkersParams } from "@/lib/find-workers/search-params";
-import { RANKING_PATH } from "@/lib/public/navigation";
+import { findWorkersCopy } from "@/lib/partners/ranking";
 import { billingPath, requirementPath } from "@/lib/routes";
 import { WorkerTabs } from "@/components/layout/section-tabs";
 
@@ -75,13 +76,10 @@ export default async function FindWorkersPage({ params, searchParams }: PageProp
         <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
           Workers who chose to be found by companies. Cards show what a worker does, where they live and want to work, and when
           they are available, never their name, photo or contact details.
-          {directories ? (
-            <>
-              {" "}
-              <TextLink href={`/${lang}/${RANKING_PATH}`}>How results are ordered</TextLink>
-            </>
-          ) : null}
         </p>
+        {directories ? (
+          <HowOrdered title="How results are ordered" paragraphs={[findWorkersCopy.score, findWorkersCopy.updated, findWorkersCopy.never]} />
+        ) : null}
       </PageHeader>
       <WorkerTabs lang={lang} slug={slug} current="find-workers" />
 
