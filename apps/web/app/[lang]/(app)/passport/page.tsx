@@ -82,9 +82,6 @@ export default async function PassportPage({ params }: PageProps<"/[lang]/passpo
             {[passport.headline, countryName].filter(Boolean).join(" · ") || "Add a headline and your country below."}
           </p>
         </div>
-        <p className="text-small text-muted-foreground">
-          <span className="text-h3 font-medium text-foreground tabular-nums">{completeness.percent}%</span> complete
-        </p>
       </Card>
 
       <div className="grid items-start gap-page xl:grid-cols-[minmax(0,1fr)_22rem]">

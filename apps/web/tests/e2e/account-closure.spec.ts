@@ -144,13 +144,13 @@ test.describe("candidate account closure: settings page", () => {
     await expect(page.getByRole("button", { name: "Cancel deletion" })).toHaveCount(0);
   });
 
-  test("FR-B6 AC4: an employer is sent to the own dashboard and a visitor to the login page", async ({ page }) => {
+  test("FR-B6 AC4: an employer has Settings without account deletion and a visitor goes to the login page", async ({ page }) => {
     await page.goto("/en/settings");
     await expect(page).toHaveURL(`/en/login?next=${encodeURIComponent("/en/settings")}`);
 
     const employer = await createCommittedUser("company");
     await logIn(page, employer, "/en/settings");
-    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Delete account" })).toHaveCount(0);
   });
 });

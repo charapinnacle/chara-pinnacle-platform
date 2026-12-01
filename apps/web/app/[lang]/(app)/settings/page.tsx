@@ -17,8 +17,9 @@ export const metadata: Metadata = { title: "Settings", robots: { index: false } 
 
 // The settings of the person, whatever their account: who they are, how they sign in, what they are told and their data.
 // A candidate's name is the one on the passport and is edited there; a company user sets the name shown to their team.
-export default async function SettingsPage({ params }: PageProps<"/[lang]/settings">) {
+export default async function SettingsPage({ params, searchParams }: PageProps<"/[lang]/settings">) {
   const { lang } = await params;
+  const { org } = await searchParams;
   // A candidate who still has to accept a new version of the terms can ask for deletion all the same.
   const user = await requireUser(lang, { consentGate: false });
   const worker = user.accountKind === "worker";
@@ -86,8 +87,11 @@ export default async function SettingsPage({ params }: PageProps<"/[lang]/settin
           label="Emails"
           description="Choose which notifications also reach you by email. Every notification is shown in the app."
           action={
-            <LinkButton href={notificationSettingsPath(lang)} variant="secondary">
-              Choose emails
+            <LinkButton
+              href={typeof org === "string" ? `${notificationSettingsPath(lang)}?org=${encodeURIComponent(org)}` : notificationSettingsPath(lang)}
+              variant="secondary"
+            >
+              Manage emails
             </LinkButton>
           }
         />
