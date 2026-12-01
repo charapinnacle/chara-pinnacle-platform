@@ -4,15 +4,16 @@ import { MenuDisclosure } from "@/components/layout/menu-disclosure";
 import { NavLink } from "@/components/layout/nav-link";
 import type { NavLink as Entry } from "@/lib/app/navigation";
 
-type AccountPanelProps = { email: string | null; roleLabel?: string; links: readonly Entry[] };
+// name is the account name (the passport name, or the display name), else the email address.
+type AccountPanelProps = { name: string | null; roleLabel?: string; links: readonly Entry[] };
 
 // Who is signed in, the pages that belong to the person rather than to the organisation, and the way out.
-export function AccountPanel({ email, roleLabel, links }: AccountPanelProps) {
+export function AccountPanel({ name, roleLabel, links }: AccountPanelProps) {
   return (
     <div className="grid gap-1">
-      {email ? (
-        <div className="px-3 py-2">
-          <p className="font-medium [overflow-wrap:anywhere]">{email}</p>
+      {name ? (
+        <div className="mb-1 border-b px-3 pt-2 pb-3">
+          <p className="font-medium [overflow-wrap:anywhere]">{name}</p>
           {roleLabel ? <p className="text-small text-muted-foreground">{roleLabel}</p> : null}
         </div>
       ) : null}
@@ -25,7 +26,9 @@ export function AccountPanel({ email, roleLabel, links }: AccountPanelProps) {
           ))}
         </ul>
       ) : null}
-      <LogoutButton className="mt-1 w-full" />
+      <div className="mt-1 border-t pt-2">
+        <LogoutButton className="w-full" />
+      </div>
     </div>
   );
 }

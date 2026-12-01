@@ -3,16 +3,15 @@ import { redirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
-import { TextLink } from "@/components/forms/text-link";
 import { EmailKindsForm } from "@/components/settings/email-kinds-form";
 import { NotificationForm } from "@/components/settings/notification-form";
 import { getEmailDelivery, getNotificationKinds } from "@/lib/dal/notifications";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { requireUser } from "@/lib/dal/session";
-import { dataExportPath, homePath, settingsPath } from "@/lib/routes";
+import { homePath, settingsPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Settings", robots: { index: false } };
+export const metadata: Metadata = { title: "Notification settings", robots: { index: false } };
 
 export default async function NotificationSettingsPage({ params }: PageProps<"/[lang]/settings/notifications">) {
   const { lang } = await params;
@@ -20,38 +19,28 @@ export default async function NotificationSettingsPage({ params }: PageProps<"/[
   if (user.accountKind !== "worker" && user.accountKind !== "company") redirect(homePath(lang, user.accountKind));
   // The way to hear about new applications is for employers: a recruitment or staffing company has no vacancies.
   const employer = user.accountKind === "company" && (await getMyOrganizations(user.id)).some(({ type }) => type === "employer");
-  const [delivery, kinds, exportLink] = await Promise.all([
+  const [delivery, kinds] = await Promise.all([
     employer ? getEmailDelivery() : null,
     isReleased("release_partner_directories").then((released) => (released ? getNotificationKinds() : null)),
-    user.accountKind === "company" ? isReleased("release_data_export") : false,
   ]);
   const optional = kinds?.filter((kind) => !kind.mandatory) ?? [];
   const mandatory = kinds?.filter((kind) => kind.mandatory) ?? [];
 
   return (
     <div className="grid w-full max-w-3xl gap-page">
-      {/* A company user reaches this page as Settings from the account menu, so it is named so; a candidate's Settings is the
-          page above it. */}
       <PageHeader
-        title={user.accountKind === "company" ? "Settings" : "Notification settings"}
-        description={user.accountKind === "company" ? "Notifications and emails for your account." : undefined}
+        title="Notification settings"
+        description="Every notification is shown in the app. Choose which ones also reach you by email."
         breadcrumb={
           <Breadcrumbs
             items={[
               { label: "Dashboard", href: homePath(lang, user.accountKind) },
-              user.accountKind === "worker"
-                ? { label: "Settings", href: settingsPath(lang) }
-                : { label: "Settings" },
-              ...(user.accountKind === "worker" ? [{ label: "Notification settings" }] : []),
+              { label: "Settings", href: settingsPath(lang) },
+              { label: "Notification settings" },
             ]}
           />
         }
       />
-      {exportLink ? (
-        <TextLink standalone="flush" href={dataExportPath(lang)}>
-          Download my data
-        </TextLink>
-      ) : null}
       {delivery ? (
         <Section
           id="new-applications"

@@ -119,6 +119,8 @@ test.describe("notification settings", () => {
     await page.goto(`/en/dashboard/employer?org=${company.slug}`);
     await openAccountMenu(page);
     await page.getByRole("banner").getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page).toHaveURL(`/en/settings?org=${company.slug}`);
+    await page.getByRole("main").getByRole("link", { name: "Choose emails" }).click();
     await expect(page).toHaveURL(SETTINGS);
     await expect(page.getByRole("radio", { name: "Immediately" })).toBeChecked();
   });
@@ -129,7 +131,7 @@ test.describe("notification settings", () => {
     await openAccountMenu(page);
     await page.getByRole("banner").getByRole("link", { name: "Settings", exact: true }).click();
     await expect(page).toHaveURL("/en/settings");
-    await page.getByRole("main").getByRole("link", { name: "Notification settings" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Choose emails" }).click();
     await expect(page).toHaveURL(SETTINGS);
     await expect(page.getByRole("heading", { name: "Notification settings", level: 1 })).toBeVisible();
   });
@@ -141,9 +143,8 @@ test.describe("notification settings", () => {
     page.on("request", (request) => {
       if (request.url().includes("/settings/notifications")) prefetched = true;
     });
-    await page.goto(`/en/dashboard/employer?org=${company.slug}`);
-    await openAccountMenu(page);
-    const link = page.getByRole("banner").getByRole("link", { name: "Settings", exact: true });
+    await page.goto("/en/settings");
+    const link = page.getByRole("main").getByRole("link", { name: "Choose emails" });
     await waitForHydration(link);
     // The loading screen of a route is fetched when its link comes into view; only then can it show at once.
     await link.scrollIntoViewIfNeeded();

@@ -94,7 +94,7 @@ test.describe("Download my data (FR-S3 AC7, AC8)", () => {
 
     await signIn(page, candidate);
     await page.goto("/en/settings");
-    await page.getByRole("link", { name: "Download my data" }).click();
+    await page.getByRole("link", { name: "Request a copy" }).click();
     await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
     await expect(page.getByRole("heading", { name: "Download my data", level: 1 })).toBeVisible();
     await expect(page.getByText("No exports yet")).toBeVisible();
@@ -201,24 +201,24 @@ test.describe("Download my data (FR-S3 AC7, AC8)", () => {
     expect(auditCount("data_export.downloaded", request.id)).toBe(0);
   });
 
-  test("a company user reaches the page from the notification settings; without the export switch the page and link are gone", async ({ page }) => {
+  test("a company user reaches the page from Settings; without the export switch the page and link are gone", async ({ page }) => {
     const member = await createCommittedUser("company");
     await logIn(page, member);
     await page.waitForURL((url) => !url.pathname.endsWith("/login"));
-    await page.goto("/en/settings/notifications");
-    await page.getByRole("link", { name: "Download my data" }).click();
+    await page.goto("/en/settings");
+    await page.getByRole("link", { name: "Request a copy" }).click();
     await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
     const trail = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(trail).toHaveText(/^Dashboard.*Settings.*Download my data$/);
-    await expect(trail.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "/en/settings/notifications");
+    await expect(trail.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "/en/settings");
     await expectAccessibleAtBothWidths(page);
 
     setExportRelease(false);
     try {
       await page.goto(PAGE);
       await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-      await page.goto("/en/settings/notifications");
-      await expect(page.getByRole("link", { name: "Download my data" })).toHaveCount(0);
+      await page.goto("/en/settings");
+      await expect(page.getByRole("link", { name: "Request a copy" })).toHaveCount(0);
     } finally {
       setExportRelease(true);
     }

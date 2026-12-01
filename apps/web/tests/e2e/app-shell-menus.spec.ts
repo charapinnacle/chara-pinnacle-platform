@@ -28,7 +28,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     expect(await linkLabels(mainNavigation(page))).toEqual(WORKER_LINKS);
-    await expect(page.getByText(worker.email).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Test Candidate").filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Edit profile" }).filter({ visible: true })).toHaveAttribute("href", "/en/passport");
     await expect(page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/en/settings");
     await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
@@ -140,7 +140,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await expect(button).toHaveAttribute("aria-expanded", "true");
     const panel = await panelOf(page);
     await expect(panel).toBeVisible();
-    await expect(panel).toContainText(worker.email);
+    await expect(panel).toContainText("Test Candidate");
     await expect(panel).toContainText("Worker");
     expect(await linkLabels(panel)).toEqual(["Edit profile", "Settings", "My reports"]);
     await expect(panel.getByRole("button", { name: "Log out" })).toBeVisible();
@@ -178,7 +178,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await context.close();
   });
 
-  test("an employer's account menu offers Settings, which are the notification settings, but not the account deletion that only a candidate has", async ({ browser }) => {
+  test("an employer's account menu offers Settings, but not the account deletion that only a candidate has", async ({ browser }) => {
     const team = await newTeam();
     const member = await addMember(team, "member");
     const { context, page } = await signedInPage(browser, member.user);

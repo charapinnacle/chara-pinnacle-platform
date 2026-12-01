@@ -59,7 +59,7 @@ const icons: Record<NavIcon, LucideIcon> = {
 // The sidebar of the signed-in area from 1024 px: the same links as the header (the header hides its own there), and at
 // the foot the organisation worked in, which is the switcher for a person in several, or the candidate's account.
 export function AppSidebar(props: AppNavProps) {
-  const { lang, email, organizations } = props;
+  const { lang, name, organizations } = props;
   const { pathname, organization, links, switcher, account } = useAppNavigation(props);
 
   return (
@@ -89,8 +89,8 @@ export function AppSidebar(props: AppNavProps) {
           </MenuDisclosure>
         ) : organization ? (
           <SidebarIdentity title={organization.displayName} detail={organization.roleLabel} className="px-2 py-1.5" />
-        ) : email ? (
-          <SidebarIdentity title={email} detail={account.roleLabel} className="px-2 py-1.5" />
+        ) : name ? (
+          <SidebarIdentity title={name} detail={account.roleLabel} className="px-2 py-1.5" />
         ) : null}
       </div>
     </>

@@ -3531,6 +3531,9 @@ isOneToOne: false
 "set_connection_status":
 { Args: { "p_connection": string,"p_status": string }; Returns: undefined
                            },
+"set_display_name":
+{ Args: { "p_name": string }; Returns: undefined
+                           },
 "set_legal_entity_identifier":
 { Args: { "p_identifier": string,"p_kind": string,"p_org": string }; Returns: undefined
                            },

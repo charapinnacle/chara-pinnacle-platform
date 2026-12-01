@@ -76,7 +76,7 @@ test.describe("breadcrumbs on the nested pages (UX-01)", () => {
     const team = await newTeam();
     const employer = await signedInPage(browser, team.owner, { viewport: { width: 375, height: 812 } });
     await employer.page.goto("/en/settings/notifications");
-    await expect(breadcrumbs(employer.page).getByRole("listitem")).toHaveText(["Dashboard", "Settings"]);
+    await expect(breadcrumbs(employer.page).getByRole("listitem")).toHaveText(["Dashboard", "Settings", "Notification settings"]);
     await expectNoAxeViolations(employer.page);
     await employer.context.close();
   });

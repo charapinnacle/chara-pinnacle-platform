@@ -7,7 +7,7 @@ import { DataExportPanel } from "@/components/settings/data-export";
 import { listMyDataExports } from "@/lib/dal/data-export";
 import { isReleased } from "@/lib/dal/release";
 import { requireUser } from "@/lib/dal/session";
-import { homePath, notificationSettingsPath, settingsPath } from "@/lib/routes";
+import { homePath, settingsPath } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Download my data", robots: { index: false } };
 
@@ -18,9 +18,6 @@ export default async function DataExportPage({ params }: PageProps<"/[lang]/sett
   const user = await requireUser(lang, { consentGate: false });
   if (!(await isReleased("release_data_export"))) notFound();
   const data = await listMyDataExports();
-  // A company user's settings are the notification settings page, which the menu calls Settings; the export is not a
-  // notification setting, so the trail names the settings, as for a candidate.
-  const settings = { label: "Settings", href: user.accountKind === "worker" ? settingsPath(lang) : notificationSettingsPath(lang) };
 
   return (
     <div className="grid w-full max-w-3xl gap-page">
@@ -28,7 +25,7 @@ export default async function DataExportPage({ params }: PageProps<"/[lang]/sett
         title="Download my data"
         breadcrumb={
           <Breadcrumbs
-            items={[{ label: "Dashboard", href: homePath(lang, user.accountKind) }, settings, { label: "Download my data" }]}
+            items={[{ label: "Dashboard", href: homePath(lang, user.accountKind) }, { label: "Settings", href: settingsPath(lang) }, { label: "Download my data" }]}
           />
         }
       />

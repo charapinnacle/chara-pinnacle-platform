@@ -15,7 +15,7 @@ import { messagesPath } from "@/lib/routes";
 
 export type AppNavProps = {
   lang: string;
-  email: string | null;
+  name: string | null;
   accountKind: "worker" | "company" | null;
   organizations: readonly NavOrganization[];
   // The bell of the in-app notifications, while they are released and the person is a worker or a company user.
@@ -32,7 +32,7 @@ export type AppNavProps = {
 
 // What the header and the sidebar offer, for who is signed in: a candidate, or the role in the organisation named by the
 // address.
-export function useAppNavigation({ lang, email, accountKind, organizations, submissions, contactRequests, messages }: AppNavProps) {
+export function useAppNavigation({ lang, name, accountKind, organizations, submissions, contactRequests, messages }: AppNavProps) {
   const pathname = usePathname();
   const orgParam = useSearchParams().get("org");
   const organization = accountKind === "company" ? currentOrganization(lang, pathname, orgParam, organizations) : undefined;
@@ -40,7 +40,7 @@ export function useAppNavigation({ lang, email, accountKind, organizations, subm
   const links = isGatePage(lang, pathname) ? [] : offered;
   const roleLabel = accountKind === "worker" ? "Worker" : accountKind === "company" ? (organization?.roleLabel ?? "Company account") : undefined;
   const switcher = organizations.length > 1 ? organization : undefined;
-  const account = { email, roleLabel, links: accountKind ? accountLinks(lang, accountKind, switcher?.slug, organization && organization.role !== "member" ? organization.slug : undefined) : [] };
+  const account = { name, roleLabel, links: accountKind ? accountLinks(lang, accountKind, switcher?.slug, organization && organization.role !== "member" ? organization.slug : undefined) : [] };
   return { pathname, organization, links, switcher, account };
 }
 

@@ -229,23 +229,23 @@ describe("the account links", () => {
     ]);
   });
 
-  it("give an employer Settings, which are the notification settings, and My reports, because the settings page sends an employer away", () => {
+  it("give an employer Settings and My reports", () => {
     expect(accountLinks("en", "company").map(({ label, href }) => [label, href])).toEqual([
-      ["Settings", "/en/settings/notifications"],
+      ["Settings", "/en/settings"],
       ["My reports", "/en/reports"],
     ]);
   });
 
-  it("carry the organisation to the notification settings, so that a person in several organisations keeps the one they work in", () => {
-    const [notifications] = accountLinks("en", "company", "acme");
-    expect(notifications.href).toBe("/en/settings/notifications?org=acme");
-    expect(isCurrent("/en/settings/notifications", notifications)).toBe(true);
+  it("carry the organisation to Settings, so that a person in several organisations keeps the one they work in", () => {
+    const [settings] = accountLinks("en", "company", "acme");
+    expect(settings.href).toBe("/en/settings?org=acme");
+    expect(isCurrent("/en/settings", settings)).toBe(true);
   });
 
-  it("give an owner or admin the company profile of the organisation, which the sidebar does not hold", () => {
+  it("give an owner or admin the company profile of the organisation first, which the sidebar does not hold", () => {
     expect(accountLinks("en", "company", "acme", "acme").map(({ label, href }) => [label, href])).toEqual([
-      ["Settings", "/en/settings/notifications?org=acme"],
-      ["Company profile", "/en/org/acme/profile"],
+      ["Edit company profile", "/en/org/acme/profile"],
+      ["Settings", "/en/settings?org=acme"],
       ["My reports", "/en/reports"],
     ]);
   });
@@ -264,10 +264,10 @@ describe("the current page", () => {
     expect(isCurrent("/en/org/acme-two/jobs", vacancies)).toBe(false);
   });
 
-  it("is only the page itself when the link is exact, so Settings is not current on the notification settings", () => {
-    const [, settings] = accountLinks("en", "worker");
-    expect(isCurrent("/en/settings", settings)).toBe(true);
-    expect(isCurrent("/en/settings/notifications", settings)).toBe(false);
+  it("is only the page itself when the link is exact, so Edit company profile is not current on the pages below it", () => {
+    const [profile] = accountLinks("en", "company", "acme", "acme");
+    expect(isCurrent("/en/org/acme/profile", profile)).toBe(true);
+    expect(isCurrent("/en/org/acme/profile/logo", profile)).toBe(false);
   });
 });
 
