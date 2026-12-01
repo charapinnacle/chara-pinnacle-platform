@@ -7,12 +7,14 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
 import { CompanyPageSwitch } from "@/components/organization/company-page-switch";
+import { LogoSection } from "@/components/organization/logo-section";
 import { ProfileForm } from "@/components/organization/profile-form";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { getBillingState } from "@/lib/dal/billing";
 import { followerCountText } from "@/lib/connections/access";
 import { getCompanyPageEnabled } from "@/lib/dal/company-page";
 import { getFollowerCount } from "@/lib/dal/connections";
+import { getOwnLogoPath } from "@/lib/dal/organization-logos";
 import { getOrganizationProfile } from "@/lib/dal/organizations";
 import { getPartnerReview } from "@/lib/dal/partner-review";
 import { getCountries, getIndustries } from "@/lib/dal/reference";
@@ -35,13 +37,14 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
   const partner = organization.type !== "employer";
   if (partner && !(await isReleased("release_partner_directories"))) notFound();
   if (organization.suspended) return <SuspendedOrganization title="Company profile" subject="details" />;
-  const [profile, billing, countries, industries, companyPageReleased, review] = await Promise.all([
+  const [profile, billing, countries, industries, companyPageReleased, review, logoPath] = await Promise.all([
     getOrganizationProfile(organization.id),
     getBillingState(organization.id),
     getCountries(),
     getIndustries(),
     isReleased("release_partner_directories"),
     partner ? getPartnerReview(organization.id) : null,
+    getOwnLogoPath(organization.id),
   ]);
   // The switch of the public company page of an employer (FR-K5) belongs to release 2a and stays hidden until it is on.
   const [companyPageEnabled, followers] = companyPageReleased && !partner
@@ -71,6 +74,7 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
           until our team has decided. The display name, website and description change at once.
         </Notice>
       ) : null}
+      <LogoSection slug={slug} name={organization.displayName} path={logoPath} />
       <ProfileForm
         slug={slug}
         defaults={profile}

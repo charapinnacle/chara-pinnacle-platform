@@ -135,6 +135,11 @@ public = false
 file_size_limit = "15MiB"
 allowed_mime_types = ["application/pdf"]
 
+[storage.buckets.organization-logos]
+public = true
+file_size_limit = "1MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
+
 [storage.buckets.dsar-exports]
 public = false
 file_size_limit = "50MiB"

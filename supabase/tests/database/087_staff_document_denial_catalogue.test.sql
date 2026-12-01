@@ -29,8 +29,10 @@ select set_eq(
   $$values ('public.worker_documents.worker_documents_select_own'), ('public.worker_documents.worker_documents_insert_own'),
            ('public.worker_documents.worker_documents_update_own'), ('public.passport_shares.passport_shares_select_own'),
            ('audit.document_access_log.document_access_log_select_own'), ('storage.objects.passport_docs_owner_select'),
-           ('storage.objects.passport_docs_owner_insert'), ('storage.objects.passport_docs_owner_delete')$$,
-  'AC5: the eight policies on the document tables, the log and storage.objects are the owner policies, and a new one has to be reviewed here'
+           ('storage.objects.passport_docs_owner_insert'), ('storage.objects.passport_docs_owner_delete'),
+           ('storage.objects.organization_logos_insert'), ('storage.objects.organization_logos_select'),
+           ('storage.objects.organization_logos_delete')$$,
+  'AC5: the eleven policies on the document tables, the log and storage.objects are the owner policies and those of the public company logos (an owner or admin of the organisation, 20270315100000), and a new one has to be reviewed here'
 );
 select is_empty(
   $$select policyname from doc_policies where roles <> '{authenticated}'$$,
