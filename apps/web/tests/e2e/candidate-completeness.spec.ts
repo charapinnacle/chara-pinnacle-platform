@@ -34,7 +34,7 @@ test.describe("candidate passport: completeness", () => {
     await page.goto("/en/passport");
     await expectMeter(page, 55, "Languages");
     await expect(banner(page)).toBeVisible();
-    await page.getByRole("link", { name: "Languages" }).click();
+    await page.locator("#completeness").getByRole("link", { name: "Languages" }).click();
     await expect(page).toHaveURL(/\/en\/passport#languages$/);
 
     await page.getByLabel("Headline", { exact: true }).fill("Electrician");
