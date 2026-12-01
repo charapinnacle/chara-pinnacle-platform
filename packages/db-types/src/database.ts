@@ -2626,6 +2626,11 @@ isOneToOne: false
               "key": string,"label": string,"max": number,"min": number,"release_feature": string,"release_gaps": (string)[],"value": string,"value_type": string
             }[]
                            },
+"admin_list_users":
+{ Args: { "p_after_created"?: string,"p_after_id"?: string,"p_limit"?: number }; Returns: {
+              "account_kind": Database["public"]['Enums']["account_kind"],"created_at": string,"display_name": string,"email": string,"id": string,"last_sign_in_at": string,"organizations": string,"status": Database["public"]['Enums']["profile_status"]
+            }[]
+                           },
 "admin_moderation_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "hidden_vacancies": number,"suspended_organizations": number,"suspended_users": number
