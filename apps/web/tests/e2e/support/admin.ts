@@ -10,6 +10,7 @@ export type StaffRole = "admin" | "verification_reviewer" | "trust_safety";
 
 // The console entries of the Platform Administrator while every release switch is off.
 export const ADMIN_ENTRIES = [
+  "Dashboard",
   "Users",
   "Organisations",
   "Statistics",

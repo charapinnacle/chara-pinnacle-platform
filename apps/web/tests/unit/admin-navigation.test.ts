@@ -4,8 +4,9 @@ import { adminEntries, entriesFor } from "@/lib/admin/navigation";
 const labels = (roles: Parameters<typeof entriesFor>[0]) => entriesFor(roles).map((entry) => entry.label);
 
 describe("the entries of the console", () => {
-  it("give the Platform Administrator twelve functions, the reports, the plans, the settings, the retention periods and the direct-hiring rules among them", () => {
+  it("give the Platform Administrator the dashboard and twelve functions, the reports, the plans, the settings, the retention periods and the direct-hiring rules among them", () => {
     expect(labels(["admin"])).toEqual([
+      "Dashboard",
       "Users",
       "Organisations",
       "Statistics",
@@ -21,8 +22,8 @@ describe("the entries of the console", () => {
     ]);
   });
 
-  it("give the Trust & Safety Administrator the searches, the reports, the moderation of vacancies and the record of suspensions", () => {
-    expect(labels(["trust_safety"])).toEqual(["Users", "Organisations", "Reports", "Vacancy moderation", "Suspensions"]);
+  it("give the Trust & Safety Administrator the dashboard, the searches, the reports, the moderation of vacancies and the record of suspensions", () => {
+    expect(labels(["trust_safety"])).toEqual(["Dashboard", "Users", "Organisations", "Reports", "Vacancy moderation", "Suspensions"]);
   });
 
   it("give the Verification Reviewer none while release 2a is off", () => {
@@ -40,8 +41,8 @@ describe("the entries of the console", () => {
   });
 
   it("join the entries of a person with two roles once each, in the order of the console", () => {
-    expect(labels(["trust_safety", "admin"])).toHaveLength(14);
-    expect(new Set(labels(["trust_safety", "admin"])).size).toBe(14);
+    expect(labels(["trust_safety", "admin"])).toHaveLength(15);
+    expect(new Set(labels(["trust_safety", "admin"])).size).toBe(15);
   });
 
   it("give the plan editor and the settings to the Platform Administrator only, outside any release switch (FR-R2)", () => {

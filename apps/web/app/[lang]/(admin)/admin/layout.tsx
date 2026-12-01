@@ -16,7 +16,13 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const user = await getCurrentUser();
   const roles = user ? await getPlatformRoles() : [];
   const released = roles.length > 0 && (await isReleased("release_partner_directories")) ? (["release_partner_directories"] as const) : [];
-  const entries = entriesFor(roles, released).map(({ label, segment }) => ({ label, segment, href: adminPath(lang, segment) }));
+  const entries = entriesFor(roles, released).map(({ label, segment }) => ({
+    label,
+    segment,
+    href: adminPath(lang, segment),
+    // The dashboard is the console's home, so it is current only on its own address.
+    ...(segment === "" ? { exact: true as const } : {}),
+  }));
   const roleLabel = roles.map((role) => platformRoleLabels[role]).join(", ") || undefined;
 
   return (
