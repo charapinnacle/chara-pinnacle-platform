@@ -85,10 +85,11 @@ test.describe("in-app notifications (FR-T1)", () => {
     await first.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/en\/mfa/);
-    await expect(bell(page)).toHaveAccessibleName("Notifications, 3 unread");
     expect(unreadOf(company.owner.id)).toBe(3);
 
+    // The two-step page is in the sign-in layout, without the bell; the app header shows the new count again.
     await page.goto(LIST);
+    await expect(bell(page)).toHaveAccessibleName("Notifications, 3 unread");
     const markAll = page.getByRole("button", { name: "Mark all as read" });
     await waitForHydration(markAll);
     await markAll.click();
