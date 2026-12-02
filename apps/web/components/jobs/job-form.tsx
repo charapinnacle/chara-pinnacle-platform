@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useForm, type FieldErrors, type FieldPath } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors, type FieldPath } from "react-hook-form";
 import { toast, toastError } from "@/components/feedback/toast-store";
 import { CheckboxField } from "@/components/forms/checkbox-field";
 import { ComboboxField } from "@/components/forms/combobox-field";
@@ -12,6 +12,7 @@ import { InputField, TextareaField } from "@/components/forms/form-field";
 import { Notice } from "@/components/forms/notice";
 import { SelectField } from "@/components/forms/select-field";
 import { LegalLink } from "@/components/forms/text-link";
+import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { createJob, reportInvalidJobForm, updateJob } from "@/lib/actions/jobs";
 import type { OccupationItem, ReferenceItem } from "@/lib/dal/reference";
@@ -76,6 +77,8 @@ export function JobForm({ slug, occupations, industries, countries, currencies, 
     defaultValues: edit?.values ?? defaultValues,
   });
   const { control, formState, handleSubmit } = form;
+  const [country, city] = useWatch({ control, name: ["country", "city"] });
+  const cities = useCitySuggestions(country ?? "", city ?? "");
   // Read during render: the formState proxy only tracks isDirty once it has been read here.
   const { isDirty } = formState;
   const { submit } = useServerFormSubmit(form, { failureTitle: "Could not save the vacancy" });
@@ -160,7 +163,19 @@ export function JobForm({ slug, occupations, industries, countries, currencies, 
         placeholder="Choose a country"
         options={toOptions(countries)}
       />
-      <InputField control={control} name="city" id={ids.city} label="City" autoComplete="off" />
+      <ComboboxField
+        control={control}
+        name="city"
+        id={ids.city}
+        label="City"
+        description="Choose the country first: City then suggests its cities, and takes any city you type."
+        placeholder="Type a city"
+        emptyText="No suggestion"
+        options={cities}
+        maxLength={100}
+        prefiltered
+        freeText
+      />
       <SelectField
         control={control}
         name="employmentType"

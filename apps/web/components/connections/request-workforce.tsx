@@ -11,6 +11,7 @@ import { ComboboxField } from "@/components/forms/combobox-field";
 import { FormButton } from "@/components/forms/form-button";
 import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { InputField, TextareaField } from "@/components/forms/form-field";
+import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { requestWorkforce } from "@/lib/actions/connection-actions";
 import { agencyWorkRulesFor, type AgencyWorkRule } from "@/lib/compliance/agency-work";
@@ -83,6 +84,7 @@ function RequestForm({
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The workforce request was not sent" });
   const length = characters(useWatch({ control, name: "body" }));
   const destination = useWatch({ control, name: "destination" });
+  const cities = useCitySuggestions(destination ?? "", useWatch({ control, name: "cityRegion" }) ?? "");
 
   function onSubmit(values: WorkforceRequestFormOutput) {
     return submit(
@@ -126,7 +128,18 @@ function RequestForm({
         emptyText="No matching country"
       />
       <AgencyWorkNotice rules={agencyWorkRulesFor(agencyWorkRules, destination)} />
-      <InputField control={control} name="cityRegion" id={IDS.cityRegion} label="City or region" maxLength={100} />
+      <ComboboxField
+        control={control}
+        name="cityRegion"
+        id={IDS.cityRegion}
+        label="City or region"
+        placeholder="Type a city or region"
+        emptyText="No suggestion"
+        options={cities}
+        maxLength={100}
+        prefiltered
+        freeText
+      />
       <InputField control={control} name="startDate" id={IDS.startDate} label="Start date" type="date" />
       <TextareaField
         control={control}
