@@ -10,6 +10,7 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { InputField, TextareaField } from "@/components/forms/form-field";
 import { Notice } from "@/components/forms/notice";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
+import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { updateOrganizationProfile } from "@/lib/actions/organizations";
 import type { ReferenceItem } from "@/lib/dal/reference";
 import { characterCount } from "@/lib/i18n/format";
@@ -36,6 +37,7 @@ const ids = {
   legalName: "org-legal-name",
   displayName: "org-display-name",
   country: "org-country",
+  city: "org-city",
   industry: "org-industry",
   website: "org-website",
   description: "org-description",
@@ -53,6 +55,8 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
   const { control, formState, handleSubmit, reset } = form;
   const [duplicateLegalName, setDuplicateLegalName] = useState(false);
   const descriptionLength = useWatch({ control, name: "description" }).length;
+  const [country, city] = useWatch({ control, name: ["country", "city"] });
+  const cities = useCitySuggestions(country ?? "", city ?? "");
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
 
   function onSubmit(values: OrganizationProfileInput) {
@@ -104,6 +108,19 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
         label="Country"
         placeholder="Choose a country"
         options={toOptions(countries)}
+      />
+      <ComboboxField
+        control={control}
+        name="city"
+        id={ids.city}
+        label="City (optional)"
+        description="Choose the country first: City then suggests its cities, and takes any city you type."
+        placeholder="Type a city"
+        emptyText="No suggestion"
+        options={cities}
+        maxLength={100}
+        prefiltered
+        freeText
       />
       {partner ? null : (
         <ComboboxField

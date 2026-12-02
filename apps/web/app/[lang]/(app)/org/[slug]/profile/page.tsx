@@ -85,7 +85,7 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="text-h3 wrap-anywhere">{organization.displayName}</p>
           <p className="text-body text-muted-foreground">
-            {[organizationTypeLabels[organization.type], countryName].filter(Boolean).join(" · ")}
+            {[organizationTypeLabels[organization.type], [profile.city, countryName].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
           </p>
         </div>
       </Card>

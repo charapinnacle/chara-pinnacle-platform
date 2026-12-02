@@ -174,14 +174,23 @@ export const partnerOrganizationInputSchema = partnerOrganizationFormSchema.tran
   description: value.description === "" ? null : value.description,
 }));
 
+// Optional, as typed or picked from the suggestions of the country; the database refuses the same.
+const cityField = z
+  .string()
+  .trim()
+  .max(100, { error: "City must be 100 characters or fewer." })
+  .refine((value) => !/\p{Cc}/u.test(value), { error: "City cannot contain control characters." });
+
 // The profile page edits the company details; the identifier keeps its own owner-only form on the billing page.
 export const organizationProfileSchema = z.object({
   ...companyFields,
+  city: cityField,
   description: descriptionField,
 });
 
 export const partnerProfileSchema = z.object({
   ...companyFields,
+  city: cityField,
   ...noIndustry,
   description: partnerDescriptionField,
 });

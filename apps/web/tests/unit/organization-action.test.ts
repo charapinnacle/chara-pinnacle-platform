@@ -190,7 +190,7 @@ describe("createOrganization", () => {
 
 describe("updateOrganizationProfile", () => {
   const orgId = "0a1b2c3d-0000-4000-8000-000000000001";
-  const profile = { legalName: " Acme Bau AG ", displayName: "", country: "at", industry: "c", website: "", description: "" };
+  const profile = { legalName: " Acme Bau AG ", displayName: "", country: "at", city: " Wien ", industry: "c", website: "", description: "" };
   const refused = (message: string, details: string | null = null) => ({ data: null, error: { code: "P0001", message, details } });
 
   beforeEach(() => {
@@ -213,6 +213,7 @@ describe("updateOrganizationProfile", () => {
       p_website: "",
       p_description: "",
     });
+    expect(rpcMock).toHaveBeenCalledWith("set_organization_city", { p_org: orgId, p_city: "Wien" });
     expect(refreshShellMock).toHaveBeenCalledOnce();
   });
 

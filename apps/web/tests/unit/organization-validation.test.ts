@@ -143,7 +143,7 @@ describe("organization input schema", () => {
 });
 
 describe("organization profile schema", () => {
-  const profile = { legalName: "Acme Bau GmbH", displayName: "", country: "de", industry: "f", website: "", description: "" };
+  const profile = { legalName: "Acme Bau GmbH", displayName: "", country: "de", city: "", industry: "f", website: "", description: "" };
   const profileErrors = (overrides: Record<string, unknown>) => {
     const result = organizationProfileSchema.safeParse({ ...profile, ...overrides });
     return result.success ? {} : fieldErrors(result.error);
@@ -165,6 +165,12 @@ describe("organization profile schema", () => {
     const text = "We build halls.\n\n  Founded in 1999.";
     expect(organizationProfileSchema.parse({ ...profile, description: `  \n${text}\n ` }).description).toBe(text);
     expect(organizationProfileSchema.parse({ ...profile, description: " \n " }).description).toBe("");
+  });
+
+  it("takes an optional city of up to 100 characters, trimmed", () => {
+    expect(organizationProfileSchema.parse({ ...profile, city: " Hamburg " }).city).toBe("Hamburg");
+    expect(profileErrors({ city: "c".repeat(100) })).toEqual({});
+    expect(Object.keys(profileErrors({ city: "c".repeat(101) }))).toEqual(["city"]);
   });
 
   it("accepts 2000 characters in the description and refuses 2001, naming the field", () => {
