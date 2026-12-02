@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp } from "@/lib/csp";
 import { env } from "@/lib/env";
-import { localeRedirectPath } from "@/lib/i18n/locale";
+import { defaultLocale, localeRedirectPath } from "@/lib/i18n/locale";
 import { signedInLoginTarget } from "@/lib/safe-next";
 import { isPrivatePath } from "@/lib/seo/private-routes";
 import { updateSession } from "@/lib/supabase/proxy";
@@ -35,7 +35,18 @@ export async function proxy(request: NextRequest) {
   );
   requestHeaders.set("content-security-policy", csp);
 
-  const { response, supabase, userId } = await updateSession(request, requestHeaders);
+  const { response, supabase, userId, ended } = await updateSession(request, requestHeaders);
+  // A session that just ended on its own leaves a private page for the login, which says why.
+  if (ended && isPrivatePath(request.nextUrl.pathname)) {
+    const lang = request.nextUrl.pathname.split("/")[1] || defaultLocale;
+    const url = new URL(`/${lang}/login`, request.url);
+    url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    url.searchParams.set("ended", ended);
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    redirect.headers.set("x-robots-tag", "noindex, nofollow");
+    return redirect;
+  }
   // A signed-in person who opens the login page goes on at once, with a real redirect: the page itself renders inside the
   // loading boundary of (auth), where a redirect comes after the 200 has been sent. A sign-in error is still shown.
   const login = /^\/([^/]+)\/login\/?$/.exec(request.nextUrl.pathname);
