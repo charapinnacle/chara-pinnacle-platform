@@ -17,6 +17,7 @@ import { Notice } from "@/components/forms/notice";
 import { SelectField } from "@/components/forms/select-field";
 import { summaryItems } from "@/components/forms/summary-items";
 import { LegalLink, TextLink, textLinkVariants } from "@/components/forms/text-link";
+import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { agencyWorkRulesFor, type AgencyWorkRule } from "@/lib/compliance/agency-work";
 import { saveRequirement } from "@/lib/actions/requirements";
@@ -128,6 +129,8 @@ export function RequirementForm({
   const destinations = useWatch({ control, name: "destinations" });
   const mainCountry = useWatch({ control, name: "country" });
   const partnerNeed = useWatch({ control, name: "partnerNeed" });
+  const cityRegion = useWatch({ control, name: "cityRegion" });
+  const cities = useCitySuggestions(mainCountry ?? "", cityRegion ?? "");
   const staffingRules =
     partnerNeed === "staffing" || partnerNeed === "both"
       ? [mainCountry, ...destinations.map((row) => row.country)].flatMap((country, index, all) =>
@@ -298,7 +301,18 @@ export function RequirementForm({
         />
         <InputField control={control} name="workersNeeded" id={ids.workersNeeded} label="Number of workers" inputMode="numeric" />
         <ComboboxField control={control} name="country" id={ids.country} label="Country" placeholder="Choose a country" options={countryOptions} />
-        <InputField control={control} name="cityRegion" id={ids.cityRegion} label="City or region" autoComplete="off" />
+        <ComboboxField
+          control={control}
+          name="cityRegion"
+          id={ids.cityRegion}
+          label="City or region"
+          placeholder="Type a city or region"
+          emptyText="No suggestion"
+          options={cities}
+          maxLength={100}
+          prefiltered
+          freeText
+        />
         <ComboboxField control={control} name="industry" id={ids.industry} label="Industry" placeholder="Choose an industry" options={toOptions(industries)} />
       </fieldset>
 
