@@ -16,10 +16,13 @@ export function loggedInAt(amr: unknown): number | null {
 }
 
 // A session without a last-seen cookie (one from before this check, or a browser that lost it) is not ended for idling.
+// The cookie outlives a logout, so a last request from before the login belongs to an earlier session and counts as the
+// login itself.
 export function sessionEnd(now: number, signedInAt: number | null, lastSeen: number | null): SessionEnd | null {
   if (signedInAt !== null && now - signedInAt > SESSION_LIMIT_SECONDS) return "limit";
-  if (lastSeen !== null && now - lastSeen > IDLE_LIMIT_SECONDS) return "idle";
-  return null;
+  if (lastSeen === null) return null;
+  const lastActive = signedInAt === null ? lastSeen : Math.max(lastSeen, signedInAt);
+  return now - lastActive > IDLE_LIMIT_SECONDS ? "idle" : null;
 }
 
 export function parseLastSeen(value: string | undefined): number | null {
