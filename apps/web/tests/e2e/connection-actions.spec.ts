@@ -161,7 +161,10 @@ test.describe("Structured connection actions (FR-P2)", () => {
     await choose(page, "Occupation", "Welders and flame cutters");
     await dialog.getByLabel("Number of workers").fill("25");
     await expect(dialog.getByRole("combobox", { name: "Country of work", exact: true }), "the employer's country comes preselected").toHaveValue("Germany");
-    await dialog.getByLabel("City or region").fill("Hamburg");
+    const city = dialog.getByRole("combobox", { name: "City or region" });
+    await city.fill("Hamburg");
+    // Leaves the field with its suggestion list closed and the typed city kept.
+    await city.press("Tab");
     const start = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
     await pickDate(dialog.getByLabel("Start date"), start);
     await expectNoAxeViolations(page);
