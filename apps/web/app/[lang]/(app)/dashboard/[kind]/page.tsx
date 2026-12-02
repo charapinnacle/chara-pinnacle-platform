@@ -6,6 +6,7 @@ import { PartnerDashboard } from "@/components/dashboard/partner-dashboard";
 import { WorkerDashboard } from "@/components/dashboard/worker-dashboard";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
 import { ReportOutcomes } from "@/components/reports/report-outcomes";
+import { PendingInvitations } from "@/components/team/pending-invitations";
 import { dashboardTarget } from "@/lib/dashboard/partner-dashboard";
 import type { CompanySegment } from "@/lib/dashboard/segments";
 import { getDocumentReminders, hasUsableCv } from "@/lib/dal/documents";
@@ -69,9 +70,22 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     redirect(homePath(lang, user.accountKind));
   }
   const slug = typeof org === "string" ? org : undefined;
+  // A company account can be invited to a team after it registered; the invitation shows here as well as by email.
+  const invitations = (
+    <Suspense fallback={null}>
+      <PendingInvitations />
+    </Suspense>
+  );
   if (kind !== "worker") {
     const partner = await companyDashboard(lang, user, kind, slug);
-    if (partner) return partner;
+    if (partner) {
+      return (
+        <>
+          {invitations}
+          {partner}
+        </>
+      );
+    }
   }
   const outcomes = (
     <Suspense fallback={null}>
@@ -107,6 +121,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
 
   return (
     <>
+      {invitations}
       {outcomes}
       {await employerEntry(lang, user, slug)}
     </>

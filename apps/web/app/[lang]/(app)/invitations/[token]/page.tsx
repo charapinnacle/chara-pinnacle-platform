@@ -5,6 +5,7 @@ import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { AuthCard } from "@/components/layout/auth-card";
 import { AcceptInvitationButton } from "@/components/team/accept-invitation-button";
+import { acceptInvitation } from "@/lib/actions/team";
 import { getCurrentUser, requireUser } from "@/lib/dal/session";
 import { getInvitationPreview } from "@/lib/dal/team";
 import { formatDate } from "@/lib/i18n/format";
@@ -70,7 +71,7 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/invi
       description={`You are invited as ${roleLabels[preview.role].toLowerCase()}. The invitation was sent to ${preview.email} and is valid until ${formatDate(preview.expiresAt)}.`}
     >
       {user ? (
-        <AcceptInvitationButton token={parsed.data} />
+        <AcceptInvitationButton accept={acceptInvitation.bind(null, parsed.data)} />
       ) : (
         <div className="grid gap-2">
           <TextLink standalone href={`/${lang}/signup?invitation=${parsed.data}`}>
