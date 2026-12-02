@@ -154,6 +154,10 @@ export async function updateOrganizationProfile(
     p_website: parsed.data.website,
     p_description: parsed.data.description,
   });
+  const { error: cityError } = error
+    ? { error: null }
+    : await supabase.rpc("set_organization_city", { p_org: organization.id, p_city: parsed.data.city });
+  if (cityError) return refusal(cityError);
   if (error) {
     const path =
       organization.type === "employer"

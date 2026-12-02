@@ -90,7 +90,7 @@ export async function getOrganizationProfile(organizationId: string): Promise<Or
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("organizations")
-    .select("legal_name, display_name, based_in_country, industry_code, website, description")
+    .select("legal_name, display_name, based_in_country, based_in_city, industry_code, website, description")
     .eq("id", organizationId)
     .maybeSingle();
   if (error) throw new Error("The organization profile could not be loaded", { cause: error });
@@ -99,6 +99,7 @@ export async function getOrganizationProfile(organizationId: string): Promise<Or
       legalName: data.legal_name,
       displayName: data.display_name,
       country: data.based_in_country,
+      city: data.based_in_city ?? "",
       industry: data.industry_code ?? "",
       website: data.website ?? "",
       description: data.description ?? "",
