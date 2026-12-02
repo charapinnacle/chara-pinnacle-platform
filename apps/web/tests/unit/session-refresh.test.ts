@@ -15,7 +15,7 @@ function base64url(value: string) {
 const accessToken = [
   base64url(JSON.stringify({ alg: "HS256", typ: "JWT" })),
   base64url(JSON.stringify({ sub: "user-1", exp: 4102444800 })),
-  "signature",
+  base64url("signature"),
 ].join(".");
 
 function session(overrides: Record<string, unknown>) {
@@ -81,6 +81,40 @@ describe("proxy session refresh", () => {
     expect(nonce).toBeTruthy();
     expect(response.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
     expect(response.headers.get("x-request-id")).toBeTruthy();
+  });
+
+  it("logs out a session idle for more than 8 hours and sends a private page to the login, which says why", async () => {
+    stubSupabase();
+    const live = session({ expires_at: 4102444800 });
+    const idleSince = Math.floor(Date.now() / 1000) - 9 * 60 * 60;
+    const response = await proxy(
+      new NextRequest(`${origin}/en/dashboard/worker`, {
+        headers: { cookie: `${sessionCookie(live)}; chara_seen=${idleSince}` },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/en/login");
+    expect(location.searchParams.get("next")).toBe("/en/dashboard/worker");
+    expect(location.searchParams.get("ended")).toBe("idle");
+    const setCookie = response.headers.getSetCookie().join("\n");
+    expect(setCookie).toMatch(/sb-127-auth-token=;[^\n]*Max-Age=0/i);
+    expect(setCookie).toMatch(/chara_seen=;[^\n]*Max-Age=0/i);
+  });
+
+  it("keeps a session used in the last 8 hours", async () => {
+    stubSupabase();
+    const live = session({ expires_at: 4102444800 });
+    const recent = Math.floor(Date.now() / 1000) - 60 * 60;
+    const response = await proxy(
+      new NextRequest(`${origin}/en/dashboard/worker`, {
+        headers: { cookie: `${sessionCookie(live)}; chara_seen=${recent}` },
+      }),
+    );
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.getSetCookie().join("\n")).toMatch(/chara_seen=\d+;[^\n]*HttpOnly/i);
   });
 
   it("does not call Supabase or set cookies for an anonymous request", async () => {

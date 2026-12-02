@@ -15,7 +15,7 @@ export default async function LoginPage({
   params,
   searchParams,
 }: PageProps<"/[lang]/login">) {
-  const [{ lang }, { next, error }] = await Promise.all([params, searchParams]);
+  const [{ lang }, { next, error, ended }] = await Promise.all([params, searchParams]);
   const google = googleSignInEnabled();
   // Someone sent here by Post a job is most likely a new employer, so the sign-up link starts them as one.
   const signUp = typeof next === "string" && next === `/${lang}/post-job` ? signUpPath(lang, "company") : `/${lang}/signup`;
@@ -31,6 +31,13 @@ export default async function LoginPage({
         </p>
       }
     >
+      {ended === "idle" || ended === "limit" ? (
+        <Notice tone="info" role="status">
+          {ended === "idle"
+            ? "You were logged out after 8 hours without activity. Log in again to continue."
+            : "You were logged out because your session is 7 days old. Log in again to continue."}
+        </Notice>
+      ) : null}
       {isGoogleErrorCode(error) ? (
         <Notice tone="error" role="alert">
           {GOOGLE_ERRORS[error]}
