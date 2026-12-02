@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MailCheck } from "lucide-react";
 import { redirect } from "next/navigation";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { AuthCard } from "@/components/layout/auth-card";
@@ -34,6 +35,27 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/invi
   // recruitment or staffing company account a company of its own type.
   const wrongType =
     user?.accountKind === "company" && preview !== null && (user.intendedOrganizationType ?? "employer") !== preview.organizationType;
+
+  // Someone signed in with another address, such as the person who sent the invitation opening the link they copied:
+  // the invitation can only be accepted by the account of the invited address, so the page says whose it is.
+  if (user && preview && user.email?.toLowerCase() !== preview.email.toLowerCase()) {
+    return (
+      <AuthCard icon={MailCheck} title={`Invitation to join ${preview.organizationName}`}>
+        <Notice tone="info" role="status">
+          This invitation is for <strong className="wrap-anywhere">{preview.email}</strong>. You are logged in as{" "}
+          <strong className="wrap-anywhere">{user.email}</strong>, so you cannot accept it.
+        </Notice>
+        <p className="text-body text-muted-foreground">
+          If you sent this invitation, share the link with the person it is for. If it is for you, log out and open it again
+          with {preview.email}.
+        </p>
+        <LogoutButton next={`/${lang}/invitations/${parsed.data}`} label="Log out and continue" className="w-full" />
+        <TextLink standalone="center" href={homePath(lang, user.accountKind)}>
+          Back to your dashboard
+        </TextLink>
+      </AuthCard>
+    );
+  }
 
   if (user && (user.accountKind === "worker" || wrongType)) {
     return (
@@ -85,11 +107,6 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/invi
           </TextLink>
         </div>
       )}
-      {user ? (
-        <p className="text-small text-muted-foreground">
-          Not the right account? Log out and log in again with {preview.email}.
-        </p>
-      ) : null}
     </AuthCard>
   );
 }

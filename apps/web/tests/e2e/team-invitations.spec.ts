@@ -112,17 +112,21 @@ test.describe("team membership: invitations", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("FR-A5 AC10: a link for another address is refused with one message that names no cause, and links that do not work show the same page", async ({
+  test("FR-A5 AC10: a link for another address says whom it is for and offers to log out and continue, and links that do not work show one page", async ({
     page,
     browser,
   }) => {
     const team = await newTeam();
     const stranger = await createCommittedUser("company");
-    const token = seedInvitation(team, newEmail());
+    const invited = newEmail();
+    const token = seedInvitation(team, invited);
     await logIn(page, stranger, `/en/invitations/${token}`);
-    await page.getByRole("button", { name: "Accept invitation" }).click();
-    await expect(page.getByRole("alert").getByText(/not valid for your account/)).toBeVisible();
+    await expect(page.getByRole("status")).toContainText(`This invitation is for ${invited}. You are logged in as ${stranger.email}`);
+    await expect(page.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
     expect(memberRows(team)).toHaveLength(1);
+    await page.getByRole("button", { name: "Log out and continue" }).click();
+    await expect(page).toHaveURL(`/en/invitations/${token}`);
+    await expect(page.getByRole("link", { name: "I already have an account" })).toBeVisible();
 
     const visitor = await newVisitor(browser);
     for (const dead of ["x".repeat(43), "not-a-token", seedInvitation(team, newEmail(), "member", { expired: true })]) {

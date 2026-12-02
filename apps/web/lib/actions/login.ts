@@ -55,12 +55,14 @@ export async function signIn(input: LoginInput): Promise<LoginResult | undefined
   redirect(target === "/" ? await landingPath(defaultLocale, user?.accountKind ?? null) : target);
 }
 
-export async function signOut(): Promise<{ message: string } | undefined> {
+// next: a page of the site to open once logged out, such as an invitation meant for another account.
+export async function signOut(next?: string): Promise<{ message: string } | undefined> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) {
     logAuthFailure("Logout", error);
     return { message: GENERIC_FAILURE };
   }
-  redirect(`/${defaultLocale}/login`);
+  const target = safeNextPath(next);
+  redirect(target === "/" ? `/${defaultLocale}/login` : target);
 }
