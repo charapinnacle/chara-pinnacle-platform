@@ -141,3 +141,25 @@ export async function getInvitationPreview(token: string): Promise<InvitationPre
       }
     : null;
 }
+
+const myInvitationSchema = z.object({
+  id: z.string(),
+  organization_name: z.string(),
+  role: invitableRoleSchema,
+  expires_at: z.string(),
+});
+
+export type MyInvitation = { id: string; organizationName: string; role: z.infer<typeof invitableRoleSchema>; expiresAt: string };
+
+// The open invitations to the signed-in person's address that their company account can accept; none for anyone else.
+export async function listMyInvitations(): Promise<MyInvitation[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_invitations");
+  if (error) throw new Error("The invitations could not be loaded", { cause: error });
+  return z.array(myInvitationSchema).parse(data).map((row) => ({
+    id: row.id,
+    organizationName: row.organization_name,
+    role: row.role,
+    expiresAt: row.expires_at,
+  }));
+}

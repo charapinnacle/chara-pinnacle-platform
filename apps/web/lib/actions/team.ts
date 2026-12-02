@@ -2,6 +2,7 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import * as z from "zod";
 import { notFound, redirect } from "next/navigation";
 import { refreshAppShell } from "@/lib/app/refresh-shell";
 import { getOrganizationSlug } from "@/lib/dal/organizations";
@@ -183,7 +184,22 @@ export async function acceptInvitation(token: string): Promise<{ message: string
   const supabase = await createClient();
   const { data: organizationId, error } = await supabase.rpc("accept_invitation", { p_token: parsed.data });
   if (error) return { message: invitationRefusal(error) };
+  return joined(organizationId);
+}
 
+// An invitation listed in the app to a person who already has an account; the database checks it is to their address.
+export async function acceptInvitationById(id: string): Promise<{ message: string } | undefined> {
+  await requireUser(defaultLocale);
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return { message: INVITATION_INVALID };
+
+  const supabase = await createClient();
+  const { data: organizationId, error } = await supabase.rpc("accept_invitation_by_id", { p_invitation: parsed.data });
+  if (error) return { message: invitationRefusal(error) };
+  return joined(organizationId);
+}
+
+async function joined(organizationId: string): Promise<never> {
   await forgetInvitation();
   refreshAppShell();
   const slug = await getOrganizationSlug(organizationId).catch(() => null);

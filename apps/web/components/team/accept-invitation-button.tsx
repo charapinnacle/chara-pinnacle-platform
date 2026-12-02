@@ -4,10 +4,10 @@ import { useState, useTransition } from "react";
 import { toastError, toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
-import { acceptInvitation } from "@/lib/actions/team";
 import { isRedirectError } from "@/lib/redirect-error";
 
-export function AcceptInvitationButton({ token }: { token: string }) {
+// The action is a Server Action bound to the invitation: its emailed token, or its id when it is listed in the app.
+export function AcceptInvitationButton({ accept: action }: { accept: () => Promise<{ message: string } | undefined> }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -15,7 +15,7 @@ export function AcceptInvitationButton({ token }: { token: string }) {
     setMessage(null);
     startTransition(async () => {
       try {
-        const result = await acceptInvitation(token);
+        const result = await action();
         if (result) {
           setMessage(result.message);
           toastError("Could not accept the invitation", result.message);

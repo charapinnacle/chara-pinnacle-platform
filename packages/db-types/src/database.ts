@@ -2440,6 +2440,9 @@ isOneToOne: false
 "accept_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
+"accept_invitation_by_id":
+{ Args: { "p_invitation": string }; Returns: string
+                           },
 "accept_ownership_transfer":
 { Args: { "p_org": string }; Returns: undefined
                            },
@@ -3297,6 +3300,11 @@ isOneToOne: false
 "my_contact_request_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "pending": number,"received": number
+            }[]
+                           },
+"my_invitations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "expires_at": string,"id": string,"organization_name": string,"role": Database["public"]['Enums']["member_role"]
             }[]
                            },
 "my_platform_roles":
