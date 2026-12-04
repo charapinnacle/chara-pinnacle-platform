@@ -146,7 +146,8 @@ const accountStatePages = [
 // submitted candidate's page in submission-pipeline.spec.ts. The messages of release 2c, the inbox of a candidate (with rows,
 // empty and failed) and of an employer (with rows and filtered), and a conversation of an employer, a partner and a
 // candidate (empty, with messages and closed), are checked in messaging.spec.ts. Find Workers of an employer (with cards, a
-// rule notice, saved, empty, failed and from a requirement) and the public Find Workers page are checked in find-workers.spec.ts;
+// rule notice, saved, empty, failed and from a requirement), a worker's full profile and the public Find Workers page are checked
+// in find-workers.spec.ts;
 // the contact requests of a worker (with requests, the decline dialog and empty) and of an organisation (with an accepted and
 // a waiting request, and filtered) in contact-requests.spec.ts. The workforce corridors (the index filtered, a listed
 // corridor, a corridor below the threshold) and the network page of a destination are checked in
@@ -180,6 +181,7 @@ const releasedPages = [
   "/[lang]/org/[slug]/contact-requests",
   "/[lang]/org/[slug]/find-employers",
   "/[lang]/org/[slug]/find-workers",
+  "/[lang]/org/[slug]/find-workers/[card]",
   "/[lang]/org/[slug]/invitations",
   "/[lang]/org/[slug]/invitations/[id]",
   "/[lang]/org/[slug]/invitations/[id]/respond",

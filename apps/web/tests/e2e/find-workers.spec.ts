@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page, Response } from "@playwright/test";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { expectNoAxeViolations } from "./support/axe";
-import { execute, literal } from "./support/db";
+import { execute, literal, query } from "./support/db";
 import { waitForHydration } from "./support/hydration";
 import { createCommittedUser } from "./support/login";
 import { logIn } from "./support/login-page";
@@ -220,5 +220,35 @@ test.describe("Find Workers (FR-Q2)", () => {
     await logIn(member.page, acme.owner, "/en/find-workers");
     await expect(member.page.getByRole("link", { name: /^Find workers for / })).toHaveAttribute("href", searchUrl(acme.slug));
     await member.context.close();
+  });
+});
+
+test.describe("Full worker profile (owner decision 2026-12-05)", () => {
+  test("a worker who shows the full profile is opened by a paid employer from the card, and the opening is in the access log", async ({ page }) => {
+    test.setTimeout(120_000);
+    const team = await newTeam();
+    subscribe(team, "employer_starter");
+    const token = `osprey${uniqueToken()}`;
+    const worker = await visibleWorker(token, "DE");
+    const documentId = randomUUID();
+    execute(
+      `update public.worker_profiles set card_show_full_profile = true, current_city = 'Hamburg' where user_id = ${literal(worker.id)};
+       insert into public.worker_documents (id, worker_user_id, type, title, storage_path, file_name, mime, size_bytes, scan_status)
+       values (${literal(documentId)}, ${literal(worker.id)}, 'cv', 'Welding CV', ${literal(`${worker.id}/${documentId}/cv.pdf`)},
+         'cv.pdf', 'application/pdf', 2048, 'clean')`,
+    );
+
+    await signInAtAal1(page, team.owner, searchUrl(team.slug, `q=${token}`));
+    await expect(cards(page)).toHaveCount(1);
+    await cards(page).getByRole("link", { name: /^View full profile/ }).click();
+    await expect(page.getByRole("heading", { name: `${FIRST} ${LAST}`, level: 1 })).toBeVisible();
+    await expect(page.getByText(`MIG welder ${token} · Hamburg, Germany`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download Welding CV" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    expect(
+      query<{ n: number }>(
+        `select count(*)::int as n from audit.document_access_log where worker_user_id = ${literal(worker.id)} and purpose = 'full_profile_view'`,
+      )[0].n,
+    ).toBe(1);
   });
 });
