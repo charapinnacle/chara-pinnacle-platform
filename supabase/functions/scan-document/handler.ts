@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasSharedSecret } from "../_shared/auth.ts";
 import { json } from "../_shared/http.ts";
+import type { VirusScan } from "./cloudmersive.ts";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 // The buckets whose new objects are scanned, the shape of an object name (the second folder is the id of the row the file
@@ -26,8 +27,8 @@ const TARGETS: Readonly<Record<string, { name: RegExp; rpc: string; idParam: str
   },
 };
 const HEAD_BYTES = 8;
-// No scanning vendor is chosen yet (OPEN_QUESTIONS.md O4): a file whose first bytes are what it claims to be is recorded
-// as skipped, and the documents are served download-only. A vendor adds the status clean here.
+// Without a virus scanner a file whose first bytes are what it claims to be is recorded as skipped, and the documents are
+// served download-only; with one (Cloudmersive, when its key is set) the scanner's verdict makes it clean or rejected.
 const VERIFIED_STATUS = "skipped";
 const NOT_FOUND = "P0002";
 
@@ -35,6 +36,7 @@ interface ScanDeps {
   client: SupabaseClient;
   sharedSecret: string;
   fetch: typeof fetch;
+  virusScan?: VirusScan;
 }
 
 interface ObjectRecord {
@@ -118,6 +120,32 @@ async function readHead(deps: ScanDeps, bucket: string, path: string): Promise<U
   return head.subarray(0, filled);
 }
 
+async function readAll(deps: ScanDeps, bucket: string, path: string): Promise<Blob> {
+  const { data, error } = await deps.client.storage.from(bucket).createSignedUrl(path, 60);
+  if (error) {
+    throw error;
+  }
+  const response = await deps.fetch(data.signedUrl);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`object read answered ${response.status}`, { cause: { status: response.status } });
+  }
+  return await response.blob();
+}
+
+// The type check first, on the first bytes; only a file that is what it claims to be goes to the virus scanner.
+async function verdictFor(deps: ScanDeps, record: ObjectRecord): Promise<string> {
+  if (!deps.virusScan) {
+    const detected = detectType(await readHead(deps, record.bucket, record.path));
+    return detected !== null && detected === record.mimetype ? VERIFIED_STATUS : "rejected";
+  }
+  const file = await readAll(deps, record.bucket, record.path);
+  const detected = detectType(new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer()));
+  if (detected === null || detected !== record.mimetype) return "rejected";
+  const result = await deps.virusScan(file, record.path.split("/").pop() ?? "file");
+  return result === "clean" ? "clean" : "rejected";
+}
+
 function failure(error: unknown): void {
   const { status, code, error_code: errorCode, cause } = (typeof error === "object" && error !== null ? error : {}) as {
     status?: unknown;
@@ -154,8 +182,7 @@ export async function handleScanDocument(req: Request, deps: ScanDeps): Promise<
   }
 
   try {
-    const detected = detectType(await readHead(deps, record.bucket, record.path));
-    const verdict = detected !== null && detected === record.mimetype ? VERIFIED_STATUS : "rejected";
+    const verdict = await verdictFor(deps, record);
     const { data, error } = await deps.client.rpc(record.rpc, {
       [record.idParam]: record.rowId,
       p_path: record.path,

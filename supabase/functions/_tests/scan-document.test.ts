@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { cloudmersiveScan, type VirusScan } from "../scan-document/cloudmersive.ts";
 import { detectType, handleScanDocument } from "../scan-document/handler.ts";
 import { harness, reply, type Route } from "./harness.ts";
 
@@ -382,4 +383,85 @@ Deno.test("a response document whose name is not shaped {organization}/{document
     assert.deepEqual(await response.json(), { status: "ignored" });
     assert.equal(calls.length, 0);
   }
+});
+
+function scanWith(routes: Record<string, Route | Response>, virusScan: VirusScan) {
+  const { calls, client, fetch } = harness({ [SIGN]: signed, ...routes });
+  return {
+    calls,
+    run: () => handleScanDocument(request(webhook(pdfRecord())), { client, sharedSecret: SECRET, fetch, virusScan }),
+  };
+}
+
+Deno.test("with a virus scanner, the whole file is scanned and a clean result is recorded as clean", async () => {
+  const scanned: { size: number; name: string }[] = [];
+  const { calls, run } = scanWith(
+    { [READ]: new Response(Uint8Array.from(PDF)), [SET_STATUS]: reply(200, "clean") },
+    (file, name) => {
+      scanned.push({ size: file.size, name });
+      return Promise.resolve("clean");
+    },
+  );
+  const response = await run();
+  assert.deepEqual(await response.json(), { status: "clean" });
+  assert.deepEqual(scanned, [{ size: PDF.length, name: "My_CV__final_.pdf" }]);
+  assert.equal(calls.find((c) => c.method === "GET")?.headers.range, undefined, "the whole file is read");
+  assert.deepEqual(statusCalls(calls), [verdictBody("clean")]);
+});
+
+Deno.test("with a virus scanner, an infected file is recorded as rejected", async () => {
+  const { calls, run } = scanWith(
+    { [READ]: new Response(Uint8Array.from(PDF)), [SET_STATUS]: reply(200, "rejected") },
+    () => Promise.resolve("infected"),
+  );
+  assert.deepEqual(await (await run()).json(), { status: "rejected" });
+  assert.deepEqual(statusCalls(calls), [verdictBody("rejected")]);
+});
+
+Deno.test("with a virus scanner, a file that is not what it claims is rejected without being sent to the scanner", async () => {
+  let sent = false;
+  const { calls, run } = scanWith(
+    { [READ]: new Response(Uint8Array.from(TEXT)), [SET_STATUS]: reply(200, "rejected") },
+    () => {
+      sent = true;
+      return Promise.resolve("clean");
+    },
+  );
+  await run();
+  assert.equal(sent, false);
+  assert.deepEqual(statusCalls(calls), [verdictBody("rejected")]);
+});
+
+Deno.test("a scanner that fails leaves the row pending and answers 502", async () => {
+  const { calls, run } = scanWith(
+    { [READ]: new Response(Uint8Array.from(PDF)) },
+    () => Promise.reject(new Error("virus scan answered 503")),
+  );
+  assert.equal((await run()).status, 502);
+  assert.deepEqual(statusCalls(calls), []);
+});
+
+Deno.test("cloudmersiveScan sends the file with the key and reads CleanResult", async () => {
+  const seen: { url: string; key: string | null; file: FormDataEntryValue | null }[] = [];
+  const fakeFetch = (verdict: unknown, status = 200): typeof fetch => (input, init) => {
+    seen.push({
+      url: String(input),
+      key: new Headers(init?.headers).get("apikey"),
+      file: (init?.body as FormData).get("inputFile"),
+    });
+    return Promise.resolve(new Response(JSON.stringify(verdict), { status }));
+  };
+  const file = new Blob([Uint8Array.from(PDF)], { type: "application/pdf" });
+  assert.equal(await cloudmersiveScan("k1", fakeFetch({ CleanResult: true }))(file, "cv.pdf"), "clean");
+  assert.equal(
+    await cloudmersiveScan("k1", fakeFetch({ CleanResult: false, FoundViruses: [{}] }))(file, "cv.pdf"),
+    "infected",
+  );
+  assert.equal(seen[0].url, "https://api.cloudmersive.com/virus/scan/file");
+  assert.equal(seen[0].key, "k1");
+  assert.equal((seen[0].file as File).name, "cv.pdf");
+  await assert.rejects(cloudmersiveScan("k1", fakeFetch({}, 401))(file, "cv.pdf"));
+  await assert.rejects(cloudmersiveScan("k1", fakeFetch({ nothing: 1 }))(file, "cv.pdf"));
+  await cloudmersiveScan("k1", fakeFetch({ CleanResult: true }), "https://eu.example/")(file, "cv.pdf");
+  assert.equal(seen.at(-1)?.url, "https://eu.example/virus/scan/file");
 });
