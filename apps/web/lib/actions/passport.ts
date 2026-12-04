@@ -119,8 +119,8 @@ async function updateProfile(values: ProfileUpdate): Promise<PassportResult> {
 export async function saveBasics(input: BasicsInput): Promise<PassportResult> {
   const parsed = basicsSchema.safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  const { firstName, lastName, headline, country } = parsed.data;
-  return updateProfile({ first_name: firstName, last_name: lastName, headline, current_country: country });
+  const { firstName, lastName, headline, country, city } = parsed.data;
+  return updateProfile({ first_name: firstName, last_name: lastName, headline, current_country: country, current_city: city });
 }
 
 export async function saveOccupation(input: OccupationInput): Promise<PassportResult> {

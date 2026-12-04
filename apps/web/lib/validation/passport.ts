@@ -75,8 +75,19 @@ export const createPassportSchema = z.object({
   country: countryCodeSchema,
 });
 
-export const basicsFormSchema = createPassportSchema.extend({ headline: headlineText });
-export const basicsSchema = basicsFormSchema.transform((value) => ({ ...value, headline: value.headline === "" ? null : value.headline }));
+// Optional; employers see it only on an application the worker sent.
+const citySchema = z
+  .string()
+  .trim()
+  .max(100, { error: "City must be 100 characters or fewer." })
+  .refine((value) => !/\p{Cc}/u.test(value), { error: "City cannot contain control characters." });
+
+export const basicsFormSchema = createPassportSchema.extend({ headline: headlineText, city: citySchema });
+export const basicsSchema = basicsFormSchema.transform((value) => ({
+  ...value,
+  headline: value.headline === "" ? null : value.headline,
+  city: value.city === "" ? null : value.city,
+}));
 
 export const occupationFormSchema = z.object({
   occupation: z

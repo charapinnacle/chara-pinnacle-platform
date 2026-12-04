@@ -1,8 +1,10 @@
 "use client";
 
+import { useWatch } from "react-hook-form";
 import { ComboboxField } from "@/components/forms/combobox-field";
 import { FormButton } from "@/components/forms/form-button";
 import { InputField } from "@/components/forms/form-field";
+import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { usePassportForm } from "@/components/passport/use-passport-form";
 import { saveBasics } from "@/lib/actions/passport";
 import type { ReferenceItem } from "@/lib/dal/reference";
@@ -17,6 +19,8 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
     saved: "Your details were saved",
   });
   const { control, formState } = form;
+  const [country, city] = useWatch({ control, name: ["country", "city"] });
+  const cities = useCitySuggestions(country ?? "", city ?? "");
 
   return (
     <form noValidate className="grid gap-5" onSubmit={onSubmit}>
@@ -34,6 +38,18 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
         label="Current country"
         placeholder="Choose a country"
         options={toOptions(countries)}
+      />
+      <ComboboxField
+        control={control}
+        name="city"
+        label="City (optional)"
+        description="Employers see it only on an application you send them."
+        placeholder="Type a city"
+        emptyText="No suggestion"
+        options={cities}
+        maxLength={100}
+        prefiltered
+        freeText
       />
       <FormButton type="submit" busy={formState.isSubmitting}>
         {formState.isSubmitting ? "Saving..." : "Save details"}

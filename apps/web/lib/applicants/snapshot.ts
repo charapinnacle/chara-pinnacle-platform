@@ -7,6 +7,7 @@ const snapshotSchema = z.object({
   last_name: z.string().nullish(),
   headline: z.string().nullish(),
   current_country: z.string().nullish(),
+  current_city: z.string().nullish(),
   occupation: z.string().nullish(),
   years_experience: z.number().nullish(),
   availability: z.enum(["now", "from_date", "unavailable"]).nullish(),

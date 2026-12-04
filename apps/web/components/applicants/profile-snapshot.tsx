@@ -53,6 +53,7 @@ export function ProfileSnapshot({ snapshot, coverNote, submittedAt, changed, cou
         {snapshot.headline ? <Row label="Headline">{snapshot.headline}</Row> : null}
         {snapshot.occupation ? <Row label="Occupation">{snapshot.occupation}</Row> : null}
         {snapshot.current_country ? <Row label="Country">{country(snapshot.current_country)}</Row> : null}
+        {snapshot.current_city ? <Row label="City">{snapshot.current_city}</Row> : null}
         {experience != null ? <Row label="Experience">{experience === 1 ? "1 year" : `${experience} years`}</Row> : null}
         {availability ? <Row label="Availability">{availability}</Row> : null}
         {snapshot.skills.length > 0 ? (

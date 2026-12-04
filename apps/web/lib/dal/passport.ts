@@ -10,6 +10,7 @@ export type Passport = {
   lastName: string;
   headline: string | null;
   country: string;
+  city: string | null;
   occupationId: string | null;
   yearsExperience: number | null;
   availability: Enums["worker_availability"] | null;
@@ -39,7 +40,7 @@ export const getPassport = cache(async (userId: string): Promise<Passport | null
   const { data, error } = await supabase
     .from("worker_profiles")
     .select(
-      `first_name, last_name, headline, current_country, occupation_id, years_experience, availability, available_from,
+      `first_name, last_name, headline, current_country, current_city, occupation_id, years_experience, availability, available_from,
        worker_skills(id, skill), worker_languages(language_code, cefr_level),
        worker_preferred_countries(country_code), worker_work_authorizations(country_code, expires_on),
        worker_training(id, course, provider, year_completed),
@@ -63,6 +64,7 @@ export const getPassport = cache(async (userId: string): Promise<Passport | null
     lastName: data.last_name,
     headline: data.headline,
     country: data.current_country,
+    city: data.current_city,
     occupationId: data.occupation_id,
     yearsExperience: data.years_experience,
     availability: data.availability,
