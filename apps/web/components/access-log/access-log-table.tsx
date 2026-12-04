@@ -4,6 +4,14 @@ import { formatDateTime } from "@/lib/i18n/format";
 
 const FORMER_ORGANISATION = "A former organisation";
 const DELETED_DOCUMENT = "Deleted document";
+const FULL_PROFILE = "Your full profile";
+
+const purposeLabels: Record<string, string> = {
+  application_review: "Application review",
+  submission_review: "Candidate submission",
+  full_profile: "Full profile in Find Workers",
+  full_profile_view: "Full profile in Find Workers",
+};
 
 export function AccessLogTable({ items }: { items: AccessLogItem[] }) {
   return (
@@ -25,7 +33,7 @@ export function AccessLogTable({ items }: { items: AccessLogItem[] }) {
         <tbody>
           {items.map((item) => {
             const organisation = item.organizationName ?? FORMER_ORGANISATION;
-            const document = item.documentTitle ?? DELETED_DOCUMENT;
+            const document = item.purpose === "full_profile_view" ? FULL_PROFILE : (item.documentTitle ?? DELETED_DOCUMENT);
             return (
               <tr key={item.id} className="border-t align-top">
                 <th scope="row" className="min-w-32 px-3 py-3 text-start font-medium break-words">
@@ -35,7 +43,7 @@ export function AccessLogTable({ items }: { items: AccessLogItem[] }) {
                 <td className="px-3 py-3">
                   <time dateTime={item.accessedAt}>{formatDateTime(item.accessedAt)}</time>
                 </td>
-                <td className="px-3 py-3">Application review</td>
+                <td className="px-3 py-3">{purposeLabels[item.purpose] ?? "Application review"}</td>
                 <td className="px-3 py-3">
                   <LegalLink slug={COMPLAINTS_SLUG} newTabLabel="(opens in a new tab)">
                     Report suspicious access

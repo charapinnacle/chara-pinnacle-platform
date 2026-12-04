@@ -2085,13 +2085,13 @@ isOneToOne: false
                   ]
                 },"worker_profiles": {
                   Row: {
-                    "availability": Database["public"]['Enums']["worker_availability"] | null,"available_from": string | null,"card_id": string,"card_show_employment_history": boolean,"card_show_industries": boolean,"card_show_training": boolean,"created_at": string,"current_city": string | null,"current_country": string,"first_name": string,"headline": string | null,"last_name": string,"occupation_id": string | null,"searchable": boolean,"updated_at": string,"user_id": string,"visibility_reminded_at": string | null,"years_experience": number | null
+                    "availability": Database["public"]['Enums']["worker_availability"] | null,"available_from": string | null,"card_id": string,"card_show_employment_history": boolean,"card_show_full_profile": boolean,"card_show_industries": boolean,"card_show_training": boolean,"created_at": string,"current_city": string | null,"current_country": string,"first_name": string,"headline": string | null,"last_name": string,"occupation_id": string | null,"searchable": boolean,"updated_at": string,"user_id": string,"visibility_reminded_at": string | null,"years_experience": number | null
                   }
                   Insert: {
-                    "availability"?: Database["public"]['Enums']["worker_availability"] | null,"available_from"?: string | null,"card_id"?: string,"card_show_employment_history"?: boolean,"card_show_industries"?: boolean,"card_show_training"?: boolean,"created_at"?: string,"current_city"?: string | null,"current_country": string,"first_name": string,"headline"?: string | null,"last_name": string,"occupation_id"?: string | null,"searchable"?: boolean,"updated_at"?: string,"user_id": string,"visibility_reminded_at"?: string | null,"years_experience"?: number | null
+                    "availability"?: Database["public"]['Enums']["worker_availability"] | null,"available_from"?: string | null,"card_id"?: string,"card_show_employment_history"?: boolean,"card_show_full_profile"?: boolean,"card_show_industries"?: boolean,"card_show_training"?: boolean,"created_at"?: string,"current_city"?: string | null,"current_country": string,"first_name": string,"headline"?: string | null,"last_name": string,"occupation_id"?: string | null,"searchable"?: boolean,"updated_at"?: string,"user_id": string,"visibility_reminded_at"?: string | null,"years_experience"?: number | null
                   }
                   Update: {
-                    "availability"?: Database["public"]['Enums']["worker_availability"] | null,"available_from"?: string | null,"card_id"?: string,"card_show_employment_history"?: boolean,"card_show_industries"?: boolean,"card_show_training"?: boolean,"created_at"?: string,"current_city"?: string | null,"current_country"?: string,"first_name"?: string,"headline"?: string | null,"last_name"?: string,"occupation_id"?: string | null,"searchable"?: boolean,"updated_at"?: string,"user_id"?: string,"visibility_reminded_at"?: string | null,"years_experience"?: number | null
+                    "availability"?: Database["public"]['Enums']["worker_availability"] | null,"available_from"?: string | null,"card_id"?: string,"card_show_employment_history"?: boolean,"card_show_full_profile"?: boolean,"card_show_industries"?: boolean,"card_show_training"?: boolean,"created_at"?: string,"current_city"?: string | null,"current_country"?: string,"first_name"?: string,"headline"?: string | null,"last_name"?: string,"occupation_id"?: string | null,"searchable"?: boolean,"updated_at"?: string,"user_id"?: string,"visibility_reminded_at"?: string | null,"years_experience"?: number | null
                   }
                   Relationships: [
                     {
@@ -2925,6 +2925,9 @@ isOneToOne: false
 "follower_count":
 { Args: { "p_org": string }; Returns: Json
                            },
+"full_profile_cards":
+{ Args: { "p_cards": (string)[],"p_org": string }; Returns: string[]
+                           },
 "get_applicant":
 { Args: { "p_application_id": string }; Returns: {
               "applicant_name": string,"applied_at": string,"id": string,"job_id": string,"job_title": string,"note_max_chars": number,"organization_id": string,"shortlisting_available": boolean,"stage_change_blocked": string,"status": Database["public"]['Enums']["application_status"]
@@ -3038,6 +3041,9 @@ isOneToOne: false
 { Args: { "p_org": string,"p_requirement": string }; Returns: {
               "applies": boolean,"can_respond": boolean,"detail": string,"invited": boolean,"licence_missing": (string)[],"limit_value": number,"max_capacity": number,"period_resets_at": string,"refusal": string,"requirement_id": string,"response_id": string,"response_status": Database["public"]['Enums']["response_status"],"used": number
             }[]
+                           },
+"get_worker_full_profile":
+{ Args: { "p_card": string,"p_org": string }; Returns: Json
                            },
 "grant_platform_role":
 { Args: { "p_reason": string,"p_role": string,"p_user_id": string }; Returns: undefined
@@ -3541,6 +3547,9 @@ isOneToOne: false
                            },
 "set_display_name":
 { Args: { "p_name": string }; Returns: undefined
+                           },
+"set_full_profile_visibility":
+{ Args: { "p_visible": boolean }; Returns: boolean
                            },
 "set_legal_entity_identifier":
 { Args: { "p_identifier": string,"p_kind": string,"p_org": string }; Returns: undefined

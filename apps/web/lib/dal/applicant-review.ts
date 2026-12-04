@@ -108,7 +108,7 @@ const linkSchema = z.object({ url: z.url({ protocol: /^https?$/ }) });
 // candidate's document is opened for submission_review (FR-O5 AC6).
 export async function requestDocumentLink(
   documentId: string,
-  purpose: "application_review" | "submission_review" = "application_review",
+  purpose: "application_review" | "submission_review" | "full_profile" = "application_review",
 ): Promise<DocumentLink> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getSession();

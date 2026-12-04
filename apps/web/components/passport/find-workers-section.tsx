@@ -8,7 +8,7 @@ import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
 import { SwitchControl } from "@/components/forms/switch-control";
 import { LegalLink } from "@/components/forms/text-link";
-import { setCardSections, setWorkerVisibility } from "@/lib/actions/worker-visibility";
+import { setCardSections, setFullProfileVisibility, setWorkerVisibility } from "@/lib/actions/worker-visibility";
 import type { CardSections } from "@/lib/dal/worker-visibility";
 import { formatDate } from "@/lib/i18n/format";
 import { parseLegalBody } from "@/lib/public/legal-body";
@@ -17,6 +17,7 @@ import { displayTitle } from "@/lib/validation/consents";
 
 const VISIBILITY_FAILED = "Your Find Workers card was not changed";
 const SECTIONS_FAILED = "Your card sections were not changed";
+const FULL_PROFILE_FAILED = "Your full profile setting was not changed";
 
 // The consent text as the legal pages render it: "## " lines as headings, the rest as paragraphs, all as text.
 export function ConsentWording({ body }: { body: string }) {
@@ -46,6 +47,7 @@ type FindWorkersSectionProps = {
   visibleSince: string | null;
   confirmBy: string | null;
   sections: CardSections;
+  fullProfile: boolean;
   consent: VisibilityConsent | null;
 };
 
@@ -90,7 +92,15 @@ function SectionSwitch({
 // chooses the optional sections. Each switch shows the new state while its call runs and returns to the previous one when
 // the call fails, with an error toast. While the yearly reminder waits, Keep my card visible confirms through the same
 // dialog (AC8).
-export function FindWorkersSection({ optedIn, hiddenByAccount, visibleSince: since, confirmBy: due, sections: initialSections, consent }: FindWorkersSectionProps) {
+export function FindWorkersSection({
+  optedIn,
+  hiddenByAccount,
+  visibleSince: since,
+  confirmBy: due,
+  sections: initialSections,
+  fullProfile: initialFullProfile,
+  consent,
+}: FindWorkersSectionProps) {
   const [visible, setVisible] = useState(optedIn);
   const [visibleSince, setVisibleSince] = useState(since);
   const [confirmBy, setConfirmBy] = useState(due);
@@ -98,6 +108,11 @@ export function FindWorkersSection({ optedIn, hiddenByAccount, visibleSince: sin
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const [sectionsPending, startSections] = useTransition();
+  const [fullProfile, setFullProfile] = useState(initialFullProfile);
+  const [confirmingFull, setConfirmingFull] = useState(false);
+  const [fullPending, startFull] = useTransition();
+  const fullLabelId = useId();
+  const fullDescriptionId = useId();
   const labelId = useId();
   const descriptionId = useId();
 
@@ -141,11 +156,35 @@ export function FindWorkersSection({ optedIn, hiddenByAccount, visibleSince: sin
         }
         setVisibleSince(null);
         setConfirmBy(null);
+        setFullProfile(false);
         toast({ title: "Your card is hidden from Find Workers", description: "Companies no longer find you. Your conversations stay." });
       } catch (error) {
         if (isRedirectError(error)) return;
         setVisible(true);
         toastNetworkError(VISIBILITY_FAILED);
+      }
+    });
+  }
+
+  function changeFullProfile(next: boolean) {
+    setConfirmingFull(false);
+    setFullProfile(next);
+    startFull(async () => {
+      try {
+        const result = await setFullProfileVisibility(next);
+        if (result.message !== undefined) {
+          setFullProfile(!next);
+          toastError(FULL_PROFILE_FAILED, result.message);
+          return;
+        }
+        toast({
+          title: next ? "Companies can now open your full profile" : "Your full profile is hidden again",
+          description: next ? "Every company that opens it appears in your access log." : "Companies see your card without your name.",
+        });
+      } catch (error) {
+        if (isRedirectError(error)) return;
+        setFullProfile(!next);
+        toastNetworkError(FULL_PROFILE_FAILED);
       }
     });
   }
@@ -230,6 +269,51 @@ export function FindWorkersSection({ optedIn, hiddenByAccount, visibleSince: sin
           </ul>
         </div>
       ) : null}
+
+      {visible && !hiddenByAccount ? (
+        <div className="flex items-start justify-between gap-6 border-t pt-4">
+          <div className="grid gap-1">
+            <span id={fullLabelId} className="font-medium">
+              Make my full profile visible to companies
+            </span>
+            <p id={fullDescriptionId} className="text-small text-muted-foreground">
+              {fullProfile
+                ? "On: companies with a paid plan can open your name, city, experience and documents. Each opening is in your access log."
+                : "Off: companies see your card without your name or documents."}
+            </p>
+          </div>
+          <SwitchControl
+            checked={fullProfile}
+            pending={fullPending}
+            labelledBy={fullLabelId}
+            describedBy={fullDescriptionId}
+            onToggle={() => {
+              if (fullProfile) changeFullProfile(false);
+              else setConfirmingFull(true);
+            }}
+          />
+        </div>
+      ) : null}
+
+      <ModalDialog open={confirmingFull} onClose={() => setConfirmingFull(false)} title="Make your full profile visible?">
+        <p className="text-body leading-relaxed">
+          Employers, recruitment companies and staffing companies with a paid plan will be able to open your full profile from your card:
+          your name, city, headline, occupation, experience, skills, languages, employment history with employer names, training, work
+          authorisation, and the CV and certificates you uploaded.
+        </p>
+        <p className="text-body leading-relaxed">
+          Every company that opens it or downloads a document appears in your access log. You can turn this off at any time, and it turns off
+          when you hide your card.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirmingFull(false)}>
+            Cancel
+          </FormButton>
+          <FormButton type="button" onClick={() => changeFullProfile(true)}>
+            Make it visible
+          </FormButton>
+        </div>
+      </ModalDialog>
 
       {consent ? (
         <ModalDialog open={confirming} onClose={() => setConfirming(false)} title="Show your card in Find Workers?">

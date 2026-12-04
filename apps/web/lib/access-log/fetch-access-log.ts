@@ -5,6 +5,7 @@ export type AccessLogItem = {
   organizationName: string | null;
   documentTitle: string | null;
   accessedAt: string;
+  purpose: string;
 };
 
 export type AccessLogCursor = { accessedAt: string; id: number };
@@ -20,7 +21,7 @@ export async function fetchAccessLog(
 ): Promise<{ items: AccessLogItem[]; hasMore: boolean }> {
   let query = (await createLazyClient())
     .from("v_my_document_access_log")
-    .select("id, organization_name, document_title, accessed_at")
+    .select("id, organization_name, document_title, accessed_at, purpose")
     .order("accessed_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(ACCESS_LOG_PAGE_SIZE + 1);
@@ -40,6 +41,7 @@ export async function fetchAccessLog(
               organizationName: row.organization_name,
               documentTitle: row.document_title,
               accessedAt: row.accessed_at,
+              purpose: row.purpose ?? "application_review",
             },
           ],
     ),

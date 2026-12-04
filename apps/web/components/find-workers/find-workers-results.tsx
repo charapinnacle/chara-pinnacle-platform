@@ -5,8 +5,10 @@ import { InviteToJob } from "@/components/connections/invite-to-job";
 import { SendContactRequest } from "@/components/contact-requests/send-contact-request";
 import { SaveCardButton } from "@/components/find-workers/save-card-button";
 import { WorkerCard, type CardNames } from "@/components/find-workers/worker-card";
+import { LinkButton } from "@/components/layout/link-button";
 import { sentStatusLabels } from "@/lib/contact-requests/presentation";
 import { cardContactRequests, type CardContactState, type OpenVacancy } from "@/lib/dal/contact-requests";
+import { fullProfileCards } from "@/lib/dal/full-profile";
 import {
   listSavedWorkerCards,
   savedCardIds,
@@ -105,9 +107,11 @@ type ResultCardProps = {
   saved: boolean;
   contact: CardContactState | undefined;
   context: FindWorkersContext;
+  // The worker made the full profile visible and the organisation may open it.
+  fullProfile: boolean;
 };
 
-function ResultCard({ card, directContact, destination, notice, matched, saved, contact, context }: ResultCardProps) {
+function ResultCard({ card, directContact, destination, notice, matched, saved, contact, context, fullProfile }: ResultCardProps) {
   const { lang, slug, names, requirementId } = context;
   return (
     <li className="grid gap-3">
@@ -123,6 +127,11 @@ function ResultCard({ card, directContact, destination, notice, matched, saved, 
       <div className="flex flex-wrap items-center gap-3">
         <ContactAction card={card} directContact={directContact} destination={destination} contact={contact} context={context} />
         <SaveCardButton slug={slug} cardId={card.card_id} requirementId={requirementId} saved={saved} cardLabel={cardLabel(card, names)} />
+        {fullProfile ? (
+          <LinkButton href={`${findWorkersPath(lang, slug)}/${card.card_id}`} variant="secondary">
+            View full profile<span className="sr-only"> of {cardLabel(card, names)}</span>
+          </LinkButton>
+        ) : null}
       </div>
     </li>
   );
@@ -200,7 +209,11 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
   if (search.state === "refused") return <FindWorkersRefusalNotice reason={search.reason} context={context} />;
 
   const { results, nextCursor, cursorIgnored } = search;
-  const contacts = await cardContactRequests(organizationId, results.map(({ card }) => card.card_id));
+  const cardIds = results.map(({ card }) => card.card_id);
+  const [contacts, fullProfiles] = await Promise.all([
+    cardContactRequests(organizationId, cardIds),
+    fullProfileCards(organizationId, cardIds),
+  ]);
   const ignoredCursor = cursorIgnored ? (
     <Notice tone="warning" role="alert">
       {findWorkersCursorError}
@@ -246,6 +259,7 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
               saved={saved.has(card.card_id)}
               contact={contacts.get(card.card_id)}
               context={context}
+              fullProfile={fullProfiles.has(card.card_id)}
             />
           ))}
         </ul>
@@ -266,7 +280,17 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
   );
 }
 
-function SavedCard({ saved, contact, context }: { saved: SavedWorkerCard; contact: CardContactState | undefined; context: FindWorkersContext }) {
+function SavedCard({
+  saved,
+  contact,
+  context,
+  fullProfile,
+}: {
+  saved: SavedWorkerCard;
+  contact: CardContactState | undefined;
+  context: FindWorkersContext;
+  fullProfile: boolean;
+}) {
   if (!saved.visible) {
     return (
       <li className="grid gap-3 rounded-lg border p-4">
@@ -287,6 +311,7 @@ function SavedCard({ saved, contact, context }: { saved: SavedWorkerCard; contac
       saved
       contact={contact}
       context={context}
+      fullProfile={fullProfile}
     />
   );
 }
@@ -294,10 +319,11 @@ function SavedCard({ saved, contact, context }: { saved: SavedWorkerCard; contac
 // The cards saved for the requirement the search was opened from, or for the organisation (FR-Q2 AC12, SOP step Act).
 export async function SavedWorkers({ organizationId, context }: { organizationId: string; context: FindWorkersContext }) {
   const saved = await listSavedWorkerCards(organizationId, context.requirementId);
-  const contacts = await cardContactRequests(
-    organizationId,
-    saved.filter((item) => item.visible).map((item) => item.cardId),
-  );
+  const visibleIds = saved.filter((item) => item.visible).map((item) => item.cardId);
+  const [contacts, fullProfiles] = await Promise.all([
+    cardContactRequests(organizationId, visibleIds),
+    fullProfileCards(organizationId, visibleIds),
+  ]);
   return (
     <section aria-labelledby="saved-workers-heading" className="grid gap-3">
       <h2 id="saved-workers-heading" className="text-h2">
@@ -308,7 +334,13 @@ export async function SavedWorkers({ organizationId, context }: { organizationId
       ) : (
         <ul aria-label="Saved workers" className="grid gap-6">
           {saved.map((item) => (
-            <SavedCard key={item.cardId} saved={item} contact={contacts.get(item.cardId)} context={context} />
+            <SavedCard
+              key={item.cardId}
+              saved={item}
+              contact={contacts.get(item.cardId)}
+              context={context}
+              fullProfile={fullProfiles.has(item.cardId)}
+            />
           ))}
         </ul>
       )}

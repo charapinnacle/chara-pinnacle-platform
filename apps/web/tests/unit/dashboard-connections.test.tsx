@@ -144,6 +144,7 @@ describe("the worker's contact requests (FR-Q1 AC10)", () => {
     currentVersion: null,
     confirmBy: null,
     sections: { training: false, employmentHistory: false, industries: false },
+    fullProfile: false,
   });
   const counts = (value: ContactRequestCounts) => Promise.resolve(value);
 
