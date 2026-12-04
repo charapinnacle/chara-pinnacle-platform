@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { BrandLink } from "@/components/layout/brand";
 import { FooterLinks } from "@/components/layout/footer-links";
 import { MAIN_CONTENT_ID } from "@/components/layout/skip-link";
 import { appFooterLinks } from "@/lib/public/navigation";
+import { PendingInvitations } from "@/components/team/pending-invitations";
 import "@/components/onboarding/onboarding.css";
 import { copyrightLine } from "@/lib/brand";
 
@@ -18,7 +20,13 @@ export default async function OnboardingLayout({ children, params }: LayoutProps
         </div>
       </header>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 outline-none">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-12 lg:pt-16">{children}</div>
+        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 pt-6 pb-16 sm:px-6 sm:pt-12 lg:pt-16">
+          {/* A company account invited to a team can join it instead of setting up its own company. */}
+          <Suspense fallback={null}>
+            <PendingInvitations />
+          </Suspense>
+          <div>{children}</div>
+        </div>
       </main>
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-content flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-small text-muted-foreground sm:px-6 lg:px-10">
