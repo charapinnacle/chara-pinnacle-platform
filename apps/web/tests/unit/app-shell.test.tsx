@@ -24,6 +24,8 @@ vi.mock("@/lib/actions/login", () => ({ signOut: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ getCurrentUser: userMock }));
 vi.mock("@/lib/dal/organizations", () => ({ getMyOrganizations: organizationsMock }));
 vi.mock("@/lib/dal/account", () => ({ getAccountName: async () => null }));
+vi.mock("@/lib/dal/team", () => ({ listMyInvitations: async () => [] }));
+vi.mock("@/lib/actions/team", () => ({ acceptInvitationById: vi.fn() }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/notifications", () => ({ getUnreadNotificationCount: unreadMock }));
 vi.mock("@/lib/actions/notifications", () => ({ fetchUnreadNotificationCount: vi.fn() }));
@@ -421,7 +423,7 @@ describe("the layout of onboarding", () => {
     expect(home).toMatch(/<span aria-hidden="true"[^>]*>Pinnacle<\/span>/);
     expect(html).toContain("Log out");
     expect(html).toContain(`© ${new Date().getFullYear()} Chara Pinnacle`);
-    expect(html).toMatch(/<main id="main-content"[^>]*><div class="[^"]*max-w-6xl[^"]*"><p>Step<\/p><\/div><\/main>/);
+    expect(html).toMatch(/<main id="main-content"[^>]*><div class="[^"]*max-w-6xl[^"]*">(<!--\$\??-->(<!--\/\$-->)?)?<div><p>Step<\/p><\/div><\/div><\/main>/);
     expect(html).toContain('href="/en/imprint"');
     expect(html).not.toContain('aria-label="Main"');
     expect(html).not.toContain("Account");
