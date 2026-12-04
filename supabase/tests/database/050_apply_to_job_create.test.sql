@@ -146,7 +146,7 @@ select set_config('t.snap', (select a.profile_snapshot::text from public.job_app
 select is(
   current_setting('t.snap')::jsonb,
   jsonb_build_object(
-    'first_name', 'Amina', 'last_name', 'Okafor', 'headline', 'Welder', 'current_country', 'NG', 'occupation_id', '7212',
+    'first_name', 'Amina', 'last_name', 'Okafor', 'headline', 'Welder', 'current_country', 'NG', 'current_city', null, 'occupation_id', '7212',
     'occupation', (select label from public.occupations where code = '7212'), 'years_experience', 6, 'availability', 'now',
     'available_from', null, 'skills', jsonb_build_array('MIG welding', 'TIG welding'),
     'languages', jsonb_build_array(jsonb_build_object('code', 'de', 'level', 'A2'), jsonb_build_object('code', 'en', 'level', 'C1')),

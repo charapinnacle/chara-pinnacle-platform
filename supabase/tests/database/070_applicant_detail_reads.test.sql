@@ -51,7 +51,7 @@ select is(
 );
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(private.profile_snapshot(:'wa')) k),
-  array['availability', 'available_from', 'current_country', 'first_name', 'headline', 'languages', 'last_name', 'occupation', 'occupation_id',
+  array['availability', 'available_from', 'current_city', 'current_country', 'first_name', 'headline', 'languages', 'last_name', 'occupation', 'occupation_id',
         'preferred_countries', 'skills', 'work_authorizations', 'years_experience'],
   'the snapshot holds no date of birth, nationality, gender, religion or marital status'
 );

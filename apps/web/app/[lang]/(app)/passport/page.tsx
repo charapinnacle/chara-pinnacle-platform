@@ -79,7 +79,7 @@ export default async function PassportPage({ params }: PageProps<"/[lang]/passpo
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="text-h3 wrap-anywhere">{fullName || "Your name"}</p>
           <p className="text-body text-muted-foreground wrap-anywhere">
-            {[passport.headline, countryName].filter(Boolean).join(" · ") || "Add a headline and your country below."}
+            {[passport.headline, [passport.city, countryName].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Add a headline and your country below."}
           </p>
         </div>
       </Card>
@@ -118,6 +118,7 @@ export default async function PassportPage({ params }: PageProps<"/[lang]/passpo
                 lastName: passport.lastName,
                 headline: passport.headline ?? "",
                 country: passport.country,
+                city: passport.city ?? "",
               }}
             />
           </Section>

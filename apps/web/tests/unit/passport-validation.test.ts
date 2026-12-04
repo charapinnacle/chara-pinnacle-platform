@@ -82,8 +82,19 @@ describe("names (FR-B1 AC4)", () => {
   });
 });
 
+describe("city", () => {
+  const parse = (city: string) => basicsSchema.safeParse({ firstName: "Amina", lastName: "Okafor", country: "NG", headline: "", city });
+
+  it("is optional, trimmed, and at most 100 characters", () => {
+    expect(parse("").data?.city).toBeNull();
+    expect(parse(" Lagos ").data?.city).toBe("Lagos");
+    expect(parse("c".repeat(100)).success).toBe(true);
+    expect(parse("c".repeat(101)).success).toBe(false);
+  });
+});
+
 describe("headline (FR-B1 AC4)", () => {
-  const parse = (headline: string) => basicsSchema.safeParse({ firstName: "Amina", lastName: "Okafor", country: "NG", headline });
+  const parse = (headline: string) => basicsSchema.safeParse({ firstName: "Amina", lastName: "Okafor", country: "NG", headline, city: "" });
 
   it.each([
     ["Welder", "Welder"],

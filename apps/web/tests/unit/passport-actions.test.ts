@@ -99,15 +99,15 @@ describe("createPassport", () => {
 });
 
 describe("profile sections", () => {
-  it("saves the basics for the signed-in candidate only, with an empty headline as null", async () => {
+  it("saves the basics for the signed-in candidate only, with an empty headline as null and the city trimmed", async () => {
     await expect(
-      actions.saveBasics({ firstName: "Amina", lastName: "Okafor", country: "ng", headline: "  " }),
+      actions.saveBasics({ firstName: "Amina", lastName: "Okafor", country: "ng", headline: "  ", city: " Lagos " }),
     ).resolves.toEqual({});
     expect(calls).toEqual([
       {
         table: "worker_profiles",
         operation: "update",
-        values: { first_name: "Amina", last_name: "Okafor", headline: null, current_country: "NG" },
+        values: { first_name: "Amina", last_name: "Okafor", headline: null, current_country: "NG", current_city: "Lagos" },
         filters: { user_id: userId },
       },
     ]);
@@ -118,7 +118,7 @@ describe("profile sections", () => {
   it("D89: sends the candidate to create a passport when no profile row was updated", async () => {
     outcome = { data: [], error: null };
     await expect(
-      actions.saveBasics({ firstName: "Amina", lastName: "Okafor", country: "NG", headline: "" }),
+      actions.saveBasics({ firstName: "Amina", lastName: "Okafor", country: "NG", headline: "", city: "" }),
     ).rejects.toThrow("REDIRECT:/en/onboarding");
     expect(revalidateMock).not.toHaveBeenCalled();
   });
