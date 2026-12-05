@@ -20,6 +20,14 @@ export type Passport = {
   preferredCountries: string[];
   authorizations: { country: string; expiresOn: string | null }[];
   training: { id: string; course: string; provider: string | null; yearCompleted: number }[];
+  education: {
+    id: string;
+    institution: string;
+    qualification: string;
+    fieldOfStudy: string | null;
+    startYear: number | null;
+    endYear: number | null;
+  }[];
   employmentHistory: {
     id: string;
     role: string;
@@ -44,6 +52,7 @@ export const getPassport = cache(async (userId: string): Promise<Passport | null
        worker_skills(id, skill), worker_languages(language_code, cefr_level),
        worker_preferred_countries(country_code), worker_work_authorizations(country_code, expires_on),
        worker_training(id, course, provider, year_completed),
+       worker_education(id, institution, qualification, field_of_study, start_year, end_year),
        worker_employment_history(id, role, employer_name, country_code, from_month, to_month),
        worker_preferred_industries(industry_code), worker_preferred_employment_types(employment_type)`,
     )
@@ -53,6 +62,7 @@ export const getPassport = cache(async (userId: string): Promise<Passport | null
     .order("country_code", { referencedTable: "worker_preferred_countries" })
     .order("country_code", { referencedTable: "worker_work_authorizations" })
     .order("year_completed", { referencedTable: "worker_training", ascending: false })
+    .order("end_year", { referencedTable: "worker_education", ascending: false, nullsFirst: true })
     .order("from_month", { referencedTable: "worker_employment_history", ascending: false })
     .order("industry_code", { referencedTable: "worker_preferred_industries" })
     .order("employment_type", { referencedTable: "worker_preferred_employment_types" })
@@ -81,6 +91,14 @@ export const getPassport = cache(async (userId: string): Promise<Passport | null
       course,
       provider,
       yearCompleted: year_completed,
+    })),
+    education: data.worker_education.map(({ id, institution, qualification, field_of_study, start_year, end_year }) => ({
+      id,
+      institution,
+      qualification,
+      fieldOfStudy: field_of_study,
+      startYear: start_year,
+      endYear: end_year,
     })),
     employmentHistory: data.worker_employment_history.map(({ id, role, employer_name, country_code, from_month, to_month }) => ({
       id,

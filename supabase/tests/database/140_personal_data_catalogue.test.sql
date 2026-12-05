@@ -91,6 +91,8 @@ insert into catalogue values
   ('public.worker_profiles', 'erase_user', 'the passport; inactive accounts are put up for deletion after inactive_worker_data', 'export:passport'),
   ('public.worker_training', 'cascade', 'passport data deleted with the passport; inactive accounts are put up for deletion after inactive_worker_data',
    'export:passport'),
+  ('public.worker_education', 'cascade', 'passport data deleted with the passport; inactive accounts are put up for deletion after inactive_worker_data',
+   'export:passport'),
   ('public.worker_employment_history', 'cascade', 'passport data deleted with the passport; inactive accounts are put up for deletion after inactive_worker_data',
    'export:passport'),
   ('public.worker_preferred_industries', 'cascade', 'passport data deleted with the passport; inactive accounts are put up for deletion after inactive_worker_data',
