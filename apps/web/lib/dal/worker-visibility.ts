@@ -20,6 +20,7 @@ export type MyCard = {
   currentVersion: number | null;
   confirmBy: string | null;
   sections: CardSections;
+  fullProfile: boolean;
 };
 
 const stateSchema = z.object({
@@ -37,8 +38,11 @@ const stateSchema = z.object({
 // Null for a worker without a passport. Release 2c must be on (the caller checks isReleased first).
 export const getMyCard = cache(async (): Promise<MyCard | null> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("my_card_preview").maybeSingle();
-  if (error) throw new Error("The Find Workers card could not be loaded", { cause: error });
+  const [{ data, error }, { data: profile, error: profileError }] = await Promise.all([
+    supabase.rpc("my_card_preview").maybeSingle(),
+    supabase.from("worker_profiles").select("card_show_full_profile").maybeSingle(),
+  ]);
+  if (error || profileError) throw new Error("The Find Workers card could not be loaded", { cause: error ?? profileError });
   if (!data) return null;
   const state = stateSchema.parse(data);
   return {
@@ -54,5 +58,6 @@ export const getMyCard = cache(async (): Promise<MyCard | null> => {
       employmentHistory: state.show_employment_history,
       industries: state.show_industries,
     },
+    fullProfile: profile?.card_show_full_profile ?? false,
   };
 });

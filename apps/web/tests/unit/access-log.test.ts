@@ -27,6 +27,7 @@ const row = (id: number, at: string) => ({
   organization_name: "Acme Bau",
   document_title: "Amina Okafor CV 2026",
   accessed_at: at,
+  purpose: "application_review",
 });
 
 beforeEach(() => {
@@ -43,10 +44,11 @@ describe("fetchAccessLog", () => {
       organizationName: "Acme Bau",
       documentTitle: "Amina Okafor CV 2026",
       accessedAt: "2026-10-02T10:00:00+00:00",
+      purpose: "application_review",
     });
     expect(steps).toEqual([
       ["from", "v_my_document_access_log"],
-      ["select", "id, organization_name, document_title, accessed_at"],
+      ["select", "id, organization_name, document_title, accessed_at, purpose"],
       ["order", "accessed_at", { ascending: false }],
       ["order", "id", { ascending: false }],
       ["limit", 26],

@@ -53,6 +53,25 @@ export async function setWorkerVisibility(visible: boolean, version: number | nu
   return { visible: stored.visible, visibleSince: stored.visible_since };
 }
 
+// The full profile (name, city, the whole passport and the checked documents) for companies that may search workers; only
+// while the card is listed, which the database checks again.
+export async function setFullProfileVisibility(visible: boolean): Promise<SectionsResult> {
+  if (typeof visible !== "boolean") return { message: GENERIC_FAILURE };
+  await requireUser(defaultLocale);
+  if (!(await isReleased("release_find_workers"))) return { message: RELEASE_OFF };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_full_profile_visibility", { p_visible: visible });
+  if (error) {
+    if (error.message === "CHARA_INVALID_STATE" && error.details === "not_listed") {
+      return { message: "Show your card in Find Workers first." };
+    }
+    return { message: refusal(error, "Full profile visibility change") };
+  }
+  settle();
+  return {};
+}
+
 // The optional sections of the card (FR-Q1 AC5).
 export async function setCardSections(sections: { training: boolean; employmentHistory: boolean; industries: boolean }): Promise<SectionsResult> {
   const parsed = sectionsSchema.safeParse(sections);

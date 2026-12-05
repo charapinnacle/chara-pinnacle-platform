@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock("@/lib/actions/find-workers", () => ({ setSavedWorkerCard: vi.fn() }));
 vi.mock("@/lib/actions/contact-requests", () => ({ sendContactRequest: vi.fn() }));
 vi.mock("@/lib/dal/contact-requests", () => ({ cardContactRequests: contactsMock }));
+vi.mock("@/lib/dal/full-profile", () => ({ fullProfileCards: async () => new Set<string>() }));
 vi.mock("@/lib/dal/find-workers", () => ({
   searchWorkers: searchMock,
   listSavedWorkerCards: savedMock,

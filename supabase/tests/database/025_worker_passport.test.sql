@@ -15,7 +15,7 @@ select columns_are(
   'public', 'worker_profiles',
   array['user_id', 'first_name', 'last_name', 'headline', 'current_country', 'occupation_id', 'years_experience',
         'availability', 'available_from', 'searchable', 'created_at', 'card_id', 'card_show_training',
-        'card_show_employment_history', 'card_show_industries', 'visibility_reminded_at', 'updated_at', 'current_city'],
+        'card_show_employment_history', 'card_show_industries', 'visibility_reminded_at', 'updated_at', 'current_city', 'card_show_full_profile'],
   'worker_profiles has the passport columns and, since V68, the Find Workers card columns, and nothing else'
 );
 select is_empty(
