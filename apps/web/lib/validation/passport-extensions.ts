@@ -57,6 +57,49 @@ export function trainingSchema(today?: string) {
 }
 export type TrainingInput = z.input<ReturnType<typeof trainingFormSchema>>;
 
+// Education mirrors worker_education: an end year may lie up to six years ahead (an expected graduation), a start year
+// not after this year, and both are optional.
+export const FIRST_EDUCATION_YEAR = 1950;
+const EDUCATION_YEARS_AHEAD = 6;
+
+export function educationFormSchema(today: string = todayUtc()) {
+  const thisYear = Number(today.slice(0, 4));
+  const year = (last: number) => {
+    const message = `Enter a year from ${FIRST_EDUCATION_YEAR} to ${last}, or leave it empty.`;
+    return z
+      .string()
+      .trim()
+      .refine((value) => value === "" || (/^\d{4}$/.test(value) && Number(value) >= FIRST_EDUCATION_YEAR && Number(value) <= last), {
+        error: message,
+      });
+  };
+  return z
+    .object({
+      institution: requiredText("School, college or university").max(160, {
+        error: "School, college or university must be 160 characters or fewer.",
+      }),
+      qualification: requiredText("Qualification"),
+      fieldOfStudy: optionalText("Field of study"),
+      startYear: year(thisYear),
+      endYear: year(thisYear + EDUCATION_YEARS_AHEAD),
+    })
+    .refine((value) => value.startYear === "" || value.endYear === "" || Number(value.endYear) >= Number(value.startYear), {
+      error: "The end year cannot be before the start year.",
+      path: ["endYear"],
+    });
+}
+
+export function educationSchema(today?: string) {
+  return educationFormSchema(today).transform(({ institution, qualification, fieldOfStudy, startYear, endYear }) => ({
+    institution,
+    qualification,
+    fieldOfStudy: fieldOfStudy === "" ? null : fieldOfStudy,
+    startYear: startYear === "" ? null : Number(startYear),
+    endYear: endYear === "" ? null : Number(endYear),
+  }));
+}
+export type EducationInput = z.input<ReturnType<typeof educationFormSchema>>;
+
 // Months are entered as YYYY-MM and stored as the first day of the month. "I still work here" or an empty end month
 // means the candidate still works there.
 export function employmentFormSchema(today: string = todayUtc()) {

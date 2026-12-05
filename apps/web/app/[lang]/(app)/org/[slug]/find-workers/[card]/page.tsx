@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { getWorkerFullProfile, type WorkerFullProfile } from "@/lib/dal/full-profile";
 import { periodText } from "@/lib/find-workers/card";
+import { educationYears } from "@/lib/passport/education";
 import { getCountries, getLanguages } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
@@ -136,6 +137,24 @@ export default async function WorkerFullProfilePage({ params }: PageProps<"/[lan
                 </p>
                 <p className="text-small text-muted-foreground">
                   {countryName(job.country_code)} · {periodText(job.from_month, job.to_month)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      ) : null}
+
+      {profile.education.length > 0 ? (
+        <Block title="Education">
+          <ul className="grid gap-3">
+            {profile.education.map((item) => (
+              <li key={`${item.institution}-${item.qualification}`} className="grid gap-0.5">
+                <p className="font-medium">
+                  {item.qualification}
+                  {item.field_of_study ? `, ${item.field_of_study}` : ""}
+                </p>
+                <p className="text-small text-muted-foreground">
+                  {[item.institution, educationYears({ startYear: item.start_year, endYear: item.end_year })].filter(Boolean).join(" · ")}
                 </p>
               </li>
             ))}

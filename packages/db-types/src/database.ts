@@ -1964,6 +1964,25 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"worker_education": {
+                  Row: {
+                    "created_at": string,"end_year": number | null,"field_of_study": string | null,"id": string,"institution": string,"qualification": string,"start_year": number | null,"worker_user_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"end_year"?: number | null,"field_of_study"?: string | null,"id"?: string,"institution": string,"qualification": string,"start_year"?: number | null,"worker_user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"end_year"?: number | null,"field_of_study"?: string | null,"id"?: string,"institution"?: string,"qualification"?: string,"start_year"?: number | null,"worker_user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "worker_education_worker_user_id_fkey"
+      columns: ["worker_user_id"]
+isOneToOne: false
+      referencedRelation: "worker_profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"worker_employment_history": {
                   Row: {
                     "country_code": string,"created_at": string,"employer_name": string | null,"from_month": string,"id": string,"role": string,"to_month": string | null,"worker_user_id": string

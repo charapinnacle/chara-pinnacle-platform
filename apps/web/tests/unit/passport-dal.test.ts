@@ -51,6 +51,7 @@ const row = {
   worker_preferred_countries: [{ country_code: "DE" }],
   worker_work_authorizations: [{ country_code: "DE", expires_on: null }],
   worker_training: [{ id: "t1", course: "Welding MIG/MAG level 2", provider: null, year_completed: 2021 }],
+  worker_education: [{ id: "e1", institution: "Lagos Technical College", qualification: "Diploma", field_of_study: null, start_year: 2016, end_year: 2018 }],
   worker_employment_history: [
     { id: "h1", role: "Welder", employer_name: null, country_code: "DE", from_month: "2022-12-01", to_month: null },
     { id: "h2", role: "Pipe welder", employer_name: "Acme", country_code: "DE", from_month: "2019-03-01", to_month: "2022-11-01" },
@@ -65,7 +66,7 @@ beforeEach(() => {
 });
 
 describe("getPassport", () => {
-  it("reads the profile and its eight lists in one request for the given candidate, each list in a fixed order", async () => {
+  it("reads the profile and its nine lists in one request for the given candidate, each list in a fixed order", async () => {
     await getPassport(userId);
     expect(requests).toHaveLength(1);
     expect(requests[0].table).toBe("worker_profiles");
@@ -77,6 +78,7 @@ describe("getPassport", () => {
       "country_code@worker_preferred_countries",
       "country_code@worker_work_authorizations",
       "year_completed@worker_training",
+      "end_year@worker_education",
       "from_month@worker_employment_history",
       "industry_code@worker_preferred_industries",
       "employment_type@worker_preferred_employment_types",
@@ -98,6 +100,9 @@ describe("getPassport", () => {
       preferredCountries: ["DE"],
       authorizations: [{ country: "DE", expiresOn: null }],
       training: [{ id: "t1", course: "Welding MIG/MAG level 2", provider: null, yearCompleted: 2021 }],
+      education: [
+        { id: "e1", institution: "Lagos Technical College", qualification: "Diploma", fieldOfStudy: null, startYear: 2016, endYear: 2018 },
+      ],
       employmentHistory: [
         { id: "h1", role: "Welder", employerName: null, country: "DE", fromMonth: "2022-12", toMonth: null },
         { id: "h2", role: "Pipe welder", employerName: "Acme", country: "DE", fromMonth: "2019-03", toMonth: "2022-11" },

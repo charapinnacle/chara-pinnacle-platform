@@ -35,6 +35,17 @@ const profileSchema = z.object({
     }),
   ),
   training: z.array(z.object({ course: z.string(), provider: z.string().nullable(), year_completed: z.number() })),
+  education: z
+    .array(
+      z.object({
+        institution: z.string(),
+        qualification: z.string(),
+        field_of_study: z.string().nullable(),
+        start_year: z.number().nullable(),
+        end_year: z.number().nullable(),
+      }),
+    )
+    .default([]),
   preferred_countries: z.array(z.string()),
   work_authorizations: z.array(z.object({ country: z.string(), expires_on: z.string().nullable() })),
   documents: z.array(z.object({ id: z.string(), title: z.string(), type: z.enum(["cv", "certificate"]), size_bytes: z.number() })),

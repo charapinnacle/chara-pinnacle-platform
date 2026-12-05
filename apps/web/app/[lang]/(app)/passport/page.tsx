@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AuthorizationsSection } from "@/components/passport/authorizations-section";
 import { BasicsForm } from "@/components/passport/basics-form";
 import { CompletenessCard } from "@/components/passport/completeness-card";
+import { EducationSection } from "@/components/passport/education-section";
 import { EmploymentHistorySection } from "@/components/passport/employment-history-section";
 import { ExperienceForm } from "@/components/passport/experience-form";
 import { LanguagesSection } from "@/components/passport/languages-section";
@@ -53,7 +54,7 @@ export default async function PassportPage({ params }: PageProps<"/[lang]/passpo
   const countryName = countries.find((country) => country.code === passport.country)?.name;
   const groups: { title: string; links: [string, string][] }[] = [
     { title: "About you", links: [["basics", "Your details"], ["occupation", "Occupation"], ["skills", "Skills"], ["languages", "Languages"]] },
-    { title: "Experience", links: [["experience", "Experience and availability"], ["training", "Training"], ["employment-history", "Employment history"]] },
+    { title: "Experience", links: [["experience", "Experience and availability"], ["education", "Education"], ["training", "Training"], ["employment-history", "Employment history"]] },
     {
       title: "What you are looking for",
       links: [["preferred-countries", "Countries"], ["preferred-industries", "Industries"], ["preferred-employment-types", "Employment types"], ["authorizations", "Work authorisation"]],
@@ -141,6 +142,13 @@ export default async function PassportPage({ params }: PageProps<"/[lang]/passpo
                 availableFrom: passport.availableFrom ?? "",
               }}
             />
+          </Section>
+          <Section
+            id="education"
+            title="Education"
+            description={`Schools, colleges and universities. ${SENSITIVE_DETAILS_NOTICE}`}
+          >
+            <EducationSection entries={passport.education} />
           </Section>
           <Section
             id="training"

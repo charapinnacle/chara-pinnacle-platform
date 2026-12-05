@@ -300,15 +300,17 @@ select is(
     'occupation', 'years_experience', 'availability', 'available_from', 'searchable', 'created_at', 'skills', 'languages',
     'preferred_countries', 'work_authorizations'],
   jsonb_build_object(
+    'current_city', null,
     'training', jsonb_build_array(jsonb_build_object('course', 'Pipe fitting', 'provider', null, 'year_completed', 2019)),
+    'education', jsonb_build_array(),
     'employment_history', jsonb_build_array(jsonb_build_object('role', 'Plumber', 'employer_name', null, 'country', 'PH',
       'from_month', '2015-01', 'to_month', null)),
     'preferred_industries', jsonb_build_array((select name from public.industries where code = 'F')),
     'preferred_employment_types', jsonb_build_array('contract'),
     'find_workers', jsonb_build_object('visible', false, 'show_training', false, 'show_employment_history', false,
-      'show_industries', false, 'confirmation_requested_at', null)
+      'show_industries', false, 'show_full_profile', false, 'confirmation_requested_at', null)
   ),
-  'FR-S3: the passport section of the user''s copy holds the training, the employment history, the preferences and the Find Workers choices'
+  'FR-S3: the passport section of the user''s copy holds the city, the training, the education, the employment history, the preferences and the Find Workers choices'
 );
 
 select * from finish();

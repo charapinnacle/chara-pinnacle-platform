@@ -34,12 +34,14 @@ import {
   type SkillInput,
 } from "@/lib/validation/passport";
 import {
+  educationSchema,
   employmentSchema,
   employmentTypeSchema,
   industryCodeSchema,
   preferredEmploymentTypeSchema,
   preferredIndustrySchema,
   trainingSchema,
+  type EducationInput,
   type EmploymentInput,
   type PreferredEmploymentTypeInput,
   type PreferredIndustryInput,
@@ -58,6 +60,7 @@ const limitMessages: Record<string, string> = {
   worker_languages: "You have reached the limit for languages in your passport.",
   worker_preferred_countries: "You have reached the limit for preferred countries in your passport.",
   worker_training: "You have reached the limit for training entries in your passport.",
+  worker_education: "You have reached the limit for education entries in your passport.",
   worker_employment_history: "You have reached the limit for employment history entries in your passport.",
   worker_preferred_industries: "You have reached the limit for preferred industries in your passport.",
 };
@@ -254,6 +257,50 @@ export async function updateTraining(entryId: string, input: TrainingInput): Pro
   if (error) return refusal(error);
   if (data.length === 0) return { message: ENTRY_GONE };
   return settle(null);
+}
+
+export async function addEducation(input: EducationInput): Promise<PassportResult> {
+  const { id } = await requireUser(defaultLocale);
+  const parsed = educationSchema().safeParse(input);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  return settle((await supabase.from("worker_education").insert({ worker_user_id: id, ...educationRow(parsed.data) })).error);
+}
+
+export async function updateEducation(entryId: string, input: EducationInput): Promise<PassportResult> {
+  const { id } = await requireUser(defaultLocale);
+  const entry = idSchema.safeParse(entryId);
+  if (!entry.success) return { message: GENERIC_FAILURE };
+  const parsed = educationSchema().safeParse(input);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("worker_education")
+    .update(educationRow(parsed.data))
+    .eq("worker_user_id", id)
+    .eq("id", entry.data)
+    .select("id");
+  if (error) return refusal(error);
+  if (data.length === 0) return { message: ENTRY_GONE };
+  return settle(null);
+}
+
+export async function removeEducation(entryId: string): Promise<PassportResult> {
+  const { id } = await requireUser(defaultLocale);
+  const parsed = idSchema.safeParse(entryId);
+  if (!parsed.success) return { message: GENERIC_FAILURE };
+  const supabase = await createClient();
+  return settle((await supabase.from("worker_education").delete().eq("worker_user_id", id).eq("id", parsed.data)).error);
+}
+
+function educationRow(value: { institution: string; qualification: string; fieldOfStudy: string | null; startYear: number | null; endYear: number | null }) {
+  return {
+    institution: value.institution,
+    qualification: value.qualification,
+    field_of_study: value.fieldOfStudy,
+    start_year: value.startYear,
+    end_year: value.endYear,
+  };
 }
 
 export async function removeTraining(entryId: string): Promise<PassportResult> {
