@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
@@ -17,7 +17,8 @@ import { requirementIdSchema } from "@/lib/validation/requirement";
 export const metadata: Metadata = { title: "Respond to a job order", robots: { index: false } };
 
 // The response form for a job order of the marketplace (FR-N2 step Respond, FR-O2), for every member of a listed
-// recruitment or staffing company while release 2b is on. A job order the partner may not see ends in the neutral 404.
+// recruitment or staffing company while release 2b is on. A job order the partner may not see ends in the neutral 404; one
+// it sees but may not respond to goes back to the job order page, which says why.
 export default async function RespondToJobOrderPage({ params }: PageProps<"/[lang]/org/[slug]/job-orders/[id]/respond">) {
   const { lang, slug, id } = await params;
   if (!(await isReleased("release_job_orders"))) notFound();
@@ -26,7 +27,8 @@ export default async function RespondToJobOrderPage({ params }: PageProps<"/[lan
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const result = await getJobOrder(organization.id, parsedId.data);
-  if (result.state !== "found" || !result.order.eligible) notFound();
+  if (result.state !== "found") notFound();
+  if (!result.order.eligible) redirect(jobOrderPath(lang, slug, result.order.id));
   const { order } = result;
   const eligibility = await getResponseEligibility(organization.id, order.id).catch(() => "failed" as const);
   if (eligibility === null) notFound();

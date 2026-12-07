@@ -31,11 +31,14 @@ type SendContactRequestProps = {
   // The destination the card's rules were read for, so the send checks the same ones (null: the organisation's country).
   destination: string | null;
   vacancies: readonly { id: string; title: string }[];
+  // The worker shows the full profile, name included, to the organisation.
+  fullProfile: boolean;
 };
 
 // "Send contact request" on a Find Workers card (FR-Q3 AC12, SOP step Send): a short message and, for an employer, one of
-// its open vacancies. The worker sees the organisation; the worker's name reaches it only if the worker accepts.
-export function SendContactRequest({ slug, cardId, cardLabel, destination, vacancies }: SendContactRequestProps) {
+// its open vacancies. The worker sees the organisation; the worker's name reaches it only if the worker accepts, unless the
+// worker shows the full profile.
+export function SendContactRequest({ slug, cardId, cardLabel, destination, vacancies, fullProfile }: SendContactRequestProps) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -44,13 +47,13 @@ export function SendContactRequest({ slug, cardId, cardLabel, destination, vacan
         Send contact request
       </FormButton>
       <ModalDialog open={open} onClose={close} title="Send a contact request">
-        <SendForm slug={slug} cardId={cardId} destination={destination} vacancies={vacancies} onClose={close} />
+        <SendForm slug={slug} cardId={cardId} destination={destination} vacancies={vacancies} fullProfile={fullProfile} onClose={close} />
       </ModalDialog>
     </>
   );
 }
 
-function SendForm({ slug, cardId, destination, vacancies, onClose }: Omit<SendContactRequestProps, "cardLabel"> & { onClose: () => void }) {
+function SendForm({ slug, cardId, destination, vacancies, fullProfile, onClose }: Omit<SendContactRequestProps, "cardLabel"> & { onClose: () => void }) {
   const form = useForm<ContactRequestFormInput, undefined, ContactRequestFormOutput>({
     resolver: zodResolver(contactRequestFormSchema),
     defaultValues: { message: "", jobId: "" },
@@ -66,7 +69,10 @@ function SendForm({ slug, cardId, destination, vacancies, onClose }: Omit<SendCo
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: "Contact request sent", description: "The worker decides whether to share their name with you." });
+        toast({
+          title: "Contact request sent",
+          description: fullProfile ? "The worker decides whether to accept." : "The worker decides whether to share their name with you.",
+        });
       },
     );
   }
@@ -75,8 +81,10 @@ function SendForm({ slug, cardId, destination, vacancies, onClose }: Omit<SendCo
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ message: MESSAGE_ID, jobId: JOB_ID }} />
       <p className="text-body leading-relaxed">
-        The worker sees your organisation&apos;s name and your message. Their name is shared with you only if they accept, and
-        documents only if they later apply or share them.
+        The worker sees your organisation&apos;s name and your message.{" "}
+        {fullProfile
+          ? "If they accept, a conversation with them opens."
+          : "Their name is shared with you only if they accept, and documents only if they later apply or share them."}
       </p>
       <TextareaField
         control={control}

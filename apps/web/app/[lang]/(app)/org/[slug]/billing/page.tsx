@@ -54,7 +54,13 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
       />
 
       {payable ? null : (
-        <PaymentsUnavailableNotice what="You can compare the plans below. Subscribing online opens once payments are set up." />
+        <PaymentsUnavailableNotice
+          what={
+            live
+              ? "Changing your plan online opens once payments are set up."
+              : "You can compare the plans below. Subscribing online opens once payments are set up."
+          }
+        />
       )}
 
       {subscription?.status === "past_due" && subscription.pastDueSince ? (
