@@ -72,12 +72,13 @@ function ContactRule({ lang, directContact, notice, country, countryName }: {
 // Contacting the worker (FR-Q3 AC12): "Send contact request" while the rules allow direct contact and the organisation may
 // send one; once a request stops it, the date it was sent and how it stands, linked to the organisation's requests. Once
 // the worker accepted, Invite to job sends an invitation to apply in their conversation (FR-P2 step Invite to job, V71).
-function ContactAction({ card, directContact, destination, contact, context }: {
+function ContactAction({ card, directContact, destination, contact, context, fullProfile }: {
   card: WorkerCardData;
   directContact: DirectContact;
   destination: string | null;
   contact: CardContactState | undefined;
   context: FindWorkersContext;
+  fullProfile: boolean;
 }) {
   const { lang, slug, names, vacancies } = context;
   if (contact && !contact.canSend) {
@@ -94,7 +95,7 @@ function ContactAction({ card, directContact, destination, contact, context }: {
     );
   }
   if (directContact !== "allowed") return null;
-  return <SendContactRequest slug={slug} cardId={card.card_id} cardLabel={cardLabel(card, names)} destination={destination} vacancies={vacancies} />;
+  return <SendContactRequest slug={slug} cardId={card.card_id} cardLabel={cardLabel(card, names)} destination={destination} vacancies={vacancies} fullProfile={fullProfile} />;
 }
 
 type ResultCardProps = {
@@ -125,7 +126,7 @@ function ResultCard({ card, directContact, destination, notice, matched, saved, 
         countryName={names.countries[card.current_country] ?? card.current_country}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <ContactAction card={card} directContact={directContact} destination={destination} contact={contact} context={context} />
+        <ContactAction card={card} directContact={directContact} destination={destination} contact={contact} context={context} fullProfile={fullProfile} />
         <SaveCardButton slug={slug} cardId={card.card_id} requirementId={requirementId} saved={saved} cardLabel={cardLabel(card, names)} />
         {fullProfile ? (
           <LinkButton href={`${findWorkersPath(lang, slug)}/${card.card_id}`} variant="secondary">
