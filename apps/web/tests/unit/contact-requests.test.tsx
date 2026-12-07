@@ -14,6 +14,7 @@ const requireCandidateMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
 const sentMock = vi.hoisted(() => vi.fn());
 const receivedMock = vi.hoisted(() => vi.fn());
+const myCardMock = vi.hoisted(() => vi.fn());
 const notFoundMock = vi.hoisted(() =>
   vi.fn(() => {
     throw new Error("NOT_FOUND");
@@ -29,6 +30,7 @@ vi.mock("@/lib/dal/reference", () => ({
   getOccupations: async () => [{ code: "7212", label: "Welders and flame cutters" }],
 }));
 vi.mock("@/lib/dal/contact-requests", () => ({ listSentContactRequests: sentMock, listReceivedContactRequests: receivedMock }));
+vi.mock("@/lib/dal/worker-visibility", () => ({ getMyCard: myCardMock }));
 vi.mock("@/lib/actions/contact-requests", () => ({ respondToContactRequest: vi.fn(), withdrawContactRequest: vi.fn() }));
 vi.mock("@/lib/actions/messaging", () => ({ openConversation: vi.fn() }));
 vi.mock("@/lib/dal/settings", () => ({
@@ -95,6 +97,7 @@ beforeEach(() => {
   requireCandidateMock.mockResolvedValue({ id: "w1" });
   sentMock.mockResolvedValue({ items: [sent], nextCursor: null });
   receivedMock.mockResolvedValue([received]);
+  myCardMock.mockResolvedValue({ fullProfile: false });
 });
 
 describe("the contact request form (FR-Q3 AC2)", () => {
@@ -213,6 +216,15 @@ describe("the worker's contact requests (FR-Q3 AC10, AC11; NFR-U4)", () => {
     expect(page).toContain("Accepting shares your first and last name with Acme Bau only");
     expect(page).toContain('aria-label="Accept the contact request from Acme Bau"');
     expect(page).toContain('aria-label="Decline the contact request from Acme Bau"');
+  });
+
+  it("does not promise to hide the name and documents from a worker who shows the full profile", async () => {
+    myCardMock.mockResolvedValue({ fullProfile: true });
+    const page = await workerPage();
+    expect(page).toContain("You show your full profile, so they see your name and documents, but not your contact details.");
+    expect(page).toContain("Accepting opens a conversation with Acme Bau. Your contact details stay private.");
+    expect(page).not.toContain("They do not see your name");
+    expect(page).not.toContain("Accepting shares your first and last name");
   });
 
   it("shows an expired request as no longer open, with its next step", async () => {

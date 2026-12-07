@@ -226,7 +226,12 @@ describe("notification templates", () => {
     expect(email.subject).not.toMatch(/[\r\n]/);
     expect(email.subject.length).toBeGreaterThan(5);
     expect(email.text.length).toBeGreaterThan(40);
-    expect(email.text).not.toContain("<");
+    expect(email.text).not.toMatch(/<(?!https:\/\/)/);
+  });
+
+  it("closes a link in the plain text with a bracket, so the full stop after it is not part of the address", async () => {
+    const email = await renderEmail("response_decided", SAMPLES.response_decided, SITE);
+    expect(email.text).toContain(`notification settings <${SITE}/en/settings/notifications>.`);
   });
 
   it.each(KINDS)("%s names the product Chara Pinnacle in its header and footer and never the old name CHARA", async (kind) => {
@@ -311,7 +316,7 @@ describe("notification templates", () => {
     const email = await renderEmail("requirement_closing_soon", SAMPLES.requirement_closing_soon, SITE);
     expect(email.subject).toBe('"Welders for Hamburg" closes on 10 April 2027');
     expect(email.text).toContain("partners can no longer respond to it");
-    expect(email.text).toContain("Extend the requirement https://chara.example/en/org/acme-bau/requirements/");
+    expect(email.text).toContain("Extend the requirement <https://chara.example/en/org/acme-bau/requirements/");
     const foreign = await renderEmail("requirement_closing_soon", { ...SAMPLES.requirement_closing_soon, requirement_id: "../billing" }, SITE);
     expect(foreign.html).not.toContain("billing");
   });
@@ -320,7 +325,7 @@ describe("notification templates", () => {
     const email = await renderEmail("job_order_match", { ...SAMPLES.job_order_match, employer_name: "Acme Bau", org_name: "Acme Bau" }, SITE);
     expect(email.subject).toBe("New job order: Germany, 100 Welders and flame cutters");
     expect(email.text).toContain('"Germany, 100 Welders and flame cutters" was published for Germany.');
-    expect(email.text).toContain(`See the job order ${SITE}/en/org/manila-recruit/job-orders/${JOB}`);
+    expect(email.text).toContain(`See the job order <${SITE}/en/org/manila-recruit/job-orders/${JOB}>`);
     expect(email.text).toContain("notification settings");
     for (const part of [email.subject, email.text, email.html]) expect(part).not.toContain("Acme");
     const foreign = await renderEmail("job_order_match", { ...SAMPLES.job_order_match, requirement_id: "../billing" }, SITE);
@@ -332,7 +337,7 @@ describe("notification templates", () => {
     expect(email.subject).toBe("Invitation to a workforce requirement: Hamburg yard welders");
     expect(email.text).toContain('Acme Bau invited your company to "Hamburg yard welders" in Germany.');
     expect(email.text).toContain("Workers needed: 10. Start: 1 March 2027.");
-    expect(email.text).toContain(`See the invitation ${SITE}/en/org/manila-recruit/invitations/${APP}`);
+    expect(email.text).toContain(`See the invitation <${SITE}/en/org/manila-recruit/invitations/${APP}>`);
     for (const part of [email.subject, email.text, email.html]) {
       expect(part).not.toContain("Jana");
       expect(part).not.toContain("jana@acme.test");
@@ -356,7 +361,7 @@ describe("notification templates", () => {
     const email = await renderEmail("requirement_closing_soon", payload, SITE);
     expect(email.subject).toBe('"Welders for Hamburg" closes on 10 April 2027');
     expect(email.text).toContain("unless the employer extends it");
-    expect(email.text).toContain(`See the invitation ${SITE}/en/org/manila-recruit/invitations/${APP}`);
+    expect(email.text).toContain(`See the invitation <${SITE}/en/org/manila-recruit/invitations/${APP}>`);
     expect(email.text).not.toContain("Extend the requirement");
     for (const part of [email.subject, email.text, email.html]) expect(part).not.toContain("Acme");
     const untitled = await renderEmail("requirement_closing_soon", { invitation_id: APP }, SITE);
@@ -370,7 +375,7 @@ describe("notification templates", () => {
     expect(email.subject).toBe("Workforce requirement changed: Hamburg yard welders");
     expect(email.text).toContain('Acme Bau changed "Hamburg yard welders", which your company is invited to.');
     expect(email.text).toContain("Changed: Number of workers, Occupations and Salary maximum.");
-    expect(email.text).toContain(`See what changed ${SITE}/en/org/manila-recruit/invitations/${APP}#changes`);
+    expect(email.text).toContain(`See what changed <${SITE}/en/org/manila-recruit/invitations/${APP}#changes>`);
     for (const part of [email.subject, email.text, email.html]) {
       expect(part).not.toContain("3600");
       expect(part).not.toContain("Jana");
@@ -468,7 +473,7 @@ describe("notification templates", () => {
     expect(selected.subject).toBe("Your company is selected: Hamburg yard welders");
     expect(selected.text).toContain('Acme Bau selected your company for "Hamburg yard welders". Your company can now submit candidates for it.');
     expect(selected.text).toContain("Chara Pinnacle is not a party to any agreement or payment between you and the employer.");
-    expect(selected.text).toContain(`See your response ${SITE}${responsePath("en", "manila-recruit", APP)}`);
+    expect(selected.text).toContain(`See your response <${SITE}${responsePath("en", "manila-recruit", APP)}>`);
     const declined = await renderEmail(
       "response_decided",
       { response_id: APP, title: "Germany, 10 Welders", decision: "declined", org_slug: "manila-recruit", decision_note: "Fee above budget" },
@@ -505,7 +510,7 @@ describe("notification templates", () => {
     expect(email.subject).toBe("Manila Recruit would like to propose you for a job");
     expect(email.text).toContain("create a free worker account on Chara Pinnacle with this email address");
     expect(email.text).toContain("Nothing is shared with the employer until you approve.");
-    expect(email.text).toContain(`Create your account ${SITE}${signUpPath("en", "worker")}`);
+    expect(email.text).toContain(`Create your account <${SITE}${signUpPath("en", "worker")}>`);
   });
 
   it("the approval and the withdrawal name the partner and the requirement, never the candidate (FR-O4 AC5, AC9, NFR-S9)", async () => {
@@ -549,14 +554,14 @@ describe("notification templates", () => {
     const base = { response_id: APP, title: "Germany, 10 Welders and flame cutters", org_slug: "manila-recruit" };
     const changed = await renderEmail("requirement_changed", { ...base, changed_fields: ["workers_needed"] }, SITE);
     expect(changed.text).toContain('The employer changed "Germany, 10 Welders and flame cutters", which your company responded to.');
-    expect(changed.text).toContain(`See what changed ${SITE}${responsePath("en", "manila-recruit", APP)}#changes`);
+    expect(changed.text).toContain(`See what changed <${SITE}${responsePath("en", "manila-recruit", APP)}#changes>`);
     expect(changed.text).toContain("Your response shows the old and the new values.");
     const closed = await renderEmail("requirement_closed", { ...base, close_reason: "filled" }, SITE);
     expect(closed.text).toContain("which your company responded to, no longer takes responses. The employer has filled it.");
-    expect(closed.text).toContain(`See your response ${SITE}${responsePath("en", "manila-recruit", APP)}`);
+    expect(closed.text).toContain(`See your response <${SITE}${responsePath("en", "manila-recruit", APP)}>`);
     expect(closed.text).not.toContain("invitation");
     const soon = await renderEmail("requirement_closing_soon", { ...base, requirement_id: JOB, closes_on: "2027-04-10" }, SITE);
-    expect(soon.text).toContain(`See your response ${SITE}${responsePath("en", "manila-recruit", APP)}`);
+    expect(soon.text).toContain(`See your response <${SITE}${responsePath("en", "manila-recruit", APP)}>`);
     expect(soon.text).not.toContain("Extend the requirement");
     for (const kind of ["requirement_changed", "requirement_closed", "requirement_closing_soon"] as const) {
       const untitled = await renderEmail(kind, { response_id: APP }, SITE);
@@ -786,7 +791,7 @@ describe("notification templates", () => {
     expect(email.text).toContain("already belongs to an account");
     expect(email.text).toContain("No new account was created and nothing in your account was changed.");
     expect(email.html).toContain(`href="${SITE}/en/login"`);
-    expect(email.text).toContain(`Log in ${SITE}/en/login`);
+    expect(email.text).toContain(`Log in <${SITE}/en/login>`);
     expect(email.html).toContain(`<a href="${SITE}/en/forgot-password">Reset your password</a>`);
     expect(email.html.match(/href="/g)).toHaveLength(2);
     expect(email.text).toMatch(/if it was not you, you can ignore this email/i);

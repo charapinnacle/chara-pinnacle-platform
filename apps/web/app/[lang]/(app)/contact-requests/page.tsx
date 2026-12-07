@@ -17,6 +17,7 @@ import {
 import { listReceivedContactRequests, type ReceivedContactRequest } from "@/lib/dal/contact-requests";
 import { getCountries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
+import { getMyCard } from "@/lib/dal/worker-visibility";
 import { requireCandidate } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
 import { conversationPath, findWorkersCardPath, reportPath } from "@/lib/routes";
@@ -48,17 +49,20 @@ function RequestDetails({ request, lang, countries }: { request: ReceivedContact
 
 // The contact requests companies sent the worker from Find Workers (FR-Q3 AC10, AC11; SOP steps Notify, Decide, Reveal;
 // NFR-U4), while Find Workers is released: the requests waiting for an answer first, with the date they close, then the
-// answered ones with their status and next step. Accepting shares the first and last name with that company only. Each
-// request can be reported (FR-Q3 AC11, FR-S1); one hidden by moderation leaves the list.
+// answered ones with their status and next step. Accepting shares the first and last name with that company only, unless
+// the worker shows the full profile, which companies see with the name already. Each request can be reported (FR-Q3 AC11,
+// FR-S1); one hidden by moderation leaves the list.
 export default async function ContactRequestsPage({ params }: PageProps<"/[lang]/contact-requests">) {
   const { lang } = await params;
   if (!(await isReleased("release_find_workers"))) notFound();
   await requireCandidate(lang);
-  const [requests, countryList, messaging] = await Promise.all([
+  const [requests, countryList, messaging, card] = await Promise.all([
     listReceivedContactRequests(),
     getCountries(),
     isReleased("release_messaging"),
+    getMyCard(),
   ]);
+  const fullProfile = card?.fullProfile ?? false;
   const countries = Object.fromEntries(countryList.map(({ code, name }) => [code, name]));
   const waiting = requests.filter(({ status }) => status === "pending");
   const answered = requests.filter(({ status }) => status !== "pending");
@@ -67,7 +71,11 @@ export default async function ContactRequestsPage({ params }: PageProps<"/[lang]
     <div className="grid w-full gap-section">
       <PageHeader
         title="Contact requests"
-        description="Companies that found your card in Find Workers ask to contact you. They do not see your name or contact details unless you accept."
+        description={
+          fullProfile
+            ? "Companies that found your card in Find Workers ask to contact you. You show your full profile, so they see your name and documents, but not your contact details."
+            : "Companies that found your card in Find Workers ask to contact you. They do not see your name or contact details unless you accept."
+        }
       />
       {requests.length === 0 ? (
         <div role="status">
@@ -99,9 +107,10 @@ export default async function ContactRequestsPage({ params }: PageProps<"/[lang]
                     </div>
                     <RequestDetails request={request} lang={lang} countries={countries} />
                     <p className="text-small text-muted-foreground">
-                      Accepting shares your first and last name with {request.organizationName} only and opens a conversation.
-                      Your documents stay private until you apply or share them. Answer by{" "}
-                      <time dateTime={request.expiresAt}>{formatDate(request.expiresAt)}</time>.
+                      {fullProfile
+                        ? `Accepting opens a conversation with ${request.organizationName}. Your contact details stay private.`
+                        : `Accepting shares your first and last name with ${request.organizationName} only and opens a conversation. Your documents stay private until you apply or share them.`}{" "}
+                      Answer by <time dateTime={request.expiresAt}>{formatDate(request.expiresAt)}</time>.
                     </p>
                     <AnswerContactRequest requestId={request.id} organizationName={request.organizationName} />
                   </Card>

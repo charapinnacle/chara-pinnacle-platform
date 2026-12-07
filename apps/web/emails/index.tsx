@@ -105,6 +105,11 @@ export interface RenderedEmail {
   text: string;
 }
 
+// A link in the plain text is written <url>: a mail app ends the link at the bracket, so the full stop of a sentence that
+// ends with a link is not taken into it (which opened a page that does not exist).
+const linkBrackets: [string, string] = ["<", ">"];
+const plainTextLinks = { selectors: [{ selector: "a", options: { linkBrackets } }] };
+
 // The subject is one line whatever the payload holds.
 export async function renderEmail(kind: NotificationKind, payload: Payload, siteUrl: string): Promise<RenderedEmail> {
   const template: Template = TEMPLATES[kind];
@@ -112,6 +117,6 @@ export async function renderEmail(kind: NotificationKind, payload: Payload, site
   return {
     subject: template.subject(payload).replace(/\s+/g, " ").trim(),
     html: await render(element),
-    text: await render(element, { plainText: true }),
+    text: await render(element, { plainText: true, htmlToTextOptions: plainTextLinks }),
   };
 }
