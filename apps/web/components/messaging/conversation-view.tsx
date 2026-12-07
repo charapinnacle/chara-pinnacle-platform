@@ -7,8 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { BlockControl } from "@/components/messaging/block-control";
 import { ConversationThread } from "@/components/messaging/conversation-thread";
 import type { ComposerOrganization } from "@/components/messaging/message-composer";
-import { listConversationConnections } from "@/lib/dal/connection-actions";
-import { listOpenVacancies } from "@/lib/dal/contact-requests";
+import { listConversationConnections, listInvitableVacancies } from "@/lib/dal/connection-actions";
 import { getConversation, listMessages } from "@/lib/dal/messaging";
 import { getPublicSettings } from "@/lib/dal/settings";
 import { getSubmissionTarget, submissionsReleased } from "@/lib/dal/submissions";
@@ -122,12 +121,12 @@ export async function ConversationView({ lang, viewer, conversationId, organizat
 async function connectionActions(
   lang: string,
   viewer: MessagingViewer,
-  conversation: { contextType: string; counterpartKind: string; requirementId: string | null },
+  conversation: { id: string; contextType: string; counterpartKind: string; requirementId: string | null },
   organizationId: string | null,
   closed: boolean,
 ): Promise<{ vacancies: { id: string; title: string }[]; submitHref: string | null }> {
   if (viewer.kind === "worker" || !organizationId) return { vacancies: [], submitHref: null };
-  const vacancies = conversation.counterpartKind === "worker" && !closed ? await listOpenVacancies(organizationId) : [];
+  const vacancies = conversation.counterpartKind === "worker" && !closed ? await listInvitableVacancies(conversation.id) : [];
   const partnerRequirement =
     viewer.kind === "partner" &&
     conversation.requirementId &&

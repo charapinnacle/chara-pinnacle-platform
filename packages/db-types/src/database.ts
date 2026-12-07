@@ -3072,6 +3072,11 @@ isOneToOne: false
               "notice": string,"rule": Database["public"]['Enums']["direct_hiring_rule_value"]
             }[]
                            },
+"invitable_vacancies":
+{ Args: { "p_conversation": string }; Returns: {
+              "id": string,"title": string
+            }[]
+                           },
 "invitation_preview":
 { Args: { "p_token": string }; Returns: {
               "email": string,"expires_at": string,"organization_name": string,"organization_type": Database["public"]['Enums']["organization_type"],"role": Database["public"]['Enums']["member_role"]

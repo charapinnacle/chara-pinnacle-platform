@@ -60,6 +60,15 @@ export async function listConversationConnections(conversationId: string): Promi
   return byMessage;
 }
 
+// The open vacancies "Invite to job" offers the worker of a conversation (FR-P2 AC4): the database leaves out those the
+// worker applied to or has an invitation to still waiting, which the organisation cannot tell from the conversation.
+export async function listInvitableVacancies(conversationId: string): Promise<{ id: string; title: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("invitable_vacancies", { p_conversation: conversationId });
+  if (error) throw new Error("The vacancies could not be loaded", { cause: error });
+  return data;
+}
+
 export type ContactEmployer = {
   id: string;
   slug: string;
