@@ -209,7 +209,7 @@ test.describe("candidate documents: upload", () => {
     const [fake] = documentRows(user.id);
     expect(await runScanDocument(`${user.id}/${fake.id}/fake.pdf`)).toEqual({ status: "rejected" });
     const rejected = row(page, "Fake CV");
-    await expect(rejected).toContainText("File rejected: not a valid PDF, JPG or PNG", { timeout: 15_000 });
+    await expect(rejected).toContainText("File rejected: not a valid PDF, JPG or PNG, or it failed the virus check", { timeout: 15_000 });
     await expect(rejected.getByRole("button")).toHaveCount(1);
     await expect(rejected.getByRole("button", { name: "Delete Fake CV" })).toBeVisible();
     expect(documentRows(user.id)[0].scan_status).toBe("rejected");

@@ -69,7 +69,7 @@ describe("documentStatus", () => {
 
   it("says why a rejected file is not usable", () => {
     expect(documentStatus("rejected", false)).toEqual({
-      label: "File rejected: not a valid PDF, JPG or PNG",
+      label: "File rejected: not a valid PDF, JPG or PNG, or it failed the virus check",
       usable: false,
     });
   });

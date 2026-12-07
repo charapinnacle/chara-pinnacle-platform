@@ -39,7 +39,8 @@ export function isUsableScanStatus(scanStatus: string): boolean {
   return (USABLE_SCAN_STATUSES as readonly string[]).includes(scanStatus);
 }
 
-const REJECTED_LABEL = "File rejected: not a valid PDF, JPG or PNG";
+// The database gives a file of the wrong type and one the virus scan stopped the same status, so the label names both.
+const REJECTED_LABEL = "File rejected: not a valid PDF, JPG or PNG, or it failed the virus check";
 
 // The scan starts a moment after the bytes arrive and the database announces a pending object again from the second
 // minute on (private.rescan_pending_documents), so a pending row younger than this is still being checked.
