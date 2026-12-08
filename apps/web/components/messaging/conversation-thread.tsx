@@ -71,9 +71,12 @@ export function ConversationThread({
   }, [messages, connections, router]);
 
   useEffect(() => {
-    void markConversationRead(conversationId).then((marked) => {
-      if (marked) announceMessagesRead();
-    });
+    // A failed call (a dropped connection) is left for the next newer message or opening to mark it again.
+    void markConversationRead(conversationId)
+      .then((marked) => {
+        if (marked) announceMessagesRead();
+      })
+      .catch(() => undefined);
   }, [conversationId, newestId]);
 
   function showEarlier() {
