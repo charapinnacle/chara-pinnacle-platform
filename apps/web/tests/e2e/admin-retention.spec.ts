@@ -102,7 +102,7 @@ test.describe("the retention periods of the console (FR-S3)", () => {
 
     await period.fill("365");
     await period.press("Enter");
-    await expect(dialog.getByText("Conversations: 730 days (24 months) -> 365 days (12 months)")).toBeVisible();
+    await expect(dialog.getByText("Conversations: 730 days (24 months) → 365 days (12 months)")).toBeVisible();
     await expect(dialog.getByRole("status")).toContainText("deleted at the next daily retention run");
     await expectNoAxeViolations(page);
     await dialog.getByRole("button", { name: "Save period" }).focus();

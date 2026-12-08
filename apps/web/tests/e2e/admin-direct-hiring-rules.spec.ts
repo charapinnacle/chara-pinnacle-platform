@@ -174,10 +174,10 @@ test.describe("the direct-hiring rules of the console (FR-Q5)", () => {
     expect(rules()).toContain("PH>*:blocked:LO-2026-12 PH");
     const changes = page.getByRole("region", { name: "Changes of the direct-hiring rules, newest first" });
     await expect(changes.getByRole("row").nth(1)).toContainText(
-      "Changed PH -> all destinations: rule Licensed partner required -> Direct hiring blocked; legal opinion LO-2026-11 PH -> LO-2026-12 PH",
+      "Changed PH → all destinations: rule Licensed partner required → Direct hiring blocked; legal opinion LO-2026-11 PH → LO-2026-12 PH",
     );
     await expect(changes.getByRole("row").nth(1)).toContainText(REASON);
-    await expect(changes.getByRole("row").filter({ hasText: "Added NP -> all destinations" })).toContainText("Former administrator");
+    await expect(changes.getByRole("row").filter({ hasText: "Added NP → all destinations" })).toContainText("Former administrator");
 
     await row(page, "Philippines", "All destinations").getByRole("button", { name: "Edit the rule for Philippines, All destinations" }).click();
     await edit.getByRole("textbox", { name: "Reason for the change" }).fill(REASON);
@@ -203,7 +203,7 @@ test.describe("the direct-hiring rules of the console (FR-Q5)", () => {
       "direct_hiring_rule.updated",
       "direct_hiring_rule.deleted",
     ]);
-    await expect(changes.getByRole("row").nth(1)).toContainText("Deleted PH -> all destinations: Direct hiring blocked");
+    await expect(changes.getByRole("row").nth(1)).toContainText("Deleted PH → all destinations: Direct hiring blocked");
   });
 
   test("AC10: a save that fails keeps the dialog and its values and shows a toast", async ({ page }) => {

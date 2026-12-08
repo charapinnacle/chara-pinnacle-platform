@@ -29,7 +29,7 @@ const CONFIRM_ID = "plan-edit-confirm";
 const FAILURE = "The changes were not saved";
 
 // The edit dialog of one plan (FR-R2 AC10): name, visibility, trial length, every limit and feature of its type and the
-// reason for the change. A submit first lists every change ("Members: 1 -> 2"); nothing is saved before the
+// reason for the change. A submit first lists every change ("Members: 1 → 2"); nothing is saved before the
 // confirmation. A failed save keeps the values entered.
 export function PlanEditDialog({ plan }: { plan: EditorPlan }) {
   const [open, setOpen] = useState(false);

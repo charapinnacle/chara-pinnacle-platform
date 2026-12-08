@@ -69,7 +69,7 @@ test.describe("the go-live gate of the settings editor and the public pages afte
     await edit.getByRole("textbox", { name: "Countries served" }).fill("12");
     await edit.getByRole("textbox", { name: "Reason for the change" }).fill("New name and more markets for 2027");
     await edit.getByRole("button", { name: "Review changes" }).click();
-    await expect(edit.getByRole("listitem")).toHaveText(["Name: Professional -> Professional Plus", "Countries served: 10 -> 12"]);
+    await expect(edit.getByRole("listitem")).toHaveText(["Name: Professional → Professional Plus", "Countries served: 10 → 12"]);
     await edit.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Professional Plus is saved", { exact: true })).toBeVisible();
 

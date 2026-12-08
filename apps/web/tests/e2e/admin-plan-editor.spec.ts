@@ -116,7 +116,7 @@ test.describe("the plan and settings editor of the console (FR-R2)", () => {
     await dialog.getByRole("textbox", { name: "Job order responses per month" }).fill("12");
     await reason.fill(REASON);
     await dialog.getByRole("button", { name: "Review changes" }).click();
-    await expect(dialog.getByRole("listitem")).toHaveText(["Job order responses per month: 10 -> 12"]);
+    await expect(dialog.getByRole("listitem")).toHaveText(["Job order responses per month: 10 → 12"]);
     expect(limitValue("recruitment_partner", "job_order_responses_per_month")).toBe(10);
     await expectNoAxeViolations(page);
 
@@ -241,7 +241,7 @@ test.describe("the plan and settings editor of the console (FR-R2)", () => {
     await expect(dialog.getByText("Enter a whole number from 1 to 1000").first()).toBeVisible();
     await value.fill("11");
     await dialog.getByRole("button", { name: "Review change" }).click();
-    await expect(dialog.getByText("Upgrade prompts recorded per organisation, limit and hour: 10 -> 11")).toBeVisible();
+    await expect(dialog.getByText("Upgrade prompts recorded per organisation, limit and hour: 10 → 11")).toBeVisible();
     await dialog.getByRole("button", { name: "Save setting" }).click();
     await expect(page.getByText("Upgrade prompts recorded per organisation, limit and hour is saved", { exact: true })).toBeVisible();
     await expect(prompt.getByRole("cell").nth(1)).toHaveText("11");

@@ -97,10 +97,10 @@ describe("the plan edit form (FR-R2 AC4, AC10)", () => {
 });
 
 describe("the changes a plan edit makes (FR-R2 AC10)", () => {
-  it("lists 'Job order responses per month: 10 -> 12' and sends that limit only", () => {
+  it("lists 'Job order responses per month: 10 → 12' and sends that limit only", () => {
     const values = parse({ limits: { ...planFormValues(plan).limits, job_order_responses_per_month: { unlimited: false, value: "12" } } });
     const changes = planChanges(plan, values);
-    expect(changes.lines.map(changeLine)).toEqual(["Job order responses per month: 10 -> 12"]);
+    expect(changes.lines.map(changeLine)).toEqual(["Job order responses per month: 10 → 12"]);
     expect(changes).toMatchObject({ plan: null, limits: [{ key: "job_order_responses_per_month", value: 12, expected: 10 }], features: [] });
   });
 
@@ -115,13 +115,13 @@ describe("the changes a plan edit makes (FR-R2 AC10)", () => {
     const changes = planChanges(plan, values);
     expect(changes.plan).toEqual({ name: "Basic Plus", isPublic: false, trialDays: 14, expected: { name: "Basic", isPublic: true, trialDays: 30 } });
     expect(changes.lines.map(changeLine)).toEqual([
-      "Name: Basic -> Basic Plus",
-      "Visibility: Public -> Not public",
-      "Trial days: 30 -> 14",
-      "Countries served: 3 -> Unlimited",
-      "Workforce listings: Unlimited -> 25",
-      "Advanced analytics: Off -> On",
-      "Job order access: On -> Off",
+      "Name: Basic → Basic Plus",
+      "Visibility: Public → Not public",
+      "Trial days: 30 → 14",
+      "Countries served: 3 → Unlimited",
+      "Workforce listings: Unlimited → 25",
+      "Advanced analytics: Off → On",
+      "Job order access: On → Off",
     ]);
     expect(changes.limits).toEqual([
       { key: "markets", value: null, expected: 3 },

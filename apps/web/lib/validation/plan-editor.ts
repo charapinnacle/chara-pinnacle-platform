@@ -102,7 +102,7 @@ export type PlanChanges = {
 };
 
 // What a submitted edit changes, in the order of the dialog, with the lines the confirmation shows before anything is
-// saved ("Job order responses per month: 10 -> 12"). A value that is not changed is not sent.
+// saved ("Job order responses per month: 10 → 12"). A value that is not changed is not sent.
 export function planChanges(plan: EditorPlan, values: PlanFormOutput): PlanChanges {
   const lines: PlanChange[] = [];
   const trialDays = Number(values.trialDays.trim());
@@ -133,7 +133,7 @@ export function planChanges(plan: EditorPlan, values: PlanFormOutput): PlanChang
 }
 
 export function changeLine(change: PlanChange): string {
-  return `${change.label}: ${change.from} -> ${change.to}`;
+  return `${change.label}: ${change.from} → ${change.to}`;
 }
 
 const planCodeSchema = z.string().regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/).max(64);

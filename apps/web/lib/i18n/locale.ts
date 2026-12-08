@@ -28,8 +28,13 @@ export function countryFromAcceptLanguage(header: string | null, countryCodes: r
   return "";
 }
 
+// A path that starts with a language the site does not have ("/de/jobs") gets the default in its place: kept, it would
+// become "/en/de/jobs", which does not exist. No page has a top-level segment of two letters.
+const LANGUAGE_TAG = /^[a-z]{2}(-[a-z]{2})?$/i;
+
 export function localeRedirectPath(pathname: string): string | null {
   const first = pathname.split("/")[1] ?? "";
   if (isLocale(first) || UNPREFIXED_SEGMENTS.includes(first)) return null;
-  return `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
+  const rest = LANGUAGE_TAG.test(first) ? pathname.slice(first.length + 1) : pathname;
+  return `/${defaultLocale}${rest === "/" ? "" : rest}`;
 }

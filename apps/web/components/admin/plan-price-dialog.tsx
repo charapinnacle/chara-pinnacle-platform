@@ -73,7 +73,7 @@ function PlanPriceForm({ plan, onClose }: { plan: EditorPlan; onClose: () => voi
           Change the price of {plan.name}?
         </p>
         <p className="text-body">
-          Price per month, excluding VAT: {current} -&gt; {formatPrice(pending, plan.currency)}
+          Price per month, excluding VAT: {current} → {formatPrice(pending, plan.currency)}
         </p>
         <p className="text-small text-muted-foreground">
           A new price is created at the payment provider and applies to new subscriptions. Existing subscribers keep their current price
