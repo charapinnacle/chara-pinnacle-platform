@@ -71,7 +71,7 @@ test.describe("the price change of the plan editor (FR-R2 AC8, AC9)", () => {
 
     await amount.fill("12.50");
     await dialog.getByRole("button", { name: "Review change" }).click();
-    await expect(dialog).toContainText("Price per month, excluding VAT: EUR 10.00 -> EUR 12.50");
+    await expect(dialog).toContainText("Price per month, excluding VAT: EUR 10.00 → EUR 12.50");
     await expect(dialog).toContainText("Existing subscribers keep their current price until they are moved at the payment provider.");
     expect(price()).toBe(1000);
     await expectNoAxeViolations(page);

@@ -110,13 +110,13 @@ describe("the list texts (FR-Q5 AC10, SOP step 6)", () => {
   it("describes each change of the history", () => {
     const values = { source_country: "PH", destination_country: null, rule: "licensed_partner_required" as const, notice, legal_opinion_ref: "LO-1" };
     const base = { id: 1, createdAt: "2026-10-28T12:00:00Z", actorName: "Ada", reason };
-    expect(changeText({ ...base, action: "created", before: null, after: values })).toBe("Added PH -> all destinations: Licensed partner required");
+    expect(changeText({ ...base, action: "created", before: null, after: values })).toBe("Added PH → all destinations: Licensed partner required");
     expect(changeText({ ...base, action: "deleted", before: { ...values, destination_country: "DE" }, after: null })).toBe(
-      "Deleted PH -> DE: Licensed partner required",
+      "Deleted PH → DE: Licensed partner required",
     );
     expect(
       changeText({ ...base, action: "updated", before: values, after: { ...values, rule: "blocked", notice: "Another notice text here.", legal_opinion_ref: "LO-2" } }),
-    ).toBe("Changed PH -> all destinations: rule Licensed partner required -> Direct hiring blocked; notice; legal opinion LO-1 -> LO-2");
+    ).toBe("Changed PH → all destinations: rule Licensed partner required → Direct hiring blocked; notice; legal opinion LO-1 → LO-2");
     expect(changeText({ ...base, action: "updated", before: null, after: null })).toBe("Changed a rule");
   });
 

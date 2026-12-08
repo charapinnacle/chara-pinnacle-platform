@@ -84,7 +84,7 @@ function SettingForm({ rule, onClose }: { rule: SettingRule; onClose: () => void
       <div className="grid gap-4">
         <FocusOnMount targetId={confirmId} />
         <p id={confirmId} tabIndex={-1} className="text-body font-medium focus:outline-none">
-          {rule.label}: {settingValueText(rule, rule.value)} -&gt; {settingValueText(rule, confirming)}
+          {rule.label}: {settingValueText(rule, rule.value)} → {settingValueText(rule, confirming)}
         </p>
         {goesLive && gaps.length > 0 ? (
           <Notice tone="error" role="alert">

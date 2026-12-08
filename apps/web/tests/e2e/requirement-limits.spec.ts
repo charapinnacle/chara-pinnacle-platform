@@ -328,7 +328,7 @@ test.describe("Workforce requirement plan limits (FR-M4)", () => {
     await dialog.getByRole("checkbox", { name: "Multi-country requirements" }).check();
     await dialog.getByRole("textbox", { name: "Reason for the change" }).fill("Basic gets a fourth requirement and more countries");
     await dialog.getByRole("button", { name: "Review changes" }).click();
-    await expect(dialog.getByRole("listitem")).toHaveText(["Active workforce requirements: 3 -> 4", "Multi-country requirements: Off -> On"]);
+    await expect(dialog.getByRole("listitem")).toHaveText(["Active workforce requirements: 3 → 4", "Multi-country requirements: Off → On"]);
     await dialog.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Basic is saved", { exact: true })).toBeVisible();
     await expect(row).toContainText("Active workforce requirements: 4");

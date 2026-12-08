@@ -127,7 +127,7 @@ export function ruleAgeText(updatedAt: string, now: Date): string {
 }
 
 export function pairText(values: Pick<RuleValues, "source_country" | "destination_country">): string {
-  return `${values.source_country} -> ${values.destination_country ?? "all destinations"}`;
+  return `${values.source_country} → ${values.destination_country ?? "all destinations"}`;
 }
 
 // One line per change for the history: what the rule was and became, in the words of the list.
@@ -137,9 +137,9 @@ export function changeText(change: DirectHiringRuleChange): string {
   if (change.action === "deleted" && before) return `Deleted ${pairText(before)}: ${ruleLabels[before.rule]}`;
   if (change.action === "updated" && before && after) {
     const changed = [
-      before.rule !== after.rule ? `rule ${ruleLabels[before.rule]} -> ${ruleLabels[after.rule]}` : null,
+      before.rule !== after.rule ? `rule ${ruleLabels[before.rule]} → ${ruleLabels[after.rule]}` : null,
       before.notice !== after.notice ? "notice" : null,
-      before.legal_opinion_ref !== after.legal_opinion_ref ? `legal opinion ${before.legal_opinion_ref} -> ${after.legal_opinion_ref}` : null,
+      before.legal_opinion_ref !== after.legal_opinion_ref ? `legal opinion ${before.legal_opinion_ref} → ${after.legal_opinion_ref}` : null,
     ].filter((part) => part !== null);
     return `Changed ${pairText(after)}: ${changed.join("; ")}`;
   }

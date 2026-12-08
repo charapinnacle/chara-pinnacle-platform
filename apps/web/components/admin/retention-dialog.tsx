@@ -76,7 +76,7 @@ function PeriodForm({ policy, onClose }: { policy: RetentionPolicy; onClose: () 
       <div className="grid gap-4">
         <FocusOnMount targetId={confirmId} />
         <p id={confirmId} tabIndex={-1} className="text-body font-medium focus:outline-none">
-          {policy.label}: {periodText(policy.days)} -&gt; {periodText(confirming)}
+          {policy.label}: {periodText(policy.days)} → {periodText(confirming)}
         </p>
         {confirming < policy.days ? (
           <Notice tone="warning" role="status">
