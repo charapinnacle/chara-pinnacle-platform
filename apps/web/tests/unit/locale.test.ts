@@ -26,8 +26,11 @@ describe("localeRedirectPath", () => {
     expect(localeRedirectPath("/english")).toBe("/en/english");
   });
 
-  it("prefixes an unsupported locale instead of trusting it", () => {
-    expect(localeRedirectPath("/fr/jobs")).toBe("/en/fr/jobs");
+  it("puts the default locale in place of a language the site does not have", () => {
+    expect(localeRedirectPath("/fr/jobs")).toBe("/en/jobs");
+    expect(localeRedirectPath("/de")).toBe("/en");
+    expect(localeRedirectPath("/de/")).toBe("/en");
+    expect(localeRedirectPath("/de-AT/legal/terms")).toBe("/en/legal/terms");
   });
 });
 
