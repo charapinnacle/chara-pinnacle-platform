@@ -137,12 +137,13 @@ export function InputField<T extends FieldValues, N extends FieldPath<T>>({
   );
 }
 
+// The primitive grows to fit its content, so without wrap-anywhere a long link widens the page instead of wrapping.
 export function TextareaField<T extends FieldValues, N extends FieldPath<T>>(
   props: Omit<FormFieldProps<T, N>, "children">,
 ) {
   return (
     <FormField {...props}>
-      {(controlProps) => <Textarea className={controlClassName} {...controlProps} />}
+      {(controlProps) => <Textarea className={cn(controlClassName, "wrap-anywhere")} {...controlProps} />}
     </FormField>
   );
 }

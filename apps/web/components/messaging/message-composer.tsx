@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { sendMessage } from "@/lib/actions/messaging";
 import type { OrganizationType, UsagePrompt } from "@/lib/billing/limits";
 import { characterCount } from "@/lib/i18n/format";
-import { characters } from "@/lib/utils";
+import { characters, cn } from "@/lib/utils";
 import { clampCharacters, messageSchema } from "@/lib/validation/messaging";
 
 const FAILURE = "The message was not sent";
@@ -92,7 +92,8 @@ export function MessageComposer({ conversationId, recipient, maxChars, organizat
           <Textarea
             {...field}
             rows={4}
-            className={controlClassName}
+            // The primitive grows to fit its content, so without wrap-anywhere a long link widens the page instead of wrapping.
+            className={cn(controlClassName, "wrap-anywhere")}
             onChange={(event) => onChange(clampCharacters(event.target.value, maxChars))}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
