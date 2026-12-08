@@ -6,6 +6,7 @@ import { newCompany, seedJob } from "./support/jobs";
 import { logIn } from "./support/login-page";
 import { enrollTotp } from "./support/login";
 import { chips, partnerWithCompany, pickWithKeys, setPartnerRelease } from "./support/partners";
+import { signInBrowser } from "./support/session";
 import { signInAtAal2 } from "./support/team";
 import { expect, test } from "./support/test";
 import type { TestUser } from "./support/test-user";
@@ -115,13 +116,17 @@ test.describe("Direct-hiring rules in applications (FR-Q5 AC7)", () => {
     await expect(page).toHaveURL(/\/en\/applications\/[0-9a-f-]{36}$/);
   });
 
-  test("a rule added while the form is open refuses the application with the way to partners", async ({ page }) => {
+  test("a rule added while the form is open refuses the application with the way to partners", async ({ context, page }) => {
     test.setTimeout(90_000);
     const company = await newCompany();
     const jobId = seedJob(company, { title: "Welder Lübeck", status: "open", country: "DE" });
     const candidate = await candidateFrom("NG");
 
-    await logIn(page, candidate, applyUrl(jobId));
+    // Opened with a request of its own, so the proxy has set the last-seen cookie before Submit. After the login page, the
+    // first request to reach the proxy can be Submit itself; the cookie the proxy then sets makes Next.js render the page
+    // again, and the page shows the new rule in place of the form and its refusal.
+    await signInBrowser(context, candidate);
+    await page.goto(applyUrl(jobId));
     await waitForHydration(page.getByLabel("Cover note (optional)"));
     execute(`update public.worker_profiles set current_country = 'PH' where user_id = ${literal(candidate.id)}`);
     await page.getByLabel(`I agree to share the selected documents with ${displayName(company.id)} for this application`).check();
