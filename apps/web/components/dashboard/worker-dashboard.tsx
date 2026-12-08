@@ -15,12 +15,13 @@ import type { DocumentReminder } from "@/lib/dal/documents";
 import type { Passport } from "@/lib/dal/passport";
 import { countFollowedCompanies } from "@/lib/dal/connections";
 import { getMyContactRequestCounts } from "@/lib/dal/contact-requests";
+import { listMySubmissionRequests } from "@/lib/dal/submissions";
 import { countSavedJobs } from "@/lib/dal/saved-jobs";
 import { getMyCard } from "@/lib/dal/worker-visibility";
 import { sumOf } from "@/lib/dashboard/stage-counts";
 import { savedPath } from "@/lib/jobs/saved";
 import type { Completeness } from "@/lib/passport/completeness";
-import { applicationsPath, followingPath } from "@/lib/routes";
+import { applicationsPath, followingPath, submissionsPath } from "@/lib/routes";
 
 type WorkerDashboardProps = {
   lang: string;
@@ -33,6 +34,8 @@ type WorkerDashboardProps = {
   network: boolean;
   // Release 2c is on: the state of the Find Workers card is shown (FR-Q1 AC10).
   findWorkers: boolean;
+  // Candidate submissions are released: the requests of partners waiting for an answer are counted (FR-O4).
+  submissions: boolean;
 };
 
 // The first step of a candidate who has not applied yet: the occupation when it is missing (an application needs it),
@@ -84,7 +87,7 @@ function WorkerApplications({ lang, completeness, stages }: { lang: string; comp
 
 // The candidate's dashboard (UX-03): the passport and its next step, when they can start, the saved jobs and the latest
 // applications with their stages. Each read shows its own skeleton or error; nothing here is stored.
-export function WorkerDashboard({ lang, completeness, availability, availableFrom, reminders, today, network, findWorkers }: WorkerDashboardProps) {
+export function WorkerDashboard({ lang, completeness, availability, availableFrom, reminders, today, network, findWorkers, submissions }: WorkerDashboardProps) {
   const stages = getMyStageCounts();
 
   return (
@@ -114,6 +117,13 @@ export function WorkerDashboard({ lang, completeness, availability, availableFro
           {findWorkers ? (
             <Panel promise={getMyCard()} errorTitle="Your Find Workers card could not be loaded">
               {(card) => (card ? <FindWorkersCard lang={lang} card={card} requests={getMyContactRequestCounts()} /> : null)}
+            </Panel>
+          ) : null}
+          {submissions ? (
+            <Panel promise={listMySubmissionRequests()} errorTitle="Your submission requests could not be counted">
+              {(requests) => (
+                <SummaryCard label="Submission requests" hint="Waiting for your answer" value={requests.length} href={submissionsPath(lang)} />
+              )}
             </Panel>
           ) : null}
           <Panel promise={countSavedJobs()} errorTitle="Your saved jobs could not be counted">
