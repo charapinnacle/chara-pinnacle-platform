@@ -139,18 +139,21 @@ test.describe("notification settings", () => {
   test("FR-D6 AC5: a skeleton shows while the page loads", async ({ context, page }) => {
     const company = await newCompany();
     await signInBrowser(context, await addCompanyUser(company, "member"));
-    let prefetched = false;
-    page.on("request", (request) => {
-      if (request.url().includes("/settings/notifications")) prefetched = true;
+    // The loading screen comes with the second prefetch of the route, after its route tree (/_tree). The delay below is set
+    // up only once that prefetch has answered, and it lets prefetches through, so it never holds back the loading screen. The
+    // answer is not awaited to its end: in CI the end of a prefetch's body often goes unreported.
+    const prefetched = page.waitForResponse((response) => {
+      const headers = response.request().headers();
+      return response.url().includes("/settings/notifications") && !!headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree";
     });
     await page.goto("/en/settings");
     const link = page.getByRole("main").getByRole("link", { name: "Manage emails" });
     await waitForHydration(link);
     // The loading screen of a route is fetched when its link comes into view; only then can it show at once.
     await link.scrollIntoViewIfNeeded();
-    await expect.poll(() => prefetched).toBe(true);
+    await prefetched;
     await page.route("**/en/settings/notifications*", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      if (!route.request().headers()["next-router-prefetch"]) await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
 
