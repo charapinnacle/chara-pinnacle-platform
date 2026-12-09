@@ -18,6 +18,7 @@ export const ADMIN_ENTRIES = [
   "Platform settings",
   "Retention periods",
   "Direct-hiring rules",
+  "Industries",
   "Legal documents",
   "Audit log",
   "Staff",
