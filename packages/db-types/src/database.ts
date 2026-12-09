@@ -2598,6 +2598,11 @@ isOneToOne: false
               "display_name": string,"id": string,"org_type": Database["public"]['Enums']["organization_type"],"plan_code": string
             }[]
                            },
+"admin_list_industry_other":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "companies": number,"name": string
+            }[]
+                           },
 "admin_list_legal_documents":
 { Args: Record<PropertyKey, never>; Returns: {
               "is_draft": boolean,"published_at": string,"slug": string,"title": string,"version": number
@@ -2686,6 +2691,9 @@ isOneToOne: false
                            },
 "admin_report_in_my_review":
 { Args: { "p_report": number }; Returns: boolean
+                           },
+"admin_save_industry":
+{ Args: { "p_code": string,"p_name": string,"p_synonyms": (string)[] }; Returns: string
                            },
 "admin_search_audit":
 { Args: { "p_action"?: string,"p_actor"?: string,"p_after_at"?: string,"p_after_id"?: number,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_to"?: string }; Returns: {

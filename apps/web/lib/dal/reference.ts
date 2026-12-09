@@ -43,7 +43,10 @@ async function readNamed(table: "countries" | "currencies" | "languages"): Promi
 }
 
 const cached = <Value>(key: string, read: () => Promise<Value>) =>
-  unstable_cache(read, ["reference", key], { revalidate: REVALIDATE_SECONDS });
+  unstable_cache(read, ["reference", key], { revalidate: REVALIDATE_SECONDS, tags: [`reference:${key}`] });
+
+// The industries also change in the admin console, which expires the list at once.
+export const INDUSTRIES_TAG = "reference:industries";
 
 export const getCountries = cached("countries", () => readNamed("countries"));
 export const getCurrencies = cached("currencies", () => readNamed("currencies"));
