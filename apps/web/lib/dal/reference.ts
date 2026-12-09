@@ -4,8 +4,9 @@ import { createClient, type PostgrestError } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import type { AgencyWorkRule } from "@/lib/compliance/agency-work";
 import { env } from "@/lib/env";
+import { OTHER_INDUSTRY } from "@/lib/validation/organization";
 
-export type ReferenceItem = { code: string; name: string };
+export type ReferenceItem = { code: string; name: string; synonyms?: string[] };
 export type OccupationItem = { code: string; label: string; synonyms: string[] };
 
 const PAGE_SIZE = 100;
@@ -33,7 +34,7 @@ async function readAll<Row>(what: string, readPage: (from: number) => PromiseLik
   });
 }
 
-async function readNamed(table: "countries" | "currencies" | "industries" | "languages"): Promise<ReferenceItem[]> {
+async function readNamed(table: "countries" | "currencies" | "languages"): Promise<ReferenceItem[]> {
   const supabase = anonymousClient();
   const items = await readAll(table, (from) =>
     supabase.from(table).select("code, name", { count: "exact" }).order("code").range(from, from + PAGE_SIZE - 1),
@@ -46,7 +47,15 @@ const cached = <Value>(key: string, read: () => Promise<Value>) =>
 
 export const getCountries = cached("countries", () => readNamed("countries"));
 export const getCurrencies = cached("currencies", () => readNamed("currencies"));
-export const getIndustries = cached("industries", () => readNamed("industries"));
+// With their search words; Other closes the list.
+export const getIndustries = cached("industries", async (): Promise<ReferenceItem[]> => {
+  const supabase = anonymousClient();
+  const items = await readAll("industries", (from) =>
+    supabase.from("industries").select("code, name, synonyms", { count: "exact" }).order("code").range(from, from + PAGE_SIZE - 1),
+  );
+  const other = (item: ReferenceItem) => Number(item.code === OTHER_INDUSTRY);
+  return items.sort((a, b) => other(a) - other(b) || a.name.localeCompare(b.name, "en"));
+});
 export const getLanguages = cached("languages", () => readNamed("languages"));
 
 export const getOccupations = cached("occupations", async (): Promise<OccupationItem[]> => {

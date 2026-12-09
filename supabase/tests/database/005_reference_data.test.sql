@@ -17,11 +17,11 @@ select is_empty($$select 1 from public.languages where code in ('in', 'iw', 'ji'
 select cmp_ok((select count(*) from public.currencies), '>=', 150::bigint, 'ISO 4217 currencies are seeded');
 select ok(exists (select 1 from public.currencies where code = 'EUR' and name = 'Euro'), 'the euro is seeded under EUR');
 select is_empty($$select 1 from public.currencies where code in ('ANG', 'CUC', 'HRK', 'SLL', 'ZWL')$$, 'withdrawn currency codes are not seeded');
-select is((select count(*) from public.industries), 21::bigint, 'the 21 ISIC Rev.4 sections are seeded');
+select is((select count(*) from public.industries), 22::bigint, 'the 21 ISIC Rev.4 sections and Other are seeded');
 select results_eq(
   $$select string_agg(code, '' order by code) from public.industries$$,
-  $$values ('ABCDEFGHIJKLMNOPQRSTU')$$,
-  'ISIC sections are the letters A to U'
+  $$values ('ABCDEFGHIJKLMNOPQRSTUZ')$$,
+  'ISIC sections are the letters A to U, and Other is Z'
 );
 
 select is_empty(
@@ -49,7 +49,7 @@ set local role anon;
 select cmp_ok((select count(*) from public.countries), '>=', 249::bigint, 'anon can select countries');
 select cmp_ok((select count(*) from public.languages), '>', 0::bigint, 'anon can select languages');
 select cmp_ok((select count(*) from public.currencies), '>', 0::bigint, 'anon can select currencies');
-select is((select count(*) from public.industries), 21::bigint, 'anon can select industries');
+select is((select count(*) from public.industries), 22::bigint, 'anon can select industries');
 select throws_ok($$insert into public.countries (code, name) values ('QQ', 'Probe')$$, '42501', null, 'anon cannot insert into countries');
 select throws_ok($$update public.countries set name = 'Probe'$$, '42501', null, 'anon cannot update countries');
 select throws_ok($$delete from public.countries$$, '42501', null, 'anon cannot delete from countries');

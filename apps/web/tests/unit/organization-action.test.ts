@@ -24,6 +24,7 @@ const input: OrganizationFormInput = {
   displayName: "",
   country: "de",
   industry: "f",
+  industryOther: "",
   website: "",
   identifierKind: "vat_number",
   identifier: "DE 123.456-789",
@@ -116,10 +117,16 @@ describe("createOrganization", () => {
       p_display_name: "Acme Bau GmbH",
       p_based_in_country: "DE",
       p_industry_code: "F",
+      p_industry_other: undefined,
       p_website: undefined,
       p_identifier: "DE123456789",
       p_identifier_kind: "vat_number",
     });
+  });
+
+  it("sends the industry in the company's own words with Other", async () => {
+    await expect(createOrganization({ ...input, industry: "z", industryOther: " Drone inspection " })).rejects.toThrow("REDIRECT:");
+    expect(rpcMock.mock.calls[0][1]).toMatchObject({ p_industry_code: "Z", p_industry_other: "Drone inspection" });
   });
 
   it("sends no identifier or kind when the identifier is empty", async () => {
@@ -190,7 +197,7 @@ describe("createOrganization", () => {
 
 describe("updateOrganizationProfile", () => {
   const orgId = "0a1b2c3d-0000-4000-8000-000000000001";
-  const profile = { legalName: " Acme Bau AG ", displayName: "", country: "at", city: " Wien ", industry: "c", website: "", description: "" };
+  const profile = { legalName: " Acme Bau AG ", displayName: "", country: "at", city: " Wien ", industry: "c", industryOther: "", website: "", description: "" };
   const refused = (message: string, details: string | null = null) => ({ data: null, error: { code: "P0001", message, details } });
 
   beforeEach(() => {
@@ -210,6 +217,7 @@ describe("updateOrganizationProfile", () => {
       p_display_name: "",
       p_based_in_country: "AT",
       p_industry_code: "C",
+      p_industry_other: undefined,
       p_website: "",
       p_description: "",
     });

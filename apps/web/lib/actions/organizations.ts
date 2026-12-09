@@ -9,6 +9,7 @@ import { defaultLocale } from "@/lib/i18n/locale";
 import { mfaPath, onboardingPath, organizationProfilePath, partnerStepPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import {
+  OTHER_INDUSTRY,
   createdOrganizationSchema,
   organizationInputSchema,
   profileSchema,
@@ -36,6 +37,9 @@ const fieldByConstraint: Record<string, keyof OrganizationFormInput | keyof Orga
   organizations_display_name_check: "displayName",
   industry_code: "industry",
   organizations_industry_code_fkey: "industry",
+  industry_other: "industryOther",
+  organizations_industry_other_check: "industryOther",
+  organizations_industry_other_with_other: "industryOther",
   organizations_based_in_country_fkey: "country",
   organizations_website_check: "website",
   organizations_description_check: "description",
@@ -71,6 +75,7 @@ export async function createOrganization(
     p_display_name: organization.displayName,
     p_based_in_country: organization.country,
     p_industry_code: organization.industry,
+    p_industry_other: organization.industryOther ?? undefined,
     p_website: organization.website ?? undefined,
     p_identifier: organization.identifier ?? undefined,
     p_identifier_kind: organization.identifierKind ?? undefined,
@@ -151,6 +156,7 @@ export async function updateOrganizationProfile(
     p_display_name: parsed.data.displayName,
     p_based_in_country: parsed.data.country,
     p_industry_code: parsed.data.industry,
+    p_industry_other: parsed.data.industry === OTHER_INDUSTRY ? parsed.data.industryOther : undefined,
     p_website: parsed.data.website,
     p_description: parsed.data.description,
   });

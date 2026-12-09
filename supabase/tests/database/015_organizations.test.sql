@@ -30,7 +30,7 @@ select enum_has_labels('public', 'organization_type', array['employer', 'recruit
 select enum_has_labels('public', 'member_role', array['owner', 'admin', 'member'], 'the member roles exist');
 select enum_has_labels('public', 'organization_status', array['active', 'suspended'], 'the organization statuses exist');
 select columns_are('public', 'organizations',
-  array['id', 'type', 'slug', 'legal_name', 'display_name', 'based_in_country', 'website', 'status', 'created_at', 'industry_code', 'legal_entity_identifier', 'legal_entity_identifier_kind', 'description', 'review_status', 'submitted_at', 'listed_at', 'info_step', 'recruitment_type', 'founded_year', 'workforce_size_band', 'workforce_profile_updated_at', 'public_page_enabled', 'moderation_state', 'logo_path', 'logo_pending_path', 'based_in_city'],
+  array['id', 'type', 'slug', 'legal_name', 'display_name', 'based_in_country', 'website', 'status', 'created_at', 'industry_code', 'legal_entity_identifier', 'legal_entity_identifier_kind', 'description', 'review_status', 'submitted_at', 'listed_at', 'info_step', 'recruitment_type', 'founded_year', 'workforce_size_band', 'workforce_profile_updated_at', 'public_page_enabled', 'moderation_state', 'logo_path', 'logo_pending_path', 'based_in_city', 'industry_other'],
   'organizations has the organization columns');
 select columns_are('public', 'organization_members',
   array['organization_id', 'user_id', 'role', 'invited_by', 'accepted_at'],
@@ -89,7 +89,7 @@ select ok(
 select ok(
   (select bool_and(prosecdef and proconfig = array['search_path=""'])
    from pg_proc where oid in (
-     'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)'::regprocedure,
+     'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)'::regprocedure,
      'public.invite_member(uuid, text, text)'::regprocedure,
      'public.accept_invitation(text)'::regprocedure,
      'public.change_member_role(uuid, uuid, public.member_role)'::regprocedure,
@@ -99,7 +99,7 @@ select ok(
     select 1 from pg_proc p
     cross join unnest(array['anon', 'service_role']) r (rolname)
     where p.oid in (
-      'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)'::regprocedure,
+      'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)'::regprocedure,
       'public.invite_member(uuid, text, text)'::regprocedure,
       'public.accept_invitation(text)'::regprocedure,
       'public.change_member_role(uuid, uuid, public.member_role)'::regprocedure,

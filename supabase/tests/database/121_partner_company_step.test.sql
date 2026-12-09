@@ -26,13 +26,13 @@ select hasnt_function('public', 'create_organization',
   'the eight-argument create_organization is gone');
 select ok(
   (select prosecdef and proconfig = array['search_path=""'] from pg_proc
-   where oid = 'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)'::regprocedure)
+   where oid = 'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)'::regprocedure)
   and has_function_privilege('authenticated',
-    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)', 'execute')
+    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)', 'execute')
   and not has_function_privilege('anon',
-    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)', 'execute')
+    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)', 'execute')
   and not has_function_privilege('service_role',
-    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text)', 'execute'),
+    'public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)', 'execute'),
   'create_organization is security definer with an empty search_path and runs for authenticated only'
 );
 

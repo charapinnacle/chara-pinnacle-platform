@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test";
 import { expectNoAxeViolations } from "./support/axe";
 import { choose } from "./support/combobox";
-import { execute, literal } from "./support/db";
+import { execute, literal, query } from "./support/db";
 import { waitForHydration } from "./support/hydration";
 import { expectNotFound, seedJob } from "./support/jobs";
 import { alertText, logIn } from "./support/login-page";
@@ -68,6 +68,38 @@ test.describe("organisation profile", () => {
     await expect(card).toContainText("Based in Austria");
     await expect(card).toContainText("Industry: Manufacturing");
     await expect(card.getByRole("link", { name: /nordbau\.example/ })).toHaveAttribute("href", "https://nordbau.example/");
+  });
+
+  test("an industry is found by the words people use for it, and one that is not listed is named under Other", async ({ page }) => {
+    const team = await newTeam();
+    const industryOf = () =>
+      query<{ industry_code: string; industry_other: string | null }>(
+        `select industry_code, industry_other from public.organizations where id = ${literal(team.id)}`,
+      )[0];
+    await signInAtAal2(page, team.owner, team.ownerSecret, profileUrl(team.slug));
+    const industry = page.getByRole("combobox", { name: "Industry", exact: true });
+    const options = page.getByRole("listbox", { name: "Industry" }).getByRole("option");
+
+    await industry.fill("logistics");
+    await expect(options).toHaveText(["Transportation and storage"]);
+    await industry.fill("consultancy");
+    await expect(options).toHaveText(["Professional, scientific and technical activities"]);
+    await industry.fill("blockchain");
+    await expect(options).toHaveText(['No match. Type "other" to name your own.']);
+
+    await choose(page, "Industry", "Other");
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await expect(page.locator("#org-industry-other-error")).toHaveText("Describe your industry in a few words.");
+    await page.getByLabel("Your industry").fill(" Drone inspection ");
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await expect.poll(industryOf).toEqual({ industry_code: "Z", industry_other: "Drone inspection" });
+    await page.reload();
+    await expect(page.getByLabel("Your industry")).toHaveValue("Drone inspection");
+
+    await choose(page, "Industry", "Construction");
+    await expect(page.getByLabel("Your industry")).toHaveCount(0);
+    await page.getByRole("button", { name: "Save profile" }).click();
+    await expect.poll(industryOf).toEqual({ industry_code: "F", industry_other: null });
   });
 
   test("FR-A2 AC3: invalid values are refused next to their fields and nothing is saved", async ({ page }) => {

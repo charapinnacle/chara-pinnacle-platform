@@ -13,6 +13,7 @@ const valid: OrganizationFormInput = {
   displayName: "Acme Bau",
   country: "DE",
   industry: "F",
+  industryOther: "",
   website: "https://acme-bau.example",
   identifierKind: "vat_number",
   identifier: "DE123456789",
@@ -36,6 +37,7 @@ describe("organization input schema", () => {
       displayName: "Acme Bau",
       country: "DE",
       industry: "F",
+      industryOther: null,
       website: "https://acme-bau.example",
       identifier: "DE123456789",
       identifierKind: "vat_number",
@@ -87,6 +89,17 @@ describe("organization input schema", () => {
     for (const industry of ["", "   "]) {
       expect(Object.keys(errorsFor({ industry }))).toEqual(["industry"]);
     }
+  });
+
+  it("asks for the industry in the company's own words with Other, and keeps them only then", () => {
+    expect(Object.keys(errorsFor({ industry: "Z" }))).toEqual(["industryOther"]);
+    expect(Object.keys(errorsFor({ industry: "Z", industryOther: " a " }))).toEqual(["industryOther"]);
+    expect(Object.keys(errorsFor({ industry: "Z", industryOther: "a".repeat(81) }))).toEqual(["industryOther"]);
+    expect(Object.keys(errorsFor({ industry: "Z", industryOther: "Drone\u0007 inspection" }))).toEqual(["industryOther"]);
+    const other = parse({ industry: "z", industryOther: " Drone inspection " });
+    expect(other.success && other.data).toMatchObject({ industry: "Z", industryOther: "Drone inspection" });
+    const listed = parse({ industry: "F", industryOther: "Drone inspection" });
+    expect(listed.success && listed.data.industryOther).toBeNull();
   });
 
   it.each([
@@ -143,7 +156,7 @@ describe("organization input schema", () => {
 });
 
 describe("organization profile schema", () => {
-  const profile = { legalName: "Acme Bau GmbH", displayName: "", country: "de", city: "", industry: "f", website: "", description: "" };
+  const profile = { legalName: "Acme Bau GmbH", displayName: "", country: "de", city: "", industry: "f", industryOther: "", website: "", description: "" };
   const profileErrors = (overrides: Record<string, unknown>) => {
     const result = organizationProfileSchema.safeParse({ ...profile, ...overrides });
     return result.success ? {} : fieldErrors(result.error);
@@ -159,6 +172,8 @@ describe("organization profile schema", () => {
       "website",
     ]);
     expect(profileErrors({ legalName: "a".repeat(200), displayName: "d".repeat(200), website: "https://acme.example/jobs" })).toEqual({});
+    expect(Object.keys(profileErrors({ industry: "Z" }))).toEqual(["industryOther"]);
+    expect(profileErrors({ industry: "Z", industryOther: "Drone inspection" })).toEqual({});
   });
 
   it("keeps the description as typed inside, trims its ends and allows it to be empty", () => {
