@@ -1,3 +1,4 @@
+import type { Request } from "@playwright/test";
 import { DAILY_SUMMARY_TIME_TEXT } from "@/lib/validation/notifications";
 import { breadcrumbs, openAccountMenu } from "./support/app-shell";
 import { expectNoAxeViolations } from "./support/axe";
@@ -142,18 +143,24 @@ test.describe("notification settings", () => {
     // The loading screen comes with the second prefetch of the route, after its route tree (/_tree). That request has to
     // finish before the delay below is set up, or the delay catches it too and the page arrives without the skeleton.
     let prefetched = false;
-    page.on("requestfinished", (request) => {
+    const seen: string[] = [];
+    const note = (event: string) => (request: Request) => {
+      if (!request.url().includes("/settings/notifications")) return;
       const headers = request.headers();
-      if (request.url().includes("/settings/notifications") && headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree") {
-        prefetched = true;
-      }
-    });
+      const kind = headers["next-router-segment-prefetch"] ?? (headers["next-router-prefetch"] ? "prefetch" : "navigation");
+      seen.push(`${event} ${kind}`);
+      if (event === "finished" && headers["next-router-prefetch"] && kind !== "/_tree") prefetched = true;
+    };
+    page.on("request", note("started"));
+    page.on("requestfinished", note("finished"));
+    page.on("requestfailed", note("failed"));
     await page.goto("/en/settings");
     const link = page.getByRole("main").getByRole("link", { name: "Manage emails" });
     await waitForHydration(link);
     // The loading screen of a route is fetched when its link comes into view; only then can it show at once.
     await link.scrollIntoViewIfNeeded();
-    await expect.poll(() => prefetched).toBe(true);
+    // On a timeout the message lists the requests to the route that were seen.
+    await expect.poll(() => (prefetched ? "prefetched" : seen.join(", ") || "no request")).toBe("prefetched");
     await page.route("**/en/settings/notifications*", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
