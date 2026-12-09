@@ -63,7 +63,7 @@ select is(
   'an occupation outside the list is refused'
 );
 select is(
-  pg_temp.insert_as(:'adm', '{"industry_code": "Z"}') like '23503|%jobs_industry_code_fkey%', true,
+  pg_temp.insert_as(:'adm', '{"industry_code": "Y"}') like '23503|%jobs_industry_code_fkey%', true,
   'an industry outside the list is refused'
 );
 select is(

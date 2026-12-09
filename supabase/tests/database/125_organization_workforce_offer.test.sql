@@ -220,7 +220,7 @@ select is(
 );
 select is(
   pg_temp.set_offer(:'ow', :'manila', array_fill('7212'::text, array[437]), null, null)
-    || ',' || pg_temp.set_offer(:'ow', :'manila', null, array_fill('C'::text, array[22]), null)
+    || ',' || pg_temp.set_offer(:'ow', :'manila', null, array_fill('C'::text, array[(select count(*)::integer + 1 from public.industries)]), null)
     || ',' || pg_temp.set_offer(:'ow', :'manila', null, null, array_fill('en'::text, array[185]))
     || ',' || pg_temp.set_offer(:'ow', :'manila', null, null, null, 'local', '{staffing,temporary,contract,project,permanent,staffing}'),
   'P0001|CHARA_INVALID_INPUT|occupation_id,P0001|CHARA_INVALID_INPUT|industry_code,'
