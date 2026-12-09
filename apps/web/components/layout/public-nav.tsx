@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { FormButton } from "@/components/forms/form-button";
 import { LinkButton } from "@/components/layout/link-button";
@@ -7,7 +6,7 @@ import { signOut } from "@/lib/actions/login";
 import { getPostJobHref } from "@/lib/dal/organizations";
 import { releasedSwitches } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
-import { forAccountKind, guestLinks, networkMenu, releasedHeaderLinks } from "@/lib/public/navigation";
+import { forAccountKind, guestLinks, releasedHeaderLinks } from "@/lib/public/navigation";
 import { homePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +16,6 @@ const linkClassName =
 // The directories read quieter than the account items, as section links beside the logo.
 const sectionLinkClassName =
   "inline-flex min-h-11 items-center rounded-lg px-3 text-small font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground";
-
-const groupTitleClassName = "mb-1.5 text-eyebrow text-muted-foreground uppercase";
 
 const [signIn, signUp] = guestLinks;
 
@@ -67,10 +64,9 @@ function AccountItems({ lang, area }: { lang: string; area: string | null }) {
   );
 }
 
-// Pinned to the foot of the panel, so the account actions stay in reach however long the lists above grow.
 function MenuActions({ lang, area, postJobHref }: { lang: string; area: string | null; postJobHref: string | null }) {
   return (
-    <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 border-t bg-background px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="grid grid-cols-2 gap-2.5 border-t pt-4 pb-6">
       {postJobHref ? (
         <LinkButton href={postJobHref} prefetch={false} className="col-span-2 xs:hidden">
           Post a job
@@ -78,14 +74,14 @@ function MenuActions({ lang, area, postJobHref }: { lang: string; area: string |
       ) : null}
       {area ? (
         <>
-          <LinkButton href={area} variant="secondary" className="min-h-12">
+          <LinkButton href={area} variant="secondary">
             Go to my area
           </LinkButton>
-          <LogOut className="grid" buttonClassName="min-h-12 text-base" />
+          <LogOut className="grid" buttonClassName="py-2 text-base" />
         </>
       ) : (
         <>
-          <LinkButton href={`/${lang}/${signIn.path}`} variant="secondary" className="min-h-12">
+          <LinkButton href={`/${lang}/${signIn.path}`} variant="secondary">
             {signIn.label}
           </LinkButton>
           <LinkButton href={`/${lang}/${signUp.path}`}>{signUp.label}</LinkButton>
@@ -96,17 +92,12 @@ function MenuActions({ lang, area, postJobHref }: { lang: string; area: string |
 }
 
 // The public header: from 1024 px the audience links, Sign in and Post a job together at the right, and no Menu.
-// Below 1024 px the logo, Post a job, Sign in and Menu stay (Log out from 768 px), and Menu opens the panel with everything a
-// visitor can explore, the client's later-phase navigation as plain text, and the account actions; below 420 px Post a job
-// moves into the panel. An item of that navigation becomes an Explore link once its release is on (FR-L5).
+// Below 1024 px the logo, Post a job, Sign in and Menu stay (Log out from 768 px), and Menu opens the panel with the same
+// links as the wide header and the account actions; below 420 px Post a job moves into the panel.
 export async function PublicNav({ lang }: { lang: string }) {
   const [user, postJobHref, released] = await Promise.all([getCurrentUser(), getPostJobHref(lang), releasedSwitches()]);
   const area = user ? homePath(lang, user.accountKind) : null;
-  const network = networkMenu(released);
   const audiences = forAccountKind(releasedHeaderLinks(released), user?.accountKind);
-  // The Menu repeats the header's links first, then the network pages the header does not name.
-  const named = new Set<string>(audiences.map(({ path }) => path));
-  const explore = [...audiences, ...forAccountKind(network.links, user?.accountKind).filter(({ path }) => !named.has(path))];
   return (
     <div className="flex flex-1 items-center gap-1">
       <nav aria-label="Main" className="flex-1">
@@ -130,43 +121,21 @@ export async function PublicNav({ lang }: { lang: string }) {
         </ul>
       </nav>
       <SiteMenu homeHref={`/${lang}`}>
-        {explore.length > 0 ? (
-          <nav aria-labelledby="menu-explore" className="pt-6 pb-2">
-            <p id="menu-explore" className={groupTitleClassName}>
-              Explore
-            </p>
+        {audiences.length > 0 ? (
+          <nav aria-label="Explore" className="py-2">
             <ul className="divide-y">
-              {explore.map(({ path, label }) => (
-                <li key={label}>
+              {audiences.map(({ path, label }) => (
+                <li key={path}>
                   <Link
                     href={`/${lang}/${path}`}
-                    className="flex min-h-13 items-center justify-between gap-3 text-lead font-medium transition-colors duration-150 hover:text-brand-ink"
+                    className="flex min-h-12 items-center text-base font-medium transition-colors duration-150 hover:text-brand-ink"
                   >
                     {label}
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
-        ) : null}
-        {/* Once every item of the network is released nothing is left to announce, and the block goes. */}
-        {network.later.length > 0 ? (
-          <div className="pt-6 pb-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <p id="menu-later" className={cn(groupTitleClassName, "mb-0")}>
-                Coming in a later phase
-              </p>
-              <span className="shrink-0 rounded-full border px-2.5 py-0.5 text-caption font-medium text-muted-foreground">Not yet available</span>
-            </div>
-            <ul aria-labelledby="menu-later" className="flex flex-wrap gap-2">
-              {network.later.map((feature) => (
-                <li key={feature} className="rounded-lg bg-secondary px-3 py-1.5 text-small text-muted-foreground">
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </div>
         ) : null}
         <MenuActions lang={lang} area={area} postJobHref={postJobHref} />
       </SiteMenu>
