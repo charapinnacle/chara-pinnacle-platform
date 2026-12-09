@@ -20,10 +20,11 @@ const sectionLinkClassName =
 const [signIn, signUp] = guestLinks;
 
 // Each item of the open menu fades up a moment after the one before it: classes, not a style attribute, which the
-// Content Security Policy blocks. Four links and the buttons at most.
+// Content Security Policy blocks. Four links and the buttons at most. Only the menu opened by script (an open dialog)
+// fades: the one opened without JavaScript shows at once.
 const enterDelays = ["delay-[60ms]", "delay-[100ms]", "delay-[140ms]", "delay-[180ms]", "delay-[220ms]"];
 const enter = (index: number) =>
-  cn("transition-[opacity,translate] duration-500 ease-brand starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none", enterDelays[index]);
+  cn("transition-[opacity,translate] duration-500 ease-brand group-open/menu:starting:translate-y-2 group-open/menu:starting:opacity-0 motion-reduce:transition-none", enterDelays[index]);
 
 // A plain form around the server action instead of LogoutButton: a visitor downloads no log-out code, and it works without
 // JavaScript.

@@ -79,7 +79,7 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
         onClose={onClose}
         onClick={onClick}
         className={cn(
-          "fixed inset-x-0 top-[var(--menu-shift,0px)] bottom-0 m-0 h-auto max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain bg-background text-foreground outline-none",
+          "group/menu fixed inset-x-0 top-[var(--menu-shift,0px)] bottom-0 m-0 h-auto max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain bg-background text-foreground outline-none",
           "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-200 ease-brand open:flex open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none",
           !interactive && "target:flex target:opacity-100",
         )}
