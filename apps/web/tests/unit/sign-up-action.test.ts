@@ -197,18 +197,12 @@ describe("signUp action", () => {
       ...input,
       consents: consents.filter(({ purpose }) => purpose !== "age-18-plus"),
     });
-    expect(result).toEqual({
-      errors: {
-        "accepted.age-18-plus": "Confirm that you are 18 or older to create an account.",
-      },
-    });
+    expect(result).toEqual({ errors: { agreed: "Confirm that you are 18 or older to create an account." } });
     const privacy = await signUp({
       ...input,
       consents: consents.filter(({ purpose }) => purpose !== "terms-of-service"),
     });
-    expect(privacy?.errors?.["accepted.terms-of-service"]).toBe(
-      "Accept the Title of terms-of-service to continue.",
-    );
+    expect(privacy).toEqual({ errors: { agreed: "Accept the Title of terms-of-service to continue." } });
     expect(signUpMock).not.toHaveBeenCalled();
   });
 
@@ -217,22 +211,18 @@ describe("signUp action", () => {
       ...input,
       consents: consents.map((entry) => ({ ...entry, version: 1 })),
     });
-    expect(Object.keys(result?.errors ?? {})).toHaveLength(3);
+    expect(result).toEqual({ errors: { agreed: "A legal document has changed. Reload the page to see the current version." } });
     expect(signUpMock).not.toHaveBeenCalled();
   });
 
-  it("asks for a reload when the submitted version has been superseded, and for a tick when the entry is missing", async () => {
+  it("asks for a reload when a submitted version has been superseded, even with another entry missing", async () => {
     const result = await signUp({
       ...input,
       consents: consents
         .filter(({ purpose }) => purpose !== "worker-terms")
         .map((entry) => (entry.purpose === "terms-of-service" ? { ...entry, version: 1 } : entry)),
     });
-    expect(result?.errors).toEqual({
-      "accepted.terms-of-service":
-        "A legal document has changed. Reload the page to see the current version.",
-      "accepted.worker-terms": "Accept the Title of worker-terms to continue.",
-    });
+    expect(result?.errors).toEqual({ agreed: "A legal document has changed. Reload the page to see the current version." });
     expect(signUpMock).not.toHaveBeenCalled();
   });
 
