@@ -71,7 +71,7 @@ export default async function BoostPage({ params }: PageProps<"/[lang]/org/[slug
           Boosts
         </h2>
         {!payable ? (
-          <PaymentsUnavailableNotice what="Boosts can be bought once payments are set up." />
+          <PaymentsUnavailableNotice lang={lang} what="Boosts can be bought once payments are set up." />
         ) : !listed ? (
           <Notice tone="info" role="status">
             Your company can buy a boost once its profile is listed.

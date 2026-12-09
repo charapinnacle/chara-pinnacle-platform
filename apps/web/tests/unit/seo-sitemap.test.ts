@@ -12,11 +12,12 @@ const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs, vacancie
 const paths = entries.map((entry) => new URL(entry.url).pathname);
 
 describe("the sitemap entries (FR-H5 AC3)", () => {
-  it("lists the eight pages (For employers among them, D90; Pricing is hidden), the ten legal pages and the given vacancies, 20 addresses in all", () => {
-    expect(entries).toHaveLength(20);
-    expect(paths.slice(0, 8)).toEqual([
+  it("lists the nine pages (For employers among them, D90), the ten legal pages and the given vacancies, 21 addresses in all", () => {
+    expect(entries).toHaveLength(21);
+    expect(paths.slice(0, 9)).toEqual([
       "/en",
       "/en/jobs",
+      "/en/pricing",
       "/en/how-it-works",
       "/en/employers",
       "/en/trust-safety",
@@ -24,8 +25,8 @@ describe("the sitemap entries (FR-H5 AC3)", () => {
       "/en/contact",
       "/en/imprint",
     ]);
-    expect(paths.slice(8, 18)).toEqual(legalSlugs.map((slug) => `/en/legal/${slug}`));
-    expect(paths.slice(18)).toEqual(vacancies.map((vacancy) => `/en/jobs/${vacancy.id}`));
+    expect(paths.slice(9, 19)).toEqual(legalSlugs.map((slug) => `/en/legal/${slug}`));
+    expect(paths.slice(19)).toEqual(vacancies.map((vacancy) => `/en/jobs/${vacancy.id}`));
   });
 
   it("makes every address absolute on the site", () => {
@@ -33,17 +34,17 @@ describe("the sitemap entries (FR-H5 AC3)", () => {
   });
 
   it("gives a vacancy the UTC date of its last change as lastmod, and no other page one", () => {
-    expect(entries.slice(18).map((entry) => entry.lastModified)).toEqual(["2026-10-06", "2026-09-01"]);
-    expect(entries.slice(0, 18).every((entry) => entry.lastModified === undefined)).toBe(true);
+    expect(entries.slice(19).map((entry) => entry.lastModified)).toEqual(["2026-10-06", "2026-09-01"]);
+    expect(entries.slice(0, 19).every((entry) => entry.lastModified === undefined)).toBe(true);
   });
 
   it("lists only the legal pages that the database reports as published", () => {
     const some = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: ["terms-of-service"], vacancies: [] });
-    expect(some.map((entry) => new URL(entry.url).pathname).slice(8)).toEqual(["/en/legal/terms-of-service"]);
+    expect(some.map((entry) => new URL(entry.url).pathname).slice(9)).toEqual(["/en/legal/terms-of-service"]);
   });
 
   it("leaves room for the vacancies under the limit of the protocol", () => {
-    expect(vacancyCapacity(10) + 8 + 10).toBe(50_000);
+    expect(vacancyCapacity(10) + 9 + 10).toBe(50_000);
   });
 });
 
@@ -55,7 +56,7 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
     );
 
   it("lists none of them while every release is off", () => {
-    expect(pathsOf([])).toHaveLength(8);
+    expect(pathsOf([])).toHaveLength(9);
     for (const path of ["/en/partners/recruitment", "/en/partners/staffing", "/en/job-orders", "/en/companies", "/en/find-workers", "/en/request-workers"]) {
       expect(pathsOf([])).not.toContain(path);
     }
@@ -63,11 +64,11 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
 
   it("lists the two partner directories after the static pages, without a date, once release 2a is on, Find companies and the job orders page with release 2b, and Find workers and Request workers with 2c", () => {
     const entriesOn = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], networkPaths: networkPaths(["release_partner_directories"]), vacancies });
-    expect(entriesOn.map((entry) => new URL(entry.url).pathname).slice(8, 10)).toEqual(["/en/partners/recruitment", "/en/partners/staffing"]);
-    expect(entriesOn.slice(8, 10).every((entry) => entry.lastModified === undefined)).toBe(true);
+    expect(entriesOn.map((entry) => new URL(entry.url).pathname).slice(9, 11)).toEqual(["/en/partners/recruitment", "/en/partners/staffing"]);
+    expect(entriesOn.slice(9, 11).every((entry) => entry.lastModified === undefined)).toBe(true);
     const every = pathsOf(["release_partner_directories", "release_job_orders", "release_find_workers", "release_candidate_submissions", "release_messaging"]);
-    expect(every).toHaveLength(14);
-    expect(every.slice(8, 14)).toEqual([
+    expect(every).toHaveLength(15);
+    expect(every.slice(9, 15)).toEqual([
       "/en/find-workers",
       "/en/request-workers",
       "/en/companies",
@@ -75,14 +76,14 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
       "/en/partners/staffing",
       "/en/job-orders",
     ]);
-    expect(pathsOf(["release_messaging"]).slice(8)).toEqual(["/en/request-workers"]);
-    expect(pathsOf(["release_find_workers"]).slice(8)).toEqual(["/en/find-workers"]);
-    expect(pathsOf(["release_job_orders"]).slice(8)).toEqual(["/en/companies", "/en/job-orders"]);
+    expect(pathsOf(["release_messaging"]).slice(9)).toEqual(["/en/request-workers"]);
+    expect(pathsOf(["release_find_workers"]).slice(9)).toEqual(["/en/find-workers"]);
+    expect(pathsOf(["release_job_orders"]).slice(9)).toEqual(["/en/companies", "/en/job-orders"]);
     expect(pathsOf(["release_partner_directories"])).not.toContain("/en/job-orders");
   });
 
   it("lists the corridor index with release_corridors, and the listed corridors after the network pages", () => {
-    expect(pathsOf(["release_corridors"]).slice(8)).toEqual(["/en/corridors"]);
+    expect(pathsOf(["release_corridors"]).slice(9)).toEqual(["/en/corridors"]);
     expect(pathsOf(["release_partner_directories"])).not.toContain("/en/corridors");
     const withCorridors = sitemapEntries({
       siteUrl: SITE,
@@ -91,8 +92,8 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
       networkPaths: [...networkPaths(["release_corridors"]), "corridors/ph-de"],
       vacancies: [],
     });
-    expect(withCorridors.slice(8).map((entry) => new URL(entry.url).pathname)).toEqual(["/en/corridors", "/en/corridors/ph-de"]);
-    expect(withCorridors.slice(8).every((entry) => entry.lastModified === undefined)).toBe(true);
+    expect(withCorridors.slice(9).map((entry) => new URL(entry.url).pathname)).toEqual(["/en/corridors", "/en/corridors/ph-de"]);
+    expect(withCorridors.slice(9).every((entry) => entry.lastModified === undefined)).toBe(true);
   });
 
   it("keeps the vacancies, profiles and company pages within the file after the network pages", () => {

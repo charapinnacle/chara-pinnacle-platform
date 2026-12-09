@@ -141,7 +141,7 @@ describe("the footer", () => {
       "footer-legal",
     ]);
     const platform = /<ul aria-labelledby="footer-platform">(.*?)<\/ul>/.exec(markup)?.[1] ?? "";
-    expect([...platform.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map(([, label]) => label)).toEqual(["Find jobs", "For employers", "How Chara Pinnacle works"]);
+    expect([...platform.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map(([, label]) => label)).toEqual(["Find jobs", "For employers", "How Chara Pinnacle works", "Pricing"]);
     expect(markup).toContain('href="/en/employers"');
     expect(markup).toContain('href="/en/legal"');
   });
