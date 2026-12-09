@@ -1,4 +1,3 @@
-import type { Request } from "@playwright/test";
 import { DAILY_SUMMARY_TIME_TEXT } from "@/lib/validation/notifications";
 import { breadcrumbs, openAccountMenu } from "./support/app-shell";
 import { expectNoAxeViolations } from "./support/axe";
@@ -140,29 +139,21 @@ test.describe("notification settings", () => {
   test("FR-D6 AC5: a skeleton shows while the page loads", async ({ context, page }) => {
     const company = await newCompany();
     await signInBrowser(context, await addCompanyUser(company, "member"));
-    // The loading screen comes with the second prefetch of the route, after its route tree (/_tree). That request has to
-    // finish before the delay below is set up, or the delay catches it too and the page arrives without the skeleton.
-    let prefetched = false;
-    const seen: string[] = [];
-    const note = (event: string) => (request: Request) => {
-      if (!request.url().includes("/settings/notifications")) return;
-      const headers = request.headers();
-      const kind = headers["next-router-segment-prefetch"] ?? (headers["next-router-prefetch"] ? "prefetch" : "navigation");
-      seen.push(`${event} ${kind}`);
-      if (event === "finished" && headers["next-router-prefetch"] && kind !== "/_tree") prefetched = true;
-    };
-    page.on("request", note("started"));
-    page.on("requestfinished", note("finished"));
-    page.on("requestfailed", note("failed"));
+    // The loading screen comes with the second prefetch of the route, after its route tree (/_tree). The delay below is set
+    // up only once that prefetch has answered, and it lets prefetches through, so it never holds back the loading screen. The
+    // answer is not awaited to its end: in CI the end of a prefetch's body often goes unreported.
+    const prefetched = page.waitForResponse((response) => {
+      const headers = response.request().headers();
+      return response.url().includes("/settings/notifications") && !!headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree";
+    });
     await page.goto("/en/settings");
     const link = page.getByRole("main").getByRole("link", { name: "Manage emails" });
     await waitForHydration(link);
     // The loading screen of a route is fetched when its link comes into view; only then can it show at once.
     await link.scrollIntoViewIfNeeded();
-    // On a timeout the message lists the requests to the route that were seen.
-    await expect.poll(() => (prefetched ? "prefetched" : seen.join(", ") || "no request")).toBe("prefetched");
+    await prefetched;
     await page.route("**/en/settings/notifications*", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      if (!route.request().headers()["next-router-prefetch"]) await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
 
