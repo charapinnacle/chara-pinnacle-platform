@@ -1,6 +1,6 @@
 import * as z from "zod";
 import {
-  acceptedSchema,
+  AGREEMENT_REQUIRED,
   consentEntriesSchema,
   type LegalDocumentSummary,
 } from "@/lib/validation/consents";
@@ -67,10 +67,12 @@ export const confirmTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/);
 
 export const resendSchema = z.object({ email: emailSchema });
 
-// With the partner choices on offer the form asks for an account type; without them it keeps the Phase 1 wording.
+// With the partner choices on offer the form asks for an account type; without them it keeps the Phase 1 wording. One box
+// accepts every document of the choice; before a choice there is none to accept.
 export function signUpFormSchema(documents: readonly LegalDocumentSummary[], partners = false) {
   const kind: z.ZodType<AccountChoice, AccountChoice> = partners ? accountChoiceSchema : accountKindSchema;
-  return signUpSchema.extend({ kind, accepted: acceptedSchema(documents) });
+  const agreed = z.boolean({ error: AGREEMENT_REQUIRED }).refine((value) => value || documents.length === 0, { error: AGREEMENT_REQUIRED });
+  return signUpSchema.extend({ kind, agreed });
 }
 
 export type SignUpInput = z.input<typeof signUpInputSchema>;

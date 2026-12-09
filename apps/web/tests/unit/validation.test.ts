@@ -3,6 +3,8 @@ import {
   acceptedSchema,
   AGE_CONFIRMATION,
   ageConfirmationLabel,
+  agreementParts,
+  agreementText,
   consentMessage,
   displayTitle,
   isDraftDocument,
@@ -97,13 +99,13 @@ describe("sign-up schema (FR-A1)", () => {
 
   it("FR-J1: the form keeps the Phase 1 wording without the partner choices and asks for an account type with them", () => {
     const kindError = (partners: boolean) => {
-      const result = signUpFormSchema([], partners).safeParse({ email: valid.email, password: valid.password, accepted: {} });
+      const result = signUpFormSchema([], partners).safeParse({ email: valid.email, password: valid.password, agreed: false });
       return result.success ? undefined : fieldErrors(result.error).kind;
     };
     expect(kindError(false)).toBe("Choose worker or employer.");
     expect(kindError(true)).toBe("Choose your account type.");
-    expect(signUpFormSchema([], false).safeParse({ ...valid, kind: "staffing_company", accepted: {} }).success).toBe(false);
-    expect(signUpFormSchema([], true).safeParse({ ...valid, kind: "staffing_company", accepted: {} }).success).toBe(true);
+    expect(signUpFormSchema([], false).safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(false);
+    expect(signUpFormSchema([], true).safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(true);
   });
 
   it("FR-J1: a partner choice is a company account of that type", () => {
@@ -162,27 +164,33 @@ describe("consent boxes (FR-A8, FR-A9)", () => {
     document("age-18-plus", 1),
   ];
 
-  it("asks for every shown document by name, and for the age attestation in its own words", () => {
-    const result = signUpFormSchema(documents).safeParse({
-      ...valid,
-      accepted: { "terms-of-service": false, "age-18-plus": false },
-    });
+  it("asks for the one agreement box while there are documents to accept, and passes when it is ticked", () => {
+    const result = signUpFormSchema(documents).safeParse({ ...valid, agreed: false });
     expect(result.success).toBe(false);
-    const errors = fieldErrors(result.error!);
-    expect(errors["accepted.terms-of-service"]).toBe("Accept the Title of terms-of-service to continue.");
-    expect(errors["accepted.age-18-plus"]).toBe(
-      "Confirm that you are 18 or older to create an account.",
-    );
+    expect(fieldErrors(result.error!).agreed).toBe("Accept the agreements to create an account.");
+    expect(signUpFormSchema(documents).safeParse({ ...valid, agreed: true }).success).toBe(true);
+    expect(signUpFormSchema([]).safeParse({ ...valid, agreed: false }).success).toBe(true);
   });
 
-  it("passes when every shown box is ticked and ignores documents of the other kind", () => {
-    expect(
-      signUpFormSchema(documents).safeParse({
-        ...valid,
-        accepted: { "terms-of-service": true, "age-18-plus": true },
-      }).success,
-    ).toBe(true);
-    expect(signUpFormSchema([]).safeParse({ ...valid, accepted: {} }).success).toBe(true);
+  it("words the one box as a single sentence: the contracts accepted, the privacy notice read and the age confirmed", () => {
+    const titled = (slug: string, title: string, version = 1) => ({ ...document(slug, version), title });
+    const terms = titled("terms-of-service", "DRAFT: Terms of Service");
+    const privacy = titled("privacy-policy", "Privacy Policy");
+    const workerTerms = titled("worker-terms", "Worker Terms");
+    const age = titled("age-18-plus", "DRAFT: Age confirmation", 0);
+    const worker = agreementParts([terms, privacy, workerTerms, age], "I am 18 or older. (DRAFT wording)");
+    expect(agreementText(worker)).toBe(
+      "I accept the Terms of Service and the Worker Terms, I have read the Privacy Policy, and I confirm that I am at least 18 years old.",
+    );
+    expect(worker.filter((part) => typeof part !== "string")).toEqual([terms, workerTerms, privacy]);
+    expect(agreementText(agreementParts([terms, privacy, titled("employer-terms", "Employer Terms")], null))).toBe(
+      "I accept the Terms of Service and the Employer Terms, and I have read the Privacy Policy.",
+    );
+    expect(agreementText(agreementParts([terms, titled("partner-terms", "Partner Terms"), titled("staffing-company-terms", "Staffing Company Terms")], null))).toBe(
+      "I accept the Terms of Service, the Partner Terms and the Staffing Company Terms.",
+    );
+    const approvedAge = titled("age-18-plus", "Age confirmation", 1);
+    expect(agreementText(agreementParts([terms, approvedAge], "I am an adult."))).toBe("I accept the Terms of Service. I am an adult.");
   });
 
   it("reports a missing box as refused, not as a type error", () => {

@@ -6,7 +6,7 @@ import { choose } from "./combobox";
 import { execute, literal } from "./db";
 import { logIn } from "./login-page";
 import { organizationRows, uniqueToken } from "./organizations";
-import { documentBox, PASSWORD } from "./signup-page";
+import { agreementBox, PASSWORD } from "./signup-page";
 import { expect } from "./test";
 import { adminRequest, type TestUser } from "./test-user";
 
@@ -69,7 +69,7 @@ export async function fillPartnerSignup(page: Page, type: PartnerType, email: st
   await page.getByRole("radio", { name: PARTNER_LABEL[type] }).check();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  for (const { title } of await partnerDocuments(type)) await documentBox(page, title).check();
+  await agreementBox(page).check();
 }
 
 // The description every test partner gives: a partner describes itself in at least 50 characters.

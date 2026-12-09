@@ -42,6 +42,34 @@ export function ageConfirmationLabel(
   return wording && !isDraftDocument(document) ? wording : AGE_CONFIRMATION;
 }
 
+export const AGREEMENT_REQUIRED = "Accept the agreements to create an account.";
+
+export type AgreementPart = string | LegalDocumentSummary;
+
+// The one box of the sign-up form (owner's decision, 9 Dec 2026): a single sentence that accepts the contracts, says the
+// privacy notice was read and confirms the age, with each document as a part of its own so that the form can link it. A
+// published age wording of counsel follows as a sentence of its own.
+export function agreementParts(documents: readonly LegalDocumentSummary[], attestationWording: string | null): AgreementPart[] {
+  const titled = (list: LegalDocumentSummary[]) =>
+    list.flatMap((document, index) => [index === 0 ? "the " : index === list.length - 1 ? " and the " : ", the ", document]);
+  const accepted = documents.filter((document) => document.slug !== NOTICE_SLUG && document.slug !== AGE_ATTESTATION_SLUG);
+  const read = documents.filter((document) => document.slug === NOTICE_SLUG);
+  const age = documents.find((document) => document.slug === AGE_ATTESTATION_SLUG);
+  const ownWording = age && !isDraftDocument(age) && attestationWording ? attestationWording : null;
+  const clauses: AgreementPart[][] = [];
+  if (accepted.length > 0) clauses.push(["I accept ", ...titled(accepted)]);
+  if (read.length > 0) clauses.push(["I have read ", ...titled(read)]);
+  if (age && !ownWording) clauses.push([AGE_CONFIRMATION.replace(/\.$/, "")]);
+  const parts = clauses.flatMap((clause, index) => [...(index === 0 ? [] : [index === clauses.length - 1 ? ", and " : ", "]), ...clause]);
+  if (clauses.length > 0) parts.push(".");
+  if (ownWording) parts.push(clauses.length > 0 ? ` ${ownWording}` : ownWording);
+  return parts;
+}
+
+export function agreementText(parts: readonly AgreementPart[]): string {
+  return parts.map((part) => (typeof part === "string" ? part : displayTitle(part.title))).join("");
+}
+
 export const DOCUMENT_CHANGED =
   "A legal document has changed. Reload the page to see the current version.";
 

@@ -4,7 +4,7 @@ import { currentDocuments } from "./support/accounts";
 import { expectNoAxeViolations } from "./support/axe";
 import { waitForHydration } from "./support/hydration";
 import { overflow } from "./support/login-page";
-import { AGE_LABEL, ageBox, documentBox, EMPLOYER_LABEL, fillSignup, newEmail, PASSWORD, summary, WORKER_LABEL } from "./support/signup-page";
+import { agreementBox, agreementSentence, EMPLOYER_LABEL, fillSignup, newEmail, PASSWORD, summary, WORKER_LABEL } from "./support/signup-page";
 import { newTeam, seedInvitation } from "./support/team";
 import { expect, test } from "./support/test";
 import { displayTitle } from "@/lib/validation/consents";
@@ -28,34 +28,21 @@ async function tokenColour(page: Page, property: "color" | "borderTopColor", tok
 }
 
 test.describe("U67: the sign-up form", () => {
-  test("FR-A8, FR-A9: each consent is its own required row with a plain title, a quiet version line and a Draft badge", async ({ page }) => {
+  test("FR-A8, FR-A9: one required box names every document in a sentence, with plain titles and a Draft badge", async ({ page }) => {
     const documents = await currentDocuments("worker");
     await page.goto("/en/signup");
     await waitForHydration(page.getByLabel("Email address"));
     await page.getByRole("radio", { name: WORKER_LABEL }).check();
-    const boxes = page.locator('input[type=checkbox]:not([name="accept-all"])');
-    await expect(boxes).toHaveCount(documents.length);
-    await expect(page.getByRole("checkbox", { name: "Accept all" }), "one Accept all row under the documents").toHaveCount(1);
-
-    const names = new Set<string>();
+    await expect(page.getByRole("checkbox")).toHaveCount(1);
+    const box = agreementBox(page);
+    await expect(box).toHaveAccessibleName(agreementSentence(documents));
+    await expect(box).not.toHaveAccessibleName(/DRAFT/);
+    await expect(box).toHaveAccessibleDescription(/Some of these documents are not yet approved by legal counsel\./);
+    const row = page.locator("[data-slot=field]").filter({ has: box });
+    await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     for (const { slug, title } of documents) {
-      if (slug === "age-18-plus") {
-        await expect(ageBox(page)).toBeVisible();
-        names.add(AGE_LABEL);
-        continue;
-      }
-      const box = documentBox(page, title);
-      const plain = displayTitle(title);
-      await expect(box).toHaveAccessibleName(new RegExp(`^I (accept|have read) the ${plain}`));
-      await expect(box).not.toHaveAccessibleName(/DRAFT/);
-      await expect(box).toHaveAccessibleDescription(/^Version \d+ · \d{1,2} \w+ \d{4}/);
-      names.add(plain);
-      const row = page.locator("[data-slot=field]").filter({ has: box });
-      await expect(row.getByText("Draft", { exact: true })).toBeVisible();
-      await expect(row).not.toContainText("DRAFT");
+      if (slug !== "age-18-plus") await expect(row.getByRole("link", { name: displayTitle(title) })).toBeVisible();
     }
-    expect(names.size).toBe(documents.length);
-    expect(await boxes.evaluateAll((all) => new Set(all.map((box) => box.id)).size)).toBe(documents.length);
     await expect(page.getByRole("main")).not.toContainText("DRAFT:");
   });
 
@@ -64,7 +51,7 @@ test.describe("U67: the sign-up form", () => {
     await page.goto("/en/signup");
     await waitForHydration(page.getByLabel("Email address"));
     await page.getByRole("radio", { name: WORKER_LABEL }).check();
-    const box = documentBox(page, terms.title);
+    const box = agreementBox(page);
     const row = page.locator("[data-slot=field]").filter({ has: box });
     await row.scrollIntoViewIfNeeded();
     expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -72,10 +59,10 @@ test.describe("U67: the sign-up form", () => {
     const frame = (await row.boundingBox())!;
     await page.mouse.click(frame.x + frame.width - 8, frame.y + frame.height / 2);
     await expect(box).toBeChecked();
-    await row.getByText(/^Version/).click({ force: true });
+    await row.getByText(/^Some of these documents/).click({ force: true });
     await expect(box).not.toBeChecked();
 
-    const link = row.getByRole("link");
+    const link = row.getByRole("link", { name: displayTitle(terms.title) });
     const opened = context.waitForEvent("page");
     await link.click();
     expect((await opened).url()).toContain("/en/legal/terms-of-service");
@@ -87,7 +74,7 @@ test.describe("U67: the sign-up form", () => {
     await page.goto("/en/signup");
     await waitForHydration(page.getByLabel("Email address"));
     await page.getByRole("radio", { name: WORKER_LABEL }).check();
-    const link = page.locator("[data-slot=field]").filter({ has: documentBox(page, terms.title) }).getByRole("link");
+    const link = page.locator("[data-slot=field]").filter({ has: agreementBox(page) }).getByRole("link", { name: displayTitle(terms.title) });
     const decoration = () => link.evaluate((element) => getComputedStyle(element).textDecorationColor);
     const transparent = "rgba(0, 0, 0, 0)";
     expect(await decoration()).toBe(transparent);
@@ -95,12 +82,12 @@ test.describe("U67: the sign-up form", () => {
     await expect.poll(decoration).not.toBe(transparent);
     await page.mouse.move(0, 0);
     await expect.poll(decoration).toBe(transparent);
-    await documentBox(page, terms.title).focus();
+    await agreementBox(page).focus();
     await page.keyboard.press("Tab");
     await expect(link).toBeFocused();
     await expect.poll(decoration).not.toBe(transparent);
 
-    const box = documentBox(page, terms.title);
+    const box = agreementBox(page);
     const style = () => box.evaluate((element) => {
       const css = getComputedStyle(element);
       return { width: css.width, height: css.height, radius: css.borderTopLeftRadius, border: css.borderTopWidth, background: css.backgroundColor };
