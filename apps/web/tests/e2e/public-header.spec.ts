@@ -98,7 +98,7 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     await expect(nav(page).getByRole("link")).toHaveText(HEADER_LABELS);
   });
 
-  test("on a phone the Menu opens a panel that holds focus, lists only the header's links and closes by Escape, the close button and the backdrop", async ({ page }) => {
+  test("on a phone the Menu opens a panel that holds focus, lists only the header's links and closes by Escape and the close button", async ({ page }) => {
     await page.setViewportSize({ width: 600, height: 800 });
     await page.goto("/en/about");
     const menu = page.getByRole("button", { name: "Menu", exact: true });
@@ -117,8 +117,8 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     for (const footerOnly of ["Pricing", "Trust & Safety", "About", "Contact"]) await expect(panel.getByRole("link", { name: footerOnly, exact: true })).toHaveCount(0);
     await expect(panel.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/en/login");
     await expect(panel.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/en/signup");
-    // At 600 px Post a job is in the header; the panel's own is for phones narrower than 420 px.
-    await expect(panel.getByRole("link", { name: "Post a job" })).toBeHidden();
+    // The panel covers the header, so it offers Post a job at every width.
+    await expect(panel.getByRole("link", { name: "Post a job" })).toBeVisible();
     await expectNoAxeViolations(page);
 
     // Focus cannot leave the open panel: Tab from its last control comes back inside it.
@@ -131,13 +131,9 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     await expect(menu).toBeFocused();
 
     await menu.click();
+    // The close button takes the place of the menu button.
+    expect(await panel.getByRole("button", { name: "Close menu" }).boundingBox()).toEqual(await menu.boundingBox());
     await panel.getByRole("button", { name: "Close menu" }).click();
-    await expect(panel).toBeHidden();
-    await expect(menu).toBeFocused();
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-
-    await menu.click();
-    await page.mouse.click(40, 400);
     await expect(panel).toBeHidden();
     await expect(menu).toBeFocused();
     await expect(menu).toHaveAttribute("aria-expanded", "false");

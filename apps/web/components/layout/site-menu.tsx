@@ -3,19 +3,23 @@
 import { Menu, X } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { BrandLink } from "@/components/layout/brand";
+import { PageContainer } from "@/components/layout/page-container";
 import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
 
 const SITE_MENU_ID = "site-menu";
 
+// A bare icon with a 44 px target; the negative margin lines the glyph up with the edge of the page.
 const controlClassName =
-  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-lg border bg-card text-small font-medium transition-colors duration-150 hover:border-input";
+  "-me-3 inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors duration-150 hover:bg-secondary";
 
 // The menu of the public header below 1024 px (wider, the header shows its links): a modal dialog, so the rest of the page is inert while it is open, focus
 // stays inside it and Escape closes it; closed, it is not displayed, so neither the keyboard nor assistive technology
-// reaches it. Without JavaScript the button and the close control are links to the panel and away from it, which shows
-// the panel through :target (the server render and the hydration pass see the links).
+// reaches it. It covers the screen with a copy of the header's bar, logo and close button where the logo and the menu
+// button are, so the header seems to stay while its icon turns into a cross and the links fade in below. Without
+// JavaScript the button and the close control are links to the panel and away from it, which shows the panel through
+// :target (the server render and the hydration pass see the links).
 export function SiteMenu({ homeHref, children }: { homeHref: string; children: React.ReactNode }) {
   const interactive = useSyncExternalStore(subscribe, () => true, () => false);
   const [open, setOpen] = useState(false);
@@ -24,6 +28,9 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
   const close = useRef<HTMLButtonElement>(null);
 
   function show() {
+    // A page scrolled a little has moved the header up: the copy of its bar moves up as much, so nothing jumps.
+    const header = button.current?.closest("header")?.getBoundingClientRect().top ?? 0;
+    dialog.current?.style.setProperty("--menu-shift", `${Math.min(0, header)}px`);
     dialog.current?.showModal();
     close.current?.focus();
     setOpen(true);
@@ -34,17 +41,9 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
     button.current?.focus();
   }
 
-  // A press on the backdrop lands on the dialog itself, outside its box; a link of the panel opens its page.
+  // A link of the panel opens its page.
   function onClick(event: React.MouseEvent<HTMLDialogElement>) {
-    const panel = event.currentTarget;
-    if (event.target instanceof Element && event.target.closest("a")) {
-      panel.close();
-      return;
-    }
-    if (event.target !== panel) return;
-    const box = panel.getBoundingClientRect();
-    const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-    if (outside) panel.close();
+    if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.close();
   }
 
   const label = (
@@ -64,12 +63,12 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
           aria-controls={SITE_MENU_ID}
           aria-haspopup="dialog"
           onClick={show}
-          className={cn(controlClassName, "size-11 lg:hidden")}
+          className={cn(controlClassName, "lg:hidden")}
         >
           {label}
         </button>
       ) : (
-        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, "size-11 lg:hidden")}>
+        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, "lg:hidden")}>
           {label}
         </a>
       )}
@@ -80,27 +79,28 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
         onClose={onClose}
         onClick={onClick}
         className={cn(
-          "fixed inset-y-0 start-auto end-0 m-0 h-dvh outline-none max-h-none w-full max-w-md flex-col overflow-y-auto border-s bg-background px-5 text-foreground",
-          "translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-brand open:flex open:translate-x-0 starting:open:translate-x-full",
-          "backdrop:bg-inverse/30",
-          !interactive && "target:flex target:translate-x-0",
+          "group/menu fixed inset-x-0 top-[var(--menu-shift,0px)] bottom-0 m-0 h-auto max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain bg-background text-foreground outline-none",
+          "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-200 ease-brand open:flex open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none",
+          !interactive && "target:flex target:opacity-100",
         )}
       >
-        <div className="sticky top-0 z-10 -mx-5 flex min-h-16 shrink-0 items-center justify-between border-b bg-background px-5">
-          <BrandLink href={homeHref} />
-          {interactive ? (
-            <button ref={close} type="button" onClick={() => dialog.current?.close()} className={cn(controlClassName, "size-11")}>
-              <X aria-hidden className="size-5" />
-              <span className="sr-only">Close menu</span>
-            </button>
-          ) : (
-            <a href="#" className={cn(controlClassName, "size-11")}>
-              <X aria-hidden className="size-5" />
-              <span className="sr-only">Close menu</span>
-            </a>
-          )}
+        <div className="sticky top-0 z-10 shrink-0 border-b bg-background">
+          <PageContainer className="flex min-h-18 items-center justify-between">
+            <BrandLink href={homeHref} />
+            {interactive ? (
+              <button ref={close} type="button" onClick={() => dialog.current?.close()} className={controlClassName}>
+                <X aria-hidden className="size-5" />
+                <span className="sr-only">Close menu</span>
+              </button>
+            ) : (
+              <a href="#" className={controlClassName}>
+                <X aria-hidden className="size-5" />
+                <span className="sr-only">Close menu</span>
+              </a>
+            )}
+          </PageContainer>
         </div>
-        {children}
+        <PageContainer className="flex flex-1 flex-col pt-6 pb-[max(2rem,env(safe-area-inset-bottom))]">{children}</PageContainer>
       </dialog>
     </>
   );
