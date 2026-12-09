@@ -55,6 +55,7 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
 
       {payable ? null : (
         <PaymentsUnavailableNotice
+          lang={lang}
           what={
             live
               ? "Changing your plan online opens once payments are set up."

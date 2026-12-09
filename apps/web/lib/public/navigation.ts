@@ -84,8 +84,8 @@ export const LEGAL_INDEX_PATH = "legal";
 // The billing terms are not shown to a signed-in person who is not an employer: a candidate's pages hold no billing link (FR-G6 AC5).
 export const BILLING_TERMS_PATH = "legal/subscription-and-billing-terms";
 
-// Pricing is hidden from the public site until the client shows it again; /pricing itself is still served.
-export const SHOW_PRICING = false;
+// Pricing was hidden from the public site from 13 Nov 2026 until the client showed it again.
+export const SHOW_PRICING = true;
 
 // The public footer: three quiet columns under the logo. Every legal document is two clicks away from every page (the last
 // link leads to the index).
