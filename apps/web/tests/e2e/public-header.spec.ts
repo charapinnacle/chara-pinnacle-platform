@@ -3,7 +3,7 @@ import { expectNoAxeViolations } from "./support/axe";
 import { addCompanyUser, newCompany } from "./support/jobs";
 import { createCommittedUser } from "./support/login";
 import { logIn } from "./support/login-page";
-import { HEADER_LABELS, LATER_PHASE, MENU_LINKS } from "./support/public-pages";
+import { HEADER_LABELS, MENU_LINKS } from "./support/public-pages";
 import { expect, test } from "./support/test";
 
 const nav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Main" });
@@ -98,7 +98,7 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     await expect(nav(page).getByRole("link")).toHaveText(HEADER_LABELS);
   });
 
-  test("on a phone the Menu opens a panel that holds focus, names the later-phase navigation without links and closes by Escape, the close button and the backdrop", async ({ page }) => {
+  test("on a phone the Menu opens a panel that holds focus, lists only the header's links and closes by Escape, the close button and the backdrop", async ({ page }) => {
     await page.setViewportSize({ width: 600, height: 800 });
     await page.goto("/en/about");
     const menu = page.getByRole("button", { name: "Menu", exact: true });
@@ -113,10 +113,7 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     await expect(panel.getByRole("button", { name: "Close menu" })).toBeFocused();
     await expect(panel.getByRole("navigation", { name: "Explore" }).getByRole("link")).toHaveText(MENU_LINKS);
-    const later = panel.getByRole("list", { name: "Coming in a later phase" });
-    await expect(later.getByRole("listitem")).toHaveText(LATER_PHASE);
-    await expect(panel.getByText("Not yet available", { exact: true })).toBeVisible();
-    await expect(later.locator("a")).toHaveCount(0);
+    await expect(panel.getByText("Coming in a later phase")).toHaveCount(0);
     for (const footerOnly of ["Pricing", "Trust & Safety", "About", "Contact"]) await expect(panel.getByRole("link", { name: footerOnly, exact: true })).toHaveCount(0);
     await expect(panel.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/en/login");
     await expect(panel.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/en/signup");

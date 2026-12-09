@@ -366,7 +366,7 @@ test.describe("The job order marketplace (FR-N1)", () => {
 });
 
 test.describe("The public Job orders page (FR-L5)", () => {
-  test("AC3, AC10: the page, its Menu link and its sitemap entry exist only while release 2b is on, and How it works links it (AC9)", async ({ page, request }) => {
+  test("AC3, AC10: the page and its sitemap entry exist only while release 2b is on, and How it works links it (AC9)", async ({ page, request }) => {
     test.setTimeout(180_000);
     await page.goto("/en/job-orders");
     await expect(page.getByRole("heading", { name: "Job orders", level: 1 })).toBeVisible();
@@ -374,12 +374,6 @@ test.describe("The public Job orders page (FR-L5)", () => {
     await expect(page.getByRole("link", { name: "Sign in" }).last()).toHaveAttribute("href", `/en/login?next=${encodeURIComponent("/en/job-orders")}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expectAccessibleAtBothWidths(page);
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/en");
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-    const menu = page.getByRole("dialog", { name: "Menu" });
-    await expect(menu.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Job orders" })).toHaveAttribute("href", "/en/job-orders");
-    await expect(menu.getByRole("list", { name: "Coming in a later phase" })).not.toContainText("Job orders");
     expect(await (await request.get("/sitemap.xml")).text()).toContain(`<loc>${SITE}/en/job-orders</loc>`);
 
     await page.setViewportSize({ width: 1280, height: 900 });

@@ -46,7 +46,7 @@ test.describe("the public partner network pages (FR-L5)", () => {
     setPartnerRelease(false);
   });
 
-  test("AC1: at 360 px the Menu links both directories in Explore and keeps the unreleased items as text that Tab never reaches", async ({ page }) => {
+  test("AC1: at 360 px the Menu links both directories after Find jobs and Employers, and names no other network page", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/en");
     const panel = await openMenu(page);
@@ -55,10 +55,7 @@ test.describe("the public partner network pages (FR-L5)", () => {
     await expect(exploreLinks(panel).filter({ hasText: "Staffing companies" })).toHaveAttribute("href", "/en/partners/staffing");
     // Written in sentence case, drawn in Title Case (PR #110).
     expect(await exploreLinks(panel).filter({ hasText: "Recruitment companies" }).innerText()).toBe("Recruitment companies");
-    const later = panel.getByRole("list", { name: "Coming in a later phase" });
-    await expect(later.getByRole("listitem")).toHaveText(STILL_LATER);
-    await expect(later.locator("a, [href], [tabindex]")).toHaveCount(0);
-    await expect(later.getByRole("link")).toHaveCount(0);
+    for (const label of STILL_LATER) await expect(panel.getByText(label, { exact: true })).toHaveCount(0);
 
     const reached: string[] = [];
     for (let press = 0; press < 16; press++) {

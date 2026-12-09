@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { execute, literal } from "./support/db";
 import { createCommittedUser } from "./support/login";
@@ -55,13 +54,6 @@ async function seedCorridors(): Promise<void> {
   );
 }
 
-async function openMenu(page: Page) {
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Menu" });
-  await expect(panel).toBeVisible();
-  return panel;
-}
-
 // The release switches are set for the whole database while this file runs, so it is a project of its own that follows
 // the release projects (playwright.config.ts), and the tests run one after the other.
 test.describe("Workforce corridors and the network view (brief sections 18 to 20)", () => {
@@ -74,18 +66,6 @@ test.describe("Workforce corridors and the network view (brief sections 18 to 20
   test.afterAll(() => {
     setCorridorRelease(false);
     setPartnerRelease(false);
-  });
-
-  test("the Menu links Workforce corridors once released, and no longer names it as coming later", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/en/about");
-    const panel = await openMenu(page);
-    const link = panel.getByRole("navigation", { name: "Explore" }).getByRole("link", { name: "Workforce corridors" });
-    await expect(link).toHaveAttribute("href", "/en/corridors");
-    await expect(panel.getByRole("list", { name: "Coming in a later phase" }).getByText("Workforce corridors")).toHaveCount(0);
-    await link.click();
-    await expect(page).toHaveURL("/en/corridors");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Workforce corridors");
   });
 
   test("the index lists the corridor with enough partners as a card, filters by destination, and hides the one below k", async ({ page }) => {
@@ -197,14 +177,10 @@ test.describe("Workforce corridors and the network view (brief sections 18 to 20
     expect(body).not.toContain(`${SITE}${BELOW_K}`);
   });
 
-  test("while release_corridors is off every page is not found and the Menu names the corridors as coming later", async ({ page }) => {
+  test("while release_corridors is off every page is not found", async ({ page }) => {
     setCorridorRelease(false);
     try {
       for (const path of ["/en/corridors", LISTED, NETWORK]) expect((await page.goto(path))?.status(), path).toBe(404);
-      await page.setViewportSize({ width: 360, height: 800 });
-      await page.goto("/en/about");
-      const panel = await openMenu(page);
-      await expect(panel.getByRole("list", { name: "Coming in a later phase" }).getByText("Workforce corridors")).toBeVisible();
     } finally {
       setCorridorRelease(true);
     }
