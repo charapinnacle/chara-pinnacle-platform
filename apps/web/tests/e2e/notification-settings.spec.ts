@@ -139,9 +139,14 @@ test.describe("notification settings", () => {
   test("FR-D6 AC5: a skeleton shows while the page loads", async ({ context, page }) => {
     const company = await newCompany();
     await signInBrowser(context, await addCompanyUser(company, "member"));
+    // The loading screen comes with the second prefetch of the route, after its route tree (/_tree). That request has to
+    // finish before the delay below is set up, or the delay catches it too and the page arrives without the skeleton.
     let prefetched = false;
-    page.on("request", (request) => {
-      if (request.url().includes("/settings/notifications")) prefetched = true;
+    page.on("requestfinished", (request) => {
+      const headers = request.headers();
+      if (request.url().includes("/settings/notifications") && headers["next-router-prefetch"] && headers["next-router-segment-prefetch"] !== "/_tree") {
+        prefetched = true;
+      }
     });
     await page.goto("/en/settings");
     const link = page.getByRole("main").getByRole("link", { name: "Manage emails" });
