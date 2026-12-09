@@ -565,13 +565,13 @@ isOneToOne: false
                   ]
                 },"industries": {
                   Row: {
-                    "code": string,"name": string
+                    "code": string,"name": string,"synonyms": (string)[]
                   }
                   Insert: {
-                    "code": string,"name": string
+                    "code": string,"name": string,"synonyms"?: (string)[]
                   }
                   Update: {
-                    "code"?: string,"name"?: string
+                    "code"?: string,"name"?: string,"synonyms"?: (string)[]
                   }
                   Relationships: [
                     
@@ -1120,13 +1120,13 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "based_in_city": string | null,"based_in_country": string,"created_at": string,"description": string | null,"display_name": string,"founded_year": number | null,"id": string,"industry_code": string | null,"info_step": string | null,"legal_entity_identifier": string | null,"legal_entity_identifier_kind": string | null,"legal_name": string,"listed_at": string | null,"logo_path": string | null,"logo_pending_path": string | null,"moderation_state": Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled": boolean,"recruitment_type": Database["public"]['Enums']["recruitment_preference"] | null,"review_status": Database["public"]['Enums']["partner_review_status"] | null,"slug": string,"status": Database["public"]['Enums']["organization_status"],"submitted_at": string | null,"type": Database["public"]['Enums']["organization_type"],"website": string | null,"workforce_profile_updated_at": string | null,"workforce_size_band": Database["public"]['Enums']["workforce_size_band"] | null
+                    "based_in_city": string | null,"based_in_country": string,"created_at": string,"description": string | null,"display_name": string,"founded_year": number | null,"id": string,"industry_code": string | null,"industry_other": string | null,"info_step": string | null,"legal_entity_identifier": string | null,"legal_entity_identifier_kind": string | null,"legal_name": string,"listed_at": string | null,"logo_path": string | null,"logo_pending_path": string | null,"moderation_state": Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled": boolean,"recruitment_type": Database["public"]['Enums']["recruitment_preference"] | null,"review_status": Database["public"]['Enums']["partner_review_status"] | null,"slug": string,"status": Database["public"]['Enums']["organization_status"],"submitted_at": string | null,"type": Database["public"]['Enums']["organization_type"],"website": string | null,"workforce_profile_updated_at": string | null,"workforce_size_band": Database["public"]['Enums']["workforce_size_band"] | null
                   }
                   Insert: {
-                    "based_in_city"?: string | null,"based_in_country": string,"created_at"?: string,"description"?: string | null,"display_name": string,"founded_year"?: number | null,"id"?: string,"industry_code"?: string | null,"info_step"?: string | null,"legal_entity_identifier"?: string | null,"legal_entity_identifier_kind"?: string | null,"legal_name": string,"listed_at"?: string | null,"logo_path"?: string | null,"logo_pending_path"?: string | null,"moderation_state"?: Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled"?: boolean,"recruitment_type"?: Database["public"]['Enums']["recruitment_preference"] | null,"review_status"?: Database["public"]['Enums']["partner_review_status"] | null,"slug": string,"status"?: Database["public"]['Enums']["organization_status"],"submitted_at"?: string | null,"type": Database["public"]['Enums']["organization_type"],"website"?: string | null,"workforce_profile_updated_at"?: string | null,"workforce_size_band"?: Database["public"]['Enums']["workforce_size_band"] | null
+                    "based_in_city"?: string | null,"based_in_country": string,"created_at"?: string,"description"?: string | null,"display_name": string,"founded_year"?: number | null,"id"?: string,"industry_code"?: string | null,"industry_other"?: string | null,"info_step"?: string | null,"legal_entity_identifier"?: string | null,"legal_entity_identifier_kind"?: string | null,"legal_name": string,"listed_at"?: string | null,"logo_path"?: string | null,"logo_pending_path"?: string | null,"moderation_state"?: Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled"?: boolean,"recruitment_type"?: Database["public"]['Enums']["recruitment_preference"] | null,"review_status"?: Database["public"]['Enums']["partner_review_status"] | null,"slug": string,"status"?: Database["public"]['Enums']["organization_status"],"submitted_at"?: string | null,"type": Database["public"]['Enums']["organization_type"],"website"?: string | null,"workforce_profile_updated_at"?: string | null,"workforce_size_band"?: Database["public"]['Enums']["workforce_size_band"] | null
                   }
                   Update: {
-                    "based_in_city"?: string | null,"based_in_country"?: string,"created_at"?: string,"description"?: string | null,"display_name"?: string,"founded_year"?: number | null,"id"?: string,"industry_code"?: string | null,"info_step"?: string | null,"legal_entity_identifier"?: string | null,"legal_entity_identifier_kind"?: string | null,"legal_name"?: string,"listed_at"?: string | null,"logo_path"?: string | null,"logo_pending_path"?: string | null,"moderation_state"?: Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled"?: boolean,"recruitment_type"?: Database["public"]['Enums']["recruitment_preference"] | null,"review_status"?: Database["public"]['Enums']["partner_review_status"] | null,"slug"?: string,"status"?: Database["public"]['Enums']["organization_status"],"submitted_at"?: string | null,"type"?: Database["public"]['Enums']["organization_type"],"website"?: string | null,"workforce_profile_updated_at"?: string | null,"workforce_size_band"?: Database["public"]['Enums']["workforce_size_band"] | null
+                    "based_in_city"?: string | null,"based_in_country"?: string,"created_at"?: string,"description"?: string | null,"display_name"?: string,"founded_year"?: number | null,"id"?: string,"industry_code"?: string | null,"industry_other"?: string | null,"info_step"?: string | null,"legal_entity_identifier"?: string | null,"legal_entity_identifier_kind"?: string | null,"legal_name"?: string,"listed_at"?: string | null,"logo_path"?: string | null,"logo_pending_path"?: string | null,"moderation_state"?: Database["public"]['Enums']["job_moderation_state"] | null,"public_page_enabled"?: boolean,"recruitment_type"?: Database["public"]['Enums']["recruitment_preference"] | null,"review_status"?: Database["public"]['Enums']["partner_review_status"] | null,"slug"?: string,"status"?: Database["public"]['Enums']["organization_status"],"submitted_at"?: string | null,"type"?: Database["public"]['Enums']["organization_type"],"website"?: string | null,"workforce_profile_updated_at"?: string | null,"workforce_size_band"?: Database["public"]['Enums']["workforce_size_band"] | null
                   }
                   Relationships: [
                     {
@@ -2878,7 +2878,7 @@ isOneToOne: false
 { Args: { "p_job_id": string }; Returns: number
                            },
 "create_organization":
-{ Args: { "p_based_in_country": string,"p_description"?: string,"p_display_name": string,"p_identifier"?: string,"p_identifier_kind"?: string,"p_industry_code": string,"p_legal_name": string,"p_type": Database["public"]['Enums']["organization_type"],"p_website"?: string }; Returns: Json
+{ Args: { "p_based_in_country": string,"p_description"?: string,"p_display_name": string,"p_identifier"?: string,"p_identifier_kind"?: string,"p_industry_code": string,"p_industry_other"?: string,"p_legal_name": string,"p_type": Database["public"]['Enums']["organization_type"],"p_website"?: string }; Returns: Json
                            },
 "create_vacancies_from_requirement":
 { Args: { "p_expected_linked": number,"p_expected_updated_at": string,"p_org": string,"p_requirement": string }; Returns: {
@@ -3691,7 +3691,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "update_organization_profile":
-{ Args: { "p_based_in_country": string,"p_description": string,"p_display_name": string,"p_industry_code": string,"p_legal_name": string,"p_org": string,"p_website": string }; Returns: Json
+{ Args: { "p_based_in_country": string,"p_description": string,"p_display_name": string,"p_industry_code": string,"p_industry_other"?: string,"p_legal_name": string,"p_org": string,"p_website": string }; Returns: Json
                            },
 "update_partner_licence":
 { Args: { "p_confirmed": boolean,"p_country_code": string,"p_issuing_authority": string,"p_licence": string,"p_licence_number": string,"p_valid_until": string }; Returns: undefined

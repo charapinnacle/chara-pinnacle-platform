@@ -22,6 +22,7 @@ import { toOptions } from "@/lib/reference-options";
 import { onboardingPath } from "@/lib/routes";
 import {
   DESCRIPTION_MAX_CHARS,
+  OTHER_INDUSTRY,
   PARTNER_DESCRIPTION_MIN_CHARS,
   identifierKindOptions,
   companyStepSchema,
@@ -47,6 +48,7 @@ const ids = {
   displayName: "org-display-name",
   country: "org-country",
   industry: "org-industry",
+  industryOther: "org-industry-other",
   website: "org-website",
   identifier: "org-identifier",
   identifierKind: "org-identifier-kind",
@@ -66,6 +68,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       displayName: "",
       country: defaultCountry,
       industry: "",
+      industryOther: "",
       website: "",
       identifier: "",
       identifierKind: "",
@@ -75,6 +78,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
   });
   const { control, formState, handleSubmit } = form;
   const descriptionLength = useWatch({ control, name: "description" }).length;
+  const industryValue = useWatch({ control, name: "industry" });
   const [duplicateLegalName, setDuplicateLegalName] = useState(false);
   const { summaryRef, submit } = useServerFormSubmit(form, {
     failureTitle: "Could not create the company",
@@ -142,9 +146,20 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       id={ids.industry}
       label="Industry"
       placeholder="Choose an industry"
+      emptyText='No match. Type "other" to name your own.'
       options={toOptions(industries)}
     />
   );
+  const industryOther =
+    industryValue === OTHER_INDUSTRY ? (
+      <InputField
+        control={control}
+        name="industryOther"
+        id={ids.industryOther}
+        label="Your industry"
+        description="In a few words, for example drone inspection. We use it to grow the list."
+      />
+    ) : null;
   const website = (
     <InputField control={control} name="website" id={ids.website} label="Website (optional)" type="url" autoComplete="url" />
   );
@@ -215,6 +230,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
             {displayName}
             {country}
             {industry}
+            {industryOther}
             {website}
           </fieldset>
           <div className="border-t pt-8">

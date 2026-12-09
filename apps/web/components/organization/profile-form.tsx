@@ -17,6 +17,7 @@ import { characterCount } from "@/lib/i18n/format";
 import { toOptions } from "@/lib/reference-options";
 import {
   DESCRIPTION_MAX_CHARS,
+  OTHER_INDUSTRY,
   PARTNER_DESCRIPTION_MIN_CHARS,
   profileSchema,
   type OrganizationProfileInput,
@@ -39,6 +40,7 @@ const ids = {
   country: "org-country",
   city: "org-city",
   industry: "org-industry",
+  industryOther: "org-industry-other",
   website: "org-website",
   description: "org-description",
 } as const satisfies Record<keyof OrganizationProfileInput, string>;
@@ -55,7 +57,7 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
   const { control, formState, handleSubmit, reset } = form;
   const [duplicateLegalName, setDuplicateLegalName] = useState(false);
   const descriptionLength = useWatch({ control, name: "description" }).length;
-  const [country, city] = useWatch({ control, name: ["country", "city"] });
+  const [country, city, industryValue] = useWatch({ control, name: ["country", "city", "industry"] });
   const cities = useCitySuggestions(country ?? "", city ?? "");
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
 
@@ -129,9 +131,19 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
           id={ids.industry}
           label="Industry"
           placeholder="Choose an industry"
+          emptyText='No match. Type "other" to name your own.'
           options={toOptions(industries)}
         />
       )}
+      {industryValue === OTHER_INDUSTRY ? (
+        <InputField
+          control={control}
+          name="industryOther"
+          id={ids.industryOther}
+          label="Your industry"
+          description="In a few words, for example drone inspection. We use it to grow the list."
+        />
+      ) : null}
       <InputField control={control} name="website" id={ids.website} label="Website (optional)" type="url" autoComplete="url" />
       <TextareaField
         control={control}
