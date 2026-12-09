@@ -25,7 +25,7 @@ import {
   type PartnerType,
 } from "./support/partners";
 import { captureActionRequests } from "./support/server-action";
-import { documentBox, EMPLOYER_LABEL, newEmail, summary, WORKER_LABEL } from "./support/signup-page";
+import { agreementBox, agreementSentence, documentBox, EMPLOYER_LABEL, newEmail, summary, WORKER_LABEL } from "./support/signup-page";
 import { expect, test } from "./support/test";
 import { createTestUser, deleteTestUser } from "./support/test-user";
 
@@ -95,10 +95,10 @@ test.describe("partner registration (FR-J1)", () => {
       await expect(page.getByRole("radio", { name: PARTNER_LABEL[type] })).toBeChecked();
       const documents = await partnerDocuments(type);
       expect(documents.map(({ title }) => displayTitle(title))).toEqual(expected[type]);
-      await expect(page.getByRole("checkbox")).toHaveCount(documents.length + 1);
-      await expect(page.getByRole("checkbox", { name: "Accept all" })).not.toBeChecked();
-      for (const { slug, title } of documents) {
-        await expect(documentBox(page, title)).not.toBeChecked();
+      await expect(page.getByRole("checkbox")).toHaveCount(1);
+      await expect(agreementBox(page)).not.toBeChecked();
+      await expect(agreementBox(page)).toHaveAccessibleName(agreementSentence(documents));
+      for (const { slug } of documents) {
         const link = page.locator(`a[href="/en/legal/${slug}"]`);
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", /noopener/);

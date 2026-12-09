@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { displayTitle } from "@/lib/validation/consents";
-import { currentDocuments } from "./accounts";
+import { agreementParts, agreementText, displayTitle } from "@/lib/validation/consents";
 
 export const PASSWORD = "Valid-Passw0rd";
 export const WORKER_LABEL = "Worker";
@@ -19,7 +18,18 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// The stored title keeps its DRAFT: prefix; the form shows the plain title.
+// The one box of the sign-up form: a sentence that starts with the documents accepted.
+export function agreementBox(page: Page) {
+  return page.getByRole("checkbox", { name: /^I accept the / });
+}
+
+// The sentence of the one box for the documents of a kind (the age wording of the database is a draft in the tests).
+export function agreementSentence(documents: readonly { slug: string; title: string; version: number }[]): string {
+  return agreementText(agreementParts(documents.map((document) => ({ ...document, publishedAt: "", changeSummary: "" })), null));
+}
+
+// A box of the consent page (a Google sign-up, a new version). The stored title keeps its DRAFT: prefix; the page shows the
+// plain title.
 export function documentBox(page: Page, title: string) {
   return page.getByRole("checkbox", {
     name: new RegExp(`^I (accept|have read) the ${escapeRegExp(displayTitle(title))}`),
@@ -38,12 +48,12 @@ export async function fillSignup(
     kind,
     email,
     password,
-    skip = [],
+    agree = true,
   }: {
     kind: "worker" | "company";
     email: string;
     password: string;
-    skip?: string[];
+    agree?: boolean;
   },
 ): Promise<void> {
   await page
@@ -51,9 +61,5 @@ export async function fillSignup(
     .check();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  for (const { slug, title } of await currentDocuments(kind)) {
-    if (skip.includes(slug)) continue;
-    const box = slug === "age-18-plus" ? ageBox(page) : documentBox(page, title);
-    await box.check();
-  }
+  if (agree) await agreementBox(page).check();
 }

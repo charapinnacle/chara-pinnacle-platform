@@ -66,17 +66,11 @@ export async function signUp(
 
   const documents = await getSignupDocuments(kind, organizationType);
   const missing = unacceptedDocuments(documents, consents);
+  // The form has one box for all the documents, so a refusal is shown on it: a document that changed while the form was
+  // open asks for a reload, otherwise the first document missing is named.
   if (missing.length > 0) {
-    return {
-      errors: Object.fromEntries(
-        missing.map((document) => [
-          `accepted.${document.slug}`,
-          consents.some((entry) => entry.purpose === document.slug)
-            ? DOCUMENT_CHANGED
-            : consentMessage(document),
-        ]),
-      ),
-    };
+    const changed = missing.some((document) => consents.some((entry) => entry.purpose === document.slug));
+    return { errors: { agreed: changed ? DOCUMENT_CHANGED : consentMessage(missing[0]) } };
   }
 
   if (await isThrottled("signup")) return { message: RATE_LIMITED };

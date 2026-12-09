@@ -12,8 +12,8 @@ import {
 } from "./support/accounts";
 import { extractLinks, messageCount, waitForMessage } from "./support/mailpit";
 import {
-  ageBox,
-  documentBox,
+  agreementBox,
+  agreementSentence,
   EMPLOYER_LABEL,
   fillSignup,
   newEmail,
@@ -25,7 +25,7 @@ import { captureActionRequests } from "./support/server-action";
 import { createTestUser, deleteTestUser } from "./support/test-user";
 import { checkEmailText } from "./support/login";
 import { notificationsOf } from "./support/notify";
-import { consentVerb, displayTitle } from "@/lib/validation/consents";
+import { displayTitle } from "@/lib/validation/consents";
 
 const authUrl = `${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1`;
 const apikey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -162,7 +162,7 @@ test.describe("sign-up form", () => {
     await deleteTestUser(waiting.id);
   });
 
-  test("FR-A8 AC1, FR-A9 AC1, FR-A6 AC1: the kind comes first, is final, and decides the documents and the age box", async ({
+  test("FR-A8 AC1, FR-A9 AC1, FR-A6 AC1: the kind comes first, is final, and decides the documents and the age of the one agreement box", async ({
     page,
   }) => {
     const workerDocuments = await currentDocuments("worker");
@@ -181,56 +181,32 @@ test.describe("sign-up form", () => {
     await expect(page.getByRole("checkbox")).toHaveCount(0);
 
     await page.getByRole("radio", { name: WORKER_LABEL }).check();
-    await expect(page.getByRole("checkbox")).toHaveCount(5);
+    await expect(page.getByRole("checkbox")).toHaveCount(1);
     await expectNoAxeViolations(page);
-    for (const { slug, title, version } of workerDocuments) {
-      if (slug === "age-18-plus") {
-        await expect(ageBox(page)).not.toBeChecked();
-        continue;
-      }
-      const box = documentBox(page, title);
-      await expect(box).not.toBeChecked();
-      await expect(box).toHaveAccessibleName(`${consentVerb(slug)} ${displayTitle(title)}`);
-      const label = page.locator("label", { has: page.locator(`a[href="/en/legal/${slug}"]`) });
-      await expect(label).toContainText(`${consentVerb(slug)} ${displayTitle(title)}`);
-      await expect(label).not.toContainText("DRAFT");
-      await expect(label.getByRole("link")).toHaveAttribute("href", `/en/legal/${slug}`);
-      await expect(box).toHaveAccessibleDescription(new RegExp(`^Version ${version} · \\d{1,2} \\w+ \\d{4}`));
+    const box = agreementBox(page);
+    await expect(box).not.toBeChecked();
+    await expect(box).toHaveAccessibleName(agreementSentence(workerDocuments));
+    await expect(box).toHaveAccessibleName(/I confirm that I am at least 18 years old\.$/);
+    const label = page.locator("label", { has: page.locator('a[href^="/en/legal/"]') });
+    await expect(label).not.toContainText("DRAFT");
+    for (const { slug, title } of workerDocuments) {
+      if (slug === "age-18-plus") continue;
+      await expect(label.getByRole("link", { name: displayTitle(title) })).toHaveAttribute("href", `/en/legal/${slug}`);
     }
-    await ageBox(page).check();
-    await documentBox(page, workerDocuments[0].title).check();
+    await box.check();
 
     await page.getByRole("radio", { name: EMPLOYER_LABEL }).check();
-    await expect(page.getByRole("checkbox")).toHaveCount(4);
+    await expect(page.getByRole("checkbox")).toHaveCount(1);
     await expectNoAxeViolations(page);
-    await expect(ageBox(page)).toHaveCount(0);
+    await expect(box, "a new kind clears the box").not.toBeChecked();
+    await expect(box).toHaveAccessibleName(agreementSentence(employerDocuments));
+    await expect(box).not.toHaveAccessibleName(/18 years|Worker Terms/);
     await expect(page.getByLabel(/birth|age number/i)).toHaveCount(0);
-    for (const { title } of employerDocuments) {
-      await expect(documentBox(page, title)).not.toBeChecked();
-    }
     await expect(page.getByText(/Worker Terms/)).toHaveCount(0);
-
-    await documentBox(page, employerDocuments[0].title).check();
-    await page.getByRole("radio", { name: WORKER_LABEL }).check();
-    await expect(page.getByRole("checkbox")).toHaveCount(5);
-    for (const box of await page.getByRole("checkbox").all()) {
-      await expect(box).not.toBeChecked();
-    }
-    const acceptAll = page.getByRole("checkbox", { name: "Accept all" });
-    await acceptAll.check();
-    for (const box of await page.getByRole("checkbox").all()) {
-      await expect(box, "Accept all ticks every box").toBeChecked();
-    }
-    await documentBox(page, workerDocuments[0].title).uncheck();
-    await expect(acceptAll, "a cleared box clears Accept all").not.toBeChecked();
-    await documentBox(page, workerDocuments[0].title).check();
-    await acceptAll.uncheck();
-    for (const box of await page.getByRole("checkbox").all()) {
-      await expect(box, "clearing Accept all clears every box").not.toBeChecked();
-    }
 
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(summary(page)).toBeFocused();
+    await expect(summary(page)).toContainText("Accept the agreements to create an account.");
     await expectNoAxeViolations(page);
   });
 
@@ -285,26 +261,19 @@ test.describe("sign-up form", () => {
     page,
     request,
   }) => {
-    const privacy = (await currentDocuments("worker")).find((d) => d.slug === "privacy-policy")!;
     const calls = captureActionRequests(page);
 
-    for (const [skipped, message] of [
-      ["privacy-policy", new RegExp(`Confirm that you have read the ${displayTitle(privacy.title)} to continue`)],
-      ["age-18-plus", /Confirm that you are 18 or older to create an account/],
-    ] as const) {
-      const email = newEmail();
-      await page.goto("/en/signup");
-      await fillSignup(page, { kind: "worker", email, password: PASSWORD, skip: [skipped] });
-      await page.getByRole("button", { name: "Create account" }).click();
-      await expect(summary(page)).toBeFocused();
-      await expect(summary(page)).toContainText(message);
-      const box = skipped === "age-18-plus" ? ageBox(page) : documentBox(page, privacy.title);
-      await expect(box).toHaveAccessibleDescription(message);
-      await expect(box).toHaveAttribute("aria-invalid", "true");
-      await expect(page).toHaveURL(/\/en\/signup$/);
-      expect(userByEmail(email)).toEqual([]);
-      expect(calls).toHaveLength(0);
-    }
+    const unticked = newEmail();
+    await page.goto("/en/signup");
+    await fillSignup(page, { kind: "worker", email: unticked, password: PASSWORD, agree: false });
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(summary(page)).toBeFocused();
+    await expect(summary(page)).toContainText("Accept the agreements to create an account.");
+    await expect(agreementBox(page)).toHaveAccessibleDescription(/Accept the agreements to create an account\./);
+    await expect(agreementBox(page)).toHaveAttribute("aria-invalid", "true");
+    await expect(page).toHaveURL(/\/en\/signup$/);
+    expect(userByEmail(unticked)).toEqual([]);
+    expect(calls).toHaveLength(0);
 
     const email = newEmail();
     await page.goto("/en/signup");

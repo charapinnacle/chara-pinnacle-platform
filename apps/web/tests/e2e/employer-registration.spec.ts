@@ -19,8 +19,8 @@ import {
 import { currentStep } from "./support/onboarding";
 import { captureActionRequests } from "./support/server-action";
 import {
-  ageBox,
-  documentBox,
+  agreementBox,
+  agreementSentence,
   EMPLOYER_LABEL,
   fillSignup,
   newEmail,
@@ -38,10 +38,7 @@ test.describe("employer registration", () => {
 
     await page.goto("/en/signup");
     await page.getByRole("radio", { name: EMPLOYER_LABEL }).check();
-    await expect(ageBox(page)).toHaveCount(0);
-    for (const { slug, title } of await currentDocuments("company")) {
-      await expect(documentBox(page, title), slug).toBeVisible();
-    }
+    await expect(agreementBox(page)).toHaveAccessibleName(agreementSentence(await currentDocuments("company")));
     await fillSignup(page, { kind: "company", email, password: PASSWORD });
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/en\/verify-email$/);

@@ -1,10 +1,9 @@
 import { expectNoAxeViolations } from "./support/axe";
-import { currentDocuments } from "./support/accounts";
 import { createCommittedUser } from "./support/login";
 import { waitForHydration } from "./support/hydration";
 import { extractLinks, waitForMessage } from "./support/mailpit";
 import { uniqueName } from "./support/organizations";
-import { ageBox, documentBox, newEmail, PASSWORD } from "./support/signup-page";
+import { agreementBox, newEmail, PASSWORD } from "./support/signup-page";
 import {
   addMember,
   invitationRows,
@@ -63,9 +62,7 @@ test.describe("team membership: invitations", () => {
     await expect(invitee.page.getByLabel("Email address")).toHaveValue(email);
     await expect(invitee.page.getByLabel("Email address")).toHaveAttribute("readonly", "");
     await invitee.page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    for (const { slug, title } of await currentDocuments("company")) {
-      await (slug === "age-18-plus" ? ageBox(invitee.page) : documentBox(invitee.page, title)).check();
-    }
+    await agreementBox(invitee.page).check();
     await invitee.page.getByRole("button", { name: "Create account" }).click();
     await expect(invitee.page).toHaveURL(/\/en\/verify-email$/);
 

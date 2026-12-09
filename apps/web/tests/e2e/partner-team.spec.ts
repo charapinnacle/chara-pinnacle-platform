@@ -6,8 +6,8 @@ import { enrollTotp } from "./support/login";
 import { logIn } from "./support/login-page";
 import { extractLinks, waitForMessage } from "./support/mailpit";
 import { beginSetup, enterCode } from "./support/mfa";
-import { createCommittedPartner, partnerDocuments, partnerWithCompany, setPartnerRelease, type PartnerType } from "./support/partners";
-import { documentBox, newEmail, PASSWORD } from "./support/signup-page";
+import { createCommittedPartner, partnerWithCompany, setPartnerRelease, type PartnerType } from "./support/partners";
+import { agreementBox, newEmail, PASSWORD } from "./support/signup-page";
 import {
   enforceLimits,
   invitationRows,
@@ -168,7 +168,7 @@ test.describe("Partner team pages (FR-J1 AC9, AC11, release 2a)", () => {
     await expect(invitee.page.getByLabel("Email address")).toHaveValue(email);
     await expect(invitee.page.getByLabel("Email address")).toHaveAttribute("readonly", "");
     await invitee.page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    for (const { title } of await partnerDocuments("recruitment_company")) await documentBox(invitee.page, title).check();
+    await agreementBox(invitee.page).check();
     await expectNoAxeViolations(invitee.page);
     await invitee.page.getByRole("button", { name: "Create account" }).click();
     await expect(invitee.page).toHaveURL(/\/en\/verify-email$/);
