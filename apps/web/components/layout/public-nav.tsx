@@ -19,6 +19,12 @@ const sectionLinkClassName =
 
 const [signIn, signUp] = guestLinks;
 
+// Each item of the open menu fades up a moment after the one before it: classes, not a style attribute, which the
+// Content Security Policy blocks. Four links and the buttons at most.
+const enterDelays = ["delay-[60ms]", "delay-[100ms]", "delay-[140ms]", "delay-[180ms]", "delay-[220ms]"];
+const enter = (index: number) =>
+  cn("transition-[opacity,translate] duration-500 ease-brand starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none", enterDelays[index]);
+
 // A plain form around the server action instead of LogoutButton: a visitor downloads no log-out code, and it works without
 // JavaScript.
 async function logOut() {
@@ -64,11 +70,12 @@ function AccountItems({ lang, area }: { lang: string; area: string | null }) {
   );
 }
 
-function MenuActions({ lang, area, postJobHref }: { lang: string; area: string | null; postJobHref: string | null }) {
+// Post a job is the one filled button; the account buttons are outlined beside each other.
+function MenuActions({ lang, area, postJobHref, delay }: { lang: string; area: string | null; postJobHref: string | null; delay: number }) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 border-t pt-4 pb-6">
+    <div className={cn("mt-8 grid max-w-md grid-cols-2 gap-3", enter(delay))}>
       {postJobHref ? (
-        <LinkButton href={postJobHref} prefetch={false} className="col-span-2 xs:hidden">
+        <LinkButton href={postJobHref} prefetch={false} className="col-span-2 sm:w-full sm:justify-self-stretch">
           Post a job
         </LinkButton>
       ) : null}
@@ -84,7 +91,9 @@ function MenuActions({ lang, area, postJobHref }: { lang: string; area: string |
           <LinkButton href={`/${lang}/${signIn.path}`} variant="secondary">
             {signIn.label}
           </LinkButton>
-          <LinkButton href={`/${lang}/${signUp.path}`}>{signUp.label}</LinkButton>
+          <LinkButton href={`/${lang}/${signUp.path}`} variant="secondary">
+            {signUp.label}
+          </LinkButton>
         </>
       )}
     </div>
@@ -93,7 +102,7 @@ function MenuActions({ lang, area, postJobHref }: { lang: string; area: string |
 
 // The public header: from 1024 px the audience links, Sign in and Post a job together at the right, and no Menu.
 // Below 1024 px the logo, Post a job, Sign in and Menu stay (Log out from 768 px), and Menu opens the panel with the same
-// links as the wide header and the account actions; below 420 px Post a job moves into the panel.
+// links as the wide header, Post a job and the account actions.
 export async function PublicNav({ lang }: { lang: string }) {
   const [user, postJobHref, released] = await Promise.all([getCurrentUser(), getPostJobHref(lang), releasedSwitches()]);
   const area = user ? homePath(lang, user.accountKind) : null;
@@ -122,13 +131,13 @@ export async function PublicNav({ lang }: { lang: string }) {
       </nav>
       <SiteMenu homeHref={`/${lang}`}>
         {audiences.length > 0 ? (
-          <nav aria-label="Explore" className="py-2">
-            <ul className="divide-y">
-              {audiences.map(({ path, label }) => (
-                <li key={path}>
+          <nav aria-label="Explore">
+            <ul>
+              {audiences.map(({ path, label }, index) => (
+                <li key={path} className={enter(index)}>
                   <Link
                     href={`/${lang}/${path}`}
-                    className="flex min-h-12 items-center text-base font-medium transition-colors duration-150 hover:text-brand-ink"
+                    className="flex min-h-14 items-center text-title transition-colors duration-150 hover:text-brand-ink"
                   >
                     {label}
                   </Link>
@@ -137,7 +146,7 @@ export async function PublicNav({ lang }: { lang: string }) {
             </ul>
           </nav>
         ) : null}
-        <MenuActions lang={lang} area={area} postJobHref={postJobHref} />
+        <MenuActions lang={lang} area={area} postJobHref={postJobHref} delay={audiences.length} />
       </SiteMenu>
     </div>
   );
