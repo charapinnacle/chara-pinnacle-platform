@@ -4,7 +4,7 @@ import { execute, literal } from "./support/db";
 import { seedDocument } from "./support/documents";
 import { waitForHydration } from "./support/hydration";
 import { newCompany, seedJob } from "./support/jobs";
-import { logIn } from "./support/login-page";
+import { signInBrowser } from "./support/session";
 import { expect, test } from "./support/test";
 import type { TestUser } from "./support/test-user";
 
@@ -15,7 +15,11 @@ const GENERIC = "We could not complete this request. Try again.";
 async function openForm(page: Page, candidate: TestUser, title: string): Promise<{ jobId: string; employer: string }> {
   const company = await newCompany();
   const jobId = seedJob(company, { title, status: "open" });
-  await logIn(page, candidate, applyUrl(jobId));
+  // Opened with a request of its own, so the proxy has set the last-seen cookie before Submit. After the login page, the first
+  // request to reach the proxy can be Submit itself; the cookie the proxy then sets makes Next.js render the page again, and
+  // the page shows the changed state in place of the form and its refusal.
+  await signInBrowser(page.context(), candidate);
+  await page.goto(applyUrl(jobId));
   await waitForHydration(page.getByLabel("Cover note (optional)"));
   return { jobId, employer: displayName(company.id) };
 }
