@@ -2,6 +2,7 @@ import { expect, test } from "./support/test";
 import { expectNoAxeViolations } from "./support/axe";
 import { dataApiAs } from "./support/accounts";
 import { createCommittedUser, enrollTotp, sessionClaims } from "./support/login";
+import { logIn } from "./support/login-page";
 import {
   organizationRows,
   registerOrganization,
@@ -10,19 +11,20 @@ import {
 } from "./support/organizations";
 
 test.describe("employer registration: after the organization exists", () => {
-  test("FR-A2 AC11: an employer without an organization is sent to set it up, an owner without two-step verification to its set-up, and one with both to the dashboard", async ({
+  test("FR-A2 AC11, D85: an employer who left sign-up half-way is sent back to the step not done at every login, and reaches the dashboard once both are done", async ({
     page,
   }) => {
     const user = await createCommittedUser("company");
-    await signInAsEmployer(page, user);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-    await page.getByRole("link", { name: "Set up your company" }).click();
+    await logIn(page, user);
     await expect(page).toHaveURL(/\/en\/onboarding$/);
     await expect(page.getByLabel("Legal company name")).toBeVisible();
 
     await registerOrganization(user, uniqueName("Redirect Bau GmbH"), "Redirect Bau");
-    await signInAsEmployer(page, user);
-    await page.goto("/en/onboarding");
+    await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
+    await page.goto("/en/login");
+    await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
+    await page.goto("/en/dashboard/employer");
     await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
 
     await enrollTotp(user);
@@ -31,30 +33,25 @@ test.describe("employer registration: after the organization exists", () => {
     await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
   });
 
-  test("FR-A2 AC11: the owner reaches the dashboard at aal1, sees the guided steps, and the first one is done after two-step setup", async ({
+  test("FR-A2 AC11: once two-step verification is set up the owner reaches the dashboard at aal1 and sees the guided steps", async ({
     page,
   }) => {
     const user = await createCommittedUser("company");
     await registerOrganization(user, uniqueName("Steps Bau GmbH"), "Steps Bau");
+    await enrollTotp(user);
     await signInAsEmployer(page, user);
     expect((await sessionClaims(page.context())).aal).toBe("aal1");
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByRole("main").getByText("Steps Bau", { exact: true })).toBeVisible();
-    const steps = page.getByRole("main").getByRole("listitem");
-    await expect(steps).toHaveText([
+    await expect(page.getByRole("main").getByRole("listitem")).toHaveText([
       "Create your organisation (done)",
-      "Set up two-step verification",
+      "Set up two-step verification (done)",
       "Publish your first vacancy",
       "Invite a team member",
       "Choose a plan",
     ]);
-    await expect(page.getByRole("link", { name: "Set up two-step verification" })).toHaveAttribute("href", "/en/mfa");
-    await expectNoAxeViolations(page);
-
-    await enrollTotp(user);
-    await signInAsEmployer(page, user);
-    await expect(steps.nth(1)).toHaveText("Set up two-step verification (done)");
     await expect(page.getByRole("link", { name: "Set up two-step verification" })).toHaveCount(0);
+    await expectNoAxeViolations(page);
   });
 
   test("FR-A2 AC10: another company's owner sees nothing of the organization and cannot change it through the Data API", async () => {

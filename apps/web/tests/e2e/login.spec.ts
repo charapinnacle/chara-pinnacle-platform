@@ -8,14 +8,24 @@ import {
   authSetCookies,
   banUser,
   createCommittedUser,
+  enrollTotp,
   LOGIN_FAILED,
   sessionClaims,
   sessionRows,
   suspendProfile,
 } from "./support/login";
 import { alertText, fillLogin, loginResponse, logIn, SUSPENDED } from "./support/login-page";
+import { registerOrganization, uniqueName } from "./support/organizations";
 import { signInBrowser } from "./support/session";
 import { captureActionRequests } from "./support/server-action";
+
+// An employer whose sign-up is done: the company exists and its owner set up two-step verification (D85).
+async function employerWithCompany() {
+  const user = await createCommittedUser("company");
+  await registerOrganization(user, uniqueName("Login Bau GmbH"));
+  await enrollTotp(user);
+  return user;
+}
 
 test.describe("login", () => {
   test("FR-A3 AC1: a worker and an employer land on their dashboards with 7-day cookies and a 30-minute token", async ({
@@ -26,7 +36,7 @@ test.describe("login", () => {
       { kind: "company", landing: "/en/dashboard/employer" },
     ] as const;
     for (const { kind, landing } of cases) {
-      const user = await createCommittedUser(kind);
+      const user = kind === "company" ? await employerWithCompany() : await createCommittedUser(kind);
       const context = await browser.newContext();
       const page = await context.newPage();
       await page.goto("/en/login");
@@ -58,7 +68,7 @@ test.describe("login", () => {
   test("FR-A3 AC1: an employer cannot open the worker dashboard and is sent to its own", async ({
     browser,
   }) => {
-    const user = await createCommittedUser("company");
+    const user = await employerWithCompany();
     const context = await browser.newContext();
     await signInBrowser(context, user);
     const page = await context.newPage();

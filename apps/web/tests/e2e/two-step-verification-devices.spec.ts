@@ -15,6 +15,7 @@ import {
   removeFactors,
   replayAction,
   setupKey,
+  signInBeforeSetup,
   staffUser,
   THROTTLED,
   verifyButton,
@@ -32,7 +33,7 @@ test.describe("two-step verification: devices, limits and sessions", () => {
     browser,
   }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     await page.goto("/en/mfa");
     const primary = await beginSetup(page);
     await enterCode(page, primary);
@@ -95,7 +96,7 @@ test.describe("two-step verification: devices, limits and sessions", () => {
     browser,
   }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     const { primary, backup } = await addTwoDevices(page);
     const context = await browser.newContext();
     const fresh = await context.newPage();
@@ -118,7 +119,7 @@ test.describe("two-step verification: devices, limits and sessions", () => {
 
   test("FR-A4 AC6: a third device is refused by the server, not only hidden by the page", async ({ page }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     const calls = captureActionRequests(page);
     await addTwoDevices(page);
     expect(factorRows(user.id).map((row) => row.status)).toEqual(["verified", "verified"]);
@@ -190,7 +191,7 @@ test.describe("two-step verification: devices, limits and sessions", () => {
 
   test("FR-A4 AC6: an enrolment that was abandoned is replaced and does not count toward the limit", async ({ page }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     await page.goto("/en/mfa");
     await beginSetup(page);
     expect(factorRows(user.id).map((row) => row.status)).toEqual(["unverified"]);

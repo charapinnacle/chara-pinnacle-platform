@@ -156,6 +156,7 @@ test.describe("Partner dashboards (FR-R3, FR-R4, release 2a)", () => {
     const r = await listedPartner("recruitment_company");
     const s = await listedPartner("staffing_company");
     const employer = await newCompany();
+    await enrollTotp(employer.owner);
     await joinPartner(r, "member", employer.owner);
     const rMember = await joinPartner(r, "member", await createCommittedPartner("recruitment_company"));
 

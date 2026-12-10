@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { execute, literal, query } from "./db";
 import { expect } from "./test";
 import { createCommittedUser } from "./login";
+import { logIn } from "./login-page";
 import { registerOrganization, uniqueName } from "./organizations";
 import type { ActionCall } from "./server-action";
 import { adminRequest, type TestUser } from "./test-user";
@@ -17,6 +18,12 @@ export async function newOwner() {
   const user = await createCommittedUser("company");
   await registerOrganization(user, uniqueName("Mfa Bau GmbH"));
   return user;
+}
+
+// An owner without a factor has not finished sign-up, so the login lands on its two-step step (D85).
+export async function signInBeforeSetup(page: Page, user: TestUser): Promise<void> {
+  await logIn(page, user);
+  await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
 }
 
 // The first factor is created by a click, not by the render of the page.

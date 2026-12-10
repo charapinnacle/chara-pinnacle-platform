@@ -81,9 +81,9 @@ test.describe("candidate passport: onboarding", () => {
     const context = await browser.newContext();
     const employerPage = await context.newPage();
     await logIn(employerPage, employer);
-    await expect(employerPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(employerPage).toHaveURL(/\/en\/onboarding$/);
     await employerPage.goto("/en/passport");
-    await expect(employerPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(employerPage).toHaveURL(/\/en\/onboarding$/);
     await context.close();
 
     const visitor = await browser.newContext();

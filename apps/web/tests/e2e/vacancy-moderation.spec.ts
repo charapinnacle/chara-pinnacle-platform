@@ -70,7 +70,7 @@ test.describe("moderating a vacancy from the console", () => {
 
     const trust = await staffUser("trust_safety");
     const secret = await enrollTotp(trust);
-    await signInAtAal1(page, trust, "/en/dashboard/employer");
+    await signInAtAal1(page, trust, "/en/settings");
     await page.goto("/en/admin/moderation");
     await expect(page).toHaveURL(`/en/mfa?next=${encodeURIComponent("/en/admin/moderation")}`);
     await enterCode(page, secret);

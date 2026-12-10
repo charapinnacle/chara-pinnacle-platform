@@ -10,6 +10,7 @@ import {
   factorRows,
   newOwner,
   setupKey,
+  signInBeforeSetup,
   verifyButton,
   WRONG_CODE,
 } from "./support/mfa";
@@ -23,7 +24,7 @@ test.describe("two-step verification: enrolment", () => {
     page,
   }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     expect((await sessionClaims(page.context())).aal).toBe("aal1");
 
     await page.goto(`/en/mfa?next=${encodeURIComponent("/en/legal/terms-of-service")}`);
@@ -50,9 +51,8 @@ test.describe("two-step verification: enrolment", () => {
     page,
   }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
-    await page.getByRole("link", { name: "Set up two-step verification" }).click();
-    await expect(page).toHaveURL(/\/en\/mfa$/);
+    await signInBeforeSetup(page, user);
+    await page.goto("/en/mfa");
     await enterCode(page, await beginSetup(page));
     await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
     await expect(
@@ -65,7 +65,7 @@ test.describe("two-step verification: enrolment", () => {
     page,
   }) => {
     const user = await newOwner();
-    await signInAsEmployer(page, user);
+    await signInBeforeSetup(page, user);
     await page.goto("/en/mfa");
     const secret = await beginSetup(page);
     const requests = captureActionRequests(page);
@@ -145,10 +145,13 @@ test.describe("two-step verification: enrolment", () => {
     expect((await sessionClaims(page.context())).aal).toBe("aal2");
   });
 
-  test("FR-A4 AC3: an employer without two-step verification is not held back from the dashboard", async ({ page }) => {
-    await signInAsEmployer(page, await newOwner());
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-    expect(page.url()).not.toContain("/mfa");
+  test("FR-A4 AC3, D85: an owner without two-step verification is sent to its set-up step of sign-up, not to the code page", async ({
+    page,
+  }) => {
+    await signInBeforeSetup(page, await newOwner());
+    await expect(page.getByRole("heading", { name: "Secure your account" })).toBeVisible();
+    await page.goto("/en/dashboard/employer");
+    await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
   });
 
   test("FR-A4: the pages need a session and carry the guidance in a 360 px viewport without overflow", async ({
@@ -162,7 +165,7 @@ test.describe("two-step verification: enrolment", () => {
     await anonymous.close();
 
     await page.setViewportSize({ width: 360, height: 740 });
-    await signInAsEmployer(page, await newOwner());
+    await signInBeforeSetup(page, await newOwner());
     await page.goto("/en/mfa");
     await expect(page.getByRole("heading", { name: "Set up two-step verification" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

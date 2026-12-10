@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 import { userToken } from "./support/accounts";
 import { BUCKET, seedDocument } from "./support/documents";
 import { createCommittedUser, jwtClaims } from "./support/login";
-import { signInAsEmployer } from "./support/organizations";
+import { signInBeforeSetup } from "./support/mfa";
 import { signIn } from "./support/passport";
 import { accessLog, createEmployer, requestDocumentUrl, seedShare } from "./support/privacy";
 import { expect, test } from "./support/test";
@@ -91,7 +91,7 @@ test.describe("privacy by default", () => {
 
     const employer = await createEmployer();
     await page.context().clearCookies();
-    await signInAsEmployer(page, employer.owner);
+    await signInBeforeSetup(page, employer.owner);
     await notFound();
 
     const sitemap = await (await page.request.get("/sitemap.xml")).text();

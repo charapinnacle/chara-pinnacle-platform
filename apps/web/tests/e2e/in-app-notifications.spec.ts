@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from "./support/axe";
 import { execute, literal, query } from "./support/db";
 import { waitForHydration } from "./support/hydration";
 import { addCompanyUser, expectNotFound, newCompany } from "./support/jobs";
-import { createCommittedUser } from "./support/login";
+import { createCommittedUser, enrollTotp } from "./support/login";
 import { signInBrowser } from "./support/session";
 import { expect, test } from "./support/test";
 
@@ -56,6 +56,7 @@ test.describe("in-app notifications (FR-T1)", () => {
     page,
   }) => {
     const company = await newCompany();
+    await enrollTotp(company.owner);
     seed(company.owner.id, "payment_failed", 6, 3);
     seed(company.owner.id, "mfa_reset", 1);
     expect(unreadOf(company.owner.id)).toBe(4);
@@ -398,6 +399,7 @@ test.describe("in-app notifications (FR-T1)", () => {
     setRelease(false);
     try {
       const company = await newCompany();
+      await enrollTotp(company.owner);
       await signInBrowser(context, company.owner);
       await page.goto(`/en/dashboard/employer?org=${company.slug}`);
       await expect(page.getByRole("banner").getByRole("button", { name: "Account" })).toBeVisible();

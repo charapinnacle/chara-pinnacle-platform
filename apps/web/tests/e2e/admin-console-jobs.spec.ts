@@ -209,7 +209,7 @@ test.describe("the console with account-ops and notify running", () => {
     expect(await messageCount(owner.email)).toBe(1);
 
     await logIn(ownPage, owner);
-    await expect(ownPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(ownPage).toHaveURL(/\/en\/onboarding\/security$/);
     const [organization] = organizationRows(owner.id);
     await ownPage.goto(membersPath(organization.slug));
     await expect(ownPage).toHaveURL(`/en/mfa?next=${encodeURIComponent(membersPath(organization.slug))}`);
