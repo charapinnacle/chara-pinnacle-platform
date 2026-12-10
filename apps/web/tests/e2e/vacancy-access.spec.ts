@@ -3,6 +3,7 @@ import { expect, test } from "./support/test";
 import { expectNoAxeViolations } from "./support/axe";
 import { createCommittedUser } from "./support/login";
 import { logIn } from "./support/login-page";
+import { signInBeforeSetup } from "./support/mfa";
 import { signInAsEmployer } from "./support/organizations";
 import { signIn } from "./support/passport";
 import {
@@ -78,7 +79,7 @@ test.describe("vacancy pages: who sees what", () => {
   test("FR-C1 AC10: a signed-in member of the organisation also gets the neutral page on the public address of a draft", async ({ page }) => {
     const acme = await newCompany();
     const id = seedJob(acme);
-    await signInAsEmployer(page, acme.owner);
+    await signInBeforeSetup(page, acme.owner);
     const response = await page.goto(`/en/jobs/${id}`);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: UNAVAILABLE })).toBeVisible();
@@ -163,7 +164,7 @@ test.describe("vacancy pages: who sees what", () => {
     const acme = await newCompany();
     const beta = await newCompany();
     const betaJob = seedJob(beta, { title: "Beta only" });
-    await signInAsEmployer(page, acme.owner);
+    await signInBeforeSetup(page, acme.owner);
     for (const path of [jobUrl(acme.slug, betaJob), previewUrl(acme.slug, betaJob)]) {
       await expectNotFound(page, path);
     }

@@ -27,7 +27,7 @@ test.describe("two-step verification: platform staff", () => {
   }) => {
     for (const user of [await staffUser("admin", true), await newOwner()]) {
       await logIn(page, user);
-      await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
+      await expect(page).toHaveURL(/\/en\/onboarding(\/security)?$/);
       const response = await page.goto("/en/admin");
       expect(response?.status()).toBe(404);
       await expect(page).toHaveURL(/\/en\/admin$/);

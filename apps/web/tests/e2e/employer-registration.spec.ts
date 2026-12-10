@@ -3,6 +3,7 @@ import { expectNoAxeViolations } from "./support/axe";
 import { accountRows, confirmFromLink, currentDocuments, userByEmail } from "./support/accounts";
 import { waitForHydration } from "./support/hydration";
 import { createCommittedUser } from "./support/login";
+import { logIn } from "./support/login-page";
 import { extractLinks, waitForMessage } from "./support/mailpit";
 import {
   fillCompany,
@@ -11,7 +12,6 @@ import {
   organizationCountByName,
   organizationRows,
   registerOrganization,
-  signInAsEmployer,
   SIMILAR_NAME_NOTICE,
   uniqueName,
   uniqueToken,
@@ -114,8 +114,8 @@ test.describe("employer registration", () => {
     const first = await createCommittedUser("company");
     await registerOrganization(first, legalName, "Twin Bau");
     const second = await createCommittedUser("company");
-    await signInAsEmployer(page, second);
-    await page.goto("/en/onboarding");
+    await logIn(page, second);
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     await fillCompany(page, { legalName: legalName.toUpperCase().replace(" ", "   "), country: "Germany", industry: "Construction" });
     await page.getByRole("button", { name: "Continue" }).click();
 
@@ -133,8 +133,8 @@ test.describe("employer registration", () => {
     page,
   }) => {
     const user = await createCommittedUser("company");
-    await signInAsEmployer(page, user);
-    await page.goto("/en/onboarding");
+    await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     const calls = captureActionRequests(page);
 
     for (const label of ["Legal company name", "Display name (optional)", "Website (optional)", IDENTIFIER_LABEL]) {
@@ -192,8 +192,8 @@ test.describe("employer registration", () => {
   }) => {
     const user = await createCommittedUser("company");
     const legalName = uniqueName("Pending Bau GmbH");
-    await signInAsEmployer(page, user);
-    await page.goto("/en/onboarding");
+    await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     const calls = captureActionRequests(page);
     await page.route("**/en/onboarding", async (route) => {
       if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 1_500));
@@ -216,8 +216,8 @@ test.describe("employer registration", () => {
     for (const width of [360, 1280]) {
       const user = await createCommittedUser("company");
       await page.setViewportSize({ width, height: 900 });
-      await signInAsEmployer(page, user);
-      await page.goto("/en/onboarding");
+      await logIn(page, user);
+      await expect(page).toHaveURL(/\/en\/onboarding$/);
       await page.waitForLoadState("networkidle");
       const country = page.getByRole("combobox", { name: "Country", exact: true });
       const industry = page.getByRole("combobox", { name: "Industry", exact: true });
@@ -274,8 +274,8 @@ test.describe("employer registration", () => {
   test("FR-A2 AC12: a country is chosen by typing and clicking, an unknown text offers no match and restores the choice", async ({
     page,
   }) => {
-    await signInAsEmployer(page, await createCommittedUser("company"));
-    await page.goto("/en/onboarding");
+    await logIn(page, await createCommittedUser("company"));
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     const country = page.getByRole("combobox", { name: "Country", exact: true });
     await country.fill("Germany");
     await page.getByRole("option", { name: "Germany", exact: true }).click();
@@ -297,8 +297,8 @@ test.describe("employer registration", () => {
   }) => {
     const user = await createCommittedUser("company");
     const legalName = uniqueName("Limit Bau GmbH");
-    await signInAsEmployer(page, user);
-    await page.goto("/en/onboarding");
+    await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     await waitForHydration(page.getByRole("button", { name: "Continue" }));
     await fillCompany(page, {
       legalName,
@@ -321,8 +321,8 @@ test.describe("employer registration", () => {
   test("FR-A2 AC12: a network failure shows an error toast and keeps what was typed", async ({ page, context }) => {
     const user = await createCommittedUser("company");
     const legalName = uniqueName("Offline Bau GmbH");
-    await signInAsEmployer(page, user);
-    await page.goto("/en/onboarding");
+    await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     await fillCompany(page, { legalName, country: "Germany", industry: "Construction" });
     await context.setOffline(true);
     await page.getByRole("button", { name: "Continue" }).click();

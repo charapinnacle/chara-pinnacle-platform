@@ -189,7 +189,7 @@ test.describe("Continue with Google switched on", () => {
     expect(audit.filter((a) => a.action === "consents_accepted")).toHaveLength(1);
 
     await page.goto("http://localhost:3100/en/dashboard/employer");
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tell us about your company", level: 1 })).toBeVisible();
 
     const { access_token } = decodeSession(await page.context().cookies());
     const other = await rpcWithToken(access_token, "choose_account_kind", { p_kind: "worker", p_consents: [] });

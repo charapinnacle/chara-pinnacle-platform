@@ -53,13 +53,13 @@ test.describe("the header of the public pages (FR-H1 AC3, D81, D90)", () => {
     await context.close();
   });
 
-  test("a signed-in employer without an organisation is sent to the employer dashboard", async ({ browser }) => {
+  test("a signed-in employer without an organisation is sent to set up the company", async ({ browser }) => {
     const employer = await createCommittedUser("company");
     const { context, page } = await signedInPage(browser, employer);
     await page.goto("/en/about");
     await expect(nav(page).getByRole("link", { name: "Post a job" })).toHaveAttribute("href", "/en/post-job");
     await nav(page).getByRole("link", { name: "Post a job" }).click();
-    await expect(page).toHaveURL("/en/dashboard/employer");
+    await expect(page).toHaveURL("/en/onboarding");
     await context.close();
   });
 

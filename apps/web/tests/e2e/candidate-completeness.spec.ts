@@ -165,12 +165,12 @@ test.describe("candidate passport: completeness", () => {
     const context = await browser.newContext();
     const employerPage = await context.newPage();
     await logIn(employerPage, employer);
-    await expect(employerPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(employerPage).toHaveURL(/\/en\/onboarding$/);
     await expect(employerPage.getByText(/% complete/)).toHaveCount(0);
     await expect(employerPage.getByText("Passport completeness")).toHaveCount(0);
     await expect(employerPage.getByRole("progressbar")).toHaveCount(0);
     await employerPage.goto("/en/passport");
-    await expect(employerPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(employerPage).toHaveURL(/\/en\/onboarding$/);
     await context.close();
   });
 });

@@ -5,8 +5,8 @@ import { objectNames, removalJobs, seedDocument } from "./support/documents";
 import { execute, literal, query } from "./support/db";
 import { createCommittedUser, enrollTotp, expireAccessToken, rpcWithToken, sessionRows } from "./support/login";
 import { logIn } from "./support/login-page";
-import { addTwoDevices, enterCode, factorRows, newOwner, staffUser } from "./support/mfa";
-import { organizationRows, signInAsEmployer } from "./support/organizations";
+import { addTwoDevices, enterCode, factorRows, newOwner, signInBeforeSetup, staffUser } from "./support/mfa";
+import { organizationRows } from "./support/organizations";
 import { aal2Token } from "./support/staff";
 import { addMember, membersPath, newTeam, newVisitor, queuedSignOuts, setName, signInAtAal1, signInAtAal2 } from "./support/team";
 import { expect, test } from "./support/test";
@@ -123,7 +123,7 @@ test.describe("account-ops: sessions after a role change, a removal and a two-st
   }) => {
     const admin = await enrolledStaff("admin");
     const owner = await newOwner();
-    await signInAsEmployer(page, owner);
+    await signInBeforeSetup(page, owner);
     await addTwoDevices(page);
     const second = await newVisitor(browser);
     await logIn(second.page, owner);
@@ -156,7 +156,7 @@ test.describe("account-ops: sessions after a role change, a removal and a two-st
     await second.context.close();
 
     await logIn(page, owner);
-    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(page).toHaveURL(/\/en\/onboarding\/security$/);
     const [organization] = organizationRows(owner.id);
     await page.goto(membersPath(organization.slug));
     await expect(page).toHaveURL(`/en/mfa?next=${encodeURIComponent(membersPath(organization.slug))}`);

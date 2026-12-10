@@ -4,6 +4,7 @@ import { applicantUrl, setupApplicant } from "./support/applicants";
 import { evidence } from "./support/evidence";
 import { addCompanyUser, expectNotFound, newCompany } from "./support/jobs";
 import { logIn } from "./support/login-page";
+import { signInBeforeSetup } from "./support/mfa";
 import { fillReport, referenceOf, reportsOfApplication, sendReport } from "./support/reports";
 import { newVisitor } from "./support/team";
 import { expect, test } from "./support/test";
@@ -68,8 +69,7 @@ test.describe("reporting an applicant", () => {
     const other = await newCompany();
     const url = `${applicantUrl(company.slug, applicationId)}/report`;
 
-    await logIn(page, other.owner, "/en/dashboard/employer");
-    await expect(page).toHaveURL("/en/dashboard/employer");
+    await signInBeforeSetup(page, other.owner);
     await expectNotFound(page, url);
     const colleague = await addCompanyUser(other, "member");
     const own = await newVisitor(browser);

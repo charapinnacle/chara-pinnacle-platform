@@ -190,7 +190,7 @@ test.describe("onboarding journey (U68)", () => {
     await expect(page).toHaveURL(/\/en\/dashboard\/worker$/);
   });
 
-  test("a worker who left half-way is put back on the step by signing in; an owner is resumed at Security by /onboarding", async ({
+  test("a worker or an owner who left half-way is put back on the step by signing in; /onboarding resumes the owner at Security too", async ({
     page,
     browser,
   }) => {
@@ -204,7 +204,7 @@ test.describe("onboarding journey (U68)", () => {
     const context = await browser.newContext();
     const ownerPage = await context.newPage();
     await logIn(ownerPage, owner);
-    await expect(ownerPage).toHaveURL(/\/en\/dashboard\/employer$/);
+    await expect(ownerPage).toHaveURL(/\/en\/onboarding\/security$/);
     await ownerPage.goto("/en/onboarding");
     await expect(ownerPage).toHaveURL(/\/en\/onboarding\/security$/);
     await expectSteps(ownerPage, ["done", "current", "upcoming"], COMPANY_STEPS);
@@ -216,8 +216,7 @@ test.describe("onboarding journey (U68)", () => {
 
   test("on a phone the steps say Step 1 of 3 and the primary button stays at the foot of the screen", async ({ page }) => {
     await logIn(page, await createCommittedUser("company"));
-    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
-    await page.goto("/en/onboarding");
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     const button = page.getByRole("button", { name: "Continue" });
     await waitForHydration(button);
     const position = () => button.evaluate((element) => getComputedStyle(element).position);
@@ -262,8 +261,7 @@ test.describe("onboarding journey (U68)", () => {
     const context = await browser.newContext();
     const ownerPage = await context.newPage();
     await logIn(ownerPage, owner);
-    await expect(ownerPage).toHaveURL(/\/en\/dashboard\/employer$/);
-    await ownerPage.goto("/en/onboarding/security");
+    await expect(ownerPage).toHaveURL(/\/en\/onboarding\/security$/);
     await expectStickyOnScreen(ownerPage, "Show the QR code");
     await context.close();
   });
@@ -274,8 +272,7 @@ test.describe("the country of the company step", () => {
 
   test("is chosen from the browser's region, and the whole list stays reachable by keyboard", async ({ page }) => {
     await logIn(page, await createCommittedUser("company"));
-    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
-    await page.goto("/en/onboarding");
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     const country = page.getByRole("combobox", { name: "Country", exact: true });
     await waitForHydration(country);
     await expect(country).toHaveValue("Austria");
@@ -304,8 +301,7 @@ test.describe("the country of the company step without a region", () => {
 
   test("is left for the person to choose", async ({ page }) => {
     await logIn(page, await createCommittedUser("company"));
-    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
-    await page.goto("/en/onboarding");
+    await expect(page).toHaveURL(/\/en\/onboarding$/);
     await expect(page.getByRole("combobox", { name: "Country", exact: true })).toHaveValue("");
   });
 });

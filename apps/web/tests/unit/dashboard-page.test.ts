@@ -219,10 +219,9 @@ describe("the access rules of the employer dashboard (FR-E5 AC9)", () => {
     await expect(render("employer", { org: "a" })).rejects.toThrow("NOT_FOUND");
   });
 
-  it("offers to set up the company when the user has none", async () => {
+  it("D85: sends an employer without a company back to the company step of sign-up", async () => {
     organizationsMock.mockResolvedValue([]);
-    const html = await render();
-    expect(html).toContain("Your company is not set up yet");
+    await expect(render()).rejects.toThrow(/^REDIRECT:\/en\/onboarding$/);
     expect(requireOrgRoleMock).not.toHaveBeenCalled();
   });
 });
@@ -268,9 +267,11 @@ describe("what each role sees", () => {
     expect(html).not.toContain("Get set up");
   });
 
-  it("tells an owner at aal1 without a device to set one up, with no link to enter a code", async () => {
+  it("D85: sends an owner without a device back to the two-step step of sign-up, and tells an admin without one to set it up", async () => {
     requireUserMock.mockResolvedValue({ id: "user-1", accountKind: "company", aal: "aal1" });
     twoStepMock.mockResolvedValue(false);
+    await expect(render()).rejects.toThrow("REDIRECT:/en/onboarding/security");
+    requireOrgRoleMock.mockResolvedValue(access({ role: "admin" }));
     const html = await render();
     expect(html).not.toContain("Enter your code");
     expect(html).toContain("once two-step verification is set up");
