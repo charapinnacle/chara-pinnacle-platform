@@ -35,6 +35,10 @@ test.describe("two-step verification: enrolment", () => {
     const qr = page.getByRole("img", { name: /^QR code to add Chara Pinnacle to your authenticator app/ });
     await expect(qr).toBeVisible();
     expect(await qr.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.getByRole("link", { name: /^Google Authenticator for iPhone/ })).toHaveAttribute(
+      "href",
+      "https://apps.apple.com/app/google-authenticator/id388497605",
+    );
     const secret = await setupKey(page);
     await expect(page.getByText(secret, { exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
