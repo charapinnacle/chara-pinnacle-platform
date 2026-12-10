@@ -31,7 +31,7 @@ import { getBillingState } from "@/lib/dal/billing";
 import { getCommitmentStatus } from "@/lib/dal/commitment";
 import { getLegalDocument, getOnboardingDocuments, getSignUpForm } from "@/lib/dal/legal";
 import { getLicenceSettings, getPartnerLicences } from "@/lib/dal/licences";
-import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
+import { hasVerifiedFactor } from "@/lib/dal/mfa";
 import { getMyOrganization, getOrganizationProfile } from "@/lib/dal/organizations";
 import { getPartnerReview, getReviewOutcome, getReviewTargetDays } from "@/lib/dal/partner-review";
 import { getPassport } from "@/lib/dal/passport";
@@ -96,7 +96,7 @@ export default async function OnboardingPage({
       );
     }
     if (organization) {
-      const ownerWithoutTwoStep = organization.role === "owner" && !(await hasVerifiedTotpFactor(lang));
+      const ownerWithoutTwoStep = organization.role === "owner" && !(await hasVerifiedFactor(lang));
       redirect(ownerWithoutTwoStep ? onboardingPath(lang, "security") : homePath(lang, "company"));
     }
     const defaultCountry = countryFromAcceptLanguage(
@@ -255,7 +255,7 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
     getOrganizationGeographies(organization.id),
     getWorkforceOffer(organization.id),
     getCommitmentStatus(organization.id),
-    member ? true : hasVerifiedTotpFactor(lang),
+    member ? true : hasVerifiedFactor(lang),
   ]);
   const geographiesDone = geographiesComplete(geographies);
   const offerDone = workforceOfferComplete(organization.type, offer);
@@ -442,12 +442,13 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
       <OnboardingPanel
         partnerStep={{ current: 4, ...nav }}
         title="Secure your account"
-        description={`As ${organization.role === "owner" ? "the owner" : "an admin"} of ${organization.displayName} you will manage its team, billing, job orders and candidates, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
+        description={`As ${organization.role === "owner" ? "the owner" : "an admin"} of ${organization.displayName} you will manage its team, billing, job orders and candidates, so ${BRAND_NAME} asks for a passkey or a code from an authenticator app before you open them. It takes about a minute.`}
       >
         <Card padding="lg" elevated className="gap-5">
           <p className="text-body leading-relaxed">
-            You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the
-            Passwords app on iPhone, then enter the code it shows. You never need to pay for one.
+            Use a passkey: your phone or computer confirms it is you with Face ID, a fingerprint or its screen lock. Or
+            scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the
+            Passwords app on iPhone, and enter the code it shows. Both are free.
           </p>
           <EnrolmentStartForm first next={onboardingPath(lang)} />
         </Card>

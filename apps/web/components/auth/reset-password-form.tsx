@@ -8,6 +8,7 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { InputField } from "@/components/forms/form-field";
 import { PasswordField } from "@/components/forms/password-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
+import { confirmPasskey, PASSKEY_NOT_CONFIRMED } from "@/components/mfa/passkey";
 import { resetPassword } from "@/lib/actions/recovery";
 import { resetPasswordFormSchema, type ResetPasswordFormInput } from "@/lib/validation/login";
 
@@ -21,6 +22,7 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
   });
   const { control, formState, handleSubmit } = form;
   const [needsCode, setNeedsCode] = useState(false);
+  const [passkeyId, setPasskeyId] = useState<string>();
   const { summaryRef, submit } = useServerFormSubmit(form, {
     failureTitle: "Could not change the password",
   });
@@ -39,8 +41,16 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
         }),
       (result) => {
         if (result.needsCode) setNeedsCode(true);
+        if (result.passkeyId) setPasskeyId(result.passkeyId);
       },
     );
+  }
+
+  function onPasskey(values: ResetPasswordFormInput, factorId: string) {
+    return submit(async () => {
+      if (!(await confirmPasskey(factorId))) return { message: PASSKEY_NOT_CONFIRMED };
+      return resetPassword({ tokenHash, password: values.password });
+    });
   }
 
   return (
@@ -65,9 +75,30 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
           autoComplete="one-time-code"
         />
       ) : null}
-      <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Saving..." : "Change password"}
-      </FormButton>
+      {passkeyId && !needsCode ? (
+        <p className="text-body text-muted-foreground">
+          Your account uses two-step verification. Confirm the new password with your passkey.
+        </p>
+      ) : (
+        <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
+          {formState.isSubmitting ? "Saving..." : "Change password"}
+        </FormButton>
+      )}
+      {passkeyId ? (
+        <FormButton
+          fullWidth
+          type="button"
+          variant={needsCode ? "secondary" : "primary"}
+          busy={formState.isSubmitting}
+          onClick={(event) => handleSubmit((values) => onPasskey(values, passkeyId))(event)}
+        >
+          {formState.isSubmitting
+            ? "Waiting for your passkey..."
+            : needsCode
+              ? "Use your passkey instead"
+              : "Confirm with your passkey"}
+        </FormButton>
+      ) : null}
     </form>
   );
 }

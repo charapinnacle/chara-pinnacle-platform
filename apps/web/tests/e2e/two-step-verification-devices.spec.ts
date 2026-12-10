@@ -45,11 +45,11 @@ test.describe("two-step verification: devices, limits and sessions", () => {
     await expect(page.getByLabel("Device name")).toHaveValue("Backup");
 
     await page.getByLabel("Device name").fill("Authenticator");
-    await page.getByRole("button", { name: "Add a backup device" }).click();
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
     await expect(page.getByText("You already use this name for another device.")).toBeVisible();
 
     await page.getByLabel("Device name").fill("Backup phone");
-    await page.getByRole("button", { name: "Add a backup device" }).click();
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
     await expect(page.getByRole("heading", { name: "Add a backup device" })).toBeVisible();
     const backup = await setupKey(page);
     expect(backup).not.toBe(primary);
@@ -57,7 +57,8 @@ test.describe("two-step verification: devices, limits and sessions", () => {
     await enterCode(page, backup);
     await expect(page.getByText("Backup phone", { exact: true })).toBeVisible();
     await expect(page.getByText(LIMIT)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add a backup device" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add an authenticator app" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add a passkey" })).toHaveCount(0);
     expect(factorRows(user.id)).toEqual([
       { friendly_name: "Authenticator", status: "verified", factor_type: "totp" },
       { friendly_name: "Backup phone", status: "verified", factor_type: "totp" },
@@ -142,7 +143,7 @@ test.describe("two-step verification: devices, limits and sessions", () => {
     await page.goto("/en/mfa");
     const calls = captureActionRequests(page);
     await page.getByLabel("Device name").fill("Backup phone");
-    await page.getByRole("button", { name: "Add a backup device" }).click();
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
     const backup = await setupKey(page);
     await codeField(page).fill("000000");
     await verifyButton(page).click();
@@ -207,11 +208,11 @@ test.describe("two-step verification: devices, limits and sessions", () => {
 
     await page.goto("/en/mfa");
     await page.getByLabel("Device name").fill("Backup phone");
-    await page.getByRole("button", { name: "Add a backup device" }).click();
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
     await setupKey(page);
     await page.goto("/en/mfa");
     await page.getByLabel("Device name").fill("Backup phone");
-    await page.getByRole("button", { name: "Add a backup device" }).click();
+    await page.getByRole("button", { name: "Add an authenticator app" }).click();
     await enterCode(page, await setupKey(page));
     await expect(page.getByText(LIMIT)).toBeVisible();
     expect(factorRows(user.id).map((row) => row.status)).toEqual(["verified", "verified"]);

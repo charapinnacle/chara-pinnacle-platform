@@ -25,7 +25,7 @@ import { getCommitmentBlock } from "@/lib/dal/commitment";
 import { getFollowerCount } from "@/lib/dal/connections";
 import { getDashboardPlan, type DashboardPlan } from "@/lib/dal/dashboard";
 import { getUnreadMessageCounts } from "@/lib/dal/messaging";
-import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
+import { hasVerifiedFactor } from "@/lib/dal/mfa";
 import { getPartnerFigures } from "@/lib/dal/partner-dashboard";
 import { getPartnerReview, getReviewOutcome, getReviewTargetDays } from "@/lib/dal/partner-review";
 import { isReleased } from "@/lib/dal/release";
@@ -204,7 +204,7 @@ export async function PartnerDashboard({ lang, user, organization }: PartnerDash
     return { count: rows.length, needConfirming: rows.filter((row) => listingFreshness(row.confirmedAt, at, rules).state !== "fresh").length };
   });
   const [twoStepDone, jobOrders, submissionsOn, messaging] = await Promise.all([
-    planLocked ? hasVerifiedTotpFactor(lang) : false,
+    planLocked ? hasVerifiedFactor(lang) : false,
     jobOrdersReleased,
     isReleased("release_candidate_submissions"),
     isReleased("release_messaging"),

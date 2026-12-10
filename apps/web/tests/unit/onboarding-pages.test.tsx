@@ -82,7 +82,7 @@ vi.mock("@/lib/actions/workforce-availability", () => ({
   confirmListing: vi.fn(),
   deleteListing: vi.fn(),
 }))
-vi.mock("@/lib/dal/mfa", () => ({ hasVerifiedTotpFactor: twoStepMock }));
+vi.mock("@/lib/dal/mfa", () => ({ hasVerifiedFactor: twoStepMock }));
 vi.mock("@/lib/dal/licences", () => ({
   getPartnerLicences: async () => [],
   getLicenceSettings: async () => ({ patterns: {}, maxYears: 20 }),
@@ -471,7 +471,8 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).toMatch(/Step 4 of 6: <\/span><a[^>]*>Commitments<\/a><span class="sr-only"> \(done\)<\/span>/);
     expect(html).toContain(">Secure your account</h1>");
     expect(html).toContain("As the owner of Manila Skills you will manage its team, billing, job orders and candidates");
-    expect(html).toContain("Show the QR code");
+    expect(html).toContain("Use a passkey");
+    expect(html).toContain("Use an authenticator app instead");
     expect(html).not.toContain("This step is not open yet.");
 
     organizationMock.mockResolvedValue({ ...owner, displayName: "Manila Skills", type: "recruitment_company", role: "admin" });
@@ -723,9 +724,10 @@ describe("the two-step set-up step of onboarding", () => {
     expect(currentStep(html)).toBe("Security");
     expect(html).toMatch(/Step 1 of 3: <\/span>Company<span class="sr-only"> \(done\)<\/span>/);
     expect(html).toContain(
-      "As the owner you can see applicants&#x27; documents and your company&#x27;s billing, so Chara Pinnacle asks for a code from an authenticator app before you open them.",
+      "As the owner you can see applicants&#x27; documents and your company&#x27;s billing, so Chara Pinnacle asks for a passkey or a code from an authenticator app before you open them.",
     );
-    expect(html).toContain("Show the QR code");
+    expect(html).toContain("Use a passkey");
+    expect(html).toContain("Use an authenticator app instead");
   });
 
   it("is not for anyone else: a worker, a company user without a company, an administrator or an owner already set up", async () => {

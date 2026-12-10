@@ -74,7 +74,7 @@ test.describe("onboarding journey (U68)", () => {
     await expect(page.getByRole("heading", { name: "Secure your account", level: 1 })).toBeVisible();
     await expect(
       page.getByText(
-        "As the owner you can see applicants' documents and your company's billing, so Chara Pinnacle asks for a code from an authenticator app before you open them.",
+        "As the owner you can see applicants' documents and your company's billing, so Chara Pinnacle asks for a passkey or a code from an authenticator app before you open them.",
       ),
     ).toBeVisible();
     await expectSteps(page, ["done", "current", "upcoming"], COMPANY_STEPS);
@@ -262,7 +262,7 @@ test.describe("onboarding journey (U68)", () => {
     const ownerPage = await context.newPage();
     await logIn(ownerPage, owner);
     await expect(ownerPage).toHaveURL(/\/en\/onboarding\/security$/);
-    await expectStickyOnScreen(ownerPage, "Show the QR code");
+    await expectStickyOnScreen(ownerPage, "Use a passkey");
     await context.close();
   });
 });
