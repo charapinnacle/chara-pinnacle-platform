@@ -7,7 +7,7 @@ import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { GuidedSteps } from "@/components/organization/guided-steps";
 import { getFirstSteps } from "@/lib/dal/dashboard";
-import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
+import { hasVerifiedFactor } from "@/lib/dal/mfa";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
@@ -19,7 +19,7 @@ import { employerDashboardPath, mfaPath, onboardingPath } from "@/lib/routes";
 // page, not rendered as an element, because it is async. Sign-up is not done until the company exists and its owner has set
 // up two-step verification, so an employer who left half-way is sent back to the step not done (decision D85).
 export async function employerEntry(lang: string, user: { id: string; aal: string }, orgSlug: string | undefined) {
-  const [organizations, twoStepDone] = await Promise.all([getMyOrganizations(user.id), hasVerifiedTotpFactor(lang)]);
+  const [organizations, twoStepDone] = await Promise.all([getMyOrganizations(user.id), hasVerifiedFactor(lang)]);
   const slug = orgSlug ?? organizations[0]?.slug;
   if (!slug) redirect(onboardingPath(lang));
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true });

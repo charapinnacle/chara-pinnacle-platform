@@ -17,10 +17,12 @@ select pg_temp.new_user(:'vrv');
 select pg_temp.new_user(:'rev');
 select pg_temp.new_user(:'tgt');
 
-create function pg_temp.add_factor(p_user uuid, p_name text, p_status auth.factor_status) returns void
+create function pg_temp.add_factor(p_user uuid, p_name text, p_status auth.factor_status,
+  p_type auth.factor_type default 'totp') returns void
 language sql as $$
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
-  values (gen_random_uuid(), p_user, p_name, 'totp', p_status, now(), now(), 'JBSWY3DPEHPK3PXP')
+  values (gen_random_uuid(), p_user, p_name, p_type, p_status, now(), now(),
+    case when p_type = 'totp' then 'JBSWY3DPEHPK3PXP' end)
 $$;
 
 insert into public.platform_staff (user_id, role) values
@@ -28,6 +30,7 @@ insert into public.platform_staff (user_id, role) values
 insert into public.platform_staff (user_id, role, revoked_at) values (:'rev', 'admin', now());
 select pg_temp.add_factor(:'sta', 'Authenticator', 'verified');
 select pg_temp.add_factor(:'vrv', 'Authenticator', 'unverified');
+select pg_temp.add_factor(:'tss', 'Passkey', 'verified', 'webauthn');
 select pg_temp.add_factor(:'tgt', 'Authenticator', 'verified');
 select pg_temp.add_factor(:'tgt', 'Backup', 'verified');
 select pg_temp.add_factor(:'own1', 'Authenticator', 'verified');
@@ -159,8 +162,8 @@ select is(
   pg_temp.val_as(:'sta', 'aal2', $$
     select string_agg(role || ':' || mfa_enrolled::text, ',' order by role, mfa_enrolled)
     from (select role::text as role, mfa_enrolled from public.list_platform_staff()) t$$),
-  'admin:false,admin:false,admin:true,trust_safety:false,verification_reviewer:false',
-  'the administrator at aal2 gets mfa_enrolled for each staff row, a revoked one included; an unverified factor does not count'
+  'admin:false,admin:false,admin:true,trust_safety:true,verification_reviewer:false',
+  'the administrator at aal2 gets mfa_enrolled for each staff row, a revoked one included; a passkey counts (D93) and an unverified factor does not'
 );
 select is(pg_temp.call_as(:'sta', 'authenticated', $$select * from public.list_platform_staff()$$, 'aal1'),
   'P0001|CHARA_FORBIDDEN|aal2_required', 'the administrator at aal1 gets aal2_required');

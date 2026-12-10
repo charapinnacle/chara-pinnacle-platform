@@ -3,18 +3,23 @@ import { AuthApiError, isAuthSessionMissingError, type AuthError } from "@supaba
 import { redirect } from "next/navigation";
 import { isWrongCode } from "@/lib/auth-errors";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_TOTP_FACTORS } from "@/lib/validation/mfa";
+import { MAX_FACTORS } from "@/lib/validation/mfa";
 import { BRAND_NAME } from "@/lib/brand";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-type VerifiedFactor = { id: string; name: string; createdAt: string };
-type TotpFactors = { verified: VerifiedFactor[]; unverifiedIds: string[] };
+export type FactorType = "totp" | "webauthn";
+type VerifiedFactor = { id: string; name: string; type: FactorType; createdAt: string };
+type Factors = { verified: VerifiedFactor[]; unverifiedIds: string[] };
 
 export type Enrolment = { factorId: string; qrCode: string; secret: string };
-type EnrolmentRefusal = "name_taken" | "too_many" | "aal2_required";
+export type EnrolmentRefusal = "name_taken" | "too_many" | "aal2_required";
 
-async function loadFactors(supabase: Supabase, lang: string): Promise<TotpFactors> {
+function isTwoStepType(type: string): type is FactorType {
+  return type === "totp" || type === "webauthn";
+}
+
+async function loadFactors(supabase: Supabase, lang: string): Promise<Factors> {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) {
     if (isAuthSessionMissingError(error) || error.status === 401 || error.status === 403) {
@@ -22,13 +27,18 @@ async function loadFactors(supabase: Supabase, lang: string): Promise<TotpFactor
     }
     throw new Error("The two-step verification status could not be loaded", { cause: error });
   }
-  const totp = data.all.filter((factor) => factor.factor_type === "totp");
+  const factors = data.all.filter((factor) => isTwoStepType(factor.factor_type));
   return {
-    verified: totp
+    verified: factors
       .filter((factor) => factor.status === "verified")
       .toSorted((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((factor) => ({ id: factor.id, name: factor.friendly_name ?? "", createdAt: factor.created_at })),
-    unverifiedIds: totp.filter((factor) => factor.status === "unverified").map((factor) => factor.id),
+      .map((factor) => ({
+        id: factor.id,
+        name: factor.friendly_name ?? "",
+        type: factor.factor_type === "webauthn" ? "webauthn" : "totp",
+        createdAt: factor.created_at,
+      })),
+    unverifiedIds: factors.filter((factor) => factor.status === "unverified").map((factor) => factor.id),
   };
 }
 
@@ -36,7 +46,7 @@ export async function listVerifiedFactors(lang: string): Promise<VerifiedFactor[
   return (await loadFactors(await createClient(), lang)).verified;
 }
 
-export async function hasVerifiedTotpFactor(lang: string): Promise<boolean> {
+export async function hasVerifiedFactor(lang: string): Promise<boolean> {
   return (await listVerifiedFactors(lang)).length > 0;
 }
 
@@ -62,22 +72,33 @@ export async function verifyAnyTotp(supabase: Supabase, code: string): Promise<A
 }
 
 // An enrolment the user walked away from stays unverified and keeps its name; it is dropped here so the new one can
-// reuse the name and does not count toward the limit of Auth.
+// reuse the name and does not count toward the limit of Auth. A passkey is then enrolled by the browser, which holds it.
+export async function prepareEnrolment(
+  supabase: Supabase,
+  lang: string,
+  name: string,
+  aal: "aal1" | "aal2",
+): Promise<EnrolmentRefusal | null> {
+  const { verified, unverifiedIds } = await loadFactors(supabase, lang);
+  if (verified.length > 0 && aal !== "aal2") return "aal2_required";
+  if (verified.length >= MAX_FACTORS) return "too_many";
+  if (verified.some((factor) => factor.name === name)) return "name_taken";
+
+  for (const factorId of unverifiedIds) {
+    const { error } = await supabase.auth.mfa.unenroll({ factorId });
+    if (error) throw new Error("An unfinished enrolment could not be removed", { cause: error });
+  }
+  return null;
+}
+
 export async function startEnrolment(
   lang: string,
   name: string,
   aal: "aal1" | "aal2",
 ): Promise<Enrolment | { refused: EnrolmentRefusal }> {
   const supabase = await createClient();
-  const { verified, unverifiedIds } = await loadFactors(supabase, lang);
-  if (verified.length > 0 && aal !== "aal2") return { refused: "aal2_required" };
-  if (verified.length >= MAX_TOTP_FACTORS) return { refused: "too_many" };
-  if (verified.some((factor) => factor.name === name)) return { refused: "name_taken" };
-
-  for (const factorId of unverifiedIds) {
-    const { error } = await supabase.auth.mfa.unenroll({ factorId });
-    if (error) throw new Error("An unfinished enrolment could not be removed", { cause: error });
-  }
+  const refused = await prepareEnrolment(supabase, lang, name, aal);
+  if (refused) return { refused };
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: name, issuer: BRAND_NAME });
   if (error) {
     if (error.code === "mfa_factor_name_conflict") return { refused: "name_taken" };

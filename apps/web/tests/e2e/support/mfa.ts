@@ -10,8 +10,8 @@ import { totpCode } from "./totp";
 
 export const WRONG_CODE = "That code is incorrect or has expired. Try again.";
 export const CODE_FORMAT = "Enter the 6-digit code from your authenticator app.";
-export const LIMIT = "You can register at most two authenticator devices.";
-export const AAL2_FIRST = "Enter a code from your authenticator app first, then change your devices.";
+export const LIMIT = "You can add at most two devices.";
+export const AAL2_FIRST = "Verify it is you first, then change your devices.";
 export const THROTTLED = "Too many attempts. Try again in a few minutes.";
 
 export async function newOwner() {
@@ -28,7 +28,7 @@ export async function signInBeforeSetup(page: Page, user: TestUser): Promise<voi
 
 // The first factor is created by a click, not by the render of the page.
 export async function beginSetup(page: Page): Promise<string> {
-  await page.getByRole("button", { name: "Show the QR code" }).click();
+  await page.getByRole("button", { name: "Use an authenticator app instead" }).click();
   return setupKey(page);
 }
 
@@ -39,7 +39,7 @@ export async function addTwoDevices(page: Page): Promise<{ primary: string; back
   await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
   await page.goto("/en/mfa");
   await page.getByLabel("Device name").fill("Backup phone");
-  await page.getByRole("button", { name: "Add a backup device" }).click();
+  await page.getByRole("button", { name: "Add an authenticator app" }).click();
   const backup = await setupKey(page);
   await enterCode(page, backup);
   await expect(page.getByText(LIMIT)).toBeVisible();

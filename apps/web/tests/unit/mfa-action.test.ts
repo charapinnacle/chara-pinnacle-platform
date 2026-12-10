@@ -9,6 +9,7 @@ const redirectMock = vi.hoisted(() =>
 const challengeAndVerifyMock = vi.fn();
 const userMock = vi.hoisted(() => vi.fn());
 const startMock = vi.hoisted(() => vi.fn());
+const prepareMock = vi.hoisted(() => vi.fn());
 const verifyTotpMock = vi.hoisted(() => vi.fn());
 const listFactorsMock = vi.hoisted(() => vi.fn());
 const throttledMock = vi.hoisted(() => vi.fn());
@@ -21,9 +22,10 @@ vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: userMock }));
 vi.mock("@/lib/dal/mfa", () => ({
   startEnrolment: startMock,
+  prepareEnrolment: prepareMock,
   verifyTotp: verifyTotpMock,
   listVerifiedFactors: listFactorsMock,
-  hasVerifiedTotpFactor: async () => (await listFactorsMock()).length > 0,
+  hasVerifiedFactor: async () => (await listFactorsMock()).length > 0,
 }));
 vi.mock("@/lib/dal/rate-limit", () => ({ isThrottled: throttledMock }));
 vi.mock("@/lib/dal/organizations", () => ({ getMyOrganization: organizationMock }));
@@ -32,14 +34,21 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { mfa: { challengeAndVerify: challengeAndVerifyMock } } }),
 }));
 
-const { answerChallenge, startFactorEnrolment, verifyEnrolment } = await import("@/lib/actions/mfa");
+const {
+  answerChallenge,
+  finishPasskeyChallenge,
+  finishPasskeyEnrolment,
+  preparePasskeyEnrolment,
+  startFactorEnrolment,
+  verifyEnrolment,
+} = await import("@/lib/actions/mfa");
 
 const factorId = "3f2b6f0e-7a3c-4d57-9d5e-0a2f6a1d9c11";
 const otherFactorId = "9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
 const WRONG = "That code is incorrect or has expired. Try again.";
 const THROTTLED = "Too many attempts. Try again in a few minutes.";
-const AAL2_FIRST = "Enter a code from your authenticator app first, then change your devices.";
-const verified = (id: string) => ({ id, name: "Authenticator", createdAt: "2026-10-04T10:00:00Z" });
+const AAL2_FIRST = "Verify it is you first, then change your devices.";
+const verified = (id: string) => ({ id, name: "Authenticator", type: "totp", createdAt: "2026-10-04T10:00:00Z" });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -253,7 +262,7 @@ describe("startFactorEnrolment", () => {
   it("refuses a third device with the limit message", async () => {
     startMock.mockResolvedValue({ refused: "too_many" });
     expect(await startFactorEnrolment({ name: "Third" })).toEqual({
-      message: "You can register at most two authenticator devices.",
+      message: "You can add at most two devices.",
     });
   });
 
@@ -266,5 +275,40 @@ describe("startFactorEnrolment", () => {
     const result = await startFactorEnrolment({ name });
     expect(result.errors?.name).toBeDefined();
     expect(startMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("passkeys (D93)", () => {
+  it("clears the way for a passkey with the checks of an authenticator app, and refuses as they do", async () => {
+    prepareMock.mockResolvedValue(null);
+    expect(await preparePasskeyEnrolment({ name: " Passkey " })).toEqual({ ready: true });
+    expect(prepareMock).toHaveBeenCalledWith(expect.anything(), "en", "Passkey", "aal1");
+    prepareMock.mockResolvedValue("too_many");
+    expect(await preparePasskeyEnrolment({ name: "Third" })).toEqual({ message: "You can add at most two devices." });
+    prepareMock.mockResolvedValue("aal2_required");
+    expect(await preparePasskeyEnrolment({ name: "Backup" })).toEqual({ message: AAL2_FIRST });
+  });
+
+  it("moves on after the first passkey only once the session is at aal2, ending an owner's onboarding on the welcome screen", async () => {
+    expect(await finishPasskeyEnrolment({ next: "/en/onboarding/welcome" })).toEqual({
+      message: "We could not complete this request. Try again.",
+    });
+    userMock.mockResolvedValue({ id: "user-1", aal: "aal2", accountKind: "company" });
+    await expect(finishPasskeyEnrolment({ next: "/en/onboarding/welcome" })).rejects.toThrow(
+      "REDIRECT:/en/onboarding/welcome",
+    );
+    expect(rememberWelcomeMock).toHaveBeenCalledExactlyOnceWith("user-1");
+  });
+
+  it("sends the user on after a passkey challenge only once the session is at aal2, never off the site", async () => {
+    expect(await finishPasskeyChallenge({ next: "/en/org/acme-bau/members" })).toEqual({
+      message: "We could not complete this request. Try again.",
+    });
+    userMock.mockResolvedValue({ id: "user-1", aal: "aal2", accountKind: "company" });
+    await expect(finishPasskeyChallenge({ next: "/en/org/acme-bau/members" })).rejects.toThrow(
+      "REDIRECT:/en/org/acme-bau/members",
+    );
+    await expect(finishPasskeyChallenge({ next: "https://evil.example" })).rejects.toThrow("REDIRECT:/en/dashboard");
+    expect(rememberWelcomeMock).not.toHaveBeenCalled();
   });
 });

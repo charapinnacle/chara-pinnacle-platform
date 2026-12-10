@@ -24,7 +24,7 @@ vi.mock("@/lib/dal/organizations", () => ({
   getMyOrganizations: organizationsMock,
   getMyOrganization: async (id: string) => ((await organizationsMock(id)) as unknown[] | undefined)?.[0] ?? null,
 }));
-vi.mock("@/lib/dal/mfa", () => ({ hasVerifiedTotpFactor: twoStepMock }));
+vi.mock("@/lib/dal/mfa", () => ({ hasVerifiedFactor: twoStepMock }));
 const reviewMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/dal/partner-review", () => ({

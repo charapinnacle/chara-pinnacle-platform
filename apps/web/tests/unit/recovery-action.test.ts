@@ -60,7 +60,7 @@ beforeEach(() => {
   updateUserMock.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   signOutMock.mockResolvedValue({ error: null });
   sessionMock.mockResolvedValue(false);
-  listFactorsMock.mockResolvedValue({ data: { totp: [] } });
+  listFactorsMock.mockResolvedValue({ data: { totp: [], webauthn: [] } });
   challengeAndVerifyMock.mockResolvedValue({ data: {}, error: null });
   userMock.mockResolvedValue({ id: "user-1", accountKind: "worker", suspended: false });
 });
@@ -246,6 +246,18 @@ describe("resetPassword", () => {
     });
     expect(await resetPassword(input)).toEqual({ needsCode: true });
     expect(signOutMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a passkey only, which it offers instead of a code field", { totp: [], webauthn: [{ id: "pk" }] }, { passkeyId: "pk" }],
+    ["a passkey and an app, which it offers both of", { totp: [{ id: "app" }], webauthn: [{ id: "pk" }] }, { needsCode: true, passkeyId: "pk" }],
+  ])("asks for the second step of a user with %s (D93)", async (_, data, expected) => {
+    updateUserMock.mockResolvedValue({
+      data: {},
+      error: new AuthApiError("AAL2 session is required", 403, "insufficient_aal"),
+    });
+    listFactorsMock.mockResolvedValue({ data });
+    expect(await resetPassword(input)).toEqual(expected);
   });
 
   it("verifies the code against the verified factors, trying each, before saving", async () => {

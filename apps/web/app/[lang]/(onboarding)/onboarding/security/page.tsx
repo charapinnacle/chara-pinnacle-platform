@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { EnrolmentStartForm } from "@/components/mfa/enrolment-start-form";
 import { OnboardingPanel } from "@/components/onboarding/onboarding-panel";
 import { OnboardingSteps } from "@/components/onboarding/onboarding-steps";
-import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
+import { hasVerifiedFactor } from "@/lib/dal/mfa";
 import { getMyOrganization } from "@/lib/dal/organizations";
 import { requireUser } from "@/lib/dal/session";
 import { homePath, onboardingPath } from "@/lib/routes";
@@ -17,7 +17,7 @@ export default async function OnboardingSecurityPage({ params }: PageProps<"/[la
   const { lang } = await params;
   const user = await requireUser(lang);
   if (user.accountKind !== "company") redirect(homePath(lang, user.accountKind));
-  const [organization, twoStepDone] = await Promise.all([getMyOrganization(user.id), hasVerifiedTotpFactor(lang)]);
+  const [organization, twoStepDone] = await Promise.all([getMyOrganization(user.id), hasVerifiedFactor(lang)]);
   // The Security step of a partner (FR-J1) is a step of /onboarding, after Where you serve and Commitments.
   if (!organization || organization.type !== "employer") redirect(onboardingPath(lang));
   if (organization.role !== "owner" || twoStepDone) redirect(homePath(lang, "company"));
@@ -26,11 +26,12 @@ export default async function OnboardingSecurityPage({ params }: PageProps<"/[la
     <OnboardingPanel
       steps={<OnboardingSteps kind="company" current={1} />}
       title="Secure your account"
-      description={`As the owner you can see applicants' documents and your company's billing, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
+      description={`As the owner you can see applicants' documents and your company's billing, so ${BRAND_NAME} asks for a passkey or a code from an authenticator app before you open them. It takes about a minute.`}
     >
       <p className="text-body leading-relaxed">
-        You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the Passwords
-        app on iPhone, then enter the code it shows. You never need to pay for one.
+        Use a passkey: your phone or computer confirms it is you with Face ID, a fingerprint or its screen lock. Or scan
+        a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the Passwords app
+        on iPhone, and enter the code it shows. Both are free.
       </p>
       <EnrolmentStartForm first next={onboardingPath(lang, "welcome")} />
     </OnboardingPanel>

@@ -25,7 +25,7 @@ const client = {
 };
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => client }));
 
-const { hasVerifiedTotpFactor, listVerifiedFactors, startEnrolment, verifyAnyTotp, verifyTotp } = await import(
+const { hasVerifiedFactor, listVerifiedFactors, startEnrolment, verifyAnyTotp, verifyTotp } = await import(
   "@/lib/dal/mfa"
 );
 
@@ -46,17 +46,19 @@ beforeEach(() => {
   });
 });
 
-describe("listVerifiedFactors and hasVerifiedTotpFactor", () => {
-  it("lists only the verified TOTP factors, with name and date", async () => {
+describe("listVerifiedFactors and hasVerifiedFactor", () => {
+  it("lists only the verified factors of an authenticator app or a passkey (D93), with kind, name and date", async () => {
     listFactorsMock.mockResolvedValue(
       factors(
         factor("f1", "Authenticator", "verified"),
         factor("f2", "Backup", "unverified"),
         factor("f3", "Phone", "verified", "phone"),
+        factor("f4", "Passkey", "verified", "webauthn"),
       ),
     );
     await expect(listVerifiedFactors("en")).resolves.toEqual([
-      { id: "f1", name: "Authenticator", createdAt: "2026-10-04T10:00:00Z" },
+      { id: "f1", name: "Authenticator", type: "totp", createdAt: "2026-10-04T10:00:00Z" },
+      { id: "f4", name: "Passkey", type: "webauthn", createdAt: "2026-10-04T10:00:00Z" },
     ]);
   });
 
@@ -68,9 +70,9 @@ describe("listVerifiedFactors and hasVerifiedTotpFactor", () => {
 
   it("is true when a verified factor exists and false when only an unfinished enrolment does", async () => {
     listFactorsMock.mockResolvedValueOnce(factors(factor("f1", "Authenticator", "verified")));
-    await expect(hasVerifiedTotpFactor("en")).resolves.toBe(true);
+    await expect(hasVerifiedFactor("en")).resolves.toBe(true);
     listFactorsMock.mockResolvedValueOnce(factors(factor("f2", "Authenticator", "unverified")));
-    await expect(hasVerifiedTotpFactor("en")).resolves.toBe(false);
+    await expect(hasVerifiedFactor("en")).resolves.toBe(false);
   });
 
   it.each([
@@ -78,12 +80,12 @@ describe("listVerifiedFactors and hasVerifiedTotpFactor", () => {
     ["a revoked session", { status: 403, code: "session_not_found", message: "Session not found" }],
   ])("sends the user to the login page for %s", async (_name, error) => {
     listFactorsMock.mockResolvedValue({ data: null, error });
-    await expect(hasVerifiedTotpFactor("en")).rejects.toThrow("REDIRECT:/en/login");
+    await expect(hasVerifiedFactor("en")).rejects.toThrow("REDIRECT:/en/login");
   });
 
   it("throws for any other failure", async () => {
     listFactorsMock.mockResolvedValue({ data: null, error: { status: 500, message: "boom" } });
-    await expect(hasVerifiedTotpFactor("en")).rejects.toThrow("could not be loaded");
+    await expect(hasVerifiedFactor("en")).rejects.toThrow("could not be loaded");
     expect(redirectMock).not.toHaveBeenCalled();
   });
 });

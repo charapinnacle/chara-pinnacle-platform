@@ -35,7 +35,7 @@ import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type RequestResult = { errors?: FieldErrors; message?: string };
-type ResetResult = { errors?: FieldErrors; message?: string; needsCode?: true };
+type ResetResult = { errors?: FieldErrors; message?: string; needsCode?: true; passkeyId?: string };
 
 const SAME_PASSWORD = "Choose a password different from your current one.";
 const WRONG_CODE = "The code is incorrect or has expired.";
@@ -81,10 +81,17 @@ async function endOtherSessions(supabase: Supabase): Promise<boolean> {
   return false;
 }
 
+// Auth refuses the change at aal1 once a verified factor exists. The form then asks for a code of an authenticator
+// app, or offers the passkey: the browser lifts the session with it and the form is sent again without a code.
+async function secondStep(supabase: Supabase): Promise<ResetResult> {
+  const { data } = await supabase.auth.mfa.listFactors();
+  const passkeyId = data?.webauthn[0]?.id;
+  return passkeyId && data.totp.length === 0 ? { passkeyId } : { needsCode: true, passkeyId };
+}
+
 function updateRefusal(error: AuthError): ResetResult {
   if (isAuthWeakPasswordError(error)) return { errors: { password: weakPasswordMessage(error) } };
   if (error.code === "same_password") return { errors: { password: SAME_PASSWORD } };
-  if (error.code === "insufficient_aal") return { needsCode: true };
   if (isRateLimit(error)) return { message: RATE_LIMITED };
   logAuthFailure("Password reset", error);
   return { message: GENERIC_FAILURE };
@@ -120,6 +127,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<ResetRes
   }
 
   const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "insufficient_aal") return secondStep(supabase);
   if (error) return updateRefusal(error);
   await forgetPendingEmail();
 
