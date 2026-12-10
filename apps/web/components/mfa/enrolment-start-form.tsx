@@ -70,13 +70,14 @@ export function EnrolmentStartForm({ first = false, next }: EnrolmentStartFormPr
     );
   }
 
+  // The passkey is the form's submit button, so on a phone the onboarding layout keeps it at the foot of the screen.
   return (
     <form
       noValidate
       className="grid gap-6"
       onSubmit={(event) => {
-        setMethod("app");
-        return handleSubmit(startApp)(event);
+        setMethod("passkey");
+        return handleSubmit(startPasskey)(event);
       }}
     >
       {serverMessage ? (
@@ -94,28 +95,28 @@ export function EnrolmentStartForm({ first = false, next }: EnrolmentStartFormPr
           autoComplete="off"
         />
       )}
-      <div className="grid gap-3">
-        <FormButton
-          fullWidth
-          type="button"
-          variant={first ? "primary" : "secondary"}
-          busy={busy && method === "passkey"}
-          disabled={busy}
-          onClick={(event) => {
-            setMethod("passkey");
-            return handleSubmit(startPasskey)(event);
-          }}
-        >
-          {busy && method === "passkey" ? "Waiting for your passkey..." : first ? "Use a passkey" : "Add a passkey"}
-        </FormButton>
-        <FormButton fullWidth type="submit" variant="secondary" busy={busy && method === "app"} disabled={busy}>
-          {busy && method === "app"
-            ? "Starting..."
-            : first
-              ? "Use an authenticator app instead"
-              : "Add an authenticator app"}
-        </FormButton>
-      </div>
+      <FormButton
+        fullWidth
+        type="submit"
+        variant={first ? "primary" : "secondary"}
+        busy={busy && method === "passkey"}
+        disabled={busy}
+      >
+        {busy && method === "passkey" ? "Waiting for your passkey..." : first ? "Use a passkey" : "Add a passkey"}
+      </FormButton>
+      <FormButton
+        fullWidth
+        type="button"
+        variant="secondary"
+        busy={busy && method === "app"}
+        disabled={busy}
+        onClick={(event) => {
+          setMethod("app");
+          return handleSubmit(startApp)(event);
+        }}
+      >
+        {busy && method === "app" ? "Starting..." : first ? "Use an authenticator app instead" : "Add an authenticator app"}
+      </FormButton>
     </form>
   );
 }

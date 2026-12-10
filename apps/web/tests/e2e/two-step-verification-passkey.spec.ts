@@ -37,6 +37,7 @@ test.describe("two-step verification: passkeys (D93)", () => {
 
     await page.context().clearCookies();
     await logIn(page, user);
+    await expect(page).toHaveURL(/\/en\/dashboard\/employer$/);
     await page.goto("/en/mfa");
     await expect(page.getByText("Use your passkey to continue.")).toBeVisible();
     await expect(page.getByLabel("Authentication code")).toHaveCount(0);
