@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/feedback/toast-store";
+import { TextLink } from "@/components/forms/text-link";
 import { CodeForm } from "@/components/mfa/code-form";
 import { verifyEnrolment } from "@/lib/actions/mfa";
 import type { Enrolment } from "@/lib/dal/mfa";
@@ -9,10 +10,37 @@ import { BRAND_NAME } from "@/lib/brand";
 
 type EnrolmentFormProps = { enrolment: Enrolment; next?: string };
 
+// The official listings, so nobody picks a paid look-alike from a store search. A new tab keeps this page, and the QR
+// code of this enrolment, open behind the store.
+const FREE_APPS = [
+  { label: "Google Authenticator for iPhone", href: "https://apps.apple.com/app/google-authenticator/id388497605" },
+  {
+    label: "Google Authenticator for Android",
+    href: "https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2",
+  },
+  { label: "Microsoft Authenticator for iPhone", href: "https://apps.apple.com/app/microsoft-authenticator/id983156458" },
+  { label: "Microsoft Authenticator for Android", href: "https://play.google.com/store/apps/details?id=com.azure.authenticator" },
+] as const;
+
 export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
   const router = useRouter();
   return (
     <div className="grid gap-6">
+      <div className="grid gap-1.5 text-body">
+        <p id="mfa-free-apps" className="text-muted-foreground">
+          No authenticator app yet? Get a free one:
+        </p>
+        <ul aria-labelledby="mfa-free-apps" className="grid">
+          {FREE_APPS.map((app) => (
+            <li key={app.href}>
+              <TextLink standalone href={app.href} target="_blank" rel="noopener noreferrer" prefetch={false}>
+                {app.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </TextLink>
+            </li>
+          ))}
+        </ul>
+      </div>
       {/* A plain img: next/image writes a style attribute, which the CSP blocks (style-src-attr), and a data URL has
           nothing to optimise. */}
       <picture className="mx-auto">
