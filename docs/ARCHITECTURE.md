@@ -828,7 +828,7 @@ Plans, limits and features are rows, not code.
 
   | `limit_key` | `employer_starter` | `employer_professional` | `employer_enterprise` | Used from |
   |---|---|---|---|---|
-  | `active_jobs` | 3 | 15 | 50 | Phase 1 |
+  | `active_jobs` | 10 | 30 | 50 | Phase 1 |
   | `members` | 1 | 5 | 15 | Phase 1 |
   | `active_requirements` | 3 | 15 | 50 | Phase 2 (seeded, FR-R1) |
   | `messages_per_month` | 100 | 500 | 2000 | Phase 2 (seeded, FR-R1) |

@@ -152,8 +152,8 @@ test.describe("which plans and what they list (FR-H2 AC5, AC6, AC11)", () => {
     await page.goto("/en/pricing");
 
     for (const [name, vacancies, members] of [
-      ["Basic", "3 active vacancies", "1 team member"],
-      ["Professional", "15 active vacancies", "5 team members"],
+      ["Basic", "10 active vacancies", "1 team member"],
+      ["Professional", "30 active vacancies", "5 team members"],
       ["Enterprise", null, "15 team members"],
     ] as const) {
       const card = planCard(page, name);

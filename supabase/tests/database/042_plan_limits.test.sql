@@ -105,8 +105,8 @@ select set_config('t.owner', :'own1', true) as owner_set \gset
 select results_eq(
   $$select plan_code, limit_value from billing.plan_limits where limit_key = 'active_jobs' and plan_code like '%employer%'
     order by plan_code$$,
-  $$values ('employer_enterprise', 50), ('employer_professional', 15), ('employer_starter', 3), ('free_employer', 0)$$,
-  'active_jobs is 50, 15 and 3 for the paid plans and 0, not null, for free_employer'
+  $$values ('employer_enterprise', 50), ('employer_professional', 30), ('employer_starter', 10), ('free_employer', 0)$$,
+  'active_jobs is 50, 30 and 10 for the paid plans and 0, not null, for free_employer'
 );
 select is(
   (select value from private.settings where key = 'entitlements_enforced'), 'false'::jsonb,
@@ -114,18 +114,19 @@ select is(
 );
 
 select pg_temp.org_on('employer_starter') as basic \gset
-select pg_temp.seed(:'basic', 'open', 3);
+select pg_temp.seed(:'basic', 'open', 10);
 select pg_temp.seed(:'basic', 'draft', 2);
 select pg_temp.set_enforced('true');
 select is(
   pg_temp.publish_drafts(:'own1', :'basic'), array['P0001|CHARA_LIMIT_REACHED|active_jobs', 'P0001|CHARA_LIMIT_REACHED|active_jobs'],
-  'at 3 open a Basic organisation is refused both publishes'
+  'at 10 open a Basic organisation is refused both publishes'
 );
-update billing.plan_limits set limit_value = 4 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
+update billing.plan_limits set limit_value = 11 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
 select is(
   pg_temp.publish_drafts(:'own1', :'basic'), array['ok', 'P0001|CHARA_LIMIT_REACHED|active_jobs'],
-  'after the limit row is changed to 4 the fourth publish succeeds and the fifth is refused, with no code change'
+  'after the limit row is changed to 11 the eleventh publish succeeds and the twelfth is refused, with no code change'
 );
+-- The scenarios from here on are written for a Basic limit of 3 open vacancies, set here for the rest of the file.
 update billing.plan_limits set limit_value = 3 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
 
 -- The limit rows are readable (public plans feed the pricing page, FR-G1) but no API role writes them; the settings
@@ -227,7 +228,9 @@ select is(
 -- AC3: publish at the boundary for each plan.
 select pg_temp.set_enforced('false');
 create temp table t_plans (plan text, org uuid, open_before integer, results text[]);
-insert into t_plans (plan, open_before) values ('employer_starter', 2), ('employer_professional', 14), ('employer_enterprise', 49);
+insert into t_plans (plan, open_before)
+select plan_code, limit_value - 1 from billing.plan_limits
+where limit_key = 'active_jobs' and plan_code in ('employer_starter', 'employer_professional', 'employer_enterprise');
 update t_plans set org = pg_temp.org_on(plan);
 do $$
 declare
@@ -243,7 +246,7 @@ select pg_temp.set_enforced('true');
 update t_plans set results = pg_temp.publish_drafts(current_setting('t.owner')::uuid, org);
 select is(
   (select count(*) from t_plans where results[1] = 'ok' and pg_temp.open_count(org) = open_before + 1), 3::bigint,
-  'the first publish in each organisation succeeds and brings the open count to 3, 15 and 50'
+  'the first publish in each organisation succeeds and brings the open count to the limit of its plan'
 );
 select is(
   (select count(*) from t_plans where results[2] = 'P0001|CHARA_LIMIT_REACHED|active_jobs'), 3::bigint,

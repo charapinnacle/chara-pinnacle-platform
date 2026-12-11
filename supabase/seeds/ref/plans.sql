@@ -21,9 +21,9 @@ insert into billing.plan_limits (plan_code, limit_key, limit_value)
 values
   ('free_employer', 'active_jobs', 0),
   ('free_employer', 'members', 0),
-  ('employer_starter', 'active_jobs', 3),
+  ('employer_starter', 'active_jobs', 10),
   ('employer_starter', 'members', 1),
-  ('employer_professional', 'active_jobs', 15),
+  ('employer_professional', 'active_jobs', 30),
   ('employer_professional', 'members', 5),
   ('employer_enterprise', 'active_jobs', 50),
   ('employer_enterprise', 'members', 15)

@@ -541,7 +541,7 @@ select is(
   pg_temp.read_as(:'own1', format(
     $$select string_agg(format('(%%s, %%s, %%s)', limit_key, used, limit_value), ', ' order by limit_key)
       from public.billing_usage(%L) where limit_key in ('active_jobs', 'active_requirements')$$, :'o10')),
-  '(active_jobs, 3, 3), (active_requirements, 2, 3)', 'AC10: billing_usage reports the open requirements next to the vacancies');
+  '(active_jobs, 3, 10), (active_requirements, 2, 3)', 'AC10: billing_usage reports the open requirements next to the vacancies');
 select is(pg_temp.read_as(:'adm2', format('select count(*) from public.billing_usage(%L)', :'o10')), 'P0001|CHARA_FORBIDDEN|',
   'AC10: an admin of Beta is refused');
 select is(

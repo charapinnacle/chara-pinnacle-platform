@@ -16,13 +16,13 @@
 
 - Given the seeded database
 - When billing.plan_limits and billing.plan_features are read
-- Then active_jobs is 3, 15 and 50 and members is 1, 5 and 15 for employer_starter, employer_professional and employer_enterprise; free_employer has active_jobs 0 and members 0; all 4 plans have both limit rows with a non-null value (100 % defined); shortlisting exists for the three paid plans; analytics_advanced exists for employer_professional and employer_enterprise only; free_employer has no feature row; no limit row uses a later-phase key (active_requirements, messages_per_month, candidate_submissions_per_month, partner_invitations_per_requirement) and no feature row uses a later-phase key (advanced_worker_search, advanced_partner_search, chara_match, corridors, available_workforce_search, job_order_access, multi_partner_invitation, analytics_enterprise, multi_country_requirements, priority_visibility)
+- Then active_jobs is 10, 30 and 50 and members is 1, 5 and 15 for employer_starter, employer_professional and employer_enterprise; free_employer has active_jobs 0 and members 0; all 4 plans have both limit rows with a non-null value (100 % defined); shortlisting exists for the three paid plans; analytics_advanced exists for employer_professional and employer_enterprise only; free_employer has no feature row; no limit row uses a later-phase key (active_requirements, messages_per_month, candidate_submissions_per_month, partner_invitations_per_requirement) and no feature row uses a later-phase key (advanced_worker_search, advanced_partner_search, chara_match, corridors, available_workforce_search, job_order_access, multi_partner_invitation, analytics_enterprise, multi_country_requirements, priority_visibility)
 
 **AC3 · Plan values change without a code change** (database test (pgTAP))
 
 - Given an organisation O with a trialing employer_starter subscription and the seeded data
-- When a migration updates billing.plan_limits (employer_starter, active_jobs) to 4 and billing.plans (employer_starter) to trial_days 14 and name 'Standard', and no function is redefined
-- Then Right after the migration commits, private.org_limit(O, 'active_jobs') returns 4 and public.v_plans shows trial_days 14 and name 'Standard' for employer_starter; the subscription row of O is unchanged
+- When a migration updates billing.plan_limits (employer_starter, active_jobs) to 11 and billing.plans (employer_starter) to trial_days 14 and name 'Standard', and no function is redefined
+- Then Right after the migration commits, private.org_limit(O, 'active_jobs') returns 11 and public.v_plans shows trial_days 14 and name 'Standard' for employer_starter; the subscription row of O is unchanged
 
 **AC4 · Plan tables cannot be written through the API roles** (database test (pgTAP))
 
@@ -439,7 +439,7 @@
 
 - Given Organisation O on free_employer with no subscription row
 - When subscription.activated (status trialing, employer_starter, trial end 2026-11-04T10:00Z) is applied, followed by payment.succeeded for the zero-amount trial invoice (amount 0, Stripe subscription status trialing)
-- Then Status is trialing before and after the invoice event, trial_ends_at is 2026-11-04T10:00Z, private.org_plan_code(O) is employer_starter, private.org_limit(O, 'active_jobs') is 3, past_due_since is null, no billing.orders row is written for the zero-amount invoice, and 2 billing.event_applied audit rows exist (the first with from_status null and to_status trialing)
+- Then Status is trialing before and after the invoice event, trial_ends_at is 2026-11-04T10:00Z, private.org_plan_code(O) is employer_starter, private.org_limit(O, 'active_jobs') is 10, past_due_since is null, no billing.orders row is written for the zero-amount invoice, and 2 billing.event_applied audit rows exist (the first with from_status null and to_status trialing)
 
 **AC2 · Paid invoice makes a subscription Active and writes one order** (database test (pgTAP))
 
@@ -491,7 +491,7 @@
 
 **AC10 · Limits after reactivation and after a downgrade keep data** (database test (pgTAP))
 
-- Given entitlements_enforced true; a lapsed organisation with 4 paused vacancies that has just received a new Basic subscription (the old canceled row is kept); an organisation on Professional with 5 open vacancies
+- Given entitlements_enforced true and the active_jobs limit of employer_starter set to 3 for this scenario; a lapsed organisation with 4 paused vacancies that has just received a new Basic subscription (the old canceled row is kept); an organisation on Professional with 5 open vacancies
 - When the reactivated owner reopens the 4 vacancies one by one; the Professional organisation receives subscription.updated to employer_starter, then the owner opens a 6th vacancy, closes 3 vacancies and opens one again
 - Then the first 3 reopenings succeed and the 4th raises CHARA_LIMIT_REACHED detail active_jobs; set_application_status works again; after the downgrade all 5 vacancies stay open (no pause audit row, nothing deleted), opening the 6th raises CHARA_LIMIT_REACHED, and after 3 are closed the opening succeeds
 
@@ -630,9 +630,9 @@
 
 **AC7 · Usage against limits on the page** (browser test (Playwright))
 
-- Given a Professional organisation with 7 open, 2 paused, 1 closed and 1 deleted vacancy and 3 members (owner, admin, member); a Basic organisation with 3 open vacancies; and an organisation downgraded to Basic with 5 open vacancies
+- Given a Professional organisation with 7 open, 2 paused, 1 closed and 1 deleted vacancy and 3 members (owner, admin, member); a Basic organisation with 10 open vacancies; and an organisation downgraded to Basic with 12 open vacancies
 - When each owner opens the billing page
-- Then the first shows Open vacancies 7 of 15 and Team members 3 of 5 (paused, closed and deleted vacancies are not counted); the second shows 3 of 3 with Limit reached and an Upgrade link; the third shows 5 of 3 as over the limit with the text that existing vacancies stay open and no more can be opened until usage is below the limit
+- Then the first shows Open vacancies 7 of 30 and Team members 3 of 5 (paused, closed and deleted vacancies are not counted); the second shows 10 of 10 with Limit reached and an Upgrade link; the third shows 12 of 10 as over the limit with the text that existing vacancies stay open and no more can be opened until usage is below the limit
 
 **AC8 · Plan-change and portal controls** (browser test (Playwright))
 
@@ -650,7 +650,7 @@
 
 - Given an active Basic subscription and the null provider
 - When the owner switches to Professional in the portal, returns to the billing page before the provider event is delivered, and the provider then delivers customer.subscription.updated
-- Then before the event is applied the page shows the unchanged plan without an error; within 60 seconds after delivery the page shows Professional and the limits 15 open vacancies and 5 members
+- Then before the event is applied the page shows the unchanged plan without an error; within 60 seconds after delivery the page shows Professional and the limits 30 open vacancies and 5 members
 
 **AC11 · Loading and error states** (browser test (Playwright))
 

@@ -147,10 +147,10 @@ select results_eq(
     from billing.plan_limits where plan_code like '%employer%' group by plan_code order by plan_code$$,
   $$values
     ('employer_enterprise', 'active_jobs=50,active_requirements=50,members=15,messages_per_month=2000,partner_invitations_per_requirement=25'),
-    ('employer_professional', 'active_jobs=15,active_requirements=15,members=5,messages_per_month=500,partner_invitations_per_requirement=10'),
-    ('employer_starter', 'active_jobs=3,active_requirements=3,members=1,messages_per_month=100,partner_invitations_per_requirement=3'),
+    ('employer_professional', 'active_jobs=30,active_requirements=15,members=5,messages_per_month=500,partner_invitations_per_requirement=10'),
+    ('employer_starter', 'active_jobs=10,active_requirements=3,members=1,messages_per_month=100,partner_invitations_per_requirement=3'),
     ('free_employer', 'active_jobs=0,active_requirements=0,members=0,messages_per_month=0,partner_invitations_per_requirement=0')$$,
-  'the employer limits keep their Phase 1 values and add active requirements, partner invitations and messages'
+  'the employer plans hold their vacancy and member limits and add active requirements, partner invitations and messages'
 );
 select results_eq(
   $$select plan_code, string_agg(feature_key, ',' order by feature_key)

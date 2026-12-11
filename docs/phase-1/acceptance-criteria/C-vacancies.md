@@ -612,11 +612,13 @@
 
 ### Acceptance criteria
 
+Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, initial limits of C3). AC1 checks those values; after that check the database test sets the Basic limit to 3, the number its other scenarios are written for. The browser tests (AC9, AC10) run with the seeded limit of 10.
+
 **AC1 · Limit data: seeded, changed by migration only, readable only through the member view** (database test (pgTAP))
 
 - Given the seeded database, an admin of Acme, an admin of Beta, a candidate and an anonymous caller
-- When billing.plan_limits and private.settings are read as postgres; plan_limits.active_jobs of employer_starter is changed from 3 to 4 inside a test transaction with entitlements_enforced true and a Basic organisation with 3 open vacancies; and the roles select, insert, update and delete on both tables and read the proposed public.v_org_limits
-- Then active_jobs is 3 for employer_starter, 15 for employer_professional, 50 for employer_enterprise and 0 (not null) for free_employer; private.settings has entitlements_enforced with value false; after the change the Basic organisation can publish a fourth vacancy and is refused a fifth with no code change; anon, authenticated and service_role are refused on both tables; the Acme admin reads limit and open count for Acme from v_org_limits, the Beta admin sees no Acme row, the anonymous caller is refused
+- When billing.plan_limits and private.settings are read as postgres; plan_limits.active_jobs of employer_starter is changed from 10 to 11 inside a test transaction with entitlements_enforced true and a Basic organisation with 10 open vacancies; and the roles select, insert, update and delete on both tables and read the proposed public.v_org_limits
+- Then active_jobs is 10 for employer_starter, 30 for employer_professional, 50 for employer_enterprise and 0 (not null) for free_employer; private.settings has entitlements_enforced with value false; after the change the Basic organisation can publish an eleventh vacancy and is refused a twelfth with no code change; anon, authenticated and service_role are refused on both tables; the Acme admin reads limit and open count for Acme from v_org_limits, the Beta admin sees no Acme row, the anonymous caller is refused
 
 **AC2 · The enforcement setting is read in every stored form** (database test (pgTAP))
 
@@ -626,9 +628,9 @@
 
 **AC3 · Publish at the boundary for each plan** (database test (pgTAP))
 
-- Given entitlements_enforced is true and organisations with an active subscription on employer_starter (2 open), employer_professional (14 open) and employer_enterprise (49 open), each with 3 drafts
+- Given entitlements_enforced is true and organisations with an active subscription on employer_starter, employer_professional and employer_enterprise, each with one open vacancy fewer than the limit of its plan and 3 drafts
 - When each publishes its drafts one after the other
-- Then the first publish in each organisation (bringing the open count to 3, 15 and 50) succeeds; the next publish in each fails with CHARA_LIMIT_REACHED and detail active_jobs, the vacancy stays draft and no status audit row exists for it
+- Then the first publish in each organisation (bringing the open count to the limit of its plan) succeeds; the next publish in each fails with CHARA_LIMIT_REACHED and detail active_jobs, the vacancy stays draft and no status audit row exists for it
 
 **AC4 · Reopening is checked like publishing** (database test (pgTAP))
 
@@ -662,15 +664,15 @@
 
 **AC9 · Concurrent publishes cannot exceed the limit** (browser test (Playwright))
 
-- Given Enforcement on, a Basic organisation with 2 open vacancies and 2 drafts, and two admins with a draft each in separate browser sessions
+- Given Enforcement on, a Basic organisation with 9 open vacancies and 2 drafts, and two admins with a draft each in separate browser sessions
 - When both press Publish at the same moment
-- Then exactly one publish succeeds and the open count is 3; the other admin sees the upgrade prompt and that draft remains draft
+- Then exactly one publish succeeds and the open count is 10; the other admin sees the upgrade prompt and that draft remains draft
 
 **AC10 · Upgrade prompt** (browser test (Playwright))
 
-- Given Enforcement on and a Basic organisation with 3 open vacancies, an admin and a member viewing a draft
+- Given Enforcement on and a Basic organisation with 10 open vacancies, an admin and a member viewing a draft
 - When the admin presses Publish, then closes one open vacancy and presses Publish again
-- Then the first attempt keeps the vacancy a draft and shows a prompt stating the plan name from billing.plans, the limit and the usage ("3 of 3 open vacancies"), a link Upgrade to org/[slug]/billing and a hint to pause or close a vacancy; after closing one vacancy the publish succeeds; the member sees no Publish action
+- Then the first attempt keeps the vacancy a draft and shows a prompt stating the plan name from billing.plans, the limit and the usage ("10 of 10 open vacancies"), a link Upgrade to org/[slug]/billing and a hint to pause or close a vacancy; after closing one vacancy the publish succeeds; the member sees no Publish action
 
 **AC11 · Error mapping** (unit test (Vitest))
 

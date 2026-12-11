@@ -307,7 +307,7 @@ test.describe("Workforce requirement plan limits (FR-M4)", () => {
 
     await page.goto(`/en/org/${team.slug}/billing`);
     const usage = page.getByRole("region", { name: "Usage" });
-    await expect(usage.getByRole("listitem").filter({ hasText: "Open vacancies" })).toContainText("0 of 3");
+    await expect(usage.getByRole("listitem").filter({ hasText: "Open vacancies" })).toContainText(/(?<!\d)0 of 10/);
     await expect(usage.getByRole("listitem").filter({ hasText: "Open workforce requirements" })).toContainText("2 of 3");
     await expect(usage.getByRole("progressbar", { name: "Open workforce requirements" })).toHaveAttribute("aria-valuenow", "2");
     await expectAccessibleAtBothWidths(page);

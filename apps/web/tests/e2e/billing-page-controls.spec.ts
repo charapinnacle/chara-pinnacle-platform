@@ -41,8 +41,8 @@ test.describe("billing page: usage against limits (FR-G5 AC7)", () => {
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
     const vacancies = page.getByRole("progressbar", { name: "Open vacancies" });
     await expect(vacancies).toHaveAttribute("aria-valuenow", "7");
-    await expect(vacancies).toHaveAttribute("aria-valuemax", "15");
-    await expect(usageRow(page, "Open vacancies")).toContainText("7 of 15");
+    await expect(vacancies).toHaveAttribute("aria-valuemax", "30");
+    await expect(usageRow(page, "Open vacancies")).toContainText("7 of 30");
     await expect(page.getByRole("progressbar", { name: "Team members" })).toHaveAttribute("aria-valuenow", "4");
     await expect(usageRow(page, "Team members")).toContainText("4 of 5");
     await expect(page.getByText("Limit reached")).toHaveCount(0);
@@ -54,10 +54,10 @@ test.describe("billing page: usage against limits (FR-G5 AC7)", () => {
     const team = await newTeam(uniqueName("Basic Bau"));
     linkCustomer(team, "cus_basic_limit");
     seedSubscription(team, "employer_starter", "active", { currentPeriodEnd: fromNow(20 * DAY) });
-    await seedJobs(team, "open", 3);
+    await seedJobs(team, "open", 10);
 
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
-    await expect(usageRow(page, "Open vacancies")).toContainText("3 of 3");
+    await expect(usageRow(page, "Open vacancies")).toContainText("10 of 10");
     await expect(usageRow(page, "Open vacancies")).toContainText("Limit reached");
     await expect(usageRow(page, "Team members")).toContainText("1 of 1");
     await expect(usageRow(page, "Open vacancies").getByRole("link", { name: "Upgrade" })).toHaveAttribute("href", "#plan-actions");
@@ -69,7 +69,7 @@ test.describe("billing page: usage against limits (FR-G5 AC7)", () => {
   test("a Basic organisation at its limit with no payment customer is not offered an Upgrade link that leads nowhere", async ({ page }) => {
     const team = await newTeam(uniqueName("Nolink Bau"));
     seedSubscription(team, "employer_starter", "active", { currentPeriodEnd: fromNow(20 * DAY) });
-    await seedJobs(team, "open", 3);
+    await seedJobs(team, "open", 10);
 
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
     await expect(usageRow(page, "Open vacancies")).toContainText("Limit reached");
@@ -80,17 +80,17 @@ test.describe("billing page: usage against limits (FR-G5 AC7)", () => {
   test("an organisation downgraded to Basic keeps its vacancies and is told that no more can be opened", async ({ page }) => {
     const team = await newTeam(uniqueName("Down Bau"));
     seedSubscription(team, "employer_starter", "active", { currentPeriodEnd: fromNow(20 * DAY) });
-    await seedJobs(team, "open", 5);
+    await seedJobs(team, "open", 12);
 
     // The page claims a block only while the limits are enforced, as they are once billing is live.
     enforceLimits();
     try {
       await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
       const row = usageRow(page, "Open vacancies");
-      await expect(row).toContainText("5 of 3");
+      await expect(row).toContainText("12 of 10");
       await expect(row).toContainText("Over the limit");
       await expect(row).toContainText("Existing vacancies stay open. No more can be opened until usage is below the limit.");
-      await expect(page.getByRole("progressbar", { name: "Open vacancies" })).toHaveAttribute("aria-valuenow", "3");
+      await expect(page.getByRole("progressbar", { name: "Open vacancies" })).toHaveAttribute("aria-valuenow", "10");
       await expectNoAxeViolations(page);
     } finally {
       restoreLimits();
@@ -159,7 +159,7 @@ test.describe("billing page: plan-change and portal controls (FR-G5 AC8, AC10)",
     await stubHostedPages(page);
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
     await expect(summaryValue(page, "Plan")).toHaveText("Basic");
-    await expect(usageRow(page, "Open vacancies")).toContainText("0 of 3");
+    await expect(usageRow(page, "Open vacancies")).toContainText(/(?<!\d)0 of 10/);
     await expect(usageRow(page, "Team members")).toContainText("1 of 1");
 
     await openPortalWith(page, "Manage billing");
@@ -173,7 +173,7 @@ test.describe("billing page: plan-change and portal controls (FR-G5 AC8, AC10)",
       await page.reload();
       await expect(summaryValue(page, "Plan")).toHaveText("Professional", { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
-    await expect(usageRow(page, "Open vacancies")).toContainText("0 of 15");
+    await expect(usageRow(page, "Open vacancies")).toContainText(/(?<!\d)0 of 30/);
     await expect(usageRow(page, "Team members")).toContainText("1 of 5");
     await expect(page.getByRole("button", { name: "Downgrade to Basic" })).toBeVisible();
   });
@@ -203,7 +203,7 @@ test.describe("billing page: keyboard, names and small screens (FR-G5 AC12)", ()
     const team = await newTeam(uniqueName("Key Bau"));
     linkCustomer(team, "cus_key");
     seedSubscription(team, "employer_starter", "active", { currentPeriodEnd: fromNow(20 * DAY) });
-    await seedJobs(team, "open", 3);
+    await seedJobs(team, "open", 10);
     await stubHostedPages(page);
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
     await expect(page.getByRole("button", { name: "View invoices" })).toBeVisible();

@@ -269,15 +269,13 @@ language sql as $$ update private.settings set value = to_jsonb(p_on) where key 
 
 insert into billing.subscriptions (organization_id, plan_code, status, provider)
 values (current_setting('t.b')::uuid, 'employer_starter', 'active', 'null');
-select pg_temp.open_job('Open one', current_setting('t.b')::uuid);
-select pg_temp.open_job('Open two', current_setting('t.b')::uuid);
-select pg_temp.open_job('Open three', current_setting('t.b')::uuid);
+select pg_temp.open_job('Open ' || n, current_setting('t.b')::uuid) from generate_series(1, 10) n;
 select pg_temp.seed_req(current_setting('t.b')::uuid, 'open') as beta_req \gset
 select pg_temp.enforce(true);
 select is(pg_temp.make(:'own2', :'beta_req', current_setting('t.b')::uuid), 'ok',
-  'entitlements enforced, Beta at 3 of 3 open vacancies on Basic: the drafts are still created');
+  'entitlements enforced, Beta at 10 of 10 open vacancies on Basic: the drafts are still created');
 select is(
-  (select count(*)::integer from public.jobs where organization_id = current_setting('t.b')::uuid and status = 'open'), 3,
+  (select count(*)::integer from public.jobs where organization_id = current_setting('t.b')::uuid and status = 'open'), 10,
   'creating them opens nothing');
 select is(
   pg_temp.set_status(:'own2', (select id from public.jobs where requirement_id = :'beta_req' and occupation_id = '7212'), 'open'),
@@ -287,7 +285,7 @@ select is(pg_temp.make(:'own2', :'beta_req', current_setting('t.b')::uuid), 'ok'
 select is(pg_temp.linked(:'beta_req'), 4, 'Beta has four linked drafts');
 select is(
   pg_temp.set_status(:'own2', (select id from public.jobs where requirement_id = :'beta_req' and occupation_id = '7212' order by created_at limit 1), 'open'),
-  'ok', 'and with the limit not enforced a fourth vacancy opens');
+  'ok', 'and with the limit not enforced an eleventh vacancy opens');
 
 -- requirement_vacancies and tenant isolation (NFR-S8) ------------------------------------------------------------------------
 

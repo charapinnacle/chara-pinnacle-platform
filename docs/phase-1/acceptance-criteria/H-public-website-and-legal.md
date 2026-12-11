@@ -154,9 +154,9 @@
 
 **AC6 · Only features and limits delivered in Phase 1** (browser test (Playwright))
 
-- Given plan_features rows for the later-phase keys chara_match, corridors and advanced_worker_search on a paid plan and for shortlisting on every paid plan; plan_limits active_jobs and members of 3 and 1 (Basic), 15 and 5 (Professional), 50 and 15 (Enterprise, public in this test); one plan_limits row with limit_value null
+- Given plan_features rows for the later-phase keys chara_match, corridors and advanced_worker_search on a paid plan and for shortlisting on every paid plan; plan_limits active_jobs and members of 10 and 1 (Basic), 30 and 5 (Professional), 50 and 15 (Enterprise, public in this test); one plan_limits row with limit_value null
 - When the page is rendered
-- Then each card lists the shortlisting feature with its label and the limits from its own rows: '3 active vacancies' and '1 team member' (Basic), '15 active vacancies' and '5 team members' (Professional), '50 active vacancies' and '15 team members' (Enterprise); keys without a label in lib/i18n/en.json, here the three later-phase keys, are not listed; the row with limit_value null produces no limit line
+- Then each card lists the shortlisting feature with its label and the limits from its own rows: '10 active vacancies' and '1 team member' (Basic), '30 active vacancies' and '5 team members' (Professional), '50 active vacancies' and '15 team members' (Enterprise); keys without a label in lib/i18n/en.json, here the three later-phase keys, are not listed; the row with limit_value null produces no limit line
 
 **AC7 · Price formatting** (unit test (Vitest))
 
