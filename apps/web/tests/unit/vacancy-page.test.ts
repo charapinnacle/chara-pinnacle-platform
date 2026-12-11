@@ -39,10 +39,13 @@ beforeEach(() => {
   hiringRuleMock.mockResolvedValue(null);
 });
 
-type Props = { children: [unknown, ReactElement<{ actions: ReactElement<Record<string, unknown>> }>] };
+type Child = ReactElement<Record<string, unknown>>;
+type Props = { children: [unknown, ReactElement<{ actions: ReactElement<{ children: [Child, Child] }> }>] };
+
+const actionChildren = (page: unknown) => (page as ReactElement<Props>).props.children[1].props.actions.props.children;
 
 // The props the page gives to the actions of the vacancy view.
-const actionProps = (page: unknown) => (page as ReactElement<Props>).props.children[1].props.actions.props;
+const actionProps = (page: unknown) => actionChildren(page)[0].props;
 
 describe("PublicJobPage view events", () => {
   it("logs an ok view with the vacancy and the viewer", async () => {
@@ -94,6 +97,14 @@ describe("PublicJobPage view events", () => {
     expect(getSavedJobIdsMock).not.toHaveBeenCalled();
     expect(getApplicationStatesMock).not.toHaveBeenCalled();
     expect(hiringRuleMock).not.toHaveBeenCalled();
+  });
+
+  it("gives the share links the full address and the title of the vacancy", async () => {
+    getPublicJobMock.mockResolvedValue({ id, title: "Welder", employer: {} } as PublicJob);
+    expect(actionChildren(await PublicJobPage(props(id)))[1].props).toEqual({
+      url: expect.stringMatching(new RegExp(`^https?://.+/en/jobs/${id}$`)),
+      text: "Welder",
+    });
   });
 
   it("logs an unavailable view without an id, before the not-found page", async () => {

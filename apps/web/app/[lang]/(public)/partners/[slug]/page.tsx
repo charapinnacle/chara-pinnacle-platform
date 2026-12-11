@@ -9,6 +9,7 @@ import { AuthCard } from "@/components/layout/auth-card";
 import { LinkButton } from "@/components/layout/link-button";
 import { PageContainer } from "@/components/layout/page-container";
 import { PartnerProfileView } from "@/components/partners/partner-profile-view";
+import { ShareLinks } from "@/components/public/share-links";
 import { getOrganizationLogoBySlug } from "@/lib/dal/organization-logos";
 import { hasConnectionActions } from "@/lib/connections/access";
 import { offersStaffing } from "@/lib/connections/contact-actions";
@@ -22,7 +23,7 @@ import { outsideFreeMovement } from "@/lib/compliance/agency-work";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
 import { loginPath, mfaPath, partnerProfilePath, reportPath, workforceProfilePath } from "@/lib/routes";
-import { partnerProfileMetadata } from "@/lib/seo/metadata";
+import { absoluteUrl, partnerProfileMetadata } from "@/lib/seo/metadata";
 import { slugSchema } from "@/lib/validation/team";
 
 const RATE_LIMITED = "Too many requests, please try again in a minute";
@@ -152,19 +153,25 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
         ) : null}
       </div>
     ) : null;
+  const share = <ShareLinks url={absoluteUrl(path)} text={profile.displayName} />;
   const actions = viewerIsMember ? (
-    <LinkButton href={workforceProfilePath(lang, profile.slug)}>Edit profile</LinkButton>
+    <div className="grid gap-3">
+      <LinkButton href={workforceProfilePath(lang, profile.slug)}>Edit profile</LinkButton>
+      {share}
+    </div>
   ) : user ? (
     <div className="grid gap-3">
       {contact}
       {invite}
       {connect}
-      <div className={connect ? "border-t pt-2" : undefined}>{report}</div>
+      {share}
+      <div className="border-t pt-2">{report}</div>
     </div>
   ) : (
     <div className="grid gap-3">
       <LinkButton href={loginPath(lang, path)}>Sign in to contact</LinkButton>
       {connect}
+      {share}
       <div className="border-t pt-2">{report}</div>
     </div>
   );

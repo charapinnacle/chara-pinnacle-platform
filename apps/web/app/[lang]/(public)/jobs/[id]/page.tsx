@@ -4,6 +4,7 @@ import { TextLink } from "@/components/forms/text-link";
 import { VacancyActions } from "@/components/jobs/vacancy-actions";
 import { VacancyView } from "@/components/jobs/vacancy-view";
 import { PageContainer } from "@/components/layout/page-container";
+import { ShareLinks } from "@/components/public/share-links";
 import { getApplicationStates, type ApplicationState } from "@/lib/dal/applications";
 import { getPublicJob } from "@/lib/dal/hiring";
 import { getApplyHiringRule } from "@/lib/dal/hiring-rules";
@@ -12,7 +13,7 @@ import { getCurrentUser } from "@/lib/dal/session";
 import { jobPostingJsonLd } from "@/lib/jobs/job-posting";
 import { logVacancy } from "@/lib/jobs/vacancy-log";
 import { companyPagePath, reportPath } from "@/lib/routes";
-import { vacancyMetadata } from "@/lib/seo/metadata";
+import { absoluteUrl, vacancyMetadata } from "@/lib/seo/metadata";
 import { viewerOf } from "@/lib/jobs/viewer";
 import { jobIdSchema } from "@/lib/validation/job";
 
@@ -53,14 +54,17 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
         employerHref={job.employerCompanySlug ? companyPagePath(lang, job.employerCompanySlug) : null}
         publishedAt={job.publishedAt}
         actions={
-          <VacancyActions
-            job={job}
-            lang={lang}
-            viewer={viewer}
-            saved={savedIds.has(job.id)}
-            application={applications.get(job.id) ?? null}
-            hiringRule={hiringRule}
-          />
+          <div className="grid gap-2">
+            <VacancyActions
+              job={job}
+              lang={lang}
+              viewer={viewer}
+              saved={savedIds.has(job.id)}
+              application={applications.get(job.id) ?? null}
+              hiringRule={hiringRule}
+            />
+            <ShareLinks url={absoluteUrl(`/${lang}/jobs/${job.id}`)} text={job.title} />
+          </div>
         }
       />
       <nav aria-label="Report" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4">
