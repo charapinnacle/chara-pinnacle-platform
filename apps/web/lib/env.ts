@@ -42,3 +42,9 @@ export const env = parseEnv({
 export function googleSignInEnabled(): boolean {
   return process.env.GOOGLE_SIGN_IN_ENABLED === "true";
 }
+
+// Read per request like the flag above, so a deployment that must stay out of search results needs no rebuild. Only
+// the exact value "false" turns indexing off; unset, the public pages stay listed.
+export function searchIndexingEnabled(): boolean {
+  return process.env.SEARCH_INDEXING !== "false";
+}
