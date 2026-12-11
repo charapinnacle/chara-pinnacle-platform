@@ -17,7 +17,7 @@ const PARTNER_TITLE_MAX = 70;
 const DESCRIPTION_MAX = 160;
 const VACANCY_DESCRIPTION_LENGTH = 155;
 
-function absoluteUrl(path: string): string {
+export function absoluteUrl(path: string): string {
   return new URL(path, env.NEXT_PUBLIC_SITE_URL).toString();
 }
 
