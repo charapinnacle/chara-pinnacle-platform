@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp } from "@/lib/csp";
-import { env } from "@/lib/env";
+import { env, searchIndexingEnabled } from "@/lib/env";
 import { defaultLocale, localeRedirectPath } from "@/lib/i18n/locale";
 import { signedInLoginTarget } from "@/lib/safe-next";
 import { isPrivatePath } from "@/lib/seo/private-routes";
@@ -78,7 +78,7 @@ export async function proxy(request: NextRequest) {
   }
   response.headers.set("content-security-policy", csp);
   response.headers.set("x-request-id", requestId);
-  if (isPrivatePath(request.nextUrl.pathname)) response.headers.set("x-robots-tag", "noindex, nofollow");
+  if (!searchIndexingEnabled() || isPrivatePath(request.nextUrl.pathname)) response.headers.set("x-robots-tag", "noindex, nofollow");
   consumeWelcome(request, response);
   return response;
 }

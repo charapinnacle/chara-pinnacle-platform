@@ -84,6 +84,18 @@ describe("proxy", () => {
     }
   });
 
+  it("marks the public pages noindex too while search indexing is off", async () => {
+    vi.stubEnv("SEARCH_INDEXING", "false");
+    try {
+      for (const path of ["/en", "/en/jobs", "/en/pricing"]) {
+        const response = await proxy(new NextRequest(`${origin}${path}`));
+        expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("uses a different nonce and request id on every request", async () => {
     const [a, b] = await Promise.all([
       proxy(new NextRequest(`${origin}/en`)),
