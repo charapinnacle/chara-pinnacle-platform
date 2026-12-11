@@ -49,7 +49,12 @@ export function EnrolmentStartForm({ first = false, next }: EnrolmentStartFormPr
           {serverMessage}
         </Notice>
       ) : null}
-      {first ? null : (
+      {first ? (
+        <p className="text-body leading-relaxed text-pretty">
+          You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the
+          Passwords app on iPhone, then enter the code it shows. You never need to pay for one.
+        </p>
+      ) : (
         <InputField
           control={control}
           name="name"

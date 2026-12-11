@@ -78,6 +78,7 @@ export function CodeForm<TResult extends ServerResult>({
         description={description}
         inputMode="numeric"
         autoComplete="one-time-code"
+        inputClassName="text-center font-mono text-xl tracking-[0.4em]"
       />
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
         {formState.isSubmitting ? busyLabel : submitLabel}

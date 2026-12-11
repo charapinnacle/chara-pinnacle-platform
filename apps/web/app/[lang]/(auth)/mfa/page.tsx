@@ -28,7 +28,7 @@ export default async function MfaPage({ params, searchParams }: PageProps<"/[lan
       <AuthCard
         icon={ShieldCheck}
         title="Set up two-step verification"
-        description="You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the Passwords app on iPhone, then enter the code it shows. You never need to pay for one."
+        wide
       >
         <EnrolmentStartForm first next={nextPath} />
       </AuthCard>
@@ -55,6 +55,7 @@ export default async function MfaPage({ params, searchParams }: PageProps<"/[lan
     <AuthCard
       icon={ShieldCheck}
       title="Two-step verification is on"
+      wide
       description="Your account asks for a code from an authenticator app each time you log in."
     >
       <ul className="grid gap-2 text-body">

@@ -93,7 +93,10 @@ type InputFieldProps<T extends FieldValues, N extends FieldPath<T>> = Omit<
   FormFieldProps<T, N>,
   "children"
 > &
-  Pick<React.ComponentProps<"input">, "type" | "autoComplete" | "inputMode" | "readOnly" | "maxLength" | "placeholder"> & { min?: string };
+  Pick<React.ComponentProps<"input">, "type" | "autoComplete" | "inputMode" | "readOnly" | "maxLength" | "placeholder"> & {
+    min?: string;
+    inputClassName?: string;
+  };
 
 export function InputField<T extends FieldValues, N extends FieldPath<T>>({
   type,
@@ -103,6 +106,7 @@ export function InputField<T extends FieldValues, N extends FieldPath<T>>({
   maxLength,
   placeholder,
   min,
+  inputClassName,
   ...fieldProps
 }: InputFieldProps<T, N>) {
   return (
@@ -128,7 +132,7 @@ export function InputField<T extends FieldValues, N extends FieldPath<T>>({
             readOnly={readOnly}
             maxLength={maxLength}
             placeholder={placeholder}
-            className={cn("h-12", controlClassName, readOnly && "bg-muted")}
+            className={cn("h-12", controlClassName, readOnly && "bg-muted", inputClassName)}
             {...controlProps}
           />
         )
