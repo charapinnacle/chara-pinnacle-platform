@@ -98,6 +98,8 @@ test.describe("subscription states: what the organisation and its people see (FR
     const admin = await addMember(team, "admin");
     if (!admin.secret) throw new Error("The admin has no factor");
     const candidate = await newApplicant();
+    // The 3 vacancies published first stay open on the free plan, so the lapsing one is the fourth.
+    for (const hours of [4, 3, 2]) seedJob(team, { title: `Older welder ${hours}`, status: "open", createdAt: `now() - interval '${hours} hours'` });
     const job = seedJob(team, { title: "Lapsing welder", status: "open" });
     const applicationId = seedNamedApplication(candidate, job, team, "applied");
     const subscription = `sub_${team.id.slice(0, 8)}`;

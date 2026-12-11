@@ -75,12 +75,17 @@ type PlanFactsInput = {
   currentPeriodEnd: string | null;
   cancelAt: string | null;
   pastDueSince: string | null;
+  freeMonth?: boolean;
 };
 
 // The dates and the amount that go with the status of a live subscription, as sentences. A subscription that ends
-// shows its end and no next invoice; a failed payment shows the grace period and no next invoice.
+// shows its end and no next invoice; a failed payment shows the grace period and no next invoice. The free first month
+// has no payment behind it: it shows its end and that nothing is charged.
 export function planFacts(subscription: PlanFactsInput, plan: SoldPlan | undefined): string[] {
   const { status, trialEndsAt, currentPeriodEnd, cancelAt, pastDueSince } = subscription;
+  if (subscription.freeMonth && status === "trialing" && trialEndsAt) {
+    return [`Free month until ${formatShortDate(trialEndsAt)}`, "No card is needed and nothing is charged. Choose a plan to continue after that date."];
+  }
   const facts: string[] = [];
   if (status === "trialing" && trialEndsAt) facts.push(`Trial ends ${formatShortDate(trialEndsAt)}`);
   if (status === "past_due" && pastDueSince) {
@@ -102,6 +107,8 @@ export function planFacts(subscription: PlanFactsInput, plan: SoldPlan | undefin
 export const oneTrialRule = "One free trial is granted for each legal entity.";
 export const identifierPurpose = "We use it to give each company one free trial.";
 
+export const noCardTrial = "A new company gets its first month free on the smallest plan, without a card. Nothing is charged unless you choose a plan.";
+
 export function trialConversion(planName: string): string {
   return `When the trial ends, your subscription converts to the paid ${planName} plan and your payment method is charged automatically.`;
 }
@@ -111,16 +118,19 @@ type Disclosure = { title: string; text: string };
 // The six things the person is told before the redirect (FR-G2, FR-R1 AC6): the trial period, the price after it, the
 // billing frequency, the automatic conversion, how to cancel, and that a card is needed with no long-term commitment.
 // trialUsed says that the legal entity already had its trial, so that the first payment is due at once and no trial
-// period is shown.
-export function checkoutDisclosures(plan: SoldPlan, trialUsed: boolean): Disclosure[] {
-  const trialDays = trialUsed ? 0 : plan.trialDays;
+// period is shown. freeMonthDays is what is left of a free first month that is still running: the trial of the provider
+// is then that many days, whatever trialUsed says.
+export function checkoutDisclosures(plan: SoldPlan, trialUsed: boolean, freeMonthDays: number | null = null): Disclosure[] {
+  const trialDays = freeMonthDays ?? (trialUsed ? 0 : plan.trialDays);
   return [
     {
       title: "Trial period",
       text:
-        trialDays > 0
-          ? `${daysText(trialDays)} free, starting when you confirm your payment details.`
-          : "There is no free trial: a free trial has already been used for this company, so the first payment is due at once.",
+        freeMonthDays !== null && trialDays > 0
+          ? `${daysText(trialDays)} of your free first month ${trialDays === 1 ? "is" : "are"} left. Nothing is charged before it ends.`
+          : trialDays > 0
+            ? `${daysText(trialDays)} free, starting when you confirm your payment details.`
+            : "There is no free trial: a free trial has already been used for this company, so the first payment is due at once.",
     },
     { title: trialDays > 0 ? "Price after the trial" : "Price", text: `${priceLine(plan)}.` },
     { title: "Billing frequency", text: `Billed every ${plan.interval}.` },

@@ -39,6 +39,14 @@ describe("the card of a plan record (FR-H2 AC1, AC3, AC6)", () => {
     });
   });
 
+  it("says that the trial needs no card while new companies get the free first month", () => {
+    expect(planCard(BASIC, "employer", ["free_first_month"]).trial).toEqual([
+      "30 days free trial",
+      "Then EUR 39.00 per month excl. VAT.",
+      "A new company gets its first month free on the smallest plan, without a card. Nothing is charged unless you choose a plan. One free trial is granted for each legal entity.",
+    ]);
+  });
+
   it("follows the trial length, and shows no trial text for 0 days", () => {
     expect(planCard({ ...BASIC, trialDays: 14 }).trial[0]).toBe("14 days free trial");
     expect(planCard({ ...BASIC, trialDays: 0 }).trial).toEqual([]);

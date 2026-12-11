@@ -203,7 +203,7 @@
 
 - Given the organisation step of /en/onboarding at 360 px and 1280 px
 - When a keyboard-only user completes it with a legal name that duplicates an existing one, double-clicks Submit once, and once submits with the RPC failing
-- Then Fields are labelled 'Legal company name', 'Display name (optional)', 'Country', 'Industry', 'Website (optional)' and 'Company registration number or VAT number (optional until you start your trial)'. Country and industry are searchable comboboxes operable with arrow keys and Enter. Invalid fields are announced in an error summary. The button is disabled while pending and the double click creates exactly one organization. The notice 'An organisation with a similar name already exists on CHARA.' is shown after creation. On RPC failure a toast appears and the typed values stay. axe reports zero violations.
+- Then Fields are labelled 'Legal company name', 'Display name (optional)', 'Country', 'Industry', 'Website (optional)' and 'Company registration number or VAT number (optional until you choose a plan)'. Country and industry are searchable comboboxes operable with arrow keys and Enter. Invalid fields are announced in an error summary. The button is disabled while pending and the double click creates exactly one organization. The notice 'An organisation with a similar name already exists on CHARA.' is shown after creation. On RPC failure a toast appears and the typed values stay. axe reports zero violations.
 
 ### Data and validation
 

@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { checkoutDisclosures, formatPrice, type SoldPlan } from "@/lib/billing/presentation";
+import { daysLeft } from "@/lib/dashboard/plan-status";
 import { getBillingState, getSubscription, listSoldPlans, paymentsAvailable, type BillingState } from "@/lib/dal/billing";
 import { getLegalDocument } from "@/lib/dal/legal";
 import { getCountries } from "@/lib/dal/reference";
@@ -47,9 +48,12 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   ]);
   const plan: SoldPlan | undefined = plans.find((candidate) => candidate.code === code.data);
   if (!plan || !terms) notFound();
-  if (subscription && subscription.status !== "canceled") redirect(billingPath(lang, slug));
+  const freeMonth = subscription !== null && subscription.status !== "canceled" && subscription.freeMonth;
+  if (subscription && subscription.status !== "canceled" && !freeMonth) redirect(billingPath(lang, slug));
 
-  const trialDays = state.trial_used ? 0 : plan.trialDays;
+  // During the free first month the trial of the provider is what is left of it, as billing_checkout_start decides.
+  const freeMonthDays = freeMonth && subscription.trialEndsAt ? daysLeft(new Date(subscription.trialEndsAt), new Date()) : null;
+  const trialDays = freeMonthDays ?? (state.trial_used ? 0 : plan.trialDays);
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
@@ -67,7 +71,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           Before you continue
         </h2>
         <dl className="grid gap-3">
-          {checkoutDisclosures(plan, state.trial_used).map((item) => (
+          {checkoutDisclosures(plan, state.trial_used, freeMonthDays).map((item) => (
             <div key={item.title} className="grid gap-0.5">
               <dt className="font-medium">{item.title}</dt>
               <dd className="text-body text-muted-foreground">{item.text}</dd>

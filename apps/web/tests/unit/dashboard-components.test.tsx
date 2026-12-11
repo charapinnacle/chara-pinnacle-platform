@@ -100,7 +100,7 @@ describe("an organization without a paid plan (FR-E5 AC8)", () => {
     expect(alerts(free)).toBe("");
     const ended = alerts({ ...free, subscriptionEnded: true });
     expect(ended).toContain("Your subscription has ended");
-    expect(ended).toContain("vacancies are paused");
+    expect(ended).toContain("vacancies above its limit are paused");
     expect(ended).toContain("applicant changes are disabled");
   });
 

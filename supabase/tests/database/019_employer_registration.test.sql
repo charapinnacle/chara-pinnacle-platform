@@ -1,5 +1,5 @@
 begin;
-select plan(73);
+select plan(80);
 
 \ir organizations_fixture.inc
 
@@ -235,7 +235,7 @@ select is(
   'P0001|CHARA_FORBIDDEN|organization_type_not_available', 'a staffing company is refused in Phase 1'
 );
 
--- No subscription is inserted by registration
+-- No subscription is inserted by registration while the free first month is off (the default)
 select ok(
   pg_get_functiondef('public.create_organization(public.organization_type, text, text, text, text, text, text, text, text, text)'::regprocedure)
     !~* 'insert\s+into\s+billing\.',
@@ -399,6 +399,42 @@ select is(
   (select legal_entity_identifier from public.organizations where id = (current_setting('t.x')::jsonb ->> 'organization_id')::uuid),
   'DE123456789', 'the locked value is unchanged'
 );
+
+-- The free first month (setting free_first_month): a new organisation starts on the Basic plan of its type, once for
+-- each legal entity.
+select is(
+  (select count(*) from billing.subscriptions where provider = 'none'), 0::bigint,
+  'while free_first_month is off no registration of this file started a free month'
+);
+update private.settings set value = 'true' where key = 'free_first_month';
+select is(
+  pg_temp.call_as(:'third', 'authenticated',
+    $$select set_config('t.fm', public.create_organization('employer', 'Free Month GmbH', 'Free Month', 'DE', 'F', null, 'DE811907980', 'vat_number')::text, true)$$, 'aal1'),
+  'ok', 'with free_first_month on an employer registers as before'
+);
+select is(
+  (select format('%s|%s|%s|%s', s.plan_code, s.status, s.provider, s.trial_ends_at = now() + interval '30 days')
+   from billing.subscriptions s where s.organization_id = (current_setting('t.fm')::jsonb ->> 'organization_id')::uuid),
+  'employer_starter|trialing|none|t', 'and starts on Basic for the 30 trial days of the plan, with no payment provider'
+);
+select is(
+  private.org_plan_code((current_setting('t.fm')::jsonb ->> 'organization_id')::uuid) || '|' || private.legal_entity_locked((current_setting('t.fm')::jsonb ->> 'organization_id')::uuid),
+  'employer_starter|true', 'the organisation is on the Basic plan, and the identifier that gave it the free month is locked'
+);
+select is(
+  (select count(*) from audit.log where action = 'billing.free_month_started' and entity_id = current_setting('t.fm')::jsonb ->> 'organization_id'),
+  1::bigint, 'one audit row records the start'
+);
+select is(
+  pg_temp.call_as(:'third', 'authenticated',
+    $$select set_config('t.fm2', public.create_organization('employer', 'Free Month Zwei GmbH', 'Free Month Zwei', 'DE', 'F', null, 'DE 811 907 980', 'vat_number')::text, true)$$, 'aal1'),
+  'ok', 'a second organisation with the same identifier registers'
+);
+select is(
+  (select count(*) from billing.subscriptions where organization_id = (current_setting('t.fm2')::jsonb ->> 'organization_id')::uuid),
+  0::bigint, 'and gets no free month: one for each legal entity'
+);
+update private.settings set value = 'false' where key = 'free_first_month';
 
 select * from finish();
 rollback;

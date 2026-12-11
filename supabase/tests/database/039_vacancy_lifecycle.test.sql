@@ -237,7 +237,10 @@ select is(
   'both columns are readable (the public page shows the posting date)'
 );
 
--- AC4: the system pauses Open vacancies on lapse, and that is the only change it may make.
+-- AC4: the system pauses Open vacancies on lapse, and that is the only change it may make. The scenario is written for
+-- a free plan that allows no vacancy, set here; with the 3 vacancies it gives, the 3 published first stay open
+-- (092_subscription_states).
+update billing.plan_limits set limit_value = 0 where plan_code = 'free_employer' and limit_key = 'active_jobs';
 select pg_temp.job_in('open', current_setting('t.b')::uuid) as b1 \gset
 select pg_temp.job_in('open', current_setting('t.b')::uuid, 'hidden') as b2 \gset
 select pg_temp.job_in('open', current_setting('t.b')::uuid) as b3 \gset

@@ -252,7 +252,7 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).toContain(">Recruitment company</strong>");
     expect(html).toContain("Country where you are based");
     expect(html).toContain("Company registration number, VAT number or other identifier");
-    expect(html).not.toContain("optional until you start your trial");
+    expect(html).not.toContain("optional until you choose a plan");
     expect(html).toContain(">About your company<");
     expect(html).toContain("At least 50 characters");
     expect(html, "a partner is not asked for an industry of its own").not.toContain(">Industry<");

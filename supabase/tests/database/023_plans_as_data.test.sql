@@ -80,7 +80,8 @@ select results_eq(
   'the four employer plans are seeded with their prices, trial days and visibility'
 );
 select is(
-  (select code from billing.plans where is_default_trial), 'employer_starter', 'Basic is the plan a trial starts on by default'
+  (select string_agg(code, ',' order by code) from billing.plans where is_default_trial),
+  'employer_starter,recruitment_partner,staffing_partner', 'Basic is the plan a trial starts on by default, for each type of organisation'
 );
 select is((select contact_sales from billing.plans where code = 'employer_enterprise'), true, 'Enterprise is sold by quote');
 select is((select count(*) from billing.plans where org_type = 'employer'), 4::bigint, 'there are exactly four employer plans');

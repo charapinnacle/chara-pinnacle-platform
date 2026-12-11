@@ -52,11 +52,11 @@ on conflict (plan_code, feature_key) do nothing;
 insert into billing.plans (code, org_type, name, price_minor, currency, interval, trial_days, is_public, is_default_trial, contact_sales, sort)
 values
   ('free_recruitment_company', 'recruitment_company', 'Free', 0, 'EUR', 'month', 0, false, false, false, 100),
-  ('recruitment_partner', 'recruitment_company', 'Basic', 4900, 'EUR', 'month', 30, true, false, false, 110),
+  ('recruitment_partner', 'recruitment_company', 'Basic', 4900, 'EUR', 'month', 30, true, true, false, 110),
   ('recruitment_professional', 'recruitment_company', 'Professional', 9900, 'EUR', 'month', 30, true, false, false, 120),
   ('recruitment_enterprise', 'recruitment_company', 'Enterprise', 19900, 'EUR', 'month', 30, true, false, true, 130),
   ('free_staffing_company', 'staffing_company', 'Free', 0, 'EUR', 'month', 0, false, false, false, 200),
-  ('staffing_partner', 'staffing_company', 'Basic', 5900, 'EUR', 'month', 30, true, false, false, 210),
+  ('staffing_partner', 'staffing_company', 'Basic', 5900, 'EUR', 'month', 30, true, true, false, 210),
   ('staffing_professional', 'staffing_company', 'Professional', 12900, 'EUR', 'month', 30, true, false, false, 220),
   ('staffing_enterprise', 'staffing_company', 'Enterprise', 24900, 'EUR', 'month', 30, true, false, true, 230)
 on conflict (code) do nothing;

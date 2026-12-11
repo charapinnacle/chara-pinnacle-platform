@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(39);
 
 \ir organizations_fixture.inc
 
@@ -67,14 +67,14 @@ select results_eq(
     from billing.plans where org_type <> 'employer' order by sort$$,
   $$values
     ('free_recruitment_company', 'recruitment_company', 'Free', 0, 'EUR', 'month', 0, false, false, false),
-    ('recruitment_partner', 'recruitment_company', 'Basic', 4900, 'EUR', 'month', 30, true, false, false),
+    ('recruitment_partner', 'recruitment_company', 'Basic', 4900, 'EUR', 'month', 30, true, false, true),
     ('recruitment_professional', 'recruitment_company', 'Professional', 9900, 'EUR', 'month', 30, true, false, false),
     ('recruitment_enterprise', 'recruitment_company', 'Enterprise', 19900, 'EUR', 'month', 30, true, true, false),
     ('free_staffing_company', 'staffing_company', 'Free', 0, 'EUR', 'month', 0, false, false, false),
-    ('staffing_partner', 'staffing_company', 'Basic', 5900, 'EUR', 'month', 30, true, false, false),
+    ('staffing_partner', 'staffing_company', 'Basic', 5900, 'EUR', 'month', 30, true, false, true),
     ('staffing_professional', 'staffing_company', 'Professional', 12900, 'EUR', 'month', 30, true, false, false),
     ('staffing_enterprise', 'staffing_company', 'Enterprise', 24900, 'EUR', 'month', 30, true, true, false)$$,
-  'the eight partner plans carry their prices excluding VAT, the 30-day trial and Enterprise sold on request'
+  'the eight partner plans carry their prices excluding VAT, the 30-day trial, Basic as the plan of the free month and Enterprise sold on request'
 );
 select results_eq(
   $$select code, name, price_minor, trial_days, is_public, contact_sales, is_default_trial, sort
@@ -87,6 +87,12 @@ select results_eq(
   'the four employer plans are unchanged'
 );
 select is((select count(*) from billing.plans), 12::bigint, 'there are exactly twelve plans');
+select private.start_free_month(o.id)
+from (select pg_temp.new_org(:'own1', 'recruitment_company') as id union all select pg_temp.new_org(:'own1', 'staffing_company')) o;
+select is(
+  (select string_agg(plan_code, ',' order by plan_code) from billing.subscriptions where provider = 'none'),
+  'recruitment_partner,staffing_partner', 'the free first month of a recruitment or staffing company is on the Basic plan of its type'
+);
 select pg_temp.new_org(:'own1', 'recruitment_company') as rec, pg_temp.new_org(:'own1', 'staffing_company') as sta \gset
 select is(
   private.org_plan_code(:'rec') || ',' || private.org_plan_code(:'sta'),

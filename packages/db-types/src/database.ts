@@ -2401,7 +2401,7 @@ isOneToOne: false
                   ]
                 },"v_my_subscription": {
                   Row: {
-                    "cancel_at": string | null,"current_period_end": string | null,"organization_id": string | null,"past_due_since": string | null,"plan_code": string | null,"plan_name": string | null,"status": string | null,"trial_ends_at": string | null
+                    "cancel_at": string | null,"current_period_end": string | null,"free_month": boolean | null,"organization_id": string | null,"past_due_since": string | null,"plan_code": string | null,"plan_name": string | null,"status": string | null,"trial_ends_at": string | null
                   }
                   Relationships: [
                     

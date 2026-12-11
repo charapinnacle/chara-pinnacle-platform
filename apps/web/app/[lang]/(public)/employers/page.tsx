@@ -8,11 +8,11 @@ import { ClosingCall } from "@/components/public/closing-call";
 import { FactList } from "@/components/public/fact-list";
 import { NumberedSteps } from "@/components/public/numbered-steps";
 import { SectionHeading } from "@/components/public/section-heading";
-import { daysText, oneTrialRule, trialConversion } from "@/lib/billing/presentation";
-import { planCard, type PublicPlan } from "@/lib/billing/pricing";
+import { daysText, oneTrialRule } from "@/lib/billing/presentation";
+import { planCard, trialTerms, type PublicPlan } from "@/lib/billing/pricing";
 import { getPostJobHref } from "@/lib/dal/organizations";
 import { listPublicPlans } from "@/lib/dal/pricing";
-import { releasedSwitches } from "@/lib/dal/release";
+import { releasedSwitches, type ReleaseSwitch } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
 import { RECRUITMENT_DIRECTORY_PATH, SHOW_PRICING, STAFFING_DIRECTORY_PATH } from "@/lib/public/navigation";
 import { partnerNetworkCopy as copy } from "@/lib/public/partner-network";
@@ -69,9 +69,10 @@ async function startingPlan(): Promise<PublicPlan | null> {
   }
 }
 
-function PricingTeaser({ lang, plan }: { lang: string; plan: PublicPlan | null }) {
+function PricingTeaser({ lang, plan, released }: { lang: string; plan: PublicPlan | null; released: readonly ReleaseSwitch[] }) {
   const card = plan ? planCard(plan) : null;
-  const trial = plan && plan.trialDays > 0 ? [`${daysText(plan.trialDays)} free trial.`, `${trialConversion(plan.name)} ${oneTrialRule}`] : [];
+  const trial =
+    plan && plan.trialDays > 0 ? [`${daysText(plan.trialDays)} free trial.`, `${trialTerms(plan.name, released)} ${oneTrialRule}`] : [];
   return (
     <Band id="pricing" aria-labelledby="employers-pricing-heading" className="grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12">
       <div className="grid gap-4">
@@ -167,7 +168,7 @@ export default async function EmployersPage({ params }: PageProps<"/[lang]/emplo
         </div>
       </Band>
       {released.includes("release_partner_directories") ? <PartnersSection lang={lang} /> : null}
-      {SHOW_PRICING ? <PricingTeaser lang={lang} plan={plan} /> : null}
+      {SHOW_PRICING ? <PricingTeaser lang={lang} plan={plan} released={released} /> : null}
       <ClosingCall id="employers-start-heading" title="Ready to hire?" primary={postJobHref ? { href: postJobHref, label: "Post a job" } : null} />
     </>
   );

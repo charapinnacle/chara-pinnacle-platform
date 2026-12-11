@@ -180,7 +180,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       label={
         partnerType
           ? "Company registration number, VAT number or other identifier"
-          : "Company registration number or VAT number (optional until you start your trial)"
+          : "Company registration number or VAT number (optional until you choose a plan)"
       }
       description={partnerType ? PARTNER_IDENTIFIER_HELP : IDENTIFIER_HELP}
     />

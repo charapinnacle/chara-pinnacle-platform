@@ -37,6 +37,10 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
     paymentsAvailable(),
   ]);
   const live = subscription !== null && subscription.status !== "canceled";
+  // The free first month has no payment behind it, so the plans stay on offer during it.
+  const freeMonthEnds = live && subscription.freeMonth ? subscription.trialEndsAt : null;
+  // A free month that has run out goes on until the daily job ends it; a plan chosen then is paid at once.
+  const freeMonthOver = freeMonthEnds !== null && new Date(freeMonthEnds) <= new Date();
   const entitled = subscription !== null && ENTITLED_STATUSES.includes(subscription.status);
   const isOwner = organization.role === "owner";
   const plan = subscription ? plans.find((candidate) => candidate.code === subscription.planCode) : undefined;
@@ -75,11 +79,13 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/org/[sl
 
       {state.has_customer ? <PlanActions slug={slug} changes={changes} live={live} /> : null}
 
-      {live ? null : (
+      {live && !freeMonthEnds ? null : (
         <PlanChoices
           plans={plans}
           checkoutHref={payable ? (code) => `/${lang}/org/${slug}/billing/checkout?plan=${code}` : null}
           offerTrial={subscription === null && !state.trial_used}
+          freeMonthEnds={freeMonthEnds}
+          freeMonthOver={freeMonthOver}
         />
       )}
 

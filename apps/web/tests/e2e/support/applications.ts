@@ -161,9 +161,15 @@ export async function newApplicant({ occupation = true } = {}): Promise<TestUser
   return user;
 }
 
-// Takes every open vacancy of the organisation out of the open state, as the lapse of a subscription does.
+// Takes every open vacancy of the organisation out of the open state, as the system does at the lapse of a subscription
+// (which keeps the vacancies of the free plan open: private.pause_jobs_on_lapse).
 export function pauseVacancies(organizationId: string): void {
-  execute(`select private.pause_jobs_on_lapse(${literal(organizationId)})`);
+  execute(
+    `begin;
+     select set_config('chara.actor_fn', 'pause_jobs_on_lapse', true);
+     update public.jobs set status = 'paused' where organization_id = ${literal(organizationId)} and status = 'open' and deleted_at is null;
+     commit;`,
+  );
 }
 
 export function displayName(organizationId: string): string {

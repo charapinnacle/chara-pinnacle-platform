@@ -1,6 +1,6 @@
 import * as z from "zod";
 import type { OrganizationType } from "@/lib/billing/limits";
-import { daysText, formatPrice, oneTrialRule, trialConversion } from "@/lib/billing/presentation";
+import { daysText, formatPrice, noCardTrial, oneTrialRule, trialConversion } from "@/lib/billing/presentation";
 import type { ReleaseSwitch } from "@/lib/release";
 import { billingPath, signUpPath } from "@/lib/routes";
 
@@ -105,8 +105,14 @@ export type PlanCard = {
   features: string[];
 };
 
+// What a trial leads to: nothing by itself while new companies get the free first month, the paid plan otherwise.
+export function trialTerms(planName: string, released: readonly ReleaseSwitch[]): string {
+  return released.includes("free_first_month") ? noCardTrial : trialConversion(planName);
+}
+
 // A contact-sales partner plan shows the price it starts from ("From EUR 199.00", DATA_MODEL.md section 8); the
-// employer one shows none (FR-H2 AC5). released names the release switches that are on.
+// employer one shows none (FR-H2 AC5). released names the release switches that are on; with free_first_month among
+// them the trial needs no card and converts to nothing by itself.
 export function planCard(plan: PublicPlan, type: OrganizationType = "employer", released: readonly ReleaseSwitch[] = []): PlanCard {
   const stated = type !== "employer" && plan.priceMinor > 0 ? `From ${formatPrice(plan.priceMinor, plan.currency)}` : null;
   const price = plan.contactSales ? stated : formatPrice(plan.priceMinor, plan.currency);
@@ -119,7 +125,7 @@ export function planCard(plan: PublicPlan, type: OrganizationType = "employer", 
     per,
     trial:
       !plan.contactSales && price && plan.trialDays > 0
-        ? [`${daysText(plan.trialDays)} free trial`, `Then ${price} ${per} excl. VAT.`, `${trialConversion(plan.name)} ${oneTrialRule}`]
+        ? [`${daysText(plan.trialDays)} free trial`, `Then ${price} ${per} excl. VAT.`, `${trialTerms(plan.name, released)} ${oneTrialRule}`]
         : [],
     limits: PRICING_LIMIT_KEYS[type].flatMap((key: keyof typeof limitLabels) => {
       const text = key in plan.limits ? limitLabels[key](plan.limits[key] ?? null, type) : null;

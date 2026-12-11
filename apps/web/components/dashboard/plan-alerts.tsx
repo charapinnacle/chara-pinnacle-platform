@@ -33,7 +33,7 @@ export function PlanAlerts({ plan, now, slug, billingHref }: PlanAlertsProps) {
       ) : null}
       {plan.subscriptionEnded ? (
         <Notice tone="info" role="status">
-          Your subscription has ended. Your vacancies are paused and applicant changes are disabled.
+          Your subscription has ended. You are on the free plan: vacancies above its limit are paused and applicant changes are disabled.
         </Notice>
       ) : null}
     </>
