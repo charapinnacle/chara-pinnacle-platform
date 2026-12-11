@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { toastError } from "@/components/feedback/toast-store";
-import { TextLink, textLinkVariants } from "@/components/forms/text-link";
+import { textLinkVariants } from "@/components/forms/text-link";
 
-type ShareLinksProps = { url: string; text: string };
-
-export function ShareLinks({ url, text }: ShareLinksProps) {
+export function ShareLinks({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -19,20 +17,8 @@ export function ShareLinks({ url, text }: ShareLinksProps) {
   }
 
   return (
-    <div className="flex flex-wrap gap-x-6">
-      <TextLink
-        standalone
-        href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        prefetch={false}
-      >
-        Share on WhatsApp
-        <span className="sr-only"> (opens in a new tab)</span>
-      </TextLink>
-      <button type="button" onClick={copy} className={textLinkVariants({ standalone: true, className: "cursor-pointer" })}>
-        {copied ? "Link copied" : "Copy link"}
-      </button>
-    </div>
+    <button type="button" onClick={copy} className={textLinkVariants({ standalone: true, className: "cursor-pointer" })}>
+      {copied ? "Link copied" : "Copy link"}
+    </button>
   );
 }

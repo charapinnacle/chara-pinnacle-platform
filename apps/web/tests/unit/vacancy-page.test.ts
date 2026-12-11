@@ -99,11 +99,10 @@ describe("PublicJobPage view events", () => {
     expect(hiringRuleMock).not.toHaveBeenCalled();
   });
 
-  it("gives the share links the full address and the title of the vacancy", async () => {
+  it("gives the copy link the full address of the vacancy", async () => {
     getPublicJobMock.mockResolvedValue({ id, title: "Welder", employer: {} } as PublicJob);
     expect(actionChildren(await PublicJobPage(props(id)))[1].props).toEqual({
       url: expect.stringMatching(new RegExp(`^https?://.+/en/jobs/${id}$`)),
-      text: "Welder",
     });
   });
 
