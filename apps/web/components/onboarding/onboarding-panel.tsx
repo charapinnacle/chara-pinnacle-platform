@@ -1,5 +1,6 @@
 import { PartnerSteps, type PartnerStepNavigation } from "@/components/onboarding/onboarding-steps";
 import { StepHeading } from "@/components/onboarding/step-heading";
+import { cn } from "@/lib/utils";
 
 type OnboardingPanelProps = {
   steps?: React.ReactNode;
@@ -7,10 +8,12 @@ type OnboardingPanelProps = {
   partnerStep?: { current: number; reopened?: readonly number[] } & PartnerStepNavigation;
   title: string;
   description?: string;
+  // The two-step setup, whose QR code sits beside its steps.
+  wide?: boolean;
   children?: React.ReactNode;
 };
 
-export function OnboardingPanel({ steps, partnerStep, title, description, children }: OnboardingPanelProps) {
+export function OnboardingPanel({ steps, partnerStep, title, description, wide, children }: OnboardingPanelProps) {
   const heading = (
     <div className="grid gap-2">
       <StepHeading title={title} />
@@ -34,7 +37,7 @@ export function OnboardingPanel({ steps, partnerStep, title, description, childr
     );
   }
   return (
-    <div className="mx-auto grid w-full max-w-[35rem] animate-rise gap-8 sm:rounded-card sm:border sm:bg-card sm:p-card-3xl sm:shadow-card">
+    <div className={cn("mx-auto grid w-full animate-rise gap-8 sm:rounded-card sm:border sm:bg-card sm:p-card-3xl sm:shadow-card", wide ? "max-w-2xl" : "max-w-[35rem]")}>
       {steps}
       {heading}
       {children}

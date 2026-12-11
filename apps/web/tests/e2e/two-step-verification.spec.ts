@@ -40,6 +40,8 @@ test.describe("two-step verification: enrolment", () => {
       "https://apps.apple.com/app/google-authenticator/id388497605",
     );
     const secret = await setupKey(page);
+    await expect(page.getByText(secret, { exact: true })).toBeHidden();
+    await page.getByText("Can't scan it?").click();
     await expect(page.getByText(secret, { exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
 

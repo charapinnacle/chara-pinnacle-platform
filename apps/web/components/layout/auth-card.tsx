@@ -8,13 +8,20 @@ type AuthCardProps = {
   icon?: LucideIcon;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  // Two columns of content (the two-step setup): the card takes the whole width of the page, see the auth layout.
+  wide?: boolean;
 };
 
 export const cardDividerClassName = "border-t pt-6";
 
-export function AuthCard({ title, description, icon: Icon, children, footer }: AuthCardProps) {
+export function AuthCard({ title, description, icon: Icon, children, footer, wide }: AuthCardProps) {
   return (
-    <Card elevated padding="xl" className="mx-auto w-full max-w-lg gap-6 rounded-card">
+    <Card
+      elevated
+      padding="xl"
+      data-wide={wide || undefined}
+      className={cn("mx-auto w-full gap-6 rounded-card", wide ? "max-w-2xl" : "max-w-lg")}
+    >
       {title || Icon ? (
         <div className={cn("grid gap-2", Icon && "justify-items-center text-center")}>
           {Icon ? (

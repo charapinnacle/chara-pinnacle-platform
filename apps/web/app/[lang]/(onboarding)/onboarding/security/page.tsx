@@ -26,12 +26,9 @@ export default async function OnboardingSecurityPage({ params }: PageProps<"/[la
     <OnboardingPanel
       steps={<OnboardingSteps kind="company" current={1} />}
       title="Secure your account"
+      wide
       description={`As the owner you can see applicants' documents and your company's billing, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
     >
-      <p className="text-body leading-relaxed">
-        You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the Passwords
-        app on iPhone, then enter the code it shows. You never need to pay for one.
-      </p>
       <EnrolmentStartForm first next={onboardingPath(lang, "welcome")} />
     </OnboardingPanel>
   );

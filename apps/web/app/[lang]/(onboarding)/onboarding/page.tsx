@@ -445,10 +445,6 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
         description={`As ${organization.role === "owner" ? "the owner" : "an admin"} of ${organization.displayName} you will manage its team, billing, job orders and candidates, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
       >
         <Card padding="lg" elevated className="gap-5">
-          <p className="text-body leading-relaxed">
-            You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the
-            Passwords app on iPhone, then enter the code it shows. You never need to pay for one.
-          </p>
           <EnrolmentStartForm first next={onboardingPath(lang)} />
         </Card>
       </OnboardingPanel>

@@ -69,7 +69,7 @@ export function verifyButton(page: Page) {
 }
 
 export async function setupKey(page: Page): Promise<string> {
-  const key = (await page.locator("code").innerText()).trim();
+  const key = ((await page.locator("code").textContent()) ?? "").trim();
   expect(key).toMatch(/^[A-Z2-7]{16,}$/);
   return key;
 }
