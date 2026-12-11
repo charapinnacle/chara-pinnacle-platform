@@ -229,7 +229,7 @@ test.describe("Vacancies from a workforce requirement (FR-M1 AC9, AC10)", () => 
     await expect(section(page).getByText("without your company name")).toHaveCount(0);
   });
 
-  test("with the limits enforced, an employer at 3 of 3 open vacancies still gets the drafts and nothing opens", async ({
+  test("with the limits enforced, an employer at 10 of 10 open vacancies still gets the drafts and nothing opens", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -241,7 +241,7 @@ test.describe("Vacancies from a workforce requirement (FR-M1 AC9, AC10)", () => 
          recruitment_preference, status)
        select ${literal(team.id)}, 'Open vacancy ' || n, btrim(repeat('Weld steel frames in our Hamburg workshop. ', 2)), '7212', 'C', 'DE',
          'Hamburg', 'full_time', 'both', 'open'
-       from generate_series(1, 3) n`,
+       from generate_series(1, 10) n`,
     );
     const id = seedRequirement(team, "open");
 
@@ -252,7 +252,7 @@ test.describe("Vacancies from a workforce requirement (FR-M1 AC9, AC10)", () => 
     expect(linked(id).map((row) => row.status)).toEqual(["draft", "draft"]);
     expect(
       query<{ n: number }>(`select count(*)::int as n from public.jobs where organization_id = ${literal(team.id)} and status = 'open'`)[0].n,
-    ).toBe(3);
+    ).toBe(10);
     restoreLimits();
   });
 });

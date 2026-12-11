@@ -133,11 +133,11 @@ The source documents disagreed on these points, or left a gap. In the Conflict c
 | C16 | Tier assignment. The reply's feature list (1.2) and limits table (1.3) disagree on priority visibility for Professional (included vs optional boost) and on multi-country requirements (Enterprise only vs Professional and Enterprise). Not defined: "limited" multi-country requirements on Basic; "included or available" priority visibility on Enterprise; the tier of `available_workforce_search`; `shortlisting` (not mentioned by the reply); CSV export of the applicant list (not mentioned by the reply). | Follow the 1.3 table (C3); `shortlisting` on every paid plan; the other three stay unset; CSV export on every paid plan. | Before launch (`plan_features` rows) | open; needs owner confirmation |
 | C17 | Does the monthly candidate-submissions limit (C3) apply to direct applications in Phase 1, and what happens when the cap is reached? | It applies to partner submissions only, a later phase; direct applications are not capped in Phase 1. | Week 3 (applications); with C11 | open |
 
-Initial limits (C3). A `+` means the seeded number can be raised per organization.
+Initial limits (C3). A `+` means the seeded number can be raised per organization. Active job postings were 3 and 15 for Basic and Professional until the owner raised them to 10 and 30 (migration `20270326100000_paid_employer_vacancy_limits.sql`).
 
 | Limit or feature | Basic | Professional | Enterprise |
 |---|---|---|---|
-| Active job postings | 3 | 15 | 50+ |
+| Active job postings | 10 | 30 | 50+ |
 | Active workforce requirements | 3 | 15 | 50+ |
 | Team members | 1 | 5 | 15+ |
 | Monthly messages | 100 | 500 | 2,000+ |

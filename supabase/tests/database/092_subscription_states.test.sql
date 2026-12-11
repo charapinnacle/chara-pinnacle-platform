@@ -53,7 +53,7 @@ select is(pg_temp.pay(:'o1', 'sub_1', '2026-10-05T10:00:05Z', 'trial_inv', 0, 't
 select is(pg_temp.sub_row(:'o1'), 'trialing|employer_starter|-|-', 'AC1: the status is trialing after it');
 select is((select trial_ends_at from billing.subscriptions where organization_id = :'o1'), '2026-11-04T10:00:00Z'::timestamptz, 'AC1: trial_ends_at is the end of the trial');
 select is(private.org_plan_code(:'o1'), 'employer_starter', 'AC1: the organisation is on employer_starter');
-select is(private.org_limit(:'o1', 'active_jobs'), 3, 'AC1: and has the active_jobs limit of the plan');
+select is(private.org_limit(:'o1', 'active_jobs'), 10, 'AC1: and has the active_jobs limit of the plan');
 select is((select count(*) from billing.orders where organization_id = :'o1'), 0::bigint, 'AC1: the zero-amount invoice wrote no order');
 select is(pg_temp.applied_audit_rows(:'o1'), 'subscription.activated:->trialing payment.succeeded:trialing>trialing', 'AC1: two billing.event_applied rows exist, the first from no status to trialing');
 
@@ -365,8 +365,10 @@ select lives_ok(
   'AC9: any number of canceled rows are accepted'
 );
 
--- AC10: limits after a reactivation and after a downgrade keep the data.
+-- AC10: limits after a reactivation and after a downgrade keep the data. The scenario is written for a Basic limit of
+-- 3 open vacancies, set here.
 update private.settings set value = 'true' where key = 'entitlements_enforced';
+update billing.plan_limits set limit_value = 3 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
 create temp table t_r as select pg_temp.org_on('employer_starter', 'canceled') as org;
 select pg_temp.owner_of((select org from t_r)) as r_owner \gset
 select pg_temp.seed_job(format('{"title": "R paused %s", "status": "paused"}', n)::jsonb, (select org from t_r)) as r_job from generate_series(1, 4) n;

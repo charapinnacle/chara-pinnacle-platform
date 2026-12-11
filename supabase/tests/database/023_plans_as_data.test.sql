@@ -92,8 +92,8 @@ select results_eq(
     where plan_code like '%employer%' and limit_key in ('active_jobs', 'members') order by plan_code, limit_key$$,
   $$values
     ('employer_enterprise', 'active_jobs', 50), ('employer_enterprise', 'members', 15),
-    ('employer_professional', 'active_jobs', 15), ('employer_professional', 'members', 5),
-    ('employer_starter', 'active_jobs', 3), ('employer_starter', 'members', 1),
+    ('employer_professional', 'active_jobs', 30), ('employer_professional', 'members', 5),
+    ('employer_starter', 'active_jobs', 10), ('employer_starter', 'members', 1),
     ('free_employer', 'active_jobs', 0), ('free_employer', 'members', 0)$$,
   'the seeded limits are the owner''s numbers and every plan has both limits defined'
 );
@@ -197,7 +197,7 @@ select is(
 );
 select is(
   pg_temp.read_as(null, 'anon', 'aal1', $$select format('%s|%s|%s|%s|%s|%s|%s|%s|%s', code, name, price_minor, currency, interval, trial_days, limits ->> 'active_jobs', limits ->> 'members', features) from public.v_plans where code = 'employer_professional'$$),
-  'employer_professional|Professional|7900|EUR|month|30|15|5|["advanced_partner_search", "advanced_worker_search", "analytics_advanced", "available_workforce_search", "chara_match", "csv_export", "multi_country_requirements", "shortlisting", "worker_search"]',
+  'employer_professional|Professional|7900|EUR|month|30|30|5|["advanced_partner_search", "advanced_worker_search", "analytics_advanced", "available_workforce_search", "chara_match", "csv_export", "multi_country_requirements", "shortlisting", "worker_search"]',
   'a plan row carries code, name, price, currency, interval, trial days, limits and features'
 );
 select is(
@@ -331,8 +331,8 @@ select is(
 -- Limits, features and the guard (entitlements_enforced false by default)
 select is(private.org_limit(:'n', 'active_jobs'), 0, 'free_employer: no open vacancies');
 select is(private.org_limit(:'n', 'members'), 0, 'free_employer: no members besides the owner');
-select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'o', 'members'), '3/1', 'Basic: 3 vacancies and 1 member');
-select is(private.org_limit((select trialing from t_plan_org), 'active_jobs') || '/' || private.org_limit((select trialing from t_plan_org), 'members'), '15/5', 'Professional: 15 vacancies and 5 members');
+select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'o', 'members'), '10/1', 'Basic: 10 vacancies and 1 member');
+select is(private.org_limit((select trialing from t_plan_org), 'active_jobs') || '/' || private.org_limit((select trialing from t_plan_org), 'members'), '30/5', 'Professional: 30 vacancies and 5 members');
 select is(private.org_limit(:'e', 'active_jobs') || '/' || private.org_limit(:'e', 'members'), '50/15', 'Enterprise: 50 vacancies and 15 members');
 select is(private.org_limit(:'o', 'no_such_limit'), null, 'a limit that no plan row defines is null');
 select is(private.has_feature(:'n', 'shortlisting'), true, 'while limits are not enforced every feature is available to an organization that never subscribed');
@@ -368,8 +368,8 @@ select is(private.has_feature(:'n', 'shortlisting'), false, 'enforced: the free 
 select is(private.has_feature(:'l', 'shortlisting'), false, 'enforced: a lapsed organization has no feature');
 select is(private.has_feature((select recruitment from t_plan_org), 'shortlisting'), false, 'enforced: an unknown plan code denies a feature');
 select is(private.has_feature(gen_random_uuid(), 'shortlisting'), false, 'enforced: an organization that does not exist has no feature');
-select lives_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 2)$$, :'o'), 'enforced: 2 of 3 vacancies may open another');
-select throws_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 3)$$, :'o'), 'P0001', 'CHARA_LIMIT_REACHED', 'enforced: 3 of 3 is refused');
+select lives_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 9)$$, :'o'), 'enforced: 9 of 10 vacancies may open another');
+select throws_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 10)$$, :'o'), 'P0001', 'CHARA_LIMIT_REACHED', 'enforced: 10 of 10 is refused');
 select throws_ok(format($$select private.assert_within_limit(%L, 'members', 0)$$, :'n'), 'P0001', 'CHARA_LIMIT_REACHED', 'enforced: the free plan allows no member');
 select throws_ok(format($$select private.assert_within_limit(%L, 'members', 1)$$, :'o'), 'P0001', 'CHARA_LIMIT_REACHED', 'enforced: Basic allows 1 member, the owner');
 select throws_ok(
@@ -393,7 +393,7 @@ select pg_temp.new_org(:'adm2') as e2 \gset
 select pg_temp.subscribe(:'e2', 'employer_enterprise', 'active');
 select is(
   private.org_limit(:'e', 'active_jobs') || '/' || private.org_limit(:'e2', 'active_jobs') || '/' || private.org_limit((select trialing from t_plan_org), 'active_jobs'),
-  '80/50/15', 'an override applies to its organization only'
+  '80/50/30', 'an override applies to its organization only'
 );
 select lives_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 79)$$, :'e'), 'enforced: 79 of 80 may open another');
 select throws_ok(format($$select private.assert_within_limit(%L, 'active_jobs', 80)$$, :'e'), 'P0001', 'CHARA_LIMIT_REACHED', 'enforced: 80 of 80 is refused');
@@ -474,10 +474,10 @@ select pg_temp.new_org(:'own1') as tr \gset
 select pg_temp.subscribe(:'tr', 'employer_starter', 'trialing', now() + interval '20 days');
 create temp table t_sub_before as
 select s.organization_id, md5(s::text) as hash from billing.subscriptions s where s.organization_id in (:'o', :'tr');
-select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'tr', 'active_jobs'), '3/3', 'before the change Basic allows 3 vacancies, active or trialing');
-update billing.plan_limits set limit_value = 4 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
+select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'tr', 'active_jobs'), '10/10', 'before the change Basic allows 10 vacancies, active or trialing');
+update billing.plan_limits set limit_value = 11 where plan_code = 'employer_starter' and limit_key = 'active_jobs';
 update billing.plans set trial_days = 14, name = 'Standard' where code = 'employer_starter';
-select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'tr', 'active_jobs'), '4/4',
+select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'tr', 'active_jobs'), '11/11',
   'a new limit applies right after the update, with no function redefined, to an active and a trialing subscription');
 select is(
   pg_temp.read_as(null, 'anon', 'aal1', $$select format('%s|%s', trial_days, name) from public.v_plans where code = 'employer_starter'$$),
@@ -535,7 +535,7 @@ select results_eq(
   $$select entity_type, entity_id, metadata ->> 'plan_code', metadata ->> 'limit_key', metadata -> 'before', metadata -> 'after'
     from audit.log where id > (select id from t_audit_baseline) and action = 'billing.plan_changed'
       and metadata ->> 'table' = 'plan_limits' and metadata ->> 'operation' = 'update'$$,
-  $$values ('plan', 'employer_starter', 'employer_starter', 'active_jobs', '{"limit_value": 3}'::jsonb, '{"limit_value": 4}'::jsonb)$$,
+  $$values ('plan', 'employer_starter', 'employer_starter', 'active_jobs', '{"limit_value": 10}'::jsonb, '{"limit_value": 11}'::jsonb)$$,
   'a limit update names the plan and the limit key next to the changed value'
 );
 
@@ -633,7 +633,7 @@ select is(
   private.org_plan_code(:'rc') || '/' || private.org_limit(:'rc', 'active_jobs') || '/' || private.org_limit(:'rc', 'members'),
   'recruitment_probe/10/3', 'an organization of that type resolves its plan and limits through the same helpers'
 );
-select is(private.org_limit(:'o', 'active_jobs'), 4, 'the employer limits are unaffected');
+select is(private.org_limit(:'o', 'active_jobs'), 11, 'the employer limits are unaffected');
 
 -- The index the trial lookup reads by (FR-A2, D36)
 create function pg_temp.explain_lines(p_sql text) returns setof text
