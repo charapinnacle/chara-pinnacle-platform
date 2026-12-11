@@ -1,5 +1,5 @@
 begin;
-select plan(80);
+select plan(84);
 
 \ir jobs_fixture.inc
 
@@ -105,8 +105,8 @@ select set_config('t.owner', :'own1', true) as owner_set \gset
 select results_eq(
   $$select plan_code, limit_value from billing.plan_limits where limit_key = 'active_jobs' and plan_code like '%employer%'
     order by plan_code$$,
-  $$values ('employer_enterprise', 50), ('employer_professional', 30), ('employer_starter', 10), ('free_employer', 0)$$,
-  'active_jobs is 50, 30 and 10 for the paid plans and 0, not null, for free_employer'
+  $$values ('employer_enterprise', 50), ('employer_professional', 30), ('employer_starter', 10), ('free_employer', 3)$$,
+  'active_jobs is 50, 30 and 10 for the paid plans and 3 for free_employer'
 );
 select is(
   (select value from private.settings where key = 'entitlements_enforced'), 'false'::jsonb,
@@ -173,7 +173,7 @@ select is(
 );
 select is(
   (select pg_temp.val_as(:'adm2', 'aal1', $$select organization_id || '|' || plan_name || '|' || active_jobs_limit || '|' || open_jobs from public.v_org_limits$$)),
-  current_setting('t.b') || '|Free|0|0', 'and reads only the row of Beta, on the free plan with a limit of 0'
+  current_setting('t.b') || '|Free|3|0', 'and reads only the row of Beta, on the free plan with its 3 vacancies'
 );
 select is(
   (select split_part(pg_temp.call_as(null, 'anon', 'select * from public.v_org_limits'), '|', 1)), '42501',
@@ -195,7 +195,8 @@ select is(
   null, 'the member limit helper answers null for an organisation the caller is not a member of'
 );
 
--- AC2: the setting is read in every stored form; an organisation that never subscribed has a limit of 0.
+-- AC2: the setting is read in every stored form; an organisation that never subscribed has the 3 vacancies of the
+-- free plan.
 create temp table t_forms (form text, value jsonb, org uuid, drafts uuid[], results text[]);
 insert into t_forms (form, value) values
   ('false', 'false'), ('missing', null), ('true', 'true'), ('text', '"true"');
@@ -217,12 +218,12 @@ select is(
 );
 select is(
   (select count(*) from t_forms f, unnest(f.results) r
-   where f.form in ('true', 'text') and r = 'P0001|CHARA_LIMIT_REACHED|active_jobs'), 10::bigint,
-  'with jsonb true and with jsonb "true" every publish is refused with CHARA_LIMIT_REACHED (limit 0)'
+   where f.form in ('true', 'text') and r = 'P0001|CHARA_LIMIT_REACHED|published_jobs'), 4::bigint,
+  'with jsonb true and with jsonb "true" the fourth and the fifth publish are refused with CHARA_LIMIT_REACHED, detail published_jobs'
 );
 select is(
-  (select count(*) from t_forms f where f.form in ('true', 'text') and pg_temp.open_count(f.org) = 0), 2::bigint,
-  'and nothing opened'
+  (select count(*) from t_forms f where f.form in ('true', 'text') and pg_temp.open_count(f.org) = 3), 2::bigint,
+  'and the first 3 opened'
 );
 
 -- AC3: publish at the boundary for each plan.
@@ -302,21 +303,52 @@ select is(pg_temp.set_status(:'own1', :'c1', 'open'), 'ok', 'the first publish s
 select is(pg_temp.set_status(:'own1', :'c2', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'the next is refused');
 select is(pg_temp.open_count(:'count_org'), 3::bigint, 'draft, paused, closed, filled, deleted and the other organisation are not counted');
 
--- AC6: free plan, lapsed, past due and trialing organisations.
+-- AC6: free plan, lapsed, past due and trialing organisations. The free plan gives its 3 vacancies once: a first
+-- publish counts every vacancy ever published, a reopening counts the open ones.
 select pg_temp.set_enforced('true');
 select pg_temp.org_on(null) as free_org \gset
-select (pg_temp.seed(:'free_org', 'draft'))[1] as free_job \gset
-select is(pg_temp.set_status(:'own1', :'free_job', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'an organisation with no subscription, enforcement on: refused (limit 0)');
+select pg_temp.seed(:'free_org', 'draft', 5);
+select is(
+  pg_temp.publish_drafts(:'own1', :'free_org'),
+  array['ok', 'ok', 'ok', 'P0001|CHARA_LIMIT_REACHED|published_jobs', 'P0001|CHARA_LIMIT_REACHED|published_jobs'],
+  'an organisation with no subscription, enforcement on: 3 vacancies publish, the fourth and the fifth are refused with detail published_jobs'
+);
+select pg_temp.close_open(:'own1', :'free_org', 2);
+select is(
+  pg_temp.publish_drafts(:'own1', :'free_org'),
+  array['P0001|CHARA_LIMIT_REACHED|published_jobs', 'P0001|CHARA_LIMIT_REACHED|published_jobs'],
+  'closing two of them gives no new free vacancy'
+);
+select id as free_closed from public.jobs where organization_id = :'free_org' and status = 'closed' order by id limit 1 \gset
+delete from public.jobs where organization_id = :'free_org' and status = 'closed' and id <> :'free_closed';
+select is(
+  (select published from private.published_job_counts where organization_id = :'free_org')
+    || '/' || (select count(*) from public.jobs where organization_id = :'free_org' and status <> 'draft'),
+  '3/2', 'after the owner deletes one for good the organisation still has 3 published vacancies on record, and 2 rows'
+);
+select is(
+  pg_temp.publish_drafts(:'own1', :'free_org'),
+  array['P0001|CHARA_LIMIT_REACHED|published_jobs', 'P0001|CHARA_LIMIT_REACHED|published_jobs'],
+  'so deleting one gives no new free vacancy either'
+);
+select is(pg_temp.set_status(:'own1', :'free_closed', 'open'), 'ok', 'a closed one reopens: reopening counts the open vacancies, 1 of 3');
 select pg_temp.org_on('employer_starter', 'canceled') as lapsed \gset
 select (pg_temp.seed(:'lapsed', 'draft'))[1] as lapsed_draft \gset
-select (pg_temp.seed(:'lapsed', 'paused'))[1] as lapsed_paused \gset
-select is(pg_temp.set_status(:'own1', :'lapsed_draft', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'a lapsed organisation, enforcement on: refused to publish');
+select a[1] as lapsed_p1, a[2] as lapsed_p2, a[3] as lapsed_p3, a[4] as lapsed_p4 from (select pg_temp.seed(:'lapsed', 'paused', 4) a) s \gset
+select is(pg_temp.set_status(:'own1', :'lapsed_draft', 'open'), 'P0001|CHARA_LIMIT_REACHED|published_jobs', 'a lapsed organisation that has published 4 vacancies, enforcement on: refused a new one');
 select pg_temp.set_enforced('false');
-select is(pg_temp.set_status(:'own1', :'lapsed_draft', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'enforcement off: still refused to publish');
-select is(pg_temp.set_status(:'own1', :'lapsed_paused', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'and to reopen a paused vacancy');
+select is(pg_temp.set_status(:'own1', :'lapsed_draft', 'open'), 'P0001|CHARA_LIMIT_REACHED|published_jobs', 'enforcement off: still refused to publish');
+select is(pg_temp.set_status(:'own1', :'lapsed_p1', 'open'), 'ok', 'while a paused vacancy reopens: the free plan allows 3 open');
 select pg_temp.set_enforced(null);
-select is(pg_temp.set_status(:'own1', :'lapsed_paused', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'with the setting row missing as well');
-select is(pg_temp.set_status(:'own1', :'free_job', 'open'), 'ok', 'while a never-subscribed organisation publishes when enforcement is off');
+select is(
+  array[pg_temp.set_status(:'own1', :'lapsed_p2', 'open'), pg_temp.set_status(:'own1', :'lapsed_p3', 'open'), pg_temp.set_status(:'own1', :'lapsed_p4', 'open')],
+  array['ok', 'ok', 'P0001|CHARA_LIMIT_REACHED|active_jobs'],
+  'with the setting row missing as well: the second and third reopen and a fourth open vacancy is refused by the open count'
+);
+select is(
+  pg_temp.publish_drafts(:'own1', :'free_org'), array['ok', 'ok'],
+  'while a never-subscribed organisation publishes when enforcement is off'
+);
 select pg_temp.set_enforced('true');
 select pg_temp.org_on('employer_starter', 'past_due') as past_due \gset
 select pg_temp.org_on('employer_starter', 'trialing') as trialing \gset

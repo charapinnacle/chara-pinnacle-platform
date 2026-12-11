@@ -29,6 +29,10 @@ vi.mock("@/lib/supabase/server", () => ({
       calls.push(["from", table]);
       return builder();
     },
+    rpc: async (name: string) => {
+      calls.push(["rpc", name]);
+      return result;
+    },
   }),
 }));
 vi.mock("@/lib/dal/session", () => ({
@@ -42,7 +46,7 @@ vi.mock("@/lib/dal/organizations", () => ({
   },
 }));
 
-const { getPricingViewer, listPublicPlans } = await import("@/lib/dal/pricing");
+const { getFreeVacancyAllowance, getPricingViewer, listPublicPlans } = await import("@/lib/dal/pricing");
 const { listSoldPlans } = await import("@/lib/dal/billing");
 
 const row = (overrides: Record<string, unknown> = {}) => ({
@@ -122,6 +126,19 @@ describe("the plans that can be bought (FR-G2, read through the pricing reader)"
     result = { data: [row({ code: "staffing_partner", price_minor: 5900 })], error: null };
     expect((await listSoldPlans("staffing_company")).map((plan) => plan.code)).toEqual(["staffing_partner"]);
     expect(calls).toContainEqual(["eq", "org_type", "staffing_company"]);
+  });
+});
+
+describe("the free vacancies of an employer", () => {
+  it("reads the number through the function a visitor may call, and gives null without the reason when the read fails", async () => {
+    result = { data: 3, error: null };
+    expect(await getFreeVacancyAllowance()).toBe(3);
+    expect(calls).toEqual([["rpc", "free_vacancy_allowance"]]);
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    result = { data: null, error: { code: "08006", message: "connection lost" } };
+    expect(await getFreeVacancyAllowance()).toBeNull();
+    log.mockRestore();
   });
 });
 

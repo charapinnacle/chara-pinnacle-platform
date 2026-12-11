@@ -6,8 +6,9 @@
 -- employer_professional (7900) is the price of the pricing source and is not confirmed by the owner (C10).
 -- employer_enterprise has no price yet: it is not public, not sold and never sent to the payment provider (C10).
 -- The display name Basic for employer_starter is open (C13); the plan code does not change.
--- free_employer is the fallback plan of an organization without a subscription: no open vacancies, no team members
--- besides the owner, no features, past applicants read-only (C11).
+-- free_employer is the fallback plan of an organization without a subscription: its first 3 vacancies (an allowance
+-- given once, migration 20270327100000_first_vacancies_free.sql), no team members besides the owner, no features, past
+-- applicants read-only (C11).
 
 insert into billing.plans (code, org_type, name, price_minor, currency, interval, trial_days, is_public, is_default_trial, contact_sales, sort)
 values
@@ -19,7 +20,7 @@ on conflict (code) do nothing;
 
 insert into billing.plan_limits (plan_code, limit_key, limit_value)
 values
-  ('free_employer', 'active_jobs', 0),
+  ('free_employer', 'active_jobs', 3),
   ('free_employer', 'members', 0),
   ('employer_starter', 'active_jobs', 10),
   ('employer_starter', 'members', 1),

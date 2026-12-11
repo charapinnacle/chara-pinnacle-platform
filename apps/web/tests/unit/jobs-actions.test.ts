@@ -439,6 +439,24 @@ describe("changeJobStatus at the plan limit (FR-C6 AC11)", () => {
     log.mockRestore();
   });
 
+  it("turns the detail published_jobs into the prompt of the used free vacancies, and reports no open-vacancy prompt", async () => {
+    const freeRow = { data: { plan_name: "Free", active_jobs_limit: 3, open_jobs: 1 }, error: null };
+    maybeSingleMock.mockResolvedValueOnce(refusal("CHARA_LIMIT_REACHED", "P0001", "published_jobs")).mockResolvedValueOnce(freeRow);
+    await expect(changeJobStatus("acme-bau", jobId, "open")).resolves.toEqual({
+      limitReached: { planName: "Free", limit: 3, used: 1, allowanceUsed: true },
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a plain message for published_jobs when the limit cannot be read", async () => {
+    maybeSingleMock
+      .mockResolvedValueOnce(refusal("CHARA_LIMIT_REACHED", "P0001", "published_jobs"))
+      .mockResolvedValueOnce({ data: null, error: { code: "08006", message: "connection lost" } });
+    await expect(changeJobStatus("acme-bau", jobId, "open")).resolves.toEqual({
+      message: "The free vacancies of your plan are all published. Upgrade your plan to publish more.",
+    });
+  });
+
   it("maps CHARA_FORBIDDEN with the detail unknown_plan to the generic access message, without the detail", async () => {
     maybeSingleMock.mockResolvedValueOnce({
       data: null,

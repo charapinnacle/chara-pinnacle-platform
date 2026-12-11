@@ -622,9 +622,9 @@ Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, in
 
 **AC2 · The enforcement setting is read in every stored form** (database test (pgTAP))
 
-- Given an organisation that never had a subscription (resolves to free_employer, limit 0) and private.settings entitlements_enforced stored as jsonb false, jsonb true, jsonb "true" and with no row
+- Given an organisation that never had a subscription (resolves to free_employer, 3 vacancies) and private.settings entitlements_enforced stored as jsonb false, jsonb true, jsonb "true" and with no row
 - When the organisation publishes a draft vacancy under each form
-- Then with false and with the row missing, 5 publishes of 5 drafts all succeed; with jsonb true and with jsonb "true" the publish is refused with CHARA_LIMIT_REACHED (limit 0)
+- Then with false and with the row missing, 5 publishes of 5 drafts all succeed; with jsonb true and with jsonb "true" 3 drafts publish and the fourth and fifth are refused with CHARA_LIMIT_REACHED, detail published_jobs
 
 **AC3 · Publish at the boundary for each plan** (database test (pgTAP))
 
@@ -646,9 +646,9 @@ Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, in
 
 **AC6 · Free plan, lapsed, past due and trialing organisations** (database test (pgTAP))
 
-- Given an organisation with no subscription row and enforcement true; a lapsed organisation (one canceled subscription row) once with enforcement false and once true; an organisation with a past_due subscription and one with a trialing subscription on employer_starter, both with 2 open vacancies
+- Given an organisation with no subscription row, 5 drafts and enforcement true; a lapsed organisation (one canceled subscription row) with a draft and 4 paused vacancies, once with enforcement true, once false and once with the setting missing; an organisation with a past_due subscription and one with a trialing subscription on employer_starter, both with 2 open vacancies
 - When each publishes or reopens a vacancy
-- Then the organisation without subscription and the lapsed organisation (under both settings) are refused with CHARA_LIMIT_REACHED (limit 0); the past_due and trialing organisations keep the Basic limit of 3 and may publish a third vacancy
+- Then the organisation without subscription publishes 3 vacancies and is refused the fourth and fifth with CHARA_LIMIT_REACHED, detail published_jobs, also after closing two of them and deleting one for good (private.published_job_counts still says 3), while a closed one reopens; the lapsed organisation is refused a new vacancy under every setting (published_jobs), reopens 3 paused ones and is refused the fourth by the open count (active_jobs); the past_due and trialing organisations keep the Basic limit of 3 and may publish a third vacancy
 
 **AC7 · Downgrade keeps data and blocks creation over the limit** (database test (pgTAP))
 
@@ -672,7 +672,7 @@ Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, in
 
 - Given Enforcement on and a Basic organisation with 10 open vacancies, an admin and a member viewing a draft
 - When the admin presses Publish, then closes one open vacancy and presses Publish again
-- Then the first attempt keeps the vacancy a draft and shows a prompt stating the plan name from billing.plans, the limit and the usage ("10 of 10 open vacancies"), a link Upgrade to org/[slug]/billing and a hint to pause or close a vacancy; after closing one vacancy the publish succeeds; the member sees no Publish action
+- Then the first attempt keeps the vacancy a draft and shows a prompt stating the plan name from billing.plans, the limit and the usage ("10 of 10 open vacancies"), a link Upgrade to org/[slug]/billing and a hint to pause or close a vacancy; after closing one vacancy the publish succeeds; the member sees no Publish action; a Free organisation that has published 3 vacancies is shown "3 of 3 free vacancies published" with the Upgrade link and no hint to pause or close
 
 **AC11 · Error mapping** (unit test (Vitest))
 
@@ -689,7 +689,7 @@ Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, in
 ### Data and validation
 
 - billing.plan_limits(plan_code, limit_key = 'active_jobs', limit_value integer >= 0 or null; null means unlimited for a known plan)
-- seed values: employer_starter 3, employer_professional 15, employer_enterprise 50, free_employer 0 (never empty)
+- seed values: employer_starter 10, employer_professional 30, employer_enterprise 50, free_employer 3 (never empty)
 - private.settings key entitlements_enforced: jsonb boolean, read as value #>> '{}', default false, missing row reads as false
 - organisation plan: private.org_plan_code(org); no subscription or a canceled one resolves to free_employer; trialing, active and past_due keep their plan
 - limits are administrator-editable records; until the editing screen exists a change is made by migration
@@ -725,7 +725,7 @@ Basic and Professional now allow 10 and 30 open vacancies (OPEN_QUESTIONS.md, in
 - C11 (open): when entitlements_enforced is switched on is open; the default is to seed the numbers now and switch enforcement on with the billing work package (week 4); it must be true at go-live. The lapse rules apply regardless of the setting.
 - C9 (open): on downgrade the default is keep data, block creation over the limit.
 - Enterprise per-organisation values: billing.organization_limit_overrides is later phase (ARCHITECTURE 10.1); until it exists the Enterprise limit is changed on the plan row by migration.
-- C11 (open): the contents of free_employer (0 open vacancies, no feature rows) are to be confirmed by CHARA.
+- C11: free_employer gives the first 3 vacancies, once (owner's decision of 2026-12-11); its other contents (no feature rows) are to be confirmed by CHARA.
 - The trigger in ARCHITECTURE 10.4 counts without locking and without the deleted_at filter; the implementation is assumed to serialise per organisation (AC9) and to ignore soft-deleted vacancies (AC5).
 - C13 (open): the display name of the lowest paid plan (Basic or Starter) is open; the prompt uses the plan name from billing.plans.
 

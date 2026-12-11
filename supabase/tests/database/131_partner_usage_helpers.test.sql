@@ -218,7 +218,7 @@ select is(
 );
 select is(
   pg_temp.usage(:'adm', 'org_usage', :'e'),
-  'active_jobs=0/0;active_requirements=0/0;members=2/0;messages_per_month=0/0',
+  'active_jobs=0/3;active_requirements=0/0;members=2/0;messages_per_month=0/0',
   'an employer reads its own keys, the Phase 2 employer keys included and no partner key'
 );
 select is(
@@ -282,7 +282,7 @@ update private.settings set value = 'true' where key = 'release_partner_director
 -- billing_usage: the same keys, still owner or admin at aal2 --------------------------------------------------------------
 select is(pg_temp.usage(:'ow', 'billing_usage', :'r', 'aal2'), pg_temp.usage(:'mb', 'org_usage', :'r'),
   'the owner at aal2 reads the partner keys on billing_usage with the counts of org_usage');
-select is(pg_temp.usage(:'own1', 'billing_usage', :'e', 'aal2'), 'active_jobs=0/0;active_requirements=0/0;members=2/0;messages_per_month=0/0',
+select is(pg_temp.usage(:'own1', 'billing_usage', :'e', 'aal2'), 'active_jobs=0/3;active_requirements=0/0;members=2/0;messages_per_month=0/0',
   'an employer gets the Phase 2 employer keys');
 select is(pg_temp.usage(:'ow', 'billing_usage', :'r', 'aal1'), 'P0001|CHARA_FORBIDDEN|aal2_required', 'the gate is not loosened: aal1 is refused');
 select is(pg_temp.usage(:'mb', 'billing_usage', :'r', 'aal2'), 'P0001|CHARA_FORBIDDEN|', 'and a member is refused');
@@ -348,11 +348,16 @@ select is(
 update private.settings set value = '10' where key = 'limit_prompt_per_org_key_hour_max';
 update private.settings set value = 'false' where key = 'release_partner_directories';
 select is(pg_temp.prompt(:'ow', :'r', 'members'), '42501|CHARA_FORBIDDEN|release_off', 'a partner cannot report while release 2a is off');
+insert into public.jobs (organization_id, title, description, occupation_id, industry_code, country_code, city, employment_type,
+  recruitment_preference, status)
+select :'e', 'Open ' || n, 'Weld steel frames in our Hamburg workshop. Weld steel frames in our Hamburg workshop.', '7212', 'C', 'DE',
+  'Hamburg', 'full_time', 'both', 'open'
+from generate_series(1, 3) n;
 select is(pg_temp.call_as(:'adm', 'authenticated', format('select public.record_job_limit_prompt(%L)', :'e'), 'aal1'), 'ok',
   'the old name still works for an employer, which release 2a does not gate');
 select is(
   (select metadata from audit.log where action = 'limit.prompt_shown' and entity_id = :'e'),
-  jsonb_build_object('limit_key', 'active_jobs', 'plan_code', 'free_employer', 'limit', 0, 'used', 0),
+  jsonb_build_object('limit_key', 'active_jobs', 'plan_code', 'free_employer', 'limit', 3, 'used', 3),
   'and records the open-vacancy prompt through record_limit_prompt'
 );
 update private.settings set value = 'true' where key = 'release_partner_directories';

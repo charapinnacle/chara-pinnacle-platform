@@ -8,7 +8,7 @@ import { Bullets, PlanCard } from "@/components/public/plan-card";
 import { PricingTabs } from "@/components/public/pricing-tabs";
 import type { OrganizationType } from "@/lib/billing/limits";
 import { planCard, planLink, RECOMMENDED_PLAN_CODE, viewerNote, type PricingViewer, type PublicPlan } from "@/lib/billing/pricing";
-import { getPricingViewer, listPublicPlans } from "@/lib/dal/pricing";
+import { getFreeVacancyAllowance, getPricingViewer, listPublicPlans } from "@/lib/dal/pricing";
 import { releasedSwitches } from "@/lib/dal/release";
 import type { ReleaseSwitch } from "@/lib/release";
 import { signUpPath } from "@/lib/routes";
@@ -91,7 +91,12 @@ function PlanList({
 // The partner tabs are shown only while release 2a is on (FR-L5); until then the page is the employer page of Phase 1.
 export default async function PricingPage({ params }: PageProps<"/[lang]/pricing">) {
   const { lang } = await params;
-  const [plans, viewer, released] = await Promise.all([listPublicPlans(), getPricingViewer(), releasedSwitches()]);
+  const [plans, viewer, released, freeVacancies] = await Promise.all([
+    listPublicPlans(),
+    getPricingViewer(),
+    releasedSwitches(),
+    getFreeVacancyAllowance(),
+  ]);
   const partners = released.includes("release_partner_directories");
   const [recruitmentPlans, staffingPlans] = partners
     ? await Promise.all([listPublicPlans("recruitment_company"), listPublicPlans("staffing_company")])
@@ -147,6 +152,11 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
       <div className="grid gap-3 border-t pt-8 text-body leading-7 text-muted-foreground lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
         <h2 className="text-h2 text-foreground">Good to know</h2>
         <div className="grid max-w-[65ch] gap-3">
+          {freeVacancies ? (
+            <p>
+              {`Every employer publishes ${freeVacancies === 1 ? "its first vacancy" : `its first ${freeVacancies} vacancies`} free. Publishing more needs a paid plan.`}
+            </p>
+          ) : null}
           <p>All prices exclude VAT.</p>
           <p>A paid plan does not make an organisation verified or move its vacancies up in search results.</p>
           {partners ? (

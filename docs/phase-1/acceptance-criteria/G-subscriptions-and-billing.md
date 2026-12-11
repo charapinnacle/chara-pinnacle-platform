@@ -16,7 +16,7 @@
 
 - Given the seeded database
 - When billing.plan_limits and billing.plan_features are read
-- Then active_jobs is 10, 30 and 50 and members is 1, 5 and 15 for employer_starter, employer_professional and employer_enterprise; free_employer has active_jobs 0 and members 0; all 4 plans have both limit rows with a non-null value (100 % defined); shortlisting exists for the three paid plans; analytics_advanced exists for employer_professional and employer_enterprise only; free_employer has no feature row; no limit row uses a later-phase key (active_requirements, messages_per_month, candidate_submissions_per_month, partner_invitations_per_requirement) and no feature row uses a later-phase key (advanced_worker_search, advanced_partner_search, chara_match, corridors, available_workforce_search, job_order_access, multi_partner_invitation, analytics_enterprise, multi_country_requirements, priority_visibility)
+- Then active_jobs is 10, 30 and 50 and members is 1, 5 and 15 for employer_starter, employer_professional and employer_enterprise; free_employer has active_jobs 3 and members 0; all 4 plans have both limit rows with a non-null value (100 % defined); shortlisting exists for the three paid plans; analytics_advanced exists for employer_professional and employer_enterprise only; free_employer has no feature row; no limit row uses a later-phase key (active_requirements, messages_per_month, candidate_submissions_per_month, partner_invitations_per_requirement) and no feature row uses a later-phase key (advanced_worker_search, advanced_partner_search, chara_match, corridors, available_workforce_search, job_order_access, multi_partner_invitation, analytics_enterprise, multi_country_requirements, priority_visibility)
 
 **AC3 · Plan values change without a code change** (database test (pgTAP))
 
@@ -481,7 +481,7 @@
 
 - Given Lapsed organisation L (paused vacancy, one member invitation to send) and organisation N that never subscribed, each with one applied application
 - When with entitlements_enforced false the owner of L reopens the paused vacancy and calls invite_member, and the owner of N sets an application to shortlisted, opens a vacancy and calls invite_member; then entitlements_enforced is set to true and the owner of N repeats the three calls
-- Then for L the reopening raises CHARA_LIMIT_REACHED with detail active_jobs and the invitation raises CHARA_LIMIT_REACHED with detail members; with the setting false the three calls of N succeed; with the setting true they raise CHARA_FEATURE_NOT_IN_PLAN (read_only_free_plan), CHARA_LIMIT_REACHED (active_jobs) and CHARA_LIMIT_REACHED (members)
+- Then for L the reopening succeeds (within the 3 vacancies of free_employer) and the invitation raises CHARA_LIMIT_REACHED with detail members; with the setting false the three calls of N succeed; with the setting true they raise CHARA_FEATURE_NOT_IN_PLAN (read_only_free_plan), CHARA_LIMIT_REACHED (published_jobs: N has published 3 vacancies) and CHARA_LIMIT_REACHED (members)
 
 **AC9 · Checkout availability and the one-live-subscription rule** (database test (pgTAP))
 
@@ -518,7 +518,7 @@
 - subscriptions.last_provider_event_at: timestamptz
 - partial unique index: one non-canceled subscription per organisation; check: organisation type is a company type
 - private.settings.entitlements_enforced: jsonb boolean read with value #>> '{}', default false; lapse rules apply regardless of it
-- free_employer limits: active_jobs 0, members 0, no features
+- free_employer limits: active_jobs 3 (the first 3 vacancies, given once), members 0, no features
 - billing.orders written only for a payment.succeeded with amount_minor > 0
 
 ### States and transitions
@@ -576,7 +576,7 @@
 
 ### Open points and assumed defaults
 
-- C11 (open): when entitlements_enforced is switched on and the contents of free_employer. Default assumed: limits 0, no features, past applicants read-only; lapse rules apply whether or not enforcement is on; for an organisation that never subscribed the restrictions follow the setting.
+- C11 (open): when entitlements_enforced is switched on and the contents of free_employer. Default assumed: the first 3 vacancies (given once), every other limit 0, no features, past applicants read-only; lapse rules apply whether or not enforcement is on; for an organisation that never subscribed the restrictions follow the setting.
 - C12 (open): whether the members limit counts the owner. Default assumed: the owner counts, and invitations on a lapsed organisation are refused by members limit 0.
 - C9 (open): behaviour on downgrade above the new limits. Default assumed: keep data, block opening further vacancies over the limit.
 - P12 (open): suspension and the subscription. Default assumed: the subscription is left as is (no pause, cancellation or refund).

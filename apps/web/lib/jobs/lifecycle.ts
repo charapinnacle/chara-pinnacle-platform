@@ -56,7 +56,8 @@ export function isStaleOpen(status: JobStatus, statusChangedAt: string, now: Dat
   return status === "open" && now.getTime() - new Date(statusChangedAt).getTime() > STALE_AFTER_DAYS * DAY_MS;
 }
 
-export type LimitPrompt = { planName: string; limit: number; used: number };
+// allowanceUsed: the free plan's vacancies are all published, so pausing or closing one makes no room for a new one.
+export type LimitPrompt = { planName: string; limit: number; used: number; allowanceUsed?: true };
 
 // The prompt of the close and fill dialogs when applications still wait for a decision (FR-C2): closing or filling does
 // not change their stage, so the employer is pointed to them before confirming.

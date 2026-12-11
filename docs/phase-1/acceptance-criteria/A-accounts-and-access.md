@@ -251,7 +251,7 @@
 
 - C14 (open): which identifier is mandatory per country and how it is validated. Default: any one identifier of the three kinds, format check and normalisation only, trial refusal by matching normalised value; no external register lookup.
 - C15 (open, owner confirmation): card at checkout when the trial starts, not at registration. Default: checkout; registration collects no payment details.
-- C11 (open): contents of free_employer. Default: active_jobs 0, no features, past applicants read-only; restrictions apply once entitlements_enforced is true.
+- C11 (open): contents of free_employer. Default: active_jobs 3 (the first 3 vacancies, given once), no features, past applicants read-only; restrictions apply once entitlements_enforced is true.
 - The identifier is stored on organizations and copied to billing.customers (registration_number or vat_id) at checkout, where trial eligibility is decided (D4). 'Had a trial' means a billing.subscriptions row of any organisation with the same normalised identifier has trial_ends_at set.
 - The trial flag is kept in the audit metadata and evaluated at checkout; it is not returned to the browser, so a user cannot probe whether another company has used a trial.
 - Duplicate identifiers are not blocked (the SOP flags them only); a match without a trial changes nothing.

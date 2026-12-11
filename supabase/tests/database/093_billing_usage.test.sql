@@ -99,8 +99,8 @@ select is(pg_temp.usage(:'own2', :'p'), 'active_jobs=0/30;active_requirements=0/
 select is(pg_temp.usage(:'adm', :'o'), 'active_jobs=7/30;active_requirements=0/15;members=3/5;messages_per_month=0/500', 'AC7: the admin at aal2 reads the same');
 select is(pg_temp.usage(:'own2', :'b'), 'active_jobs=10/10;active_requirements=0/3;members=1/1;messages_per_month=0/100', 'AC7: a Basic organisation reads 10 of 10 vacancies and 1 of 1 members (the owner counts, C12)');
 select is(pg_temp.usage(:'own2', :'d'), 'active_jobs=12/10;active_requirements=0/3;members=1/1;messages_per_month=0/100', 'AC7: an organisation downgraded to Basic reads 12 of 10: the limit is not applied to the data');
-select is(pg_temp.usage(:'own2', :'f'), 'active_jobs=0/0;active_requirements=0/0;members=1/0;messages_per_month=0/0', 'AC9: an organisation that never subscribed reads the limits of the free plan');
-select is(pg_temp.usage(:'own2', :'l'), 'active_jobs=0/0;active_requirements=0/0;members=1/0;messages_per_month=0/0', 'AC5: a lapsed organisation reads the limits of the free plan');
+select is(pg_temp.usage(:'own2', :'f'), 'active_jobs=0/3;active_requirements=0/0;members=1/0;messages_per_month=0/0', 'AC9: an organisation that never subscribed reads the limits of the free plan');
+select is(pg_temp.usage(:'own2', :'l'), 'active_jobs=0/3;active_requirements=0/0;members=1/0;messages_per_month=0/0', 'AC5: a lapsed organisation reads the limits of the free plan');
 select is(pg_temp.usage(:'adm2', :'e'), 'active_jobs=0/50;active_requirements=0/50;members=1/15;messages_per_month=0/2000', 'AC7: an Enterprise organisation reads the limits of its plan');
 
 update billing.plan_limits set limit_value = null where plan_code = 'employer_enterprise' and limit_key = 'members';
