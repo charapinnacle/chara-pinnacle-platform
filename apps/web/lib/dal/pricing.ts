@@ -25,6 +25,15 @@ export async function listPublicPlans(orgType: OrganizationType = "employer"): P
   return z.array(publicPlanSchema).parse(data);
 }
 
+// The number of vacancies an employer publishes without a paid plan. The free plan is not public, so a visitor reads its
+// limit through a function. A failed read leaves the line out of the page; the plans still show.
+export async function getFreeVacancyAllowance(): Promise<number | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("free_vacancy_allowance");
+  if (error) console.error("The free vacancy allowance could not be loaded", { code: error.code, message: error.message });
+  return error ? null : data;
+}
+
 // Who reads the page decides which link a plan card carries. The first organisation the person owns or administers is
 // the one the links lead to. A failed organisation read leaves the viewer unknown, so that the plans still show and no
 // link is promised.

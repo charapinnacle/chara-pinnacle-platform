@@ -314,14 +314,14 @@ select pg_temp.seed_app('applied', (select org from t_n8)) as n8_app1 \gset
 select pg_temp.seed_app('applied', (select org from t_n8)) as n8_app2 \gset
 create function pg_temp.invite_as(p_user uuid, p_org uuid, p_email text) returns text
 language sql as $$ select pg_temp.call_as(p_user, 'authenticated', format('select public.invite_member(%L, %L, ''member'')', p_org, p_email), 'aal2') $$;
-select is(pg_temp.set_status(:'l8_owner', :'l8_job', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'AC8: with the setting false the lapsed owner cannot reopen the paused vacancy');
-select is(pg_temp.invite_as(:'l8_owner', (select org from t_l8), 'l8@example.test'), 'P0001|CHARA_LIMIT_REACHED|members', 'AC8: nor invite a member');
+select is(pg_temp.set_status(:'l8_owner', :'l8_job', 'open'), 'ok', 'AC8: with the setting false the lapsed owner reopens a paused vacancy, within the 3 of the free plan');
+select is(pg_temp.invite_as(:'l8_owner', (select org from t_l8), 'l8@example.test'), 'P0001|CHARA_LIMIT_REACHED|members', 'AC8: but cannot invite a member');
 select is(pg_temp.set_as(:'n8_owner', :'n8_app1', 'shortlisted', null, 'aal2'), 'ok', 'AC8: with the setting false the owner of the organisation that never subscribed shortlists');
 select is(pg_temp.set_status(:'n8_owner', :'n8_job1', 'open'), 'ok', 'AC8: opens a vacancy');
 select is(pg_temp.invite_as(:'n8_owner', (select org from t_n8), 'n8a@example.test'), 'ok', 'AC8: and invites a member');
 update private.settings set value = 'true' where key = 'entitlements_enforced';
 select is(pg_temp.set_as(:'n8_owner', :'n8_app2', 'shortlisted', null, 'aal2'), 'P0001|CHARA_FEATURE_NOT_IN_PLAN|read_only_free_plan', 'AC8: with the setting true the same owner is refused a status change');
-select is(pg_temp.set_status(:'n8_owner', :'n8_job2', 'open'), 'P0001|CHARA_LIMIT_REACHED|active_jobs', 'AC8: is refused a vacancy');
+select is(pg_temp.set_status(:'n8_owner', :'n8_job2', 'open'), 'P0001|CHARA_LIMIT_REACHED|published_jobs', 'AC8: is refused a fourth vacancy');
 select is(pg_temp.invite_as(:'n8_owner', (select org from t_n8), 'n8b@example.test'), 'P0001|CHARA_LIMIT_REACHED|members', 'AC8: and an invitation');
 update private.settings set value = 'false' where key = 'entitlements_enforced';
 

@@ -262,7 +262,7 @@
 - P17: moving an applicant back from Shortlisted; default assumed: not possible (only Interview, Offer or Not selected).
 - P13: how long a share stays valid after Hired or Not selected; default assumed: 30 days, setting share_expiry_days_after_final.
 - P14: undo window for declines; default assumed: no undo; a confirmation step lists applicants and reason before anything is applied.
-- C11: contents of free_employer and when entitlements_enforced is switched on; default assumed: limits 0, no feature rows, past applicants read-only, status changes and notes refused; lapse rules apply regardless of the setting.
+- C11: contents of free_employer and when entitlements_enforced is switched on; default assumed: the first 3 vacancies (given once), every other limit 0, no feature rows, past applicants read-only, status changes and notes refused; lapse rules apply regardless of the setting.
 - C16: whether shortlisting is included in every paid plan; default assumed: yes.
 - erase_user pseudonymises application rows while application_events is append-only; the append-only trigger needs a narrow audited exception for erase_user, as ARCHITECTURE section 12 requires for audit.log.
 

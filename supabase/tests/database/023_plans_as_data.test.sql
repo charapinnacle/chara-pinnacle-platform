@@ -1,5 +1,5 @@
 begin;
-select plan(147);
+select plan(149);
 
 \ir organizations_fixture.inc
 
@@ -94,7 +94,7 @@ select results_eq(
     ('employer_enterprise', 'active_jobs', 50), ('employer_enterprise', 'members', 15),
     ('employer_professional', 'active_jobs', 30), ('employer_professional', 'members', 5),
     ('employer_starter', 'active_jobs', 10), ('employer_starter', 'members', 1),
-    ('free_employer', 'active_jobs', 0), ('free_employer', 'members', 0)$$,
+    ('free_employer', 'active_jobs', 3), ('free_employer', 'members', 0)$$,
   'the seeded limits are the owner''s numbers and every plan has both limits defined'
 );
 select results_eq(
@@ -329,7 +329,18 @@ select is(
 );
 
 -- Limits, features and the guard (entitlements_enforced false by default)
-select is(private.org_limit(:'n', 'active_jobs'), 0, 'free_employer: no open vacancies');
+select is(private.org_limit(:'n', 'active_jobs'), 3, 'free_employer: 3 vacancies');
+select is(
+  pg_temp.read_as(null, 'anon', 'aal1', 'select public.free_vacancy_allowance()::text'), '3',
+  'a visitor reads the number of free vacancies of an employer, although the free plan is not public'
+);
+select is(
+  (select count(*)::integer from pg_proc p
+   where p.oid = 'public.free_vacancy_allowance()'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']
+     and has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute')),
+  1, 'that function is a definer with an empty search path, open to visitors and signed-in users and closed to service_role'
+);
 select is(private.org_limit(:'n', 'members'), 0, 'free_employer: no members besides the owner');
 select is(private.org_limit(:'o', 'active_jobs') || '/' || private.org_limit(:'o', 'members'), '10/1', 'Basic: 10 vacancies and 1 member');
 select is(private.org_limit((select trialing from t_plan_org), 'active_jobs') || '/' || private.org_limit((select trialing from t_plan_org), 'members'), '30/5', 'Professional: 30 vacancies and 5 members');
@@ -352,8 +363,8 @@ select is(
   'none', 'the dialog of an organization on a paid plan shows no limit while limits are not enforced'
 );
 select throws_ok(
-  format($$select private.assert_within_limit(%L, 'active_jobs', 0)$$, :'l'), 'P0001', 'CHARA_LIMIT_REACHED',
-  'a lapsed organization cannot open a vacancy although limits are not enforced'
+  format($$select private.assert_within_limit(%L, 'active_jobs', 3)$$, :'l'), 'P0001', 'CHARA_LIMIT_REACHED',
+  'a lapsed organization is held to the 3 vacancies of the free plan although limits are not enforced'
 );
 select throws_ok(
   format($$select private.assert_within_limit(%L, 'members', 1)$$, :'l'), 'P0001', 'CHARA_LIMIT_REACHED',

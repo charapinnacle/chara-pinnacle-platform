@@ -68,15 +68,16 @@ test.describe("vacancy plan limits", () => {
     await other.context.close();
   });
 
-  test("FR-C6 AC10: a Free organization is told it has 0 of 0 open vacancies in use, and reopening a paused vacancy is checked the same way", async ({
+  test("FR-C6 AC10: a Free organization that has published its 3 free vacancies is told so, and reopening a paused vacancy on a paid plan is checked against the open ones", async ({
     page,
   }) => {
     const acme = await newCompany();
+    for (const title of ["Closed one", "Closed two", "Closed three"]) seedJob(acme, { title, status: "closed" });
     const draft = seedJob(acme, { title: "Free draft" });
     await logIn(page, acme.owner, jobUrl(acme.slug, draft));
     await page.getByRole("button", { name: "Publish", exact: true }).click();
-    const free = page.getByRole("alert").filter({ hasText: "open vacancies" });
-    await expect(free).toContainText("Your Free plan has 0 of 0 open vacancies in use.");
+    const free = page.getByRole("alert").filter({ hasText: "free vacancies" });
+    await expect(free).toContainText("Your Free plan has 3 of 3 free vacancies published.");
     await expect(free).not.toContainText("Pause or close");
     await expect(free.getByRole("link", { name: /upgrade your plan/i })).toHaveAttribute("href", `/en/org/${acme.slug}/billing`);
     expect(jobStatus(draft)).toBe("draft");

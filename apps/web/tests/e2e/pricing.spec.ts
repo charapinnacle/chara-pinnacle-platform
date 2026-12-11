@@ -150,6 +150,7 @@ test.describe("which plans and what they list (FR-H2 AC5, AC6, AC11)", () => {
     `);
 
     await page.goto("/en/pricing");
+    await expect(page.getByText("Every employer publishes its first 3 vacancies free. Publishing more needs a paid plan.")).toBeVisible();
 
     for (const [name, vacancies, members] of [
       ["Basic", "10 active vacancies", "1 team member"],

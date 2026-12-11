@@ -7,6 +7,7 @@ let partnerPlans: Record<string, PublicPlan[]> = {};
 let viewer: PricingViewer = { kind: "visitor" };
 let failure: Error | null = null;
 let released: string[] = [];
+let freeVacancies: number | null = 3;
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal/pricing", () => ({
@@ -15,6 +16,7 @@ vi.mock("@/lib/dal/pricing", () => ({
     return type === "employer" ? plans : (partnerPlans[type] ?? []);
   },
   getPricingViewer: async () => viewer,
+  getFreeVacancyAllowance: async () => freeVacancies,
 }));
 vi.mock("@/lib/dal/release", () => ({ releasedSwitches: async () => released }));
 
@@ -47,9 +49,20 @@ beforeEach(() => {
   viewer = { kind: "visitor" };
   failure = null;
   released = [];
+  freeVacancies = 3;
 });
 
 describe("the pricing page (FR-H2)", () => {
+  it("says how many vacancies an employer publishes free, and leaves the line out when the number is unknown or none", async () => {
+    expect(renderToStaticMarkup(await PricingPage(props))).toContain("Every employer publishes its first 3 vacancies free. Publishing more needs a paid plan.");
+    freeVacancies = 1;
+    expect(renderToStaticMarkup(await PricingPage(props))).toContain("Every employer publishes its first vacancy free.");
+    for (const none of [0, null]) {
+      freeVacancies = none;
+      expect(renderToStaticMarkup(await PricingPage(props))).not.toContain("Every employer publishes");
+    }
+  });
+
   it("renders one card per plan record, in the order given, with the price excluding VAT and the limits of its own record", async () => {
     const html = renderToStaticMarkup(await PricingPage(props));
 

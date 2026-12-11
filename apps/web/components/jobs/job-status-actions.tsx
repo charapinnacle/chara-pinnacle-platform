@@ -65,11 +65,13 @@ export function JobStatusActions({ slug, jobId, status, billingHref, inProgress,
       {prompt ? (
         <Notice tone="warning" role="alert">
           <p className="font-medium">
-            Your {prompt.planName} plan has {prompt.used} of {prompt.limit} open vacancies in use.
+            {prompt.allowanceUsed
+              ? `Your ${prompt.planName} plan has ${prompt.limit} of ${prompt.limit} free vacancies published.`
+              : `Your ${prompt.planName} plan has ${prompt.used} of ${prompt.limit} open vacancies in use.`}
           </p>
           <p>
             This vacancy was not opened.{" "}
-            {prompt.used > 0 && prompt.limit > 0 ? (
+            {!prompt.allowanceUsed && prompt.used > 0 && prompt.limit > 0 ? (
               <>
                 Pause or close another vacancy to make room, or <TextLink href={billingHref}>upgrade your plan</TextLink>.
               </>

@@ -151,6 +151,7 @@ const statusChangeSchema = z.object({ id: jobIdSchema, to: z.enum(["open", "paus
 
 const CHANGED_ELSEWHERE = "This vacancy was changed by someone else, reload.";
 const LIMIT_REACHED = "Your plan's limit of open vacancies is reached. Pause or close a vacancy to make room.";
+const ALLOWANCE_USED = "The free vacancies of your plan are all published. Upgrade your plan to publish more.";
 
 // The prompt is the one place the plan limit is shown to a person, so each one is reported for the KPI of FR-C6; the
 // database records it only when the organization really is at its limit. Best effort, as recordInvalidForm.
@@ -168,6 +169,12 @@ async function limitRefusal(supabase: Client, organizationId: string): Promise<J
   return { limitReached };
 }
 
+// The trigger refused a first publish because the free plan's vacancies are all published (detail published_jobs).
+async function allowanceRefusal(organizationId: string): Promise<JobActionResult> {
+  const limit = await getJobLimit(organizationId).catch(() => null);
+  return limit ? { limitReached: { ...limit, allowanceUsed: true } } : { message: ALLOWANCE_USED };
+}
+
 // The database guard decides which change is allowed; a refusal as an invalid transition means another person moved the
 // vacancy since this page was loaded, so the message names the status it has now.
 async function statusRefusal(
@@ -177,6 +184,7 @@ async function statusRefusal(
   id: string,
 ): Promise<JobActionResult> {
   if (error.message === "CHARA_LIMIT_REACHED" && error.details === "active_jobs") return limitRefusal(supabase, organizationId);
+  if (error.message === "CHARA_LIMIT_REACHED" && error.details === "published_jobs") return allowanceRefusal(organizationId);
   if (error.message === "CHARA_INVALID_INPUT" && error.details === "city") return { message: CITY_BEFORE_PUBLISHING };
   if (error.message === "CHARA_INVALID_TRANSITION") {
     const { data } = await supabase.from("jobs").select("status").eq("id", id).eq("organization_id", organizationId).maybeSingle();

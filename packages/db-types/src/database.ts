@@ -2952,6 +2952,9 @@ isOneToOne: false
 "follower_count":
 { Args: { "p_org": string }; Returns: Json
                            },
+"free_vacancy_allowance":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "full_profile_cards":
 { Args: { "p_cards": (string)[],"p_org": string }; Returns: string[]
                            },

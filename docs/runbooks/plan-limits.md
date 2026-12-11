@@ -33,7 +33,7 @@ group by first_prompted_in, limit_key
 order by first_prompted_in desc, limit_key;
 ```
 
-A lapsed organisation has a limit of 0 and does not count as converted. The upgrade prompt of the profile pages reports each display, so the rows can grow by up to 10 per organisation, key and hour (the ceiling); the query reads them all, so run it quarterly. Record the quarter, the numbers per key and any decision (for example a change of limits, section 1) in the ticket for the review.
+A lapsed organisation is on the free plan (3 vacancies) and counts as converted only when it was prompted at a lower limit. The upgrade prompt of the profile pages reports each display, so the rows can grow by up to 10 per organisation, key and hour (the ceiling); the query reads them all, so run it quarterly. Record the quarter, the numbers per key and any decision (for example a change of limits, section 1) in the ticket for the review.
 
 ## 3. Go-live gate
 
@@ -49,4 +49,4 @@ The third file is the export of the release facts (`docs/runbooks/security-check
 
 The second file is the export of the sold plans with their limits, stored price and the amount Stripe holds (docs/runbooks/checkout.md, section 3); the same check fails when a sold plan is not mirrored. Run it in the release checklist. Delete both files afterwards: they hold no secret, but they are configuration of the production database.
 
-Switching enforcement on is one reviewed migration: `update private.settings set value = 'true' where key = 'entitlements_enforced'`. Before it, every organisation on `free_employer` can publish; after it, one without a subscription cannot (limit 0), which is the intended restriction and the reason the plans must be sellable (FR-G2) first.
+Switching enforcement on is one reviewed migration: `update private.settings set value = 'true' where key = 'entitlements_enforced'`. Before it, every organisation on `free_employer` can publish; after it, one without a subscription publishes its first 3 vacancies and no more (`free_employer`, `active_jobs` 3: the count is of every vacancy it ever published, kept in `private.published_job_counts` so that a deleted one still counts, and the refusal has the detail `published_jobs`), which is the intended restriction and the reason the plans must be sellable (FR-G2) first.
