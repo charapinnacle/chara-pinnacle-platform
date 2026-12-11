@@ -62,6 +62,14 @@ describe("the disclosures before the redirect (FR-G2 AC2)", () => {
     expect(items[3].text).toBe("Your subscription starts as the paid Basic plan and renews automatically every month.");
   });
 
+  it("states what is left of a free first month as the trial, although the company counts as having used its trial", () => {
+    const items = checkoutDisclosures(BASIC, true, 12);
+    expect(items[0]).toEqual({ title: "Trial period", text: "12 days of your free first month are left. Nothing is charged before it ends." });
+    expect(items[1].title).toBe("Price after the trial");
+    expect(checkoutDisclosures(BASIC, true, 1)[0].text).toBe("1 day of your free first month is left. Nothing is charged before it ends.");
+    expect(checkoutDisclosures(BASIC, true, 0)[0].text).toContain("There is no free trial");
+  });
+
   it("shows no trial for a plan whose record has none", () => {
     expect(checkoutDisclosures({ ...BASIC, trialDays: 0 }, false)[0].text).toContain("no free trial");
   });
@@ -95,6 +103,13 @@ describe("the plan changes offered on the billing page (FR-G5 AC8)", () => {
 });
 
 describe("the dates and amounts of a live subscription (FR-G5 AC4, AC5)", () => {
+  it("shows the end of a free first month and that nothing is charged, with no first payment", () => {
+    expect(planFacts({ ...NO_DATES, status: "trialing", trialEndsAt: "2026-11-04T09:30:00Z", freeMonth: true }, BASIC)).toEqual([
+      "Free month until 4 Nov 2026",
+      "No card is needed and nothing is charged. Choose a plan to continue after that date.",
+    ]);
+  });
+
   it("shows the end of the trial and the first payment of a trialing subscription", () => {
     expect(planFacts({ ...NO_DATES, status: "trialing", trialEndsAt: "2026-11-04T09:30:00Z" }, BASIC)).toEqual([
       "Trial ends 4 Nov 2026",

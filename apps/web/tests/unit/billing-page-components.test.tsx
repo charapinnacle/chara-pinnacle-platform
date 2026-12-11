@@ -20,6 +20,7 @@ const subscription = (over: Partial<Subscription>): Subscription => ({
   currentPeriodEnd: null,
   cancelAt: null,
   pastDueSince: null,
+  freeMonth: false,
   ...over,
 });
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -130,6 +131,30 @@ describe("the plan choices (FR-G5 AC9)", () => {
     expect(html).toContain('aria-label="Subscribe to Professional"');
     expect(html).not.toContain("free trial of");
     expect(text(html)).toContain("No free trial");
+  });
+
+  it("offers the plans during the free first month, with the day of the first payment and no second trial", () => {
+    const html = renderToStaticMarkup(
+      <PlanChoices
+        plans={[BASIC, PROFESSIONAL]}
+        checkoutHref={(code) => `/x?plan=${code}`}
+        offerTrial={false}
+        freeMonthEnds="2026-11-04T09:30:00Z"
+      />,
+    );
+    expect(html).toContain("Your first month is free until 4 Nov 2026, and no payment was taken. Choose a plan to continue after that.");
+    expect(html.match(/First payment on 4 Nov 2026/g)).toHaveLength(2);
+    expect(html).toContain('aria-label="Choose the Professional plan"');
+    expect(html).not.toContain("free trial");
+    expect(html).not.toContain("Subscribe");
+  });
+
+  it("says that a free first month has run out and that a plan chosen then is paid at once", () => {
+    const html = renderToStaticMarkup(
+      <PlanChoices plans={[BASIC]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial={false} freeMonthEnds="2026-11-04T09:30:00Z" freeMonthOver />,
+    );
+    expect(html).toContain("Your free first month ran until 4 Nov 2026, and no payment was taken. Choose a plan to continue.");
+    expect(html).toContain("First payment at once");
   });
 
   it("lists the plans with their prices and no way to buy while online payments are not set up", () => {

@@ -467,7 +467,7 @@
 
 **AC6 · Lapse pauses open vacancies in the same transaction** (database test (pgTAP))
 
-- Given Organisation O with 4 open, 1 draft, 1 closed, 1 filled and 1 already paused vacancy and an active subscription; another organisation with 2 open vacancies
+- Given a free plan that allows no vacancy (set for this scenario; with the 3 it gives, the 3 vacancies published first stay open, as the free-month scenarios of the same test file check); Organisation O with 4 open, 1 draft, 1 closed, 1 filled and 1 already paused vacancy and an active subscription; another organisation with 2 open vacancies
 - When subscription.deleted is applied for O, and in a second run the pause function is forced to raise
 - Then in the same transaction the 4 open vacancies become paused and the other 3 vacancies of O are unchanged; 4 audit rows are written (entity_type job, from open to paused, metadata chara.actor_fn pause_jobs_on_lapse); moderation_state is untouched; the vacancies of the other organisation are untouched; in the failing run the subscription status stays unchanged and the event is not applied
 

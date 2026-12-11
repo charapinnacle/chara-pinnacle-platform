@@ -1,5 +1,5 @@
 begin;
-select plan(145);
+select plan(166);
 
 \ir status_fixture.inc
 \ir billing_events_fixture.inc
@@ -210,7 +210,9 @@ select is(private.org_plan_code(:'o5'), 'free_employer', 'AC5: the organisation 
 select is(private.org_plan_code(:'none5'), 'free_employer', 'AC5: an organisation with no row resolves to free_employer');
 select is(private.org_plan_code((select org from t_only_canceled)), 'free_employer', 'AC5: so does one with only canceled rows, never null');
 
--- AC6: the lapse pauses the open vacancies in the same transaction.
+-- AC6: the lapse pauses the open vacancies in the same transaction. The scenario is written for a free plan that allows
+-- no vacancy, set here for AC6; what stays open with the 3 vacancies it gives is tested at the end of the file.
+update billing.plan_limits set limit_value = 0 where plan_code = 'free_employer' and limit_key = 'active_jobs';
 select pg_temp.new_org(:'own1') as o6 \gset
 select pg_temp.new_org(:'own2') as x6 \gset
 select pg_temp.new_org(:'own1') as f6 \gset
@@ -257,6 +259,8 @@ select is(pg_temp.applied_audit(:'f6'), 1::bigint, 'AC6: and the cancellation wr
 drop trigger refuse_pause on public.jobs;
 select is(public.billing_apply_event(:'f6_event'::uuid), 'applied', 'AC6: without the failure the retry applies the event');
 select is(pg_temp.job_states(:'f6'), 'F open:paused:visible', 'AC6: and pauses the vacancy');
+
+update billing.plan_limits set limit_value = 3 where plan_code = 'free_employer' and limit_key = 'active_jobs';
 
 -- AC7: a lapsed organisation is read-only for the employer, and withdrawal stays open.
 create temp table t_l as select pg_temp.org_on('employer_starter', 'canceled') as org;
@@ -426,6 +430,90 @@ select is(pg_temp.json_as(:'n8_owner', format('select subscription_ended from pu
 select is(pg_temp.json_as(pg_temp.member_of((select org from t_r)), format('select subscription_ended from public.v_org_limits where organization_id = %L', (select org from t_r))), '[{"subscription_ended": false}]'::jsonb, 'a reactivated organisation, whose old canceled row is kept, reads false');
 select is(pg_temp.json_as(:'own2', format('select subscription_ended from public.v_org_limits where organization_id = %L', (select org from t_l))), '[]'::jsonb, 'a user outside the organisation reads no row');
 select is(split_part(pg_temp.call_as(null, 'anon', 'select subscription_ended from public.v_org_limits', 'aal1'), '|', 1), '42501', 'an anonymous caller is refused');
+
+-- The free first month (migration 20270328100000_free_first_month.sql). F1 chooses a plan during it, the free month of
+-- F2 has run out with 5 open vacancies, the one of F3 ends in 3 days.
+select pg_temp.new_org(:'own1') as f1 \gset
+select pg_temp.new_org(:'own1') as f2 \gset
+select pg_temp.new_org(:'own2') as f3 \gset
+select private.start_free_month(o) from unnest(array[:'f1', :'f2', :'f3', :'f1']::uuid[]) o;
+select is(
+  (select string_agg(format('%s|%s|%s', plan_code, status, provider), ',') from billing.subscriptions where organization_id in (:'f1', :'f2', :'f3')),
+  'employer_starter|trialing|none,employer_starter|trialing|none,employer_starter|trialing|none',
+  'the free month is one trialing subscription on Basic with no provider, also when it is started twice'
+);
+select is(
+  pg_temp.json_as(:'own1', format('select free_month, status from public.v_my_subscription where organization_id = %L', :'f1'), 'aal2'),
+  '[{"status": "trialing", "free_month": true}]'::jsonb, 'the owner reads it as a free month'
+);
+select is(
+  pg_temp.json_as(:'own1', format('select free_month from public.v_my_subscription where organization_id = %L', :'c_active'), 'aal2'),
+  '[{"free_month": false}]'::jsonb, 'and a subscription of a provider as none'
+);
+
+update billing.subscriptions set trial_ends_at = now() + interval '9 days 5 hours' where organization_id = :'f1';
+select is(pg_temp.checkout_as(:'own1', :'f1'), 'ok', 'checkout is open during the free month');
+select is(
+  (current_setting('t.result')::jsonb ->> 'trial_days')::integer, 10,
+  'the trial of the provider is what is left of the free month, in whole days rounded up'
+);
+select is(
+  pg_temp.activate(:'f1', 'sub_f1', 'trialing', '2026-12-12T00:00:00Z', 'employer_professional', '2026-12-22T00:00:00Z'),
+  'applied', 'the first event of the chosen plan is applied'
+);
+select is(
+  (select string_agg(format('%s|%s|%s', provider, status, plan_code), ',' order by provider) from billing.subscriptions where organization_id = :'f1'),
+  'none|canceled|employer_starter,null|trialing|employer_professional',
+  'the subscription of the provider takes the place of the free month, which is ended'
+);
+
+select pg_temp.seed_job(format('{"title": "F2 open %s", "status": "open"}', n)::jsonb, :'f2') from generate_series(1, 5) n;
+update public.jobs set published_at = '2026-11-01T00:00:00Z'::timestamptz + make_interval(days => right(title, 1)::integer)
+where organization_id = :'f2';
+update billing.subscriptions set trial_ends_at = now() - interval '1 hour' where organization_id = :'f2';
+update billing.subscriptions set trial_ends_at = now() + interval '3 days' where organization_id = :'f3';
+select is(
+  private.legal_entity_locked(:'f3') || '|' || private.legal_entity_locked(:'c_active'), 'false|true',
+  'a free month of an organisation without an identifier leaves the identifier open; a subscription of a provider locks it'
+);
+select is(
+  pg_temp.deliver('f3_cancel', 'subscription.canceled', pg_temp.sub_event(:'f3', 'employer_starter', 'canceled', 'sub_unknown'), '2026-12-12T00:00:00Z'),
+  'stale', 'the cancellation of a subscription the database never recorded is stale during a free month'
+);
+select is(
+  (select string_agg(format('%s|%s', provider, status), ',') from billing.subscriptions where organization_id = :'f3'),
+  'none|trialing', 'and leaves the free month as it is'
+);
+select is(private.end_free_months(), 0, 'while plans cannot be bought the daily job ends no free month');
+select is(
+  pg_temp.sub_row(:'f2') || '|' || (select count(*) from pgmq.q_notifications where message ->> 'kind' = 'trial_ending' and message ->> 'organization_id' = :'f3'),
+  'trialing|employer_starter|-|-|0', 'the free month that ran out goes on, and no reminder is sent'
+);
+update private.settings set value = 'true' where key = 'payments_available';
+select is(private.end_free_months(), 1, 'once plans can be bought the free month that ran out ends');
+select is(
+  (select count(*) || '|' || bool_or(message ? 'amount_minor') from pgmq.q_notifications
+   where message ->> 'kind' = 'trial_ending' and message ->> 'organization_id' = :'f3'),
+  '1|false', 'and three days before the end the owner is sent the trial_ending email, without an amount'
+);
+select is(
+  pg_temp.sub_row(:'f2') || '|' || private.org_plan_code(:'f2'), 'canceled|employer_starter|-|-|free_employer',
+  'its row is canceled and the organisation is on the free plan'
+);
+select is(
+  pg_temp.job_states(:'f2'),
+  'F2 open 1:open:visible,F2 open 2:open:visible,F2 open 3:open:visible,F2 open 4:paused:visible,F2 open 5:paused:visible',
+  'the 3 vacancies published first stay open, as many as the free plan gives, and the others are paused'
+);
+select is(
+  (select count(*) from audit.log where action = 'billing.free_month_ended' and entity_id = :'f2'), 1::bigint,
+  'one audit row records the end'
+);
+select is(private.end_free_months(), 0, 'a second run ends nothing');
+select is(pg_temp.sub_row(:'f3'), 'trialing|employer_starter|-|-', 'a free month that still runs is untouched');
+select is(pg_temp.checkout_as(:'own1', :'f2'), 'ok', 'after its free month the organisation can still choose a plan');
+select is((current_setting('t.result')::jsonb ->> 'trial_days')::integer, 0, 'without a second trial');
+update private.settings set value = 'false' where key = 'payments_available';
 
 select * from finish();
 rollback;

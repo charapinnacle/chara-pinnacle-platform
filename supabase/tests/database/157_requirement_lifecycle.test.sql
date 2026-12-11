@@ -524,7 +524,7 @@ select is(
   'applied', 'AC11: billing_apply_event applies the lapse');
 select is(pg_temp.lapse_states(:'o11'), 'L closed:closed,L draft:draft,L open 1:paused,L open 2:paused,L paused:paused',
   'AC11: the two open requirements are paused; draft, paused and closed are untouched');
-select is((select status::text from public.jobs where id = :'l_job'), 'paused', 'the vacancies are still paused as before (FR-C2)');
+select is((select status::text from public.jobs where id = :'l_job'), 'open', 'the one open vacancy stays open: the free plan gives 3 (FR-C6)');
 select is(
   (select count(*)::integer from audit.log where action = 'requirement.status_changed'
      and entity_id in (:'l_o1', :'l_o2') and actor_id is null and metadata ->> 'actor_fn' = 'pause_requirements_on_lapse'

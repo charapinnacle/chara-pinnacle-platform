@@ -32,6 +32,7 @@ const subscriptionSchema = z.object({
   current_period_end: z.string().nullable(),
   cancel_at: z.string().nullable(),
   past_due_since: z.string().nullable(),
+  free_month: z.boolean().nullable(),
 });
 
 const usageSchema = z.array(
@@ -48,6 +49,8 @@ export type Subscription = {
   currentPeriodEnd: string | null;
   cancelAt: string | null;
   pastDueSince: string | null;
+  // The free first month the platform gives at registration: no payment provider, no card, and the plans stay on offer.
+  freeMonth: boolean;
 };
 
 // The keys of the billing page: those its plans list, and the open workforce requirements while release 2b is on (FR-M4).
@@ -74,7 +77,7 @@ export async function getSubscription(organizationId: string): Promise<Subscript
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("v_my_subscription")
-    .select("plan_code, plan_name, status, trial_ends_at, current_period_end, cancel_at, past_due_since")
+    .select("plan_code, plan_name, status, trial_ends_at, current_period_end, cancel_at, past_due_since, free_month")
     .eq("organization_id", organizationId)
     .maybeSingle();
   if (error) throw new Error("The subscription could not be loaded", { cause: error });
@@ -88,6 +91,7 @@ export async function getSubscription(organizationId: string): Promise<Subscript
     currentPeriodEnd: row.current_period_end,
     cancelAt: row.cancel_at,
     pastDueSince: row.past_due_since,
+    freeMonth: row.free_month === true,
   };
 }
 

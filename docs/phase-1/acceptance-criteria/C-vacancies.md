@@ -162,7 +162,7 @@
 
 **AC4 · System pause on lapse is the only system transition** (database test (pgTAP))
 
-- Given an organisation with 3 open (one of them hidden by moderation), 1 draft, 1 paused and 1 closed vacancy that lapses to free_employer
+- Given a free plan that allows no vacancy (set for this scenario; with the 3 it gives, the 3 vacancies published first stay open, FR-G4) and an organisation with 3 open (one of them hidden by moderation), 1 draft, 1 paused and 1 closed vacancy that lapses to free_employer
 - When private.pause_jobs_on_lapse(org) runs with entitlements_enforced false and again with it true, and runs a second time on the same organisation; and, separately, an open->paused update runs with no authenticated user and no chara.actor_fn setting, and a draft->open update runs with chara.actor_fn set to 'pause_jobs_on_lapse'
 - Then the 3 open vacancies become paused with one audit row each (actor_id null, metadata actor_fn pause_jobs_on_lapse); the draft, the paused and the closed vacancy are untouched; the second run changes and writes nothing; the update without actor and setting is refused; the setting does not allow draft->open (refused with CHARA_INVALID_TRANSITION); no vacancy is deleted
 

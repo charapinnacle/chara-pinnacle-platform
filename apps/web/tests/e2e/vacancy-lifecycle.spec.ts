@@ -273,15 +273,19 @@ test.describe("vacancy lifecycle", () => {
     await other.close();
   });
 
-  test("FR-C2 AC4: when the organisation lapses its open vacancies are paused by the system, audited, and leave the public pages", async ({
+  test("FR-C2 AC4: when the organisation lapses the open vacancies above the 3 of the free plan are paused by the system, audited, and leave the public pages", async ({
     page,
   }) => {
     const acme = await newCompany();
+    const kept = ["Lapse kept one", "Lapse kept two", "Lapse kept three"].map((title, index) =>
+      seedJob(acme, { title, status: "open", createdAt: `now() - interval '${3 - index} hours'` }),
+    );
     const open = seedJob(acme, { title: "Lapse open", status: "open" });
     const hidden = seedJob(acme, { title: "Lapse hidden", status: "open", moderation: "hidden" });
     const draft = seedJob(acme, { title: "Lapse draft" });
 
     execute(`select private.pause_jobs_on_lapse(${literal(acme.id)})`);
+    expect(kept.map(jobStatus)).toEqual(["open", "open", "open"]);
     expect([jobStatus(open), jobStatus(hidden), jobStatus(draft)]).toEqual(["paused", "paused", "draft"]);
     expect(statusAudit(open)).toEqual([{ actor_id: null, metadata: { from: "open", to: "paused", actor_fn: "pause_jobs_on_lapse" } }]);
     expect(statusAudit(draft)).toEqual([]);

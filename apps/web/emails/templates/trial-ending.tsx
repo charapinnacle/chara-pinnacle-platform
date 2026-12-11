@@ -28,7 +28,7 @@ export const trialEnding: Template = {
           Your free trial{plan ? ` of the ${plan} plan` : ""} ends on {ends ?? "the date shown in your billing page"}.
           {amount ? ` After that the plan costs ${amount} per month, excluding VAT, charged to your payment method.` : ""}
         </Paragraph>
-        <Paragraph>Check your plan and payment method before then to keep your vacancies and limits.</Paragraph>
+        <Paragraph>Choose a plan or check your payment method before then to keep your vacancies and limits.</Paragraph>
         {slug ? <Action href={url(siteUrl, `/org/${slug}/billing`)}>Open billing</Action> : null}
       </Layout>
     );

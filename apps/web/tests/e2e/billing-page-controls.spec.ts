@@ -11,6 +11,7 @@ import {
   summaryValue,
 } from "./support/billing";
 import { DAY, fromNow, seedSubscription, softDeleteJob } from "./support/dashboard";
+import { execute, literal } from "./support/db";
 import { seedJob } from "./support/jobs";
 import { waitForHydration } from "./support/hydration";
 import { overflow } from "./support/login-page";
@@ -95,6 +96,23 @@ test.describe("billing page: usage against limits (FR-G5 AC7)", () => {
     } finally {
       restoreLimits();
     }
+  });
+
+  test("an organisation in its free first month sees when it ends, that nothing is charged, and the plans to choose from", async ({ page }) => {
+    const team = await newTeam(uniqueName("Month Bau"));
+    execute(`select private.start_free_month(${literal(team.id)})`);
+
+    await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));
+    await expect(summaryValue(page, "Plan")).toHaveText("Basic");
+    const plan = page.getByRole("region", { name: "Current plan" });
+    await expect(plan).toContainText("Free month until");
+    await expect(plan).toContainText("No card is needed and nothing is charged. Choose a plan to continue after that date.");
+    await expect(plan).not.toContainText("First payment");
+    const choices = page.getByRole("region", { name: "Choose a plan" });
+    await expect(choices).toContainText("Your first month is free until");
+    await expect(choices.getByRole("listitem").filter({ hasText: "Professional" })).toContainText("First payment on");
+    await expect(choices).not.toContainText("free trial");
+    await expectNoAxeViolations(page);
   });
 
   test("an Enterprise organisation is shown its plan and offered no plan change", async ({ page }) => {
