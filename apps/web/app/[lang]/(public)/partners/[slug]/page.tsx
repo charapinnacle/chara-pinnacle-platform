@@ -153,7 +153,7 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
         ) : null}
       </div>
     ) : null;
-  const share = <ShareLinks url={absoluteUrl(path)} text={profile.displayName} />;
+  const share = <ShareLinks url={absoluteUrl(path)} />;
   const actions = viewerIsMember ? (
     <div className="grid gap-3">
       <LinkButton href={workforceProfilePath(lang, profile.slug)}>Edit profile</LinkButton>

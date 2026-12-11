@@ -63,7 +63,7 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
               application={applications.get(job.id) ?? null}
               hiringRule={hiringRule}
             />
-            <ShareLinks url={absoluteUrl(`/${lang}/jobs/${job.id}`)} text={job.title} />
+            <ShareLinks url={absoluteUrl(`/${lang}/jobs/${job.id}`)} />
           </div>
         }
       />
