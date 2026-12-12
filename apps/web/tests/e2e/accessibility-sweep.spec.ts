@@ -101,6 +101,7 @@ const adminPages = (userId: string, organizationId: string, reportId: number): P
   "/[lang]/admin/retention": "/en/admin/retention",
   "/[lang]/admin/direct-hiring-rules": "/en/admin/direct-hiring-rules",
   "/[lang]/admin/industries": "/en/admin/industries",
+  "/[lang]/admin/occupations": "/en/admin/occupations",
 });
 
 const trustSafetyPages = (jobId: string): Pages => ({
