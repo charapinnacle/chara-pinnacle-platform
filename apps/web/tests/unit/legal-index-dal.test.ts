@@ -21,19 +21,19 @@ beforeEach(() => {
 });
 
 describe("listCurrentLegalDocuments (FR-H3 AC1)", () => {
-  it("reads the current view for the given slugs and returns the version, the date and the draft flag by slug", async () => {
+  it("reads the current view for the given slugs and returns the version and the date by slug", async () => {
     result = {
       data: [
-        { slug: "privacy-policy", version: 3, published_at: "2026-09-01T00:00:00Z", is_draft: false },
-        { slug: "cookie-policy", version: 1, published_at: "2026-08-01T00:00:00Z", is_draft: true },
+        { slug: "privacy-policy", version: 3, published_at: "2026-09-01T00:00:00Z" },
+        { slug: "cookie-policy", version: 1, published_at: "2026-08-01T00:00:00Z" },
       ],
       error: null,
     };
     const current = await listCurrentLegalDocuments(["privacy-policy", "cookie-policy", "worker-terms"]);
     expect(from).toHaveBeenCalledWith("v_legal_current");
     expect(inSlugs).toHaveBeenCalledWith("slug", ["privacy-policy", "cookie-policy", "worker-terms"]);
-    expect(current.get("privacy-policy")).toEqual({ version: 3, publishedAt: "2026-09-01T00:00:00Z", isDraft: false });
-    expect(current.get("cookie-policy")).toEqual({ version: 1, publishedAt: "2026-08-01T00:00:00Z", isDraft: true });
+    expect(current.get("privacy-policy")).toEqual({ version: 3, publishedAt: "2026-09-01T00:00:00Z" });
+    expect(current.get("cookie-policy")).toEqual({ version: 1, publishedAt: "2026-08-01T00:00:00Z" });
     expect(current.has("worker-terms")).toBe(false);
   });
 

@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { accountChoiceOptions, KIND_IS_FINAL } from "@/components/forms/account-kind-options";
-import { StatusBadge } from "@/components/feedback/status-badge";
 import { CheckboxField } from "@/components/forms/checkbox-field";
 import { FormButton } from "@/components/forms/form-button";
 import { FormErrorSummary } from "@/components/forms/form-error-summary";
@@ -12,9 +11,8 @@ import { PasswordField } from "@/components/forms/password-field";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { LegalLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
-import { PartnerDraftNotice } from "@/components/consent/partner-draft-notice";
 import { signUp } from "@/lib/actions/auth";
-import { agreementParts, agreementText, displayTitle, isDraftDocument } from "@/lib/validation/consents";
+import { agreementParts, agreementText, displayTitle } from "@/lib/validation/consents";
 import { invitationAccounts, type OrganizationType } from "@/lib/validation/team";
 import {
   signUpFormSchema,
@@ -65,8 +63,6 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
   const kind = useWatch({ control, name: "kind" });
   const shown = (kind && documents[kind]) || [];
   const agreement = agreementParts(shown, attestationWording);
-  // A partner choice says so in a notice above the box (PartnerDraftNotice).
-  const drafts = (kind === "worker" || kind === "company") && shown.some(isDraftDocument);
   const { summaryRef, submit } = useServerFormSubmit(form, {
     failureTitle: "Could not create the account",
     clearOnFailure: "password",
@@ -137,7 +133,6 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
         autoComplete="new-password"
         checklist
       />
-      {kind ? <PartnerDraftNotice choice={kind} documents={shown} /> : null}
       {shown.length > 0 ? (
         <CheckboxField
           control={control}
@@ -146,14 +141,6 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
           compact
           className="py-1.5"
           accessibleName={agreementText(agreement)}
-          meta={
-            drafts ? (
-              <>
-                <StatusBadge className="px-1.5 py-0 text-caption">Draft</StatusBadge>
-                <span>Some of these documents are not yet approved by legal counsel.</span>
-              </>
-            ) : undefined
-          }
         >
           <span>
             {agreement.map((part) =>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Notice } from "@/components/forms/notice";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { SettingDetails } from "@/components/public/setting-details";
@@ -12,12 +11,14 @@ import { parseLegalBody } from "@/lib/public/legal-body";
 import { partnerLegalSlugs } from "@/lib/public/navigation";
 import { PRIVACY_FIELDS, PRIVACY_POLICY_SLUG, settingRows } from "@/lib/public/setting-rows";
 import { legalPageMetadata } from "@/lib/seo/metadata";
+import { displayTitle } from "@/lib/validation/consents";
 import { cn } from "@/lib/utils";
 
 // A partner document has no page while release 2a is off (lib/public/navigation.ts); only then is the switch read.
 async function findDocument(slug: string) {
   if (partnerLegalSlugs.includes(slug) && !(await isReleased("release_partner_directories"))) return null;
-  return getLegalDocument(slug);
+  const document = await getLegalDocument(slug);
+  return document && { ...document, title: displayTitle(document.title) };
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/legal/[slug]">): Promise<Metadata> {
@@ -87,7 +88,6 @@ export default async function LegalPage({
           </div>
         ) : null}
         <div className="grid content-start gap-8 lg:col-start-1">
-          {document.isDraft ? <Notice role="note">Draft - not yet approved by legal counsel</Notice> : null}
           <div className="grid gap-4 text-base leading-7">
             {blocks.map((block, index) =>
               block.kind === "heading" ? (
@@ -116,7 +116,6 @@ export default async function LegalPage({
                 <li key={entry.version} className="grid gap-1">
                   <p className="text-small font-medium">
                     Version {entry.version} · {formatDate(entry.publishedAt)}
-                    {entry.isDraft ? " · Draft" : ""}
                   </p>
                   <p className="text-small leading-6 text-muted-foreground">{entry.changeSummary}</p>
                 </li>
