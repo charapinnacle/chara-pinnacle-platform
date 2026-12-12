@@ -285,11 +285,11 @@
 - When search_jobs runs with keyword "welder", and again with no keyword
 - Then with the keyword the order is A, C, B and D is absent (more relevant first; equal relevance: newer created_at first, then id; the plan has no effect); without keyword the order is created_at descending, then id
 
-**AC3 · Keyword and city matching is literal, accent-insensitive and whole-word** (database test (pgTAP))
+**AC3 · Keyword matching is literal, accent-insensitive and matches the start of words; city matching is whole-value** (database test (pgTAP))
 
 - Given Open vacancies V1 (title "Schweisser", description mentioning "Muenchen" and "München", city "München") and V2 (title "Welder", city "Hamburg")
-- When search_jobs runs with keyword "munchen", "WELDER", "welders", "welder hamburg" and "welder schweisser"; with city "munchen" and "Mün"; with keyword "'; drop table jobs; --"; with city "%" and "_"; and with a 100-character string of non-Latin characters
-- Then "munchen" finds V1 and "WELDER" finds V2; "welders" finds nothing (no stemming); "welder hamburg" finds V2 and "welder schweisser" finds nothing (all words must match); city "munchen" finds V1 and "Mün" nothing (whole value); the hostile and wildcard inputs return 0 rows without error, match literally, and public.jobs keeps all its rows
+- When search_jobs runs with keyword "munchen", "WELDER", "welders", "welder hamburg", "welder schweisser", "elder", "Weld" and "weld hamb"; with city "munchen" and "Mün"; with keyword "'; drop table jobs; --"; with city "%" and "_"; and with a 100-character string of non-Latin characters
+- Then "munchen" finds V1 and "WELDER" finds V2; "welders" finds nothing (no stemming); "welder hamburg" finds V2 and "welder schweisser" finds nothing (all words must match); "elder" finds nothing (not the middle of a word); "Weld" and "weld hamb" find V2 (each word matches the start of a word); city "munchen" finds V1 and "Mün" nothing (whole value); the hostile and wildcard inputs return 0 rows without error, match literally, and public.jobs keeps all its rows
 
 **AC4 · Each filter narrows the results and filters combine with AND** (database test (pgTAP))
 
