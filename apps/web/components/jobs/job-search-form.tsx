@@ -46,13 +46,14 @@ export function JobSearchForm({ lang, query, occupations, industries, countries,
   const router = useRouter();
   const [searching, startSearch] = useTransition();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [cityQuery, setCityQuery] = useState("");
   const form = useForm<SearchFormInput>({
     resolver: zodResolver(searchFormSchema),
     defaultValues: formDefaults(query),
   });
   const { control, handleSubmit, reset } = form;
-  const [country, city] = useWatch({ control, name: ["country", "city"] });
-  const cities = useCitySuggestions(country ?? "", city ?? "");
+  const country = useWatch({ control, name: "country" });
+  const cities = useCitySuggestions(country ?? "", cityQuery);
   const applied = formDefaults(query);
   const activeFilters = FILTER_FIELDS.filter((name) => applied[name]).length;
 
@@ -84,7 +85,8 @@ export function JobSearchForm({ lang, query, occupations, industries, countries,
           options={toOptions(countries)}
           noScriptSelect
         />
-        {/* Country comes first: once one is chosen, City suggests its cities and still takes any city typed. */}
+        {/* Country comes first: once one is chosen, City lists its cities, narrowed only by what is typed since the list
+            opened, so a chosen city never hides the others. It still takes any city typed. */}
         <ComboboxField
           control={control}
           name="city"
@@ -97,6 +99,7 @@ export function JobSearchForm({ lang, query, occupations, industries, countries,
           inputName="city"
           maxLength={100}
           prefiltered
+          onQueryChange={setCityQuery}
           freeText
         />
         <FormButton type="submit" busy={searching} className="md:w-auto md:px-8">

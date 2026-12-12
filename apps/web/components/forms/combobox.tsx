@@ -28,6 +28,9 @@ export type ComboboxProps = {
   checkChosen?: boolean;
   // The options were already matched to the typed text (by the server) and are listed as given, in their order.
   prefiltered?: boolean;
+  // The text typed since the list opened, and "" once it closes. Prefiltered options are asked for by this text, not by
+  // the value, so that a list opened on a chosen value offers every option again.
+  onQueryChange?: (query: string) => void;
   maxLength?: number;
   label: string;
   placeholder: string;
@@ -63,6 +66,7 @@ export function Combobox({
   optionClassName,
   checkChosen = false,
   prefiltered = false,
+  onQueryChange,
   maxLength,
   label,
   placeholder,
@@ -102,6 +106,7 @@ export function Combobox({
     setOpen(false);
     setQuery(null);
     setNavigated(false);
+    onQueryChange?.("");
   }
 
   function show(index: number) {
@@ -152,6 +157,7 @@ export function Combobox({
         value={text}
         onChange={(event) => {
           setQuery(event.target.value);
+          onQueryChange?.(event.target.value);
           setNavigated(false);
           show(freeText ? -1 : 0);
           if (freeText || event.target.value === "") onChange(event.target.value);
