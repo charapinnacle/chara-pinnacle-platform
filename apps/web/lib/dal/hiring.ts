@@ -2,9 +2,11 @@ import "server-only";
 import type { Database } from "@chara-pinnacle/db-types";
 import type { QueryData } from "@supabase/supabase-js";
 import { cache } from "react";
+import * as z from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isStaleOpen, type LimitPrompt } from "@/lib/jobs/lifecycle";
 import { logSearch } from "@/lib/jobs/search-log";
+import type { JobSearchPageEntry } from "@/lib/jobs/search-pages";
 import type { JobSearchFilters } from "@/lib/jobs/search-params";
 import { formatJobCursor, type JobCursor, type JobFormInput } from "@/lib/validation/job";
 
@@ -354,6 +356,19 @@ export async function searchJobs(
     nextCursor: data.at(-1)?.next_cursor ?? null,
   };
 }
+
+const searchPagesSchema = z.array(
+  z.object({ occupation: z.string().nullable(), country: z.string(), city: z.string().nullable(), jobs: z.number() }),
+);
+
+// The places, and the occupations in a place, that have at least minJobs open vacancies (D93), the one with the most
+// first; of one country when it is given. Asked once per request: the metadata and the page read the same list.
+export const listJobSearchPages = cache(async (minJobs: number, country?: string): Promise<JobSearchPageEntry[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_job_search_pages", { p_min_jobs: minJobs, p_country: country });
+  if (error) throw new Error("The job search pages could not be loaded", { cause: error });
+  return searchPagesSchema.parse(data);
+});
 
 export type SearchSuggestions = { titles: string[] };
 

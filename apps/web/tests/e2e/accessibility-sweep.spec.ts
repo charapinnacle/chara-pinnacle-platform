@@ -25,6 +25,8 @@ type Pages = Record<string, string>;
 const publicPages = (jobId: string): Pages => ({
   "/[lang]": "/en",
   "/[lang]/about": "/en/about",
+  // The city of the vacancy seeded for the sweep (D93).
+  "/[lang]/browse/[slug]": "/en/browse/jobs-in-hamburg-germany",
   "/[lang]/contact": "/en/contact",
   "/[lang]/employers": "/en/employers",
   "/[lang]/how-it-works": "/en/how-it-works",

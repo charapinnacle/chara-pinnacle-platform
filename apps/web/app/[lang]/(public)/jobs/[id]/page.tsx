@@ -10,7 +10,9 @@ import { getPublicJob } from "@/lib/dal/hiring";
 import { getApplyHiringRule } from "@/lib/dal/hiring-rules";
 import { getSavedJobIds } from "@/lib/dal/saved-jobs";
 import { getCurrentUser } from "@/lib/dal/session";
+import { countryInSentence } from "@/lib/i18n/format";
 import { jobPostingJsonLd } from "@/lib/jobs/job-posting";
+import { jobSearchPagePath, jobSearchPageSlug } from "@/lib/jobs/search-pages";
 import { logVacancy } from "@/lib/jobs/vacancy-log";
 import { companyPagePath, reportPath } from "@/lib/routes";
 import { absoluteUrl, vacancyMetadata } from "@/lib/seo/metadata";
@@ -45,6 +47,10 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
     viewer === "candidate" && user
       ? await Promise.all([getSavedJobIds([job.id]), getApplicationStates([job.id]), getApplyHiringRule(user.id, job.countryCode)])
       : [new Set<string>(), new Map<string, ApplicationState>(), null];
+  // The pages that list this vacancy with the others of its city and of its occupation in the country (D93); this
+  // vacancy is open, so both exist.
+  const placeSlug = jobSearchPageSlug({ city: job.city, country: job.country });
+  const occupationSlug = jobSearchPageSlug({ occupation: job.occupation, country: job.country });
   return (
     <PageContainer layout="page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jobPostingJsonLd(job) }} />
@@ -67,7 +73,19 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
           </div>
         }
       />
-      <nav aria-label="Report" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4">
+      <nav aria-label="More vacancies" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4">
+        {placeSlug ? (
+          <TextLink standalone href={jobSearchPagePath(lang, placeSlug)}>
+            Jobs in {job.city}, {job.country}
+          </TextLink>
+        ) : null}
+        {occupationSlug ? (
+          <TextLink standalone href={jobSearchPagePath(lang, occupationSlug)}>
+            {job.occupation} jobs in {countryInSentence(job.countryCode, job.country)}
+          </TextLink>
+        ) : null}
+      </nav>
+      <nav aria-label="Report" className="flex flex-wrap gap-x-6">
         <TextLink standalone rel="nofollow" href={reportPath(lang, "job", job.id)}>
           Report this vacancy
         </TextLink>

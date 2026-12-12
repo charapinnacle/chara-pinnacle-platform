@@ -3169,6 +3169,9 @@ isOneToOne: false
               "city_region": string,"countries": (string)[],"country_code": string,"eligible": boolean,"employer_company_slug": string,"employer_name": string,"employment_type": Database["public"]['Enums']["employment_type"],"id": string,"industry_code": string,"next_cursor": string,"occupations": Json,"published_on": string,"reasons": (string)[],"recruitment_preference": Database["public"]['Enums']["recruitment_preference"],"response_count": number,"responses_fewer_than": number,"start_date": string,"title": string,"workers_needed": number
             }[]
                            },
+"list_job_search_pages":
+{ Args: { "p_country"?: string,"p_min_jobs"?: number }; Returns: Json
+                           },
 "list_messages":
 { Args: { "p_before_at"?: string,"p_before_id"?: string,"p_conversation": string,"p_limit"?: number }; Returns: {
               "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["message_kind"],"mine": boolean,"moderation_action_id": number,"moderation_state": Database["public"]['Enums']["job_moderation_state"],"sender_erased": boolean,"sender_kind": string,"sender_name": string,"sender_organization_name": string
