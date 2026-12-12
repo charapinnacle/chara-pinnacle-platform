@@ -28,8 +28,8 @@ export type ComboboxProps = {
   checkChosen?: boolean;
   // The options were already matched to the typed text (by the server) and are listed as given, in their order.
   prefiltered?: boolean;
-  // The text typed since the list opened, and "" once it closes. Prefiltered options are asked for by this text, not by
-  // the value, so that a list opened on a chosen value offers every option again.
+  // The input's text after each keystroke, and "" once the list closes. Prefiltered options are asked for by this text,
+  // not by the value, so that a list opened on a chosen value, before any typing, offers every option again.
   onQueryChange?: (query: string) => void;
   maxLength?: number;
   label: string;
