@@ -84,7 +84,8 @@ function RequestForm({
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The workforce request was not sent" });
   const length = characters(useWatch({ control, name: "body" }));
   const destination = useWatch({ control, name: "destination" });
-  const cities = useCitySuggestions(destination ?? "", useWatch({ control, name: "cityRegion" }) ?? "");
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(destination ?? "", cityQuery);
 
   function onSubmit(values: WorkforceRequestFormOutput) {
     return submit(
@@ -138,6 +139,7 @@ function RequestForm({
         options={cities}
         maxLength={100}
         prefiltered
+        onQueryChange={setCityQuery}
         freeText
       />
       <InputField control={control} name="startDate" id={IDS.startDate} label="Start date" type="date" />

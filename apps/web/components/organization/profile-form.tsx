@@ -57,8 +57,9 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
   const { control, formState, handleSubmit, reset } = form;
   const [duplicateLegalName, setDuplicateLegalName] = useState(false);
   const descriptionLength = useWatch({ control, name: "description" }).length;
-  const [country, city, industryValue] = useWatch({ control, name: ["country", "city", "industry"] });
-  const cities = useCitySuggestions(country ?? "", city ?? "");
+  const [country, industryValue] = useWatch({ control, name: ["country", "industry"] });
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(country ?? "", cityQuery);
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
 
   function onSubmit(values: OrganizationProfileInput) {
@@ -122,6 +123,7 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
         options={cities}
         maxLength={100}
         prefiltered
+        onQueryChange={setCityQuery}
         freeText
       />
       {partner ? null : (
