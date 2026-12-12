@@ -22,6 +22,7 @@ export const adminEntries = [
   { label: "Retention periods", segment: "retention", roles: ["admin"] },
   { label: "Direct-hiring rules", segment: "direct-hiring-rules", roles: ["admin"] },
   { label: "Industries", segment: "industries", roles: ["admin"] },
+  { label: "Occupations", segment: "occupations", roles: ["admin"] },
   { label: "Legal documents", segment: "legal", roles: ["admin"] },
   { label: "Audit log", segment: "audit", roles: ["admin"] },
   { label: "Staff", segment: "staff", roles: ["admin"] },

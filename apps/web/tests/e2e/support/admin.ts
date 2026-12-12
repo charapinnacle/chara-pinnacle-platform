@@ -19,6 +19,7 @@ export const ADMIN_ENTRIES = [
   "Retention periods",
   "Direct-hiring rules",
   "Industries",
+  "Occupations",
   "Legal documents",
   "Audit log",
   "Staff",

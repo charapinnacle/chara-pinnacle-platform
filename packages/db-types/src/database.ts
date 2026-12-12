@@ -2695,6 +2695,9 @@ isOneToOne: false
 "admin_save_industry":
 { Args: { "p_code": string,"p_name": string,"p_synonyms": (string)[] }; Returns: string
                            },
+"admin_save_occupation":
+{ Args: { "p_code": string,"p_label": string,"p_synonyms": (string)[] }; Returns: string
+                           },
 "admin_search_audit":
 { Args: { "p_action"?: string,"p_actor"?: string,"p_after_at"?: string,"p_after_id"?: number,"p_entity_id"?: string,"p_entity_type"?: string,"p_from"?: string,"p_limit"?: number,"p_to"?: string }; Returns: {
               "action": string,"actor_id": string,"created_at": string,"entity_id": string,"entity_type": string,"id": number,"ip": unknown,"metadata": Json

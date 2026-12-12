@@ -15,6 +15,7 @@ describe("the entries of the console", () => {
       "Retention periods",
       "Direct-hiring rules",
       "Industries",
+      "Occupations",
       "Legal documents",
       "Audit log",
       "Staff",
@@ -42,8 +43,8 @@ describe("the entries of the console", () => {
   });
 
   it("join the entries of a person with two roles once each, in the order of the console", () => {
-    expect(labels(["trust_safety", "admin"])).toHaveLength(16);
-    expect(new Set(labels(["trust_safety", "admin"])).size).toBe(16);
+    expect(labels(["trust_safety", "admin"])).toHaveLength(17);
+    expect(new Set(labels(["trust_safety", "admin"])).size).toBe(17);
   });
 
   it("give the plan editor and the settings to the Platform Administrator only, outside any release switch (FR-R2)", () => {
