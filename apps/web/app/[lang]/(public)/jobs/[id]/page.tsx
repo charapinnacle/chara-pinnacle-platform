@@ -73,7 +73,7 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
           </div>
         }
       />
-      <nav aria-label="More vacancies" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4">
+      <nav aria-label="More vacancies" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4 empty:hidden">
         {placeSlug ? (
           <TextLink standalone href={jobSearchPagePath(lang, placeSlug)}>
             Jobs in {job.city}, {job.country}
