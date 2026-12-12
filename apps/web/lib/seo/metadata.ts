@@ -7,6 +7,7 @@ import { corridorPath, corridorsPath, networkPath } from "@/lib/corridors/presen
 import type { Corridor, Network } from "@/lib/dal/corridors";
 import { env } from "@/lib/env";
 import { countryInSentence, formatDate } from "@/lib/i18n/format";
+import { jobSearchPagePath, LISTED_MIN_JOBS, type JobSearchPage } from "@/lib/jobs/search-pages";
 import type { PartnerProfile } from "@/lib/partners/profile";
 import { FIND_COMPANIES_PATH, FIND_WORKERS_PATH, FOR_PARTNERS_PATH, JOB_ORDERS_PATH, RANKING_PATH, REQUEST_WORKERS_PATH } from "@/lib/public/navigation";
 import { companyPagePath, partnerProfilePath } from "@/lib/routes";
@@ -170,6 +171,17 @@ export function corridorPageMetadata(
     corridorPath(lang, corridor.source_country, corridor.destination_country),
   );
   return corridor.listed ? metadata : { ...metadata, robots: { index: false, follow: true } };
+}
+
+// A page with fewer vacancies than the threshold stays out of the index and of the sitemap, and its links are still
+// followed (as a corridor below its own threshold).
+export function jobSearchPageMetadata(lang: string, page: Pick<JobSearchPage, "slug" | "heading" | "jobs">): Metadata {
+  const metadata = pageMetadata(
+    withBrand(page.heading, " — "),
+    fit(`${page.heading}: the open vacancies from employers on ${BRAND_NAME}, newest first, with the employer, the place and the salary.`, DESCRIPTION_MAX),
+    jobSearchPagePath(lang, page.slug),
+  );
+  return page.jobs >= LISTED_MIN_JOBS ? metadata : { ...metadata, robots: { index: false, follow: true } };
 }
 
 export function networkPageMetadata(lang: string, network: Pick<Network, "destination_country" | "destination_name">): Metadata {

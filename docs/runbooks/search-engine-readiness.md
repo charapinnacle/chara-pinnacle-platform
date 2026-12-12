@@ -9,6 +9,7 @@ FR-H5, design point D77 (OPEN_QUESTIONS.md). The SOP is "Search Engine Readiness
 - `app/robots.ts`: allows `/`, disallows the private areas of `lib/seo/private-routes.ts`, names `<NEXT_PUBLIC_SITE_URL>/sitemap.xml`.
 - `proxy.ts`: `X-Robots-Tag: noindex, nofollow` on every response for a private path, redirects included. The vacancy that is not available and the preview carry a robots tag of their own.
 - `app/[lang]/(public)/page.tsx`: the Organization and WebSite markup of the home page (the product name, `NEXT_PUBLIC_SITE_URL` and the logo `/brand/cp-monogram-512.png`). No other page than the home page and a vacancy carries markup.
+- `app/[lang]/(public)/browse/[slug]/page.tsx` and `lib/jobs/search-pages.ts` (D93): one page for each country, each city, and each occupation in either, that has an open vacancy, such as `/en/browse/jobs-in-dubai-united-arab-emirates`. It reads `list_job_search_pages`. The sitemap lists a page from three open vacancies (`LISTED_MIN_JOBS`); with fewer the page answers with `noindex, follow`, and without any it is not found. No markup.
 - `lib/jobs/job-posting.ts`: the JobPosting markup of a vacancy page (title, description, `datePosted` (the UTC date the vacancy was created), employer name and website, place, employment type, salary). Nothing else is copied into it and `<` is escaped.
 
 ## 2. Keeping private pages out (risk and control)

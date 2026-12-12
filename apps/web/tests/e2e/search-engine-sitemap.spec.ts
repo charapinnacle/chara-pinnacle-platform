@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { SHOW_PRICING } from "@/lib/public/navigation";
 import { execute, literal, query } from "./support/db";
 import { addCompanyUser, jobUrl, newCompany, seedJob } from "./support/jobs";
 import { logIn } from "./support/login-page";
 import { legalPaths } from "./support/public-pages";
-import { SITE } from "./support/seo";
+import { SITE, readHead, robotsMeta } from "./support/seo";
 import { expect, test } from "./support/test";
 
 // The sitemap lists every public vacancy of the database, so these tests compare it with the table: they have a project
@@ -37,6 +38,8 @@ async function readSitemap(page: Page, request: APIRequestContext): Promise<Entr
 }
 
 const vacancyEntries = (entries: Entry[]) => entries.filter((entry) => entry.loc.startsWith(`${SITE}/en/jobs/`));
+// The job search pages (D93) follow the vacancies of the database, as the vacancy entries do.
+const searchPageEntries = (entries: Entry[]) => entries.filter((entry) => entry.loc.startsWith(`${SITE}/en/browse/`));
 
 function publicVacancies() {
   return query<{ id: string; day: string }>(
@@ -94,9 +97,10 @@ test.describe("sitemap.xml", () => {
 
     const entries = await readSitemap(page, request);
     const vacancies = vacancyEntries(entries);
-    expect(entries.filter((entry) => !vacancies.includes(entry)).map((entry) => entry.loc).sort()).toEqual(
-      [...STATIC_PATHS, ...legalPaths()].map((path) => `${SITE}${path}`).sort(),
-    );
+    const searchPages = searchPageEntries(entries);
+    expect(
+      entries.filter((entry) => !vacancies.includes(entry) && !searchPages.includes(entry)).map((entry) => entry.loc).sort(),
+    ).toEqual([...STATIC_PATHS, ...legalPaths()].map((path) => `${SITE}${path}`).sort());
     for (const entry of entries) expect(new URL(entry.loc).search, entry.loc).toBe("");
 
     const expected = publicVacancies();
@@ -107,6 +111,66 @@ test.describe("sitemap.xml", () => {
       expect(vacancies.find((entry) => entry.loc.endsWith(id))?.lastmod, id).toBe(day);
     }
     expect(entries.filter((entry) => !vacancies.includes(entry)).every((entry) => entry.lastmod === null)).toBe(true);
+  });
+
+  test("D93: a place with an open vacancy has a page, the sitemap lists it from three vacancies, and with fewer it is marked noindex", async ({
+    page,
+    request,
+  }) => {
+    const company = await newCompany();
+    const token = randomUUID().slice(0, 8);
+    const [first] = ["Search page one", "Search page two", "Search page three"].map((title) =>
+      seedJob(company, { title, status: "open", country: "IS", city: `Listed ${token}` }),
+    );
+    seedJob(company, { title: "Search page alone", status: "open", country: "IS", city: `Thin ${token}` });
+    seedJob(company, { title: "Search page draft", status: "draft", country: "IS", city: `Thin ${token}` });
+    const listed = `/en/browse/jobs-in-listed-${token}-iceland`;
+    const thin = `/en/browse/jobs-in-thin-${token}-iceland`;
+
+    const entries = searchPageEntries(await readSitemap(page, request));
+    const locs = entries.map((entry) => entry.loc);
+    expect(locs).toContain(`${SITE}${listed}`);
+    expect(locs).toContain(`${SITE}/en/browse/welders-and-flame-cutters-jobs-in-listed-${token}-iceland`);
+    expect(locs).not.toContain(`${SITE}${thin}`);
+    expect(new Set(locs).size).toBe(locs.length);
+    expect(entries.every((entry) => entry.lastmod === null)).toBe(true);
+
+    const response = await page.goto(listed);
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()["x-robots-tag"]).toBeUndefined();
+    await expect(robotsMeta(page)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Jobs in Listed ${token}, Iceland`);
+    const head = await readHead(page);
+    expect(head.title).toBe(`Jobs in Listed ${token}, Iceland — Chara Pinnacle`);
+    expect(head.description?.length ?? 0).toBeGreaterThan(0);
+    expect(head.description?.length ?? 0).toBeLessThanOrEqual(160);
+    expect(head.canonical).toBe(`${SITE}${listed}`);
+    expect(head.ogTitle).toBe(head.title);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+    for (const title of ["Search page one", "Search page two", "Search page three"]) {
+      await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: "Search page alone", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", { name: "Related searches" }).getByRole("link", { name: "Jobs in Iceland", exact: true }),
+    ).toHaveAttribute("href", "/en/browse/jobs-in-iceland");
+
+    expect((await page.goto(thin))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Jobs in Thin ${token}, Iceland`);
+    await expect(robotsMeta(page)).toHaveAttribute("content", "noindex, follow");
+    await expect(page.getByRole("link", { name: "Search page alone", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Search page draft", exact: true })).toHaveCount(0);
+
+    expect((await page.goto(`/en/browse/jobs-in-nowhere-${token}-iceland`))?.status()).toBe(404);
+    expect((await page.goto(`/en/browse/jobs-in-${token}`))?.status()).toBe(404);
+
+    await page.goto(`/en/jobs/${first}`);
+    const more = page.getByRole("navigation", { name: "More vacancies" });
+    await expect(more.getByRole("link", { name: `Jobs in Listed ${token}, Iceland`, exact: true })).toHaveAttribute("href", listed);
+    await expect(more.getByRole("link", { name: "Welders and flame cutters jobs in Iceland", exact: true })).toHaveAttribute(
+      "href",
+      "/en/browse/welders-and-flame-cutters-jobs-in-iceland",
+    );
   });
 
   test("FR-H5 AC3: the answer may be kept by a shared cache for five minutes, so that a polling crawler is not a query each time", async ({ request }) => {
