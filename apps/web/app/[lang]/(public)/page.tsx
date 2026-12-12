@@ -12,8 +12,24 @@ import { releasedSwitches } from "@/lib/dal/release";
 import { getCurrentUser, landingPath } from "@/lib/dal/session";
 import { getCountries, getOccupations } from "@/lib/dal/reference";
 import { getPlatformStatistics } from "@/lib/dal/statistics";
+import { env } from "@/lib/env";
 import { signUpPath } from "@/lib/routes";
 import { staticPageMetadata } from "@/lib/seo/metadata";
+
+// Lets search engines show the brand name and logo for the site (schema.org). No SearchAction: Google retired the
+// sitelinks search box.
+const siteJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: BRAND_NAME,
+      url: env.NEXT_PUBLIC_SITE_URL,
+      logo: `${env.NEXT_PUBLIC_SITE_URL}/brand/cp-monogram-512.png`,
+    },
+    { "@type": "WebSite", name: BRAND_NAME, url: env.NEXT_PUBLIC_SITE_URL },
+  ],
+});
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   return staticPageMetadata("home", (await params).lang);
@@ -41,6 +57,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ];
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd }} />
       <Hero
         lang={lang}
         what={what}

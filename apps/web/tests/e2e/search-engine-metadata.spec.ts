@@ -119,7 +119,8 @@ test.describe("structured data of a vacancy", () => {
 
     for (const path of [...sitePaths(id).filter((other) => other !== `/en/jobs/${id}`), ...legalPaths()]) {
       await page.goto(path);
-      await expect(jsonLdScripts(page), path).toHaveCount(0);
+      // The home page names the site itself (Organization and WebSite); no other page carries markup.
+      await expect(jsonLdScripts(page), path).toHaveCount(path === "/en" ? 1 : 0);
       expect(await page.content(), path).not.toContain("JobPosting");
     }
   });
