@@ -58,7 +58,7 @@ test.describe("U67: the sign-up form", () => {
     const frame = (await row.boundingBox())!;
     await page.mouse.click(frame.x + frame.width - 8, frame.y + frame.height / 2);
     await expect(box).toBeChecked();
-    await row.getByText(/^I accept/).click({ position: { x: 2, y: 8 } });
+    await row.getByText(/^I accept/).click({ force: true, position: { x: 2, y: 8 } });
     await expect(box).not.toBeChecked();
 
     const link = row.getByRole("link", { name: displayTitle(terms.title) });

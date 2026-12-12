@@ -214,7 +214,7 @@ test.describe("sign-up form", () => {
     const documents = [...(await currentDocuments("worker")), ...(await currentDocuments("company"))];
     for (const { slug, title } of documents) {
       await page.goto(`/en/legal/${slug}`);
-      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: displayTitle(title) })).toBeVisible();
       await expectNoAxeViolations(page);
     }
   });
