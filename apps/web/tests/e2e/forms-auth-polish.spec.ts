@@ -28,7 +28,7 @@ async function tokenColour(page: Page, property: "color" | "borderTopColor", tok
 }
 
 test.describe("U67: the sign-up form", () => {
-  test("FR-A8, FR-A9: one required box names every document in a sentence, with plain titles and a Draft badge", async ({ page }) => {
+  test("FR-A8, FR-A9: one required box names every document in a sentence, with plain titles and no Draft badge", async ({ page }) => {
     const documents = await currentDocuments("worker");
     await page.goto("/en/signup");
     await waitForHydration(page.getByLabel("Email address"));
@@ -37,9 +37,8 @@ test.describe("U67: the sign-up form", () => {
     const box = agreementBox(page);
     await expect(box).toHaveAccessibleName(agreementSentence(documents));
     await expect(box).not.toHaveAccessibleName(/DRAFT/);
-    await expect(box).toHaveAccessibleDescription(/Some of these documents are not yet approved by legal counsel\./);
     const row = page.locator("[data-slot=field]").filter({ has: box });
-    await expect(row.getByText("Draft", { exact: true })).toBeVisible();
+    await expect(row.getByText("Draft", { exact: true })).toHaveCount(0);
     for (const { slug, title } of documents) {
       if (slug !== "age-18-plus") await expect(row.getByRole("link", { name: displayTitle(title) })).toBeVisible();
     }
@@ -59,7 +58,7 @@ test.describe("U67: the sign-up form", () => {
     const frame = (await row.boundingBox())!;
     await page.mouse.click(frame.x + frame.width - 8, frame.y + frame.height / 2);
     await expect(box).toBeChecked();
-    await row.getByText(/^Some of these documents/).click({ force: true });
+    await row.getByText(/^I accept/).click({ position: { x: 2, y: 8 } });
     await expect(box).not.toBeChecked();
 
     const link = row.getByRole("link", { name: displayTitle(terms.title) });

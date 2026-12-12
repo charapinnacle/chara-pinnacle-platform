@@ -76,7 +76,7 @@ test.describe("publishing and exporting legal documents", () => {
 
     await page.goto(`/en/legal/${terms}`);
     await expect(page.getByText("Version 4", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("Draft - not yet approved by legal counsel", { exact: true })).toBeVisible();
+    await expect(page.getByText("Draft - not yet approved by legal counsel")).toHaveCount(0);
   });
 
   test("FR-H3 AC11: an administrator at the first step is sent to the two-step page, and Trust & Safety gets no form and no file", async ({ page, browser }) => {

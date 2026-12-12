@@ -66,14 +66,10 @@ test.describe("the partner legal pages (FR-S4)", () => {
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/en\/legal\/partner-terms$/);
       const main = page.getByRole("main");
-      await expect(main.getByRole("heading", { name: "DRAFT: Partner Terms", level: 1 })).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Partner Terms", exact: true, level: 1 })).toBeVisible();
       await expect(main.getByText(/^Version 0 · Published \d{1,2} \w+ \d{4}$/)).toBeVisible();
       await expect(main.getByText("What changed: Draft placeholder pending approval by legal counsel.", { exact: true })).toBeVisible();
-      const banner = main.getByText(DRAFT_BANNER, { exact: true });
-      await expect(banner).toBeVisible();
-      const bannerBox = await banner.boundingBox();
-      const textBox = await main.getByText(/^DRAFT placeholder for review by legal counsel\./).boundingBox();
-      expect(bannerBox?.y).toBeLessThan(textBox?.y ?? 0);
+      await expect(main.getByText(DRAFT_BANNER)).toHaveCount(0);
       await expect(main.getByRole("heading", { name: "What this document will cover", level: 2 })).toBeVisible();
       await expectNoAxeViolations(page);
 
@@ -85,8 +81,8 @@ test.describe("the partner legal pages (FR-S4)", () => {
       await expect(main.getByText(DRAFT_BANNER)).toHaveCount(0);
 
       await page.goto("/en/legal/immigration-disclaimer");
-      await expect(main.getByRole("heading", { name: "DRAFT: Immigration, visa and legal advice disclaimer", level: 1 })).toBeVisible();
-      await expect(main.getByText(DRAFT_BANNER, { exact: true })).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Immigration, visa and legal advice disclaimer", exact: true, level: 1 })).toBeVisible();
+      await expect(main.getByText(DRAFT_BANNER)).toHaveCount(0);
     } finally {
       unpublish("staffing-company-terms", approved);
     }

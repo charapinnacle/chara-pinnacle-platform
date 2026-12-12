@@ -49,7 +49,6 @@ export default async function LegalIndexPage({ params }: PageProps<"/[lang]/lega
                   {version ? (
                     <p className="text-small text-muted-foreground">
                       Version {version.version} · Published {formatDate(version.publishedAt)}
-                      {version.isDraft ? " · Draft" : ""}
                     </p>
                   ) : null}
                 </li>,

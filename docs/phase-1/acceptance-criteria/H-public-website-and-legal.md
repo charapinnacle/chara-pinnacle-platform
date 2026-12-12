@@ -255,11 +255,11 @@
 - When the current-version view is queried as anon
 - Then it returns exactly one row per slug: terms-of-service with version 3 and privacy-policy with version 1; a slug with no row returns nothing
 
-**AC3 · Unapproved text is marked as a draft** (browser test (Playwright))
+**AC3 · The public page does not mark a draft** (browser test (Playwright))
 
 - Given a version with is_draft = true and another with is_draft = false
 - When each legal page is opened
-- Then the draft page shows a visible banner 'Draft - not yet approved by legal counsel' above the text; the approved page shows no banner
+- Then neither page shows a draft banner, a "· Draft" mark in the change log or index, or a "DRAFT:" prefix in the title; both show their version and date. The draft mark stays in the admin console. The sign-up form shows no Draft badge either.
 
 **AC4 · Publish a new version** (database test (pgTAP))
 

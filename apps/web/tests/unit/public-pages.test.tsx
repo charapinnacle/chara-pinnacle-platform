@@ -10,7 +10,7 @@ type LegalFixture = {
   publishedAt: string;
   changeSummary: string;
   isDraft: boolean;
-  changeLog: { version: number; publishedAt: string; changeSummary: string; isDraft: boolean }[];
+  changeLog: { version: number; publishedAt: string; changeSummary: string }[];
   changeLogTruncated: boolean;
 };
 
@@ -23,7 +23,7 @@ const legalFixture = (over: Partial<LegalFixture> = {}): LegalFixture => ({
   publishedAt: "2026-10-01T00:00:00Z",
   changeSummary: "Adds the retention periods.",
   isDraft: false,
-  changeLog: [{ version: 3, publishedAt: "2026-10-01T00:00:00Z", changeSummary: "Adds the retention periods.", isDraft: false }],
+  changeLog: [{ version: 3, publishedAt: "2026-10-01T00:00:00Z", changeSummary: "Adds the retention periods." }],
   changeLogTruncated: false,
   ...over,
 });
@@ -124,12 +124,12 @@ describe("the partner legal pages (FR-S4 AC2)", () => {
     await expect(LegalPage(legalProps("immigration-disclaimer"))).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("show the version with the draft banner once release 2a is on", async () => {
+  it("show the version once release 2a is on", async () => {
     legalDocument = legalFixture({ title: "DRAFT: Partner Terms", version: 0, isDraft: true });
     settings = { release_partner_directories: "true" };
     const html = renderToStaticMarkup(await LegalPage(legalProps("partner-terms")));
-    expect(html).toContain("DRAFT: Partner Terms");
-    expect(html).toContain("Draft - not yet approved by legal counsel");
+    expect(html).toContain("Partner Terms");
+    expect(html).toContain("Version 0");
   });
 });
 
@@ -139,9 +139,9 @@ describe("the legal page (FR-H3)", () => {
       publishedAt: "2026-10-01T23:30:00Z",
       body: "## Scope\n\nFirst paragraph.\n\nSecond paragraph.",
       changeLog: [
-        { version: 3, publishedAt: "2026-10-01T23:30:00Z", changeSummary: "Third change.", isDraft: false },
-        { version: 2, publishedAt: "2026-09-20T00:00:00Z", changeSummary: "Second change.", isDraft: false },
-        { version: 1, publishedAt: "2026-09-01T00:00:00Z", changeSummary: "Initial version", isDraft: false },
+        { version: 3, publishedAt: "2026-10-01T23:30:00Z", changeSummary: "Third change." },
+        { version: 2, publishedAt: "2026-09-20T00:00:00Z", changeSummary: "Second change." },
+        { version: 1, publishedAt: "2026-09-01T00:00:00Z", changeSummary: "Initial version" },
       ],
     });
     const html = renderToStaticMarkup(await LegalPage(legalProps("terms-of-service")));
@@ -165,14 +165,12 @@ describe("the legal page (FR-H3)", () => {
     expect(renderToStaticMarkup(await LegalPage(legalProps("terms-of-service")))).not.toContain("Older versions");
   });
 
-  it("shows the draft banner above the text of a draft and none for an approved text (AC3)", async () => {
-    legalDocument = legalFixture({ isDraft: true });
+  it("shows no draft banner or DRAFT: prefix, only the version, for a draft (AC3)", async () => {
+    legalDocument = legalFixture({ title: "DRAFT: Terms of Service", isDraft: true });
     const draft = renderToStaticMarkup(await LegalPage(legalProps("terms-of-service")));
-    expect(draft).toContain("Draft - not yet approved by legal counsel");
-    expect(draft.indexOf("Draft - not yet approved by legal counsel")).toBeLessThan(draft.indexOf("The legal text."));
-
-    legalDocument = legalFixture({ isDraft: false });
-    expect(renderToStaticMarkup(await LegalPage(legalProps("terms-of-service")))).not.toContain("not yet approved");
+    expect(draft).toContain("Terms of Service");
+    expect(draft).not.toMatch(/draft/i);
+    expect(draft).toContain("Version 3");
   });
 
   it("renders markup in the text as literal text (AC12)", async () => {
