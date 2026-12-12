@@ -22,7 +22,7 @@ const anonymousClient = () =>
 type Page<Row> = { data: Row[]; count: number | null; error: null } | { data: null; count: null; error: PostgrestError };
 
 // The Data API returns at most 100 rows. The first page also reports the total, so the other pages are read together.
-async function readAll<Row>(what: string, readPage: (from: number) => PromiseLike<Page<Row>>): Promise<Row[]> {
+export async function readAll<Row>(what: string, readPage: (from: number) => PromiseLike<Page<Row>>): Promise<Row[]> {
   const first = await readPage(0);
   if (first.error) throw new Error(`The ${what} could not be loaded`, { cause: first.error });
   const pages = Math.ceil((first.count ?? 0) / PAGE_SIZE);
@@ -45,8 +45,9 @@ async function readNamed(table: "countries" | "currencies" | "languages"): Promi
 const cached = <Value>(key: string, read: () => Promise<Value>) =>
   unstable_cache(read, ["reference", key], { revalidate: REVALIDATE_SECONDS, tags: [`reference:${key}`] });
 
-// The industries also change in the admin console, which expires the list at once.
+// The industries and the occupations also change in the admin console, which expires the list at once.
 export const INDUSTRIES_TAG = "reference:industries";
+export const OCCUPATIONS_TAG = "reference:occupations";
 
 export const getCountries = cached("countries", () => readNamed("countries"));
 export const getCurrencies = cached("currencies", () => readNamed("currencies"));
