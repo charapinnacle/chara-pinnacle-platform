@@ -31,8 +31,9 @@ select set_eq(
            ('audit.document_access_log.document_access_log_select_own'), ('storage.objects.passport_docs_owner_select'),
            ('storage.objects.passport_docs_owner_insert'), ('storage.objects.passport_docs_owner_delete'),
            ('storage.objects.organization_logos_insert'), ('storage.objects.organization_logos_select'),
-           ('storage.objects.organization_logos_delete')$$,
-  'AC5: the eleven policies on the document tables, the log and storage.objects are the owner policies and those of the public company logos (an owner or admin of the organisation, 20270315100000), and a new one has to be reviewed here'
+           ('storage.objects.organization_logos_delete'), ('storage.objects.complaint_files_owner_insert'),
+           ('storage.objects.complaint_files_owner_select')$$,
+  'AC5: the thirteen policies on the document tables, the log and storage.objects are the owner policies, those of the public company logos (an owner or admin of the organisation, 20270315100000) and those of the complainant''s own complaint files (20270401100100), and a new one has to be reviewed here'
 );
 select is_empty(
   $$select policyname from doc_policies where roles <> '{authenticated}'$$,
@@ -111,8 +112,9 @@ where g.nspname = 'public';
 select cmp_ok((select count(*) from gated_columns), '>=', 40::bigint, 'AC6: the result columns of the administrative functions were collected');
 select is_empty(
   $$select proname, col from gated_columns
-    where col in ('bucket_id', 'object_path', 'storage_path', 'file_name', 'mime', 'size_bytes', 'scan_status', 'document_id', 'expires_on')$$,
-  'AC6: none returns a bucket, a path, a file name, a type, a size, a scan status, a document id or an expiry date'
+    where col in ('bucket_id', 'object_path', 'storage_path', 'file_name', 'mime', 'size_bytes', 'scan_status', 'document_id', 'expires_on')
+      and proname <> 'complaint_file_access_grant'$$,
+  'AC6: none returns a bucket, a path, a file name, a type, a size, a scan status, a document id or an expiry date, except the broker of complaint files (20270401100100), which opens only what a complainant sent to staff, never a candidate document'
 );
 select is(
   (select array_agg(proname::text order by proname) from pg_proc

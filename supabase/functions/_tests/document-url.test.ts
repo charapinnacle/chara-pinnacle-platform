@@ -505,3 +505,61 @@ Deno.test("a licence evidence upload that cannot be signed calls nothing more: 5
   assert.equal(result.status, 502);
   assert.equal(user.calls.length, 1);
 });
+
+// Complaint files: {user_id}/{file_id}/{file_name} in complaint-files, opened by Trust & Safety or the Platform
+// Administrator through complaint_file_access_grant.
+const COMPLAINT_FILE = "00000000-0000-0000-0000-0000000c0003";
+const COMPLAINT_PATH = `00000000-0000-0000-0000-00000000a101/${COMPLAINT_FILE}/Receipt.png`;
+
+function runComplaintFile(req: Request, grant: Response) {
+  const user = harness({ "POST /rest/v1/rpc/complaint_file_access_grant": grant });
+  const signer = harness({
+    "POST /storage/v1/object/sign/complaint-files/{id}/{id}/Receipt.png": reply(200, {
+      signedURL: `/object/sign/complaint-files/${COMPLAINT_PATH}?token=c0mp`,
+    }),
+  });
+  return { user, signer, response: handleDocumentUrl(req, { userClient: () => user.client, signer: signer.client }) };
+}
+
+Deno.test("a staff opening of a complaint file gives a 60-second download link with its file name", async () => {
+  const { user, signer, response } = runComplaintFile(
+    request({ complaintFileId: COMPLAINT_FILE, purpose: "complaint_file" }),
+    reply(200, [{ bucket_id: "complaint-files", object_path: COMPLAINT_PATH, file_name: "Receipt.png" }]),
+  );
+  const result = await response;
+  assert.equal(result.status, 200);
+  const { url } = await result.json();
+  assert.ok(url.includes("token=c0mp") && url.includes("download=Receipt.png"), url);
+  assert.deepEqual(user.calls.map((c) => c.body), [{ p_file: COMPLAINT_FILE }]);
+  assert.deepEqual(signer.calls.map((c) => [c.path, c.body]), [
+    [`/storage/v1/object/sign/complaint-files/${COMPLAINT_PATH}`, { expiresIn: 60 }],
+  ]);
+});
+
+Deno.test("a complaint file request with a bad id, another purpose or a second id is refused before the database", async () => {
+  for (
+    const body of [
+      { complaintFileId: "not-a-uuid", purpose: "complaint_file" },
+      { complaintFileId: COMPLAINT_FILE, purpose: "partner_review" },
+      { complaintFileId: COMPLAINT_FILE, documentId: DOCUMENT, purpose: "complaint_file" },
+      { purpose: "complaint_file" },
+    ]
+  ) {
+    const { user, signer, response } = runComplaintFile(request(body), reply(200, []));
+    const result = await response;
+    assert.equal(result.status, 400, JSON.stringify(body));
+    assert.equal(user.calls.length + signer.calls.length, 0);
+  }
+});
+
+Deno.test("an unscanned complaint file is a 409 and a caller who is not staff a 403, without a link", async () => {
+  for (const [message, status] of [["CHARA_DOCUMENT_NOT_SCANNED", 409], ["CHARA_FORBIDDEN", 403]] as const) {
+    const { signer, response } = runComplaintFile(
+      request({ complaintFileId: COMPLAINT_FILE, purpose: "complaint_file" }),
+      database(message, "P0001"),
+    );
+    const result = await response;
+    assert.equal(result.status, status);
+    assert.equal(signer.calls.length, 0);
+  }
+});
