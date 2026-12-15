@@ -147,14 +147,16 @@ create trigger complaint_files_scan
   execute function private.scan_document_webhook();
 
 -- A row that goes (with its report) queues the removal of its object for account-ops, which removes it through the
--- Storage API from the complainant's folder.
+-- Storage API from the complainant's folder. An erasure queues nothing: account-ops empties the whole folder itself, and a
+-- job would write the erased account id back into the audit log.
 create function private.complaint_files_removed() returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  if exists (select 1 from storage.objects o where o.bucket_id = 'complaint-files' and o.name = old.storage_path) then
+  if split_part(old.storage_path, '/', 1) is distinct from nullif(current_setting('chara.erasure_user', true), '')
+     and exists (select 1 from storage.objects o where o.bucket_id = 'complaint-files' and o.name = old.storage_path) then
     perform pgmq.send('account_ops', jsonb_build_object(
       'action', 'delete_object', 'user_id', split_part(old.storage_path, '/', 1), 'bucket_id', 'complaint-files',
       'path', old.storage_path

@@ -373,6 +373,12 @@ Deno.test("an erase_user job erases the database rows, purges the nested storage
     }),
     "DELETE /storage/v1/object/passport-documents": (call) =>
       reply(200, (call.body as { prefixes: string[] }).prefixes.map((name) => ({ name }))),
+    "POST /storage/v1/object/list/complaint-files": tree({
+      [USER]: [folder(FOLDER_B)],
+      [`${USER}/${FOLDER_B}`]: [file("receipt.png")],
+    }),
+    "DELETE /storage/v1/object/complaint-files": (call) =>
+      reply(200, (call.body as { prefixes: string[] }).prefixes.map((name) => ({ name }))),
     "POST /storage/v1/object/list/dsar-exports": tree({ [USER]: [file(`${EXPORT}.zip`)] }),
     "DELETE /storage/v1/object/dsar-exports": (call) =>
       reply(200, (call.body as { prefixes: string[] }).prefixes.map((name) => ({ name }))),
@@ -390,6 +396,7 @@ Deno.test("an erase_user job erases the database rows, purges the nested storage
       ["/storage/v1/object/passport-documents", {
         prefixes: [`${USER}/${FOLDER_A}/cv.pdf`, `${USER}/${FOLDER_A}/cert.pdf`, `${USER}/${FOLDER_B}/other.png`],
       }],
+      ["/storage/v1/object/complaint-files", { prefixes: [`${USER}/${FOLDER_B}/receipt.png`] }],
       ["/storage/v1/object/dsar-exports", { prefixes: [`${USER}/${EXPORT}.zip`] }],
     ],
   );
@@ -403,7 +410,7 @@ Deno.test("an erase_user job erases the database rows, purges the nested storage
   );
   assert.deepEqual(acks(calls), [{
     p_msg_id: 90,
-    p_result: { profile_erased: 1, objects_removed: 3, exports_removed: 1, auth_user_deleted: 1 },
+    p_result: { profile_erased: 1, objects_removed: 4, exports_removed: 1, auth_user_deleted: 1 },
   }]);
 });
 
@@ -412,6 +419,7 @@ Deno.test("a repeated erase_user job finishes the files and the auth user and re
     "POST /rest/v1/rpc/account_ops_dequeue": jobs(erasure(91)),
     "POST /rest/v1/rpc/erase_user": reply(200, false),
     "POST /storage/v1/object/list/passport-documents": tree({}),
+    "POST /storage/v1/object/list/complaint-files": tree({}),
     "POST /storage/v1/object/list/dsar-exports": tree({}),
     "DELETE /auth/v1/admin/users/{id}": reply(404, { code: 404, error_code: "user_not_found", msg: "gone" }),
     "POST /rest/v1/rpc/account_ops_ack": reply(200, true),
@@ -440,6 +448,7 @@ Deno.test("a folder with more than one page of files is listed page by page", as
     },
     "DELETE /storage/v1/object/passport-documents": (call) =>
       reply(200, (call.body as { prefixes: string[] }).prefixes.map((name) => ({ name }))),
+    "POST /storage/v1/object/list/complaint-files": tree({}),
     "POST /storage/v1/object/list/dsar-exports": tree({}),
     "DELETE /auth/v1/admin/users/{id}": reply(200, {}),
     "POST /rest/v1/rpc/account_ops_ack": reply(200, true),
@@ -476,6 +485,7 @@ Deno.test("a failing purge or user deletion leaves the job queued, with the data
       "POST /storage/v1/object/list/passport-documents": failing === "storage"
         ? reply(500, { statusCode: "500", error: "Internal", message: "boom" })
         : tree({}),
+      "POST /storage/v1/object/list/complaint-files": tree({}),
       "POST /storage/v1/object/list/dsar-exports": tree({}),
       "DELETE /auth/v1/admin/users/{id}": reply(500, { code: 500, error_code: "unexpected_failure", msg: "boom" }),
     });

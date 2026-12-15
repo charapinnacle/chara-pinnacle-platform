@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(53);
 
 \ir status_fixture.inc
 
@@ -227,7 +227,7 @@ select is(
   'Trust & Safety open a checked file: the broker names the object for document-url to sign'
 );
 select is(
-  (select format('%s|%s|%s', actor_id = :'st_trust', entity_id, metadata ->> 'file_id') from audit.log where action = 'complaint_file.opened'),
+  (select format('%s|%s|%s', actor_id = :'st_trust', entity_id, metadata ->> 'file_id') from audit.log where action = 'complaint_file.opened' and entity_id = :'rid1'),
   format('t|%s|%s', :rid1, :'file1'), 'and the opening is audited'
 );
 select is(
@@ -252,6 +252,34 @@ select is(
      (select string_agg(message ->> 'action' || ':' || (message ->> 'user_id' = :'wa') || ':' || (message ->> 'bucket_id') || ':' || (message ->> 'path' = :'path1'), ',')
       from pgmq.q_account_ops where message ->> 'bucket_id' = 'complaint-files'))),
   '0|delete_object:true:complaint-files:true', 'the uploaded file is queued for account-ops, the one never uploaded is not'
+);
+
+-- The copy of a user's own data holds the complaint, and an erasure takes its files
+insert into public.reports (target_type, category, details, good_faith_confirmed, reporter_user_id, incident_on, requested_outcome, related_reference)
+values ('complaint', 'technical_problem', 'The upload page stays empty on my phone.', true, :'wb', current_date - 3, 'Please repair the page.', 'Passport page')
+returning id as rid_erased \gset
+insert into public.complaint_files (id, report_id, storage_path, file_name, mime, size_bytes)
+values ('00000000-0000-0000-0000-0000000247e1', :rid_erased, :'wb' || '/00000000-0000-0000-0000-0000000247e1/Screen.png', 'Screen.png', 'image/png', 10);
+insert into storage.objects (bucket_id, name) values ('complaint-files', :'wb' || '/00000000-0000-0000-0000-0000000247e1/Screen.png');
+insert into public.data_export_requests (user_id) values (:'wb') returning id as export_wb \gset
+select is(
+  (select jsonb_agg(r - 'reported_at' - 'closed_at' - 'reference') from jsonb_array_elements(public.account_ops_export_data(:'export_wb') #> '{sections,reports}') r
+   where r ->> 'category' = 'technical_problem'),
+  jsonb_build_array(jsonb_build_object('about', 'complaint', 'category', 'technical_problem', 'details', 'The upload page stays empty on my phone.',
+    'status', 'new', 'happened_on', current_date - 3, 'outcome_requested', 'Please repair the page.', 'related_reference', 'Passport page',
+    'files', jsonb_build_array('Screen.png'))),
+  'the copy of the data holds the complaint with its date, outcome, reference and file names'
+);
+update public.profiles set deleted_at = now() - interval '31 days' where id = :'wb';
+select is(pg_temp.call_as(null, 'service_role', format('select public.erase_user(%L)', :'wb')), 'ok', 'the complainant is erased');
+select is(
+  (select format('%s|%s|%s', reporter_user_id is distinct from :'wb', details, (select count(*) from public.complaint_files where report_id = :rid_erased))
+   from public.reports where id = :rid_erased),
+  't|The upload page stays empty on my phone.|0', 'the complaint stays under the pseudonym, without its files'
+);
+select is(
+  (select count(*) from pgmq.q_account_ops where message ->> 'user_id' = :'wb' and message ->> 'bucket_id' = 'complaint-files'), 0::bigint,
+  'and no job names the erased account: account-ops empties its folder in the same erasure'
 );
 
 select * from finish();
