@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { TextLink } from "@/components/forms/text-link";
 import { LinkButton } from "@/components/layout/link-button";
 import { ContentPage, ContentSection } from "@/components/public/content-page";
-import { reportPath } from "@/lib/routes";
+import { complaintPath, reportPath } from "@/lib/routes";
 import { staticPageMetadata } from "@/lib/seo/metadata";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -60,6 +60,11 @@ export default async function TrustSafetyPage({ params }: PageProps<"/[lang]/tru
       </ContentSection>
       <ContentSection heading="Rules and complaints">
         <p>The rules that apply to everyone, and the way to raise a complaint, are written down.</p>
+        <div className="flex flex-wrap gap-3">
+          <LinkButton variant="secondary" href={complaintPath(lang)}>
+            Make a complaint
+          </LinkButton>
+        </div>
         <ul className="grid gap-1">
           <li>
             <TextLink href={`/${lang}/legal/terms-of-service`}>Terms</TextLink>

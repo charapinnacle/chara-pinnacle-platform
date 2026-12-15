@@ -20,9 +20,24 @@ export const reportCategoryLabels = {
   harassment: "Harassment",
   privacy_violation: "Privacy violation",
   other: "Something else",
+  account_access: "Account access",
+  billing_or_refund: "Billing or refund",
+  decision_challenge: "Challenge to a decision",
+  technical_problem: "Technical problem",
 } as const satisfies Record<Enums["report_category"], string>;
 
-export const reportCategoryOptions = Object.entries(reportCategoryLabels).map(([value, label]) => ({ value, label }));
+// The categories of a report; the last four of the labels belong to complaints only.
+const reportCategories = [
+  "illegal_content",
+  "misleading_or_fraud",
+  "discrimination",
+  "fee_demanded_from_worker",
+  "harassment",
+  "privacy_violation",
+  "other",
+] as const satisfies readonly Enums["report_category"][];
+
+export const reportCategoryOptions = reportCategories.map((value) => ({ value, label: reportCategoryLabels[value] }));
 
 export const FEE_DEMAND = "fee_demanded_from_worker" satisfies Enums["report_category"];
 
@@ -64,8 +79,10 @@ export const reportTargetLabels = {
   candidate_submission: "Candidate submission",
   message: "Message",
   contact_request: "Contact request",
+  complaint: "Complaint",
 } as const satisfies Record<Enums["report_target_type"], string>;
 
+// What the report form takes; a complaint has a form of its own (lib/validation/complaint.ts).
 export const reportTargetTypes = [
   "job",
   "company",
@@ -97,9 +114,7 @@ export function isParticipantReport(type: Enums["report_target_type"]): type is 
 }
 
 // The category a report link may preselect (?category=), for example "Report a fee demand"; anything else selects none.
-export const reportCategorySchema = z.enum(Object.keys(reportCategoryLabels) as [Enums["report_category"], ...Enums["report_category"][]], {
-  error: "Choose a category.",
-});
+export const reportCategorySchema = z.enum(reportCategories, { error: "Choose a category." });
 
 const categorySchema = z.string({ error: "Choose a category." }).pipe(reportCategorySchema);
 
@@ -180,7 +195,7 @@ export const reportListStatusLabels = {
 
 export const reportListFilterSchema = z.object({
   status: z.enum(reportListStatuses).catch("open"),
-  type: z.enum(reportTargetTypes).optional().catch(undefined),
+  type: z.enum([...reportTargetTypes, "complaint"]).optional().catch(undefined),
 });
 
 export type ReportListFilter = z.output<typeof reportListFilterSchema>;
@@ -247,8 +262,8 @@ export const decisionOfOption = {
 // response, submission, message or contact request can be hidden (or the report closed on a hide in effect), the
 // organisation of any of them or of a company suspended (or the report closed on a suspension in effect; a candidate's
 // message has no organisation), and every report dismissed. An item hidden with the suspension of its organisation is not
-// hidden on its own. A report about a candidate or a page has nothing on the platform to act on; it is closed with a note
-// instead.
+// hidden on its own. A report about a candidate or a page, and a complaint, has nothing on the platform to act on; it is
+// closed with a note instead.
 export function reportDecisionsFor({ targetType, job, item, organization }: DecisionTarget): ReportDecisionOption[] {
   const decisions: ReportDecisionOption[] = [];
   const itemState =
@@ -276,7 +291,7 @@ export function decidedAfterReading(targetType: Enums["report_target_type"]): bo
 }
 
 export function closesWithNote(targetType: Enums["report_target_type"]): boolean {
-  return targetType === "profile" || targetType === "content";
+  return targetType === "profile" || targetType === "content" || targetType === "complaint";
 }
 
 // The decision recorded on a closed report, by its moderation action; content_hidden names the kind of item.

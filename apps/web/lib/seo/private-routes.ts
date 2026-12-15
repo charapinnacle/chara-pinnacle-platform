@@ -7,6 +7,7 @@ export const privateSegments = [
   "admin",
   "appeals",
   "applications",
+  "complaints",
   "confirm-email",
   "consent",
   "contact-requests",
