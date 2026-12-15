@@ -60,6 +60,16 @@ describe("submitComplaint", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
+  it("accepts today in a time zone ahead of UTC and refuses a later day", async () => {
+    vi.useFakeTimers({ now: new Date("2027-03-01T21:00:00Z") });
+    try {
+      expect(await submitComplaint({ ...base, incidentOn: "2027-03-02" })).toHaveProperty("reference");
+      expect((await submitComplaint({ ...base, incidentOn: "2027-03-03" })).errors).toHaveProperty("incidentOn");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("maps the database refusals to a field or a message", async () => {
     rpcMock.mockResolvedValueOnce(failure("CHARA_RATE_LIMITED"));
     expect((await submitComplaint(base)).message).toMatch(/five complaints today/);

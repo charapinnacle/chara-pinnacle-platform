@@ -67,13 +67,14 @@ export function ComplaintForm({ lang }: { lang: string }) {
   function onSubmit(values: ComplaintFormInput) {
     return submit(
       async (): Promise<Outcome> => {
+        // Loaded first: a client that fails to load must not report a stored complaint as not sent.
+        const supabase = await createLazyClient();
         const result = await submitComplaint({
           ...values,
           files: values.files.map((file) => ({ name: file.name, size: file.size, type: file.type })),
         });
         if (!result.reference) return result;
         const uploads = result.uploads ?? [];
-        const supabase = await createLazyClient();
         const sent = await Promise.all(
           values.files.map(async (file, index) => {
             const upload = uploads[index];

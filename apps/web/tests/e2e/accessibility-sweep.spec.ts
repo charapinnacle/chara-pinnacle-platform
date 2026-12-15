@@ -59,6 +59,7 @@ const workerPages = (applyJobId: string, applicationId: string): Pages => ({
   "/[lang]/jobs/[id]/apply": `/en/jobs/${applyJobId}/apply`,
   "/[lang]/saved": "/en/saved",
   "/[lang]/reports": "/en/reports",
+  "/[lang]/complaints": "/en/complaints",
   "/[lang]/settings": "/en/settings",
   "/[lang]/settings/notifications": "/en/settings/notifications",
   "/[lang]/forbidden": "/en/forbidden",

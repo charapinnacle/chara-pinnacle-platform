@@ -11,6 +11,8 @@ export const COMPLAINT_OUTCOME_MAX_CHARS = 1000;
 export const COMPLAINT_FILES_MAX = 3;
 export const COMPLAINT_BUCKET = "complaint-files";
 const REFERENCE_MAX_CHARS = 300;
+// Today in the time zone furthest ahead of UTC, so that nobody's own "today" counts as the future.
+const FURTHEST_AHEAD_MS = 14 * 60 * 60 * 1000;
 
 // The kinds of complaint of the Complaints and Dispute Process, in the words of the person complaining.
 export const complaintCategoryOptions = [
@@ -44,7 +46,7 @@ const fields = {
     .refine((value) => characters(value) <= COMPLAINT_OUTCOME_MAX_CHARS, { error: `Use at most ${COMPLAINT_OUTCOME_MAX_CHARS} characters.` }),
   incidentOn: z
     .string()
-    .refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= "2000-01-01" && Date.parse(value) <= Date.now()), {
+    .refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}$/.test(value) && value >= "2000-01-01" && Date.parse(value) <= Date.now() + FURTHEST_AHEAD_MS), {
       error: "Choose a date that is not in the future.",
     }),
   reference: z.string().trim().max(REFERENCE_MAX_CHARS, { error: `Use at most ${REFERENCE_MAX_CHARS} characters.` }),
