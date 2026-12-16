@@ -135,6 +135,11 @@ public = false
 file_size_limit = "15MiB"
 allowed_mime_types = ["application/pdf"]
 
+[storage.buckets.complaint-files]
+public = false
+file_size_limit = "15MiB"
+allowed_mime_types = ["application/pdf", "image/jpeg", "image/png"]
+
 [storage.buckets.organization-logos]
 public = true
 file_size_limit = "1MiB"

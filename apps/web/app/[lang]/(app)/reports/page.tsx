@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MyReportsList } from "@/components/reports/my-reports-list";
 import { requireUser } from "@/lib/dal/session";
 import { listMyReports } from "@/lib/dal/reports";
-import { myReportsPath } from "@/lib/routes";
+import { complaintPath, myReportsPath } from "@/lib/routes";
 import { reportCursorSchema } from "@/lib/validation/report";
 
 export const metadata: Metadata = { title: "My reports", robots: { index: false } };
@@ -21,7 +21,11 @@ export default async function MyReportsPage({ params, searchParams }: PageProps<
 
   return (
     <div className="grid w-full gap-section">
-      <PageHeader title="My reports" description="What you reported, and what Trust & Safety decided." />
+      <PageHeader title="My reports" description="What you reported or complained about, and what Trust & Safety decided.">
+        <TextLink standalone href={complaintPath(lang)}>
+          Make a complaint
+        </TextLink>
+      </PageHeader>
       {reports.length === 0 ? (
         <EmptyState icon={Flag} title="You have not made a report" description="Report a vacancy, a company or a page from Trust & Safety.">
           <TextLink href={`/${lang}/trust-safety`}>Go to Trust &amp; Safety</TextLink>

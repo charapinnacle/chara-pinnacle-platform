@@ -415,6 +415,11 @@ export function applicantReportPath(lang: string, slug: string, id: string): str
   return `${applicantPath(lang, slug, id)}/report`;
 }
 
+// A signed-in user makes a complaint about anything on the platform (Complaints and Dispute Process).
+export function complaintPath(lang: string): string {
+  return `/${lang}/complaints`;
+}
+
 export function myReportsPath(lang: string, after?: { at: string; id: number }): string {
   if (!after) return `/${lang}/reports`;
   return `/${lang}/reports?${new URLSearchParams({ afterAt: after.at, afterId: String(after.id) }).toString()}`;

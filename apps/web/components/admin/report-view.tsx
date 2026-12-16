@@ -5,6 +5,7 @@ import { ReportPartnerDetails } from "@/components/admin/partner-moderation-deta
 import { ReportDecision, type DecisionTarget } from "@/components/admin/report-decision";
 import { ReportedMessageContext } from "@/components/admin/reported-message";
 import { AccountStatusBadge } from "@/components/admin/account-status-badge";
+import { ComplaintFileButton } from "@/components/admin/complaint-file-button";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { Notice } from "@/components/forms/notice";
@@ -12,11 +13,18 @@ import { TextLink } from "@/components/forms/text-link";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
-import { getReport, isReportInMyReview, type ReportDetail, type ReportItemContext } from "@/lib/dal/admin-reports";
+import {
+  getComplaint,
+  getReport,
+  isReportInMyReview,
+  type ComplaintDetail,
+  type ReportDetail,
+  type ReportItemContext,
+} from "@/lib/dal/admin-reports";
 import { feeText } from "@/lib/responses/presentation";
 import { partnerSubmissionLabels } from "@/lib/submissions/presentation";
 import { isReleased } from "@/lib/dal/release";
-import { formatDateTime } from "@/lib/i18n/format";
+import { formatDate, formatDateTime } from "@/lib/i18n/format";
 import { defaultLocale } from "@/lib/i18n/locale";
 import { statusLabels } from "@/lib/jobs/presentation";
 import { adminPath, partnerProfilePath } from "@/lib/routes";
@@ -93,6 +101,43 @@ function SentItem({ report, reading }: { report: ReportDetail; reading: boolean 
           {kind === "contact_request" ? "The text of the contact request" : "The text of the message"} is shown only to the
           Trust &amp; Safety Administrator who puts this report in review, and every opening is recorded.
         </p>
+      )}
+    </div>
+  );
+}
+
+const fileStates = {
+  pending: "Being checked",
+  skipped: "Checked",
+  clean: "Checked",
+  rejected: "Refused: not the type it claims to be",
+} as const satisfies Record<ComplaintDetail["files"][number]["scanStatus"], string>;
+
+// What a complaint adds: the date, the outcome asked for, the reference (as text, never a link a staff session would
+// follow) and the files, each opened through the broker once checked.
+function ComplaintTarget({ complaint }: { complaint: ComplaintDetail }) {
+  return (
+    <div className="grid gap-4">
+      <DetailList
+        items={[
+          { label: "When it happened", value: complaint.incidentOn ? formatDate(complaint.incidentOn) : "Not given" },
+          { label: "Outcome asked for", value: <p className="whitespace-pre-line wrap-anywhere">{complaint.requestedOutcome}</p> },
+          { label: "Reference", value: complaint.relatedReference ? <span className="wrap-anywhere">{complaint.relatedReference}</span> : "None" },
+        ]}
+      />
+      {complaint.files.length === 0 ? (
+        <p className="text-body text-muted-foreground">No files were attached.</p>
+      ) : (
+        <ul aria-label="Files" className="grid gap-2">
+          {complaint.files.map((file) => (
+            <li key={file.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+              <span className="wrap-anywhere">
+                {file.fileName} <span className="text-small text-muted-foreground">({fileStates[file.scanStatus]})</span>
+              </span>
+              {file.scanStatus === "skipped" || file.scanStatus === "clean" ? <ComplaintFileButton fileId={file.id} fileName={file.fileName} /> : null}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -211,6 +256,7 @@ function decisionTarget(report: ReportDetail): DecisionTarget {
   const organization = report.organization?.name ?? null;
   if (report.targetType === "job") return { kind, title: report.job?.title ?? "Not available", organization };
   if (report.targetType === "content") return { kind, title: report.contentPath ?? "Not available", organization: null };
+  if (report.targetType === "complaint") return { kind, title: reportCategoryLabels[report.category], organization: null };
   if (report.targetType === "message") return { kind, title: "A message in a conversation", organization };
   if (report.targetType === "contact_request") {
     return { kind, title: report.item?.context.job_title ?? "A contact request without a vacancy", organization };
@@ -225,6 +271,7 @@ function decisionTarget(report: ReportDetail): DecisionTarget {
 export async function ReportView({ lang, id, canAct }: { lang: string; id: number; canAct: boolean }) {
   const [report, released] = await Promise.all([getReport(id), isReleased("release_partner_directories")]);
   if (!report) notFound();
+  const complaint = report.targetType === "complaint" ? await getComplaint(report.id) : null;
   const afterReading = decidedAfterReading(report.targetType);
   const reading = canAct && afterReading && report.status === "in_review" && (await isReportInMyReview(report.id));
 
@@ -286,7 +333,7 @@ export async function ReportView({ lang, id, canAct }: { lang: string; id: numbe
         />
       </Section>
       <Section id="target" title="What it is about">
-        <Target lang={lang} report={report} canAct={canAct} reading={reading} />
+        {complaint ? <ComplaintTarget complaint={complaint} /> : <Target lang={lang} report={report} canAct={canAct} reading={reading} />}
       </Section>
       <Section
         id="decision"
@@ -294,9 +341,11 @@ export async function ReportView({ lang, id, canAct }: { lang: string; id: numbe
         description={
           report.resolutionNote
             ? undefined
-            : released
-              ? "Hide the item, suspend its organisation or dismiss the report, with a statement of reasons. The report is closed with the decision."
-              : "Hiding a vacancy and suspending an organisation are done with their own controls, linked above. Close the report afterwards."
+            : complaint
+              ? "Close the complaint with a note. The complainant reads it on My reports."
+              : released
+                ? "Hide the item, suspend its organisation or dismiss the report, with a statement of reasons. The report is closed with the decision."
+                : "Hiding a vacancy and suspending an organisation are done with their own controls, linked above. Close the report afterwards."
         }
       >
         {report.status === "new" || report.status === "in_review" ? (

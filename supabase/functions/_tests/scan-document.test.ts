@@ -385,6 +385,35 @@ Deno.test("a response document whose name is not shaped {organization}/{document
   }
 });
 
+// Complaint files: {user_id}/{file_id}/{file_name} in complaint-files, recorded on the file.
+const COMPLAINT_FILE = "00000000-0000-0000-0000-00000000c003";
+const COMPLAINT_PATH = `${USER}/${COMPLAINT_FILE}/Receipt.png`;
+
+Deno.test("a complaint file is read from its own bucket and its verdict recorded on the file", async () => {
+  const { calls, client, fetch } = harness({
+    "POST /storage/v1/object/sign/complaint-files/{id}/{id}/Receipt.png": reply(200, {
+      signedURL: `/object/sign/complaint-files/${COMPLAINT_PATH}?token=t`,
+    }),
+    "GET /storage/v1/object/sign/complaint-files/{id}/{id}/Receipt.png": new Response(Uint8Array.from(PNG), {
+      status: 206,
+    }),
+    "POST /rest/v1/rpc/complaint_file_set_scan_status": reply(200, "skipped"),
+  });
+  const record = {
+    id: "00000000-0000-0000-0000-00000000e004",
+    bucket_id: "complaint-files",
+    name: COMPLAINT_PATH,
+    metadata: { mimetype: "image/png", size: SIZE },
+  };
+  const response = await handleScanDocument(request(webhook(record)), { client, sharedSecret: SECRET, fetch });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "skipped" });
+  assert.deepEqual(
+    calls.filter((c) => c.path.endsWith("/rpc/complaint_file_set_scan_status")).map((c) => c.body),
+    [{ p_file: COMPLAINT_FILE, p_path: COMPLAINT_PATH, p_status: "skipped", p_mime: "image/png", p_size: SIZE }],
+  );
+});
+
 function scanWith(routes: Record<string, Route | Response>, virusScan: VirusScan) {
   const { calls, client, fetch } = harness({ [SIGN]: signed, ...routes });
   return {

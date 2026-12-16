@@ -4,6 +4,7 @@ import { ContentPage, ContentSection } from "@/components/public/content-page";
 import { SettingDetails } from "@/components/public/setting-details";
 import { getPublicSettings } from "@/lib/dal/settings";
 import { CONTACT_FIELDS, settingRows } from "@/lib/public/setting-rows";
+import { complaintPath } from "@/lib/routes";
 import { staticPageMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/contact">): Promise<Metadata> {
@@ -19,7 +20,11 @@ export default async function ContactPage({ params }: PageProps<"/[lang]/contact
       </ContentSection>
       <ContentSection heading="Complaints">
         <p>
-          To complain about a vacancy, an account or a decision, follow the{" "}
+          To complain about a vacancy, an account, a payment or a decision, <TextLink href={complaintPath(lang)}>make a complaint</TextLink>{" "}
+          from your account and attach your evidence. Without an account, write to the address above.
+        </p>
+        <p>
+          How we handle complaints is set out in the{" "}
           <TextLink href={`/${lang}/legal/complaints-and-dispute-process`}>Complaints and Dispute Process</TextLink>.
         </p>
       </ContentSection>

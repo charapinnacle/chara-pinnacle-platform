@@ -13,6 +13,7 @@ const DOCUMENT_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const BUCKET_ID = /^[a-z0-9-]{1,63}$/;
 const OBJECT_PATH = /^[A-Za-z0-9._/-]{1,300}$/;
 const PASSPORT_BUCKET = "passport-documents";
+const COMPLAINT_BUCKET = "complaint-files";
 // The buckets of organisation files: licence evidence (FR-J2) and the supporting documents of responses (FR-O2).
 const ORGANIZATION_BUCKETS: readonly string[] = ["partner-documents", "partner-response-documents"];
 const LIST_PAGE = 100;
@@ -245,15 +246,16 @@ async function purgePrefix(client: SupabaseClient, bucketId: string, userId: str
 }
 
 // The database part first (it refuses before the cooling-off period has passed or under a legal hold, and a retry after
-// it finished returns false; the requests for a copy of the data go with the profile), then the files (the documents
-// and any copy of the data), then the auth user. Each step is safe to repeat, so a crash in between is
+// it finished returns false; the requests for a copy of the data go with the profile), then the files (the documents,
+// the files of complaints and any copy of the data), then the auth user. Each step is safe to repeat, so a crash in between is
 // finished by the next read of the job. A user that is already gone (404) is a success.
 async function eraseUser(client: SupabaseClient, userId: string): Promise<Record<string, number>> {
   const { data, error } = await client.rpc("erase_user", { p_user_id: userId });
   if (error) {
     throw error;
   }
-  const objectsRemoved = await purgePrefix(client, PASSPORT_BUCKET, userId);
+  const objectsRemoved = await purgePrefix(client, PASSPORT_BUCKET, userId) +
+    await purgePrefix(client, COMPLAINT_BUCKET, userId);
   const exportsRemoved = await purgePrefix(client, EXPORT_BUCKET, userId);
   const result = await client.auth.admin.deleteUser(userId);
   if (result.error && result.error.status !== 404) {

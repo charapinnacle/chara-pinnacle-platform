@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import * as z from "zod";
 import { adminRefusal, type AdminResult } from "@/lib/actions/admin-errors";
+import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { adminClient } from "@/lib/dal/admin";
 import { getReportedMessage, type ReportedMessage } from "@/lib/dal/admin-reports";
+import { requestComplaintFile } from "@/lib/dal/complaint-files";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { defaultLocale } from "@/lib/i18n/locale";
 import { adminPath } from "@/lib/routes";
@@ -127,4 +130,16 @@ export async function moderatePartnerProfile(input: PartnerProfileInput): Promis
   if (error) return adminRefusal(error, path, TARGET_CHANGED);
   revalidatePath(path);
   return { done: true };
+}
+
+// Trust & Safety and the Platform Administrator open a file of a complaint, once it has been checked.
+export async function openComplaintFile(fileId: string): Promise<AdminResult & { url?: string }> {
+  const id = z.uuid().safeParse(fileId);
+  if (!id.success) return { message: GENERIC_FAILURE };
+  await requirePlatformRole(defaultLocale, ["trust_safety", "admin"]);
+  const link = await requestComplaintFile(id.data);
+  if ("url" in link) return { url: link.url };
+  if (link.refusal === "not_scanned") return { message: "This file cannot be opened until it has been checked." };
+  if (link.refusal === "unavailable") return { message: "This file is no longer available." };
+  return { message: GENERIC_FAILURE };
 }
