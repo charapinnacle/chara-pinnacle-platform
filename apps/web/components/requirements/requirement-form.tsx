@@ -129,8 +129,8 @@ export function RequirementForm({
   const destinations = useWatch({ control, name: "destinations" });
   const mainCountry = useWatch({ control, name: "country" });
   const partnerNeed = useWatch({ control, name: "partnerNeed" });
-  const cityRegion = useWatch({ control, name: "cityRegion" });
-  const cities = useCitySuggestions(mainCountry ?? "", cityRegion ?? "");
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(mainCountry ?? "", cityQuery);
   const staffingRules =
     partnerNeed === "staffing" || partnerNeed === "both"
       ? [mainCountry, ...destinations.map((row) => row.country)].flatMap((country, index, all) =>
@@ -311,6 +311,7 @@ export function RequirementForm({
           options={cities}
           maxLength={100}
           prefiltered
+          onQueryChange={setCityQuery}
           freeText
         />
         <ComboboxField control={control} name="industry" id={ids.industry} label="Industry" placeholder="Choose an industry" options={toOptions(industries)} />

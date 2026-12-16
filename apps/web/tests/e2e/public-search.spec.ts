@@ -172,7 +172,7 @@ test.describe("public vacancy search", () => {
     await expect(cards(page, marker)).toContainText("Hamburg, Germany");
   });
 
-  test("Country comes before City, and once a country is chosen City suggests its cities and still takes any text", async ({ page }) => {
+  test("Country comes before City, and once a country is chosen City suggests its cities, lists them all again after a choice and still takes any text", async ({ page }) => {
     await page.goto("/en/jobs");
     const country = page.getByRole("combobox", { name: "Country", exact: true });
     const city = page.getByRole("combobox", { name: "City", exact: true });
@@ -189,6 +189,8 @@ test.describe("public vacancy search", () => {
     await expect(page.getByRole("option", { name: "Berlin", exact: true })).toBeVisible();
     await page.getByRole("option", { name: "Berlin", exact: true }).click();
     await expect(city).toHaveValue("Berlin");
+    await page.getByRole("button", { name: "Show City options" }).click();
+    await expect(page.getByRole("listbox", { name: "City" }).getByRole("option").filter({ hasNotText: /berl/i }).first()).toBeVisible();
     await page.getByRole("button", { name: "Search jobs" }).click();
     await expect.poll(() => params(page)).toEqual({ country: "DE", city: "Berlin" });
 

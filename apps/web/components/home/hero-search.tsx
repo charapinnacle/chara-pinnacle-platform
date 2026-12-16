@@ -37,7 +37,8 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
   const [q, setQ] = useState("");
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
-  const cities = useCitySuggestions(country, city);
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(country, cityQuery);
 
   // An empty field is left out of the address, so an empty search opens Find Jobs at /en/jobs. The browser reads the form
   // when it is submitted, so the fields are enabled again straight after, for a visitor who comes back with Back.
@@ -124,6 +125,7 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
           options={cities}
           emptyText="No suggestion"
           prefiltered
+          onQueryChange={setCityQuery}
           freeText
           noScriptSelect={false}
           inputRef={null}
