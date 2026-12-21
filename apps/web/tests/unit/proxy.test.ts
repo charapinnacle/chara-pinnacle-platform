@@ -47,6 +47,47 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe(`${origin}/en`);
   });
 
+  it("opens an address without a language in the language of the visitor's country, else English, never cached", async () => {
+    const open = (country: string | null, path = "/") =>
+      proxy(new NextRequest(`${origin}${path}`, { headers: country ? { "x-vercel-ip-country": country } : {} }));
+    expect((await open("LT")).headers.get("location")).toBe(`${origin}/lt`);
+    expect((await open("PL", "/jobs?q=nurse")).headers.get("location")).toBe(`${origin}/pl/jobs?q=nurse`);
+    expect((await open("CZ")).headers.get("location")).toBe(`${origin}/cs`);
+    expect((await open("AT")).headers.get("location")).toBe(`${origin}/de`);
+    expect((await open("AE")).headers.get("location")).toBe(`${origin}/ar`);
+    expect((await open("PK")).headers.get("location")).toBe(`${origin}/en`);
+    expect((await open(null)).headers.get("location")).toBe(`${origin}/en`);
+    expect((await open("LT")).headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("prefers the language the visitor chose to the one of the country", async () => {
+    const response = await proxy(
+      new NextRequest(`${origin}/`, { headers: { "x-vercel-ip-country": "LT", cookie: "chara_lang=en" } }),
+    );
+    expect(response.headers.get("location")).toBe(`${origin}/en`);
+    const unknown = await proxy(new NextRequest(`${origin}/`, { headers: { "x-vercel-ip-country": "LT", cookie: "chara_lang=xx" } }));
+    expect(unknown.headers.get("location")).toBe(`${origin}/lt`);
+  });
+
+  it("leaves an address that names a language in it, whatever the country", async () => {
+    const response = await proxy(new NextRequest(`${origin}/en/jobs`, { headers: { "x-vercel-ip-country": "LT" } }));
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("keeps a switch of language as the choice, and nothing else", async () => {
+    const visit = (path: string, headers: Record<string, string>) => proxy(new NextRequest(`${origin}${path}`, { headers }));
+    const kept = (response: Response) => /chara_lang=(\w+)/.exec(response.headers.get("set-cookie") ?? "")?.[1] ?? null;
+    const switched = await visit("/en/jobs", { referer: `${origin}/lt/jobs` });
+    expect(kept(switched)).toBe("en");
+    expect(switched.headers.get("set-cookie")).toMatch(/Max-Age=31536000.*HttpOnly|HttpOnly.*Max-Age=31536000/i);
+    expect(kept(await visit("/ar", { referer: `${origin}/en/pricing?x=1` }))).toBe("ar");
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/en` }))).toBeNull();
+    expect(kept(await visit("/en/jobs", {}))).toBeNull();
+    expect(kept(await visit("/en/jobs", { referer: "https://evil.example/lt/jobs" }))).toBeNull();
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, "next-router-prefetch": "1" }))).toBeNull();
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, cookie: "chara_lang=en" }))).toBeNull();
+  });
+
   it("FR-H5 AC7: marks the language redirect of a private path noindex, and that of a public path not", async () => {
     for (const path of ["/dashboard", "/login", "/org/acme/jobs"]) {
       const response = await proxy(new NextRequest(`${origin}${path}`));

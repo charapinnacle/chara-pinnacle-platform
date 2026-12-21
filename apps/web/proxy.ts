@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp } from "@/lib/csp";
 import { env, searchIndexingEnabled } from "@/lib/env";
+import { preferredLang, rememberSwitch } from "@/lib/i18n/lang-cookie";
 import { defaultLocale, localeRedirectPath } from "@/lib/i18n/locale";
 import { signedInLoginTarget } from "@/lib/safe-next";
 import { isPrivatePath } from "@/lib/seo/private-routes";
@@ -8,11 +9,14 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { consumeWelcome } from "@/lib/welcome-cookie";
 
 export async function proxy(request: NextRequest) {
-  const redirectPath = localeRedirectPath(request.nextUrl.pathname);
+  // An address without a language opens in the visitor's (the one chosen, of the country, or English), so the answer
+  // is never shared by a cache.
+  const redirectPath = localeRedirectPath(request.nextUrl.pathname, preferredLang(request));
   if (redirectPath) {
     const url = request.nextUrl.clone();
     url.pathname = redirectPath;
     const redirect = NextResponse.redirect(url);
+    redirect.headers.set("cache-control", "private, no-store");
     if (isPrivatePath(redirectPath)) redirect.headers.set("x-robots-tag", "noindex, nofollow");
     return redirect;
   }
@@ -80,6 +84,7 @@ export async function proxy(request: NextRequest) {
   response.headers.set("x-request-id", requestId);
   if (!searchIndexingEnabled() || isPrivatePath(request.nextUrl.pathname)) response.headers.set("x-robots-tag", "noindex, nofollow");
   consumeWelcome(request, response);
+  rememberSwitch(request, response);
   return response;
 }
 

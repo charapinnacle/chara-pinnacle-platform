@@ -7,6 +7,7 @@ type AppShellProps = {
   headerActions?: React.ReactNode;
   sidebar?: React.ReactNode;
   footerLinks?: React.ReactNode;
+  languages?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -15,7 +16,7 @@ const column = "mx-auto w-full max-w-content px-4 sm:px-6 lg:px-10";
 // The frame of the signed-in area and the console: from 1024 px a sidebar with the brand, the navigation and the
 // identity at its foot; a top bar with the account menu (below 1024 px also the brand and the links); the page in a
 // column of at most 75 rem; one small line of legal links at the bottom.
-export function AppShell({ homeHref, headerActions, sidebar, footerLinks, children }: AppShellProps) {
+export function AppShell({ homeHref, headerActions, sidebar, footerLinks, languages, children }: AppShellProps) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
       <div className="hidden border-e bg-secondary/50 lg:block">
@@ -39,7 +40,10 @@ export function AppShell({ homeHref, headerActions, sidebar, footerLinks, childr
         <footer className="border-t">
           <div className={`${column} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4 text-small text-muted-foreground`}>
             {footerLinks}
-            <p>{copyrightLine()}</p>
+            <div className="flex flex-wrap items-center gap-x-4">
+              {languages}
+              <p>{copyrightLine()}</p>
+            </div>
           </div>
         </footer>
       </div>

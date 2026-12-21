@@ -14,6 +14,8 @@ import {
   type ComboboxMatches,
   type ComboboxOption,
 } from "@/lib/combobox";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 export type ComboboxProps = {
@@ -76,6 +78,7 @@ export function Combobox({
   onBlur,
   ...aria
 }: ComboboxProps) {
+  const t = formsMessages(useLang());
   const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -173,7 +176,7 @@ export function Combobox({
       <button
         type="button"
         tabIndex={-1}
-        aria-label={`Show ${label} options`}
+        aria-label={t.showOptions(label)}
         className={cn(
           "absolute end-0 top-0 grid h-12 w-12 place-items-center rounded-e-control text-muted-foreground",
           noScriptSelect && "noscript:hidden",

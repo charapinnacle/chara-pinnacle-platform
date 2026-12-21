@@ -3,6 +3,7 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { MenuDisclosure } from "@/components/layout/menu-disclosure";
 import { NavLink } from "@/components/layout/nav-link";
 import type { NavLink as Entry } from "@/lib/app/navigation";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 
 // name is the account name (the passport name, or the display name), else the email address.
 type AccountPanelProps = { name: string | null; roleLabel?: string; links: readonly Entry[] };
@@ -33,9 +34,9 @@ export function AccountPanel({ name, roleLabel, links }: AccountPanelProps) {
   );
 }
 
-export function AccountMenu({ className, ...panel }: AccountPanelProps & { className?: string }) {
+export function AccountMenu({ lang, className, ...panel }: AccountPanelProps & { lang: string; className?: string }) {
   return (
-    <MenuDisclosure label="Account" icon={<CircleUser aria-hidden className="size-5" />} className={className}>
+    <MenuDisclosure label={navigationMessages(lang).app.account} icon={<CircleUser aria-hidden className="size-5" />} className={className}>
       <AccountPanel {...panel} />
     </MenuDisclosure>
   );

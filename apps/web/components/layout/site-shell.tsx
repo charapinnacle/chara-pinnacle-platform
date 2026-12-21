@@ -3,11 +3,15 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export function SiteShell({
+  lang,
   children,
   headerActions,
   footerLinks,
+  languages,
   homeHref,
 }: {
+  lang: string;
+  languages?: React.ReactNode;
   children: React.ReactNode;
   headerActions?: React.ReactNode;
   footerLinks?: React.ReactNode;
@@ -19,7 +23,7 @@ export function SiteShell({
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>
-      <SiteFooter links={footerLinks} />
+      <SiteFooter lang={lang} links={footerLinks} languages={languages} />
     </div>
   );
 }

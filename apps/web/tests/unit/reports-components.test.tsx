@@ -27,7 +27,7 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISO
 
 describe("MyReportsList", () => {
   it("shows the reference, the target, the category and the status in words, and escapes the title", () => {
-    const html = renderToStaticMarkup(<MyReportsList reports={[report()]} />);
+    const html = renderToStaticMarkup(<MyReportsList lang="en" reports={[report()]} />);
     expect(html).toContain("R-000001");
     expect(html).toContain("Vacancy: ");
     expect(html).toContain("Welder &lt;b&gt;MIG&lt;/b&gt;");
@@ -39,7 +39,7 @@ describe("MyReportsList", () => {
 
   it("shows the outcome and the note of a closed report", () => {
     const html = renderToStaticMarkup(
-      <MyReportsList reports={[report({ status: "actioned", resolutionNote: "The vacancy was hidden.\nThank you.", handledAt: "2026-10-05T10:00:00+00:00" })]} />,
+      <MyReportsList lang="en" reports={[report({ status: "actioned", resolutionNote: "The vacancy was hidden.\nThank you.", handledAt: "2026-10-05T10:00:00+00:00" })]} />,
     );
     expect(html).toContain("Actioned");
     expect(html).toContain("Note from Trust &amp; Safety on 5 October 2026");

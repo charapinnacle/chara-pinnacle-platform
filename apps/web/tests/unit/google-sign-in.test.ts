@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { RATE_LIMITED, SUSPENDED } from "@/lib/auth-errors";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
 import {
-  GOOGLE_ERRORS,
   googleErrorCode,
+  googleErrorMessage,
   hasVerifiedGoogleEmail,
   isGoogleErrorCode,
 } from "@/lib/google-sign-in";
@@ -42,13 +42,15 @@ describe("googleErrorCode", () => {
   });
 
   it("shows the messages the other flows already use for a suspended account and a rate limit", () => {
-    expect(GOOGLE_ERRORS.suspended).toBe(SUSPENDED);
-    expect(GOOGLE_ERRORS.rate_limited).toBe(RATE_LIMITED);
+    for (const lang of ["en", "ar"] as const) {
+      expect(googleErrorMessage("suspended", lang)).toBe(errorMessages(lang).suspended);
+      expect(googleErrorMessage("rate_limited", lang)).toBe(errorMessages(lang).rateLimited);
+    }
   });
 });
 
 describe("isGoogleErrorCode", () => {
-  it("accepts only the codes of GOOGLE_ERRORS, so the login page never shows text from the URL", () => {
+  it("accepts only the known codes, so the login page never shows text from the URL", () => {
     expect(isGoogleErrorCode("cancelled")).toBe(true);
     expect(isGoogleErrorCode("toString")).toBe(false);
     expect(isGoogleErrorCode("Your account is hacked")).toBe(false);

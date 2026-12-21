@@ -132,6 +132,8 @@ export function InputField<T extends FieldValues, N extends FieldPath<T>>({
             readOnly={readOnly}
             maxLength={maxLength}
             placeholder={placeholder}
+            // Addresses and numbers stay LTR in an RTL page too.
+            dir={type === "email" || type === "tel" || type === "url" ? "ltr" : undefined}
             className={cn("h-12", controlClassName, readOnly && "bg-muted", inputClassName)}
             {...controlProps}
           />

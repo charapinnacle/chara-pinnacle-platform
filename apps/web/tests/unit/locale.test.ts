@@ -1,36 +1,61 @@
 import { describe, expect, it } from "vitest";
-import { countryFromAcceptLanguage, localeRedirectPath } from "@/lib/i18n/locale";
+import { countryFromAcceptLanguage, countryLocale, localeRedirectPath } from "@/lib/i18n/locale";
 
 describe("localeRedirectPath", () => {
   it("sends the root to the locale root", () => {
-    expect(localeRedirectPath("/")).toBe("/en");
+    expect(localeRedirectPath("/", "en")).toBe("/en");
   });
 
   it("prefixes paths that have no locale", () => {
-    expect(localeRedirectPath("/jobs")).toBe("/en/jobs");
-    expect(localeRedirectPath("/legal/terms")).toBe("/en/legal/terms");
+    expect(localeRedirectPath("/jobs", "en")).toBe("/en/jobs");
+    expect(localeRedirectPath("/legal/terms", "en")).toBe("/en/legal/terms");
   });
 
   it("leaves paths that already carry a supported locale", () => {
-    expect(localeRedirectPath("/en")).toBeNull();
-    expect(localeRedirectPath("/en/jobs")).toBeNull();
+    expect(localeRedirectPath("/en", "en")).toBeNull();
+    expect(localeRedirectPath("/en/jobs", "en")).toBeNull();
   });
 
   it("leaves auth and api routes unprefixed", () => {
-    expect(localeRedirectPath("/auth/callback")).toBeNull();
-    expect(localeRedirectPath("/api/health")).toBeNull();
+    expect(localeRedirectPath("/auth/callback", "en")).toBeNull();
+    expect(localeRedirectPath("/api/health", "en")).toBeNull();
   });
 
   it("does not treat a path that only starts with an exempt word as exempt", () => {
-    expect(localeRedirectPath("/authors")).toBe("/en/authors");
-    expect(localeRedirectPath("/english")).toBe("/en/english");
+    expect(localeRedirectPath("/authors", "en")).toBe("/en/authors");
+    expect(localeRedirectPath("/english", "en")).toBe("/en/english");
   });
 
   it("puts the default locale in place of a language the site does not have", () => {
-    expect(localeRedirectPath("/fr/jobs")).toBe("/en/jobs");
-    expect(localeRedirectPath("/de")).toBe("/en");
-    expect(localeRedirectPath("/de/")).toBe("/en");
-    expect(localeRedirectPath("/de-AT/legal/terms")).toBe("/en/legal/terms");
+    expect(localeRedirectPath("/fr/jobs", "en")).toBe("/en/jobs");
+    expect(localeRedirectPath("/es", "en")).toBe("/en");
+    expect(localeRedirectPath("/es/", "en")).toBe("/en");
+    expect(localeRedirectPath("/de-AT/legal/terms", "en")).toBe("/en/legal/terms");
+  });
+
+  it("opens an address without a language in the visitor's", () => {
+    expect(localeRedirectPath("/", "lt")).toBe("/lt");
+    expect(localeRedirectPath("/jobs/7", "ar")).toBe("/ar/jobs/7");
+    expect(localeRedirectPath("/fr/jobs", "pl")).toBe("/pl/jobs");
+    expect(localeRedirectPath("/en/jobs", "de")).toBeNull();
+  });
+});
+
+describe("countryLocale", () => {
+  it("gives the language spoken in the country", () => {
+    expect(countryLocale("LT")).toBe("lt");
+    expect(countryLocale("PL")).toBe("pl");
+    expect(countryLocale("CZ")).toBe("cs");
+    for (const country of ["DE", "AT", "CH", "LI", "LU"]) expect(countryLocale(country), country).toBe("de");
+    for (const country of ["AE", "SA", "QA", "KW", "BH", "OM", "EG", "JO", "MA", "YE"]) expect(countryLocale(country), country).toBe("ar");
+  });
+
+  it("gives English for every other country, no country and anything else", () => {
+    for (const country of ["PK", "PH", "US", "GB", "FR", "IN", "TR", "IR"]) expect(countryLocale(country), country).toBe("en");
+    expect(countryLocale(null)).toBe("en");
+    expect(countryLocale("")).toBe("en");
+    expect(countryLocale("__proto__")).toBe("en");
+    expect(countryLocale("lt")).toBe("lt");
   });
 });
 

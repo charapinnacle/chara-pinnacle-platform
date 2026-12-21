@@ -3,7 +3,8 @@
 import * as z from "zod";
 import { requireUser } from "@/lib/dal/session";
 import { faultMessage, logFault } from "@/lib/fault";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { complaintMessages } from "@/lib/i18n/messages/reports/complaint";
+import { requestLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { COMPLAINT_BUCKET, complaintInputSchema, type ComplaintInput } from "@/lib/validation/complaint";
 import { sanitiseFileName } from "@/lib/validation/documents";
@@ -15,8 +16,6 @@ type ComplaintResult = {
   reference?: string;
   uploads?: { path: string; token: string }[];
 };
-
-const TOO_MANY = "You have sent five complaints today. Try again tomorrow, or email support.";
 
 const fieldByDetail: Record<string, string> = {
   category: "category",
@@ -35,8 +34,10 @@ const storedSchema = z.object({ reference: z.string().regex(/^R-\d{6,}$/), files
 // object name is signed here with the complainant's own session, so the storage insert policy decides. The browser then
 // sends the files straight to Storage; none passes through a Next.js request.
 export async function submitComplaint(input: ComplaintInput): Promise<ComplaintResult> {
-  await requireUser(defaultLocale);
-  const parsed = complaintInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const t = complaintMessages(lang);
+  await requireUser(lang);
+  const parsed = complaintInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { category, details, outcome, incidentOn, reference, files } = parsed.data;
 
@@ -51,10 +52,10 @@ export async function submitComplaint(input: ComplaintInput): Promise<ComplaintR
     p_files: files.map((file) => ({ name: sanitiseFileName(file.name), mime: file.type, size: file.size })),
   });
   if (error) {
-    if (error.message === "CHARA_RATE_LIMITED") return { message: TOO_MANY };
+    if (error.message === "CHARA_RATE_LIMITED") return { message: t.tooManyToday };
     const field = error.message === "CHARA_INVALID_INPUT" && error.details ? fieldByDetail[error.details] : undefined;
-    if (field) return { errors: { [field]: "Check this value." } };
-    return { message: faultMessage(logFault("Complaint", error)) };
+    if (field) return { errors: { [field]: t.checkValue } };
+    return { message: faultMessage(logFault("Complaint", error), lang) };
   }
 
   const [stored] = storedSchema.array().length(1).parse(data);

@@ -75,9 +75,9 @@ select is(
     union all select 'contact_request_repeat_days' union all select 'contact_request_decline_days'
     union all select 'contact_request_expiry_days' union all select 'release_corridors'
     union all select 'release_chara_match' union all select 'payments_available' union all select 'free_first_month'
-    union all select key from t_optional_keys
+    union all select 'release_languages' union all select key from t_optional_keys
   ) k),
-  'an anonymous visitor gets exactly the seven public keys, the release switch (FR-T1), the partner review target (FR-J1), the licence form rules (FR-J2), the availability periods (FR-K3) and the release switches of 2b and 2c (FR-L5) and of the data export (FR-S3), the requirement durations (FR-M2), the documents limit of a response (FR-O2), the length of a message (FR-P1), the contact request periods (FR-Q3) and the switch of the workforce corridors'
+  'an anonymous visitor gets exactly the seven public keys, the release switch (FR-T1), the partner review target (FR-J1), the licence form rules (FR-J2), the availability periods (FR-K3) and the release switches of 2b and 2c (FR-L5) and of the data export (FR-S3), the requirement durations (FR-M2), the documents limit of a response (FR-O2), the length of a message (FR-P1), the contact request periods (FR-Q3), the switch of the workforce corridors and the switch of the languages'
 );
 select is(
   (select count(*) from public.get_public_settings() where key in ('entitlements_enforced', 'share_expiry_days_after_final')),
@@ -104,7 +104,7 @@ select is(
     union all select 'contact_request_repeat_days' union all select 'contact_request_decline_days'
     union all select 'contact_request_expiry_days' union all select 'release_corridors'
     union all select 'release_chara_match' union all select 'payments_available' union all select 'free_first_month'
-    union all select key from t_optional_keys
+    union all select 'release_languages' union all select key from t_optional_keys
   ) k),
   'a signed-in user gets the same keys'
 );

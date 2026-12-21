@@ -1,37 +1,15 @@
 import { Building2, Handshake, UserRound, UsersRound } from "lucide-react";
-import { BRAND_NAME } from "@/lib/brand";
-import type { AccountChoice, PartnerType } from "@/lib/validation/sign-up";
+import { type Locale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import type { AccountChoice} from "@/lib/validation/sign-up";
 
-const kindOptions = [
-  { value: "worker", label: "Worker", icon: UserRound, description: "Find work and apply to vacancies." },
-  { value: "company", label: "Employer", icon: Building2, description: "Publish vacancies and hire." },
-] as const;
-
-// The partner choices of release 2a (FR-J1), after the two of Phase 1.
-const partnerOptions = [
-  {
-    value: "recruitment_company",
-    label: "Recruitment company",
-    icon: Handshake,
-    description: "Find candidates for employers. Listed after a review by our team.",
-  },
-  {
-    value: "staffing_company",
-    label: "Staffing company",
-    icon: UsersRound,
-    description: "Supply workers to employers. Listed after a review by our team.",
-  },
-] as const;
-
-export const partnerTypeLabels: Record<PartnerType, string> = {
-  recruitment_company: "Recruitment company",
-  staffing_company: "Staffing company",
-};
+// The two choices of Phase 1, then the partner choices of release 2a (FR-J1).
+const icons = { worker: UserRound, company: Building2, recruitment_company: Handshake, staffing_company: UsersRound } as const;
 
 // The choices whose documents were loaded: the partner documents are read only while release 2a is on.
-export function accountChoiceOptions(documents: Partial<Record<AccountChoice, unknown>>) {
-  return [...kindOptions, ...partnerOptions].filter((option) => documents[option.value] !== undefined);
+export function accountChoiceOptions(documents: Partial<Record<AccountChoice, unknown>>, lang: Locale) {
+  const kinds = formsMessages(lang).accountKinds;
+  return (Object.keys(icons) as AccountChoice[])
+    .filter((value) => documents[value] !== undefined)
+    .map((value) => ({ value, icon: icons[value], ...kinds[value] }));
 }
-
-export const KIND_IS_FINAL =
-  `This choice cannot be changed later. To use ${BRAND_NAME} as both worker and employer, register a second account with a different email address.`;

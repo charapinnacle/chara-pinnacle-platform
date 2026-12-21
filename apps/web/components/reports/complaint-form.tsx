@@ -16,7 +16,10 @@ import { cardVariants } from "@/components/layout/card";
 import { Input } from "@/components/ui/input";
 import { submitComplaint } from "@/lib/actions/complaints";
 import { formatFileSize } from "@/lib/documents/presentation";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { complaintMessages } from "@/lib/i18n/messages/reports/complaint";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import { createLazyClient } from "@/lib/supabase/lazy-browser";
 import { characters, cn } from "@/lib/utils";
 import {
@@ -47,14 +50,16 @@ type Outcome = { errors?: Record<string, string>; message?: string; received?: R
 // The complaint is stored first, with a pending row per file; then the browser sends each file straight to Storage
 // through the upload URL the Server Action signed for it. A file that fails to send leaves the complaint in place, and
 // the confirmation names it.
-export function ComplaintForm({ lang }: { lang: string }) {
+export function ComplaintForm() {
+  const lang = useLang();
+  const t = complaintMessages(lang);
   const form = useForm<ComplaintFormInput>({
-    resolver: zodResolver(complaintFormSchema),
+    resolver: zodResolver(complaintFormSchema(lang)),
     defaultValues: { category: "", details: "", incidentOn: "", reference: "", outcome: "", files: [], goodFaith: false },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The complaint was not sent" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const details = characters(useWatch({ control, name: "details" }));
   const outcome = characters(useWatch({ control, name: "outcome" }));
   const [received, setReceived] = useState<Received | null>(null);
@@ -96,18 +101,25 @@ export function ComplaintForm({ lang }: { lang: string }) {
   if (received) {
     return (
       <div ref={confirmation} tabIndex={-1} role="status" className={cn(cardVariants({ padding: "lg", elevated: true }), "grid gap-3 outline-none")}>
-        <h2 className="text-h2">Your complaint was received</h2>
+        <h2 className="text-h2">{t.receivedTitle}</h2>
         <p className="text-body">
-          Your reference number is <strong className="font-mono">{received.reference}</strong>. We aim to give you a first answer within 15 business days.
+          {rich(t.referenceIs(received.reference), {
+            ref: (text) => (
+              <strong dir="ltr" className="font-mono">
+                {text}
+              </strong>
+            ),
+          })}
         </p>
         {received.unsent.length > 0 ? (
           <Notice tone="warning" role="alert">
-            {received.unsent.join(", ")} could not be sent. <TextLink href={`/${lang}/contact`}>Contact us</TextLink> with your reference
-            number to send {received.unsent.length === 1 ? "it" : "them"} another way.
+            {rich(t.unsent(received.unsent.join(", "), received.unsent.length), {
+              link: (text) => <TextLink href={`/${lang}/contact`}>{text}</TextLink>,
+            })}
           </Notice>
         ) : null}
         <p className="text-body text-muted-foreground">
-          You can follow it on <TextLink href={`/${lang}/reports`}>My reports</TextLink>, where you will see the outcome and our note.
+          {rich(t.follow, { link: (text) => <TextLink href={`/${lang}/reports`}>{text}</TextLink> })}
         </p>
       </div>
     );
@@ -120,39 +132,39 @@ export function ComplaintForm({ lang }: { lang: string }) {
         control={control}
         name="category"
         id={ids.category}
-        label="What is your complaint about"
-        placeholder="Choose a topic"
-        options={complaintCategoryOptions}
+        label={t.category}
+        placeholder={t.chooseTopic}
+        options={complaintCategoryOptions(lang)}
       />
       <TextareaField
         control={control}
         name="details"
         id={ids.details}
-        label="What happened"
-        description={`20 to ${COMPLAINT_DETAILS_MAX_CHARS} characters. Do not include passwords. ${characterCount(details, COMPLAINT_DETAILS_MAX_CHARS)}.`}
+        label={t.details}
+        description={t.detailsDescription(COMPLAINT_DETAILS_MAX_CHARS, characterCount(details, COMPLAINT_DETAILS_MAX_CHARS, lang))}
       />
-      <InputField control={control} name="incidentOn" id={ids.incidentOn} label="When it happened (optional)" type="date" />
+      <InputField control={control} name="incidentOn" id={ids.incidentOn} label={t.incidentOn} type="date" />
       <InputField
         control={control}
         name="reference"
         id={ids.reference}
-        label="Reference (optional)"
+        label={t.reference}
         autoComplete="off"
-        description="For example an invoice number, the address of a vacancy or the name of a company."
+        description={t.referenceDescription}
       />
       <TextareaField
         control={control}
         name="outcome"
         id={ids.outcome}
-        label="What would you like us to do"
-        description={`For example a refund, a correction or a review of a decision. ${characterCount(outcome, COMPLAINT_OUTCOME_MAX_CHARS)}.`}
+        label={t.outcome}
+        description={t.outcomeDescription(characterCount(outcome, COMPLAINT_OUTCOME_MAX_CHARS, lang))}
       />
       <FormField
         control={control}
         name="files"
         id={ids.files}
-        label="Evidence (optional)"
-        description={`Up to ${COMPLAINT_FILES_MAX} files: screenshots, messages or receipts. PDF, JPG or PNG, up to 15 MB each.`}
+        label={t.files}
+        description={t.filesDescription(COMPLAINT_FILES_MAX)}
       >
         {(field) => (
           <div className="grid gap-2">
@@ -170,10 +182,10 @@ export function ComplaintForm({ lang }: { lang: string }) {
               onChange={(event) => field.onChange(Array.from(event.target.files ?? []))}
             />
             {field.value.length > 0 ? (
-              <ul aria-label="Chosen files" className="grid gap-1 text-small text-muted-foreground">
+              <ul aria-label={t.chosenFiles} className="grid gap-1 text-small text-muted-foreground">
                 {field.value.map((file) => (
                   <li key={`${file.name}-${file.size}`} className="wrap-anywhere">
-                    {file.name} ({formatFileSize(file.size)})
+                    {file.name} ({formatFileSize(file.size, lang)})
                   </li>
                 ))}
               </ul>
@@ -182,10 +194,10 @@ export function ComplaintForm({ lang }: { lang: string }) {
         )}
       </FormField>
       <CheckboxField control={control} name="goodFaith" id={ids.goodFaith}>
-        I confirm that this complaint is accurate to the best of my knowledge and that I am making it in good faith.
+        {t.goodFaith}
       </CheckboxField>
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Sending..." : "Send complaint"}
+        {formState.isSubmitting ? t.sending : t.submit}
       </FormButton>
     </form>
   );

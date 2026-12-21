@@ -1,6 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import Link from "next/link";
-import { defaultLocale } from "@/lib/i18n/locale";
 import { cn } from "@/lib/utils";
 
 const standaloneBase = "inline-flex min-h-11 items-center justify-self-start text-body";
@@ -33,14 +32,15 @@ export function TextLink({ tone, standalone, className, ...props }: TextLinkProp
 export const COMPLAINTS_SLUG = "complaints-and-dispute-process";
 
 type LegalLinkProps = Pick<TextLinkProps, "standalone" | "tone" | "className" | "children"> & {
+  lang: string;
   slug: string;
   newTabLabel: string;
 };
 
-export function LegalLink({ slug, newTabLabel, standalone, tone, className, children }: LegalLinkProps) {
+export function LegalLink({ lang, slug, newTabLabel, standalone, tone, className, children }: LegalLinkProps) {
   return (
     <TextLink
-      href={`/${defaultLocale}/legal/${slug}`}
+      href={`/${lang}/legal/${slug}`}
       target="_blank"
       rel="noopener noreferrer"
       prefetch={false}

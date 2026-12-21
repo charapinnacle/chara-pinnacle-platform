@@ -27,7 +27,7 @@ test.describe("candidate account closure: settings page", () => {
     await dialog(page).getByRole("button", { name: "Request deletion" }).click();
     const banner = page.getByRole("status").filter({ hasText: "Deletion requested on" });
     await expect(banner).toHaveText(
-      `Deletion requested on ${formatDate(daysFromToday(0))}. Your data will be erased on ${formatDate(daysFromToday(30))}.`,
+      `Deletion requested on ${formatDate(daysFromToday(0), "en")}. Your data will be erased on ${formatDate(daysFromToday(30), "en")}.`,
     );
     await expect(page.getByRole("button", { name: "Cancel deletion" })).toBeVisible();
     await expect(deleteButton(page)).toHaveCount(0);
@@ -139,7 +139,7 @@ test.describe("candidate account closure: settings page", () => {
     backdateRequest(user.id, "31 days");
     await page.reload();
     await expect(page.getByRole("status")).toHaveText(
-      `Deletion requested on ${formatDate(daysFromToday(-31))}. Your data will be erased on ${formatDate(daysFromToday(-1))}. The time to cancel is over and the erasure is in progress.`,
+      `Deletion requested on ${formatDate(daysFromToday(-31), "en")}. Your data will be erased on ${formatDate(daysFromToday(-1), "en")}. The time to cancel is over and the erasure is in progress.`,
     );
     await expect(page.getByRole("button", { name: "Cancel deletion" })).toHaveCount(0);
   });

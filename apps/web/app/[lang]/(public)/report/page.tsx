@@ -9,25 +9,16 @@ import { getPublicJob } from "@/lib/dal/hiring";
 import { getPartnerProfile } from "@/lib/dal/partner-profile";
 import { isReleased, type ReleaseSwitch } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
+import { rich } from "@/lib/i18n/rich";
 import { contentPathFrom, vacancyIdFrom } from "@/lib/reports/target";
 import { conversationBackPath, loginPath, reportPath } from "@/lib/routes";
 import { isParticipantReport, reportCategorySchema, reportTargetTypes, type ParticipantReportType } from "@/lib/validation/report";
 import { slugSchema } from "@/lib/validation/team";
 
-export const metadata: Metadata = { title: "Report", robots: { index: false } };
-
-const headings = {
-  job: "Report a vacancy",
-  company: "Report a company",
-  profile: "Report a profile",
-  content: "Report content",
-  partner_profile: "Report a company",
-  requirement: "Report a job order",
-  partner_response: "Report a response",
-  candidate_submission: "Report a submission",
-  message: "Report a message",
-  contact_request: "Report a contact request",
-} as const;
+export async function generateMetadata({ params }: PageProps<"/[lang]/report">): Promise<Metadata> {
+  return { title: reportMessages((await params).lang).pageTitle, robots: { index: false } };
+}
 
 // The release each item of the job order network, a message and a contact request belong to; while it is off the form is not found.
 const itemReleases = {
@@ -60,17 +51,16 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
   const type = z.enum(reportTargetTypes).safeParse(first(query.type));
   if (!type.success) notFound();
   const kind = type.data;
+  const t = reportMessages(lang);
+  const headings = t.headings;
 
   if (kind === "profile") {
     return (
       <PageContainer layout="page" className="grid max-w-3xl gap-6">
         <PageHeader title={headings.profile} />
-        <p className="text-body">
-          Candidate profiles are private, so there is nothing to report from the outside. If you belong to a company that
-          received an application, open the applicant and choose &quot;Report this profile&quot; there.
-        </p>
+        <p className="text-body">{t.profilesPrivate}</p>
         <TextLink standalone href={`/${lang}/trust-safety`}>
-          Back to Trust &amp; Safety
+          {t.backToTrustSafety}
         </TextLink>
       </PageContainer>
     );
@@ -87,7 +77,6 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
         <PageHeader title={headings[kind]} />
         {user ? (
           <ReportForm
-            lang={lang}
             type={kind}
             target={id.data}
             category={category}
@@ -96,8 +85,9 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
           />
         ) : (
           <p className="text-body">
-            Only the people who take part in it can report it.{" "}
-            <TextLink href={loginPath(lang, reportPath(lang, kind, id.data, category))}>Log in to report it</TextLink>
+            {rich(t.participantsOnly, {
+              link: (text) => <TextLink href={loginPath(lang, reportPath(lang, kind, id.data, category))}>{text}</TextLink>,
+            })}
           </p>
         )}
       </PageContainer>
@@ -116,7 +106,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
         <PageHeader title={headings.partner_profile}>
           {profile.state === "found" ? <p className="text-body font-medium wrap-anywhere">{profile.profile.displayName}</p> : null}
         </PageHeader>
-        <ReportForm lang={lang} type={kind} target={partner.data} category={category} signedIn={user !== null} />
+        <ReportForm type={kind} target={partner.data} category={category} signedIn={user !== null} />
       </PageContainer>
     );
   }
@@ -135,7 +125,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/[
       <PageHeader title={headings[kind]}>
         {about ? <p className="text-body font-medium wrap-anywhere">{about}</p> : null}
       </PageHeader>
-      <ReportForm lang={lang} type={kind} target={target} category={category} signedIn={user !== null} />
+      <ReportForm type={kind} target={target} category={category} signedIn={user !== null} />
     </PageContainer>
   );
 }

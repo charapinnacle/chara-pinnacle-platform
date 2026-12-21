@@ -11,7 +11,10 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { submitAppeal } from "@/lib/actions/appeals";
-import { characterCount, formatCount } from "@/lib/i18n/format";
+import { formatCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { appealMessages } from "@/lib/i18n/messages/moderation/appeals";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
 import { appealFormSchema, GROUNDS_MAX, GROUNDS_MIN, type AppealForm } from "@/lib/validation/appeal";
 
@@ -28,12 +31,13 @@ const GROUNDS_ID = "appeal-grounds";
 // the decision target. After the appeal is lodged a toast confirms it and the page shows it under review.
 export function AppealButton({ decision, subject, targetDays }: AppealButtonProps) {
   const [open, setOpen] = useState(false);
+  const t = appealMessages(useLang());
   return (
     <>
       <FormButton type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Appeal
+        {t.appeal}
       </FormButton>
-      <ModalDialog open={open} onClose={() => setOpen(false)} title="Appeal the decision">
+      <ModalDialog open={open} onClose={() => setOpen(false)} title={t.dialogTitle}>
         {open ? <AppealDialogForm decision={decision} subject={subject} targetDays={targetDays} onClose={() => setOpen(false)} /> : null}
       </ModalDialog>
     </>
@@ -42,9 +46,11 @@ export function AppealButton({ decision, subject, targetDays }: AppealButtonProp
 
 function AppealDialogForm({ decision, subject, targetDays, onClose }: AppealButtonProps & { onClose: () => void }) {
   const router = useRouter();
-  const form = useForm<AppealForm>({ resolver: zodResolver(appealFormSchema), defaultValues: { grounds: "" }, shouldFocusError: false });
+  const lang = useLang();
+  const t = appealMessages(lang);
+  const form = useForm<AppealForm>({ resolver: zodResolver(appealFormSchema(lang)), defaultValues: { grounds: "" }, shouldFocusError: false });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The appeal was not sent" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const grounds = useWatch({ control, name: "grounds" });
   const count = characters((grounds ?? "").trim());
 
@@ -54,7 +60,7 @@ function AppealDialogForm({ decision, subject, targetDays, onClose }: AppealButt
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: "Your appeal was sent. It is under review." });
+        toast({ title: t.sent });
         router.refresh();
       },
     );
@@ -63,24 +69,21 @@ function AppealDialogForm({ decision, subject, targetDays, onClose }: AppealButt
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <p className="text-body wrap-anywhere">{subject}</p>
-      <p className="text-body text-muted-foreground">
-        A moderator who did not take the decision reviews your appeal. We aim to decide within {formatCount(targetDays)}{" "}
-        {targetDays === 1 ? "day" : "days"} and tell you the outcome with our reasons.
-      </p>
+      <p className="text-body text-muted-foreground">{t.reviewNote(targetDays, formatCount(targetDays, lang))}</p>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ grounds: GROUNDS_ID }} />
       <TextareaField
         control={control}
         name="grounds"
         id={GROUNDS_ID}
-        label="Grounds"
-        description={`Required, ${GROUNDS_MIN} to ${GROUNDS_MAX} characters. ${characterCount(count, GROUNDS_MAX)} used. Say why you think the decision is wrong.`}
+        label={t.grounds}
+        description={t.groundsDescription(GROUNDS_MIN, GROUNDS_MAX, characterCount(count, GROUNDS_MAX, lang))}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Send appeal
+          {t.send}
         </FormButton>
       </div>
     </form>

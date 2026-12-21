@@ -1,5 +1,8 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
+import { type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { appealMessages } from "@/lib/i18n/messages/moderation/appeals";
 import type { StatusTone } from "@/lib/status-tone";
 import { moderationFormSchema } from "@/lib/validation/admin";
 
@@ -10,21 +13,27 @@ export const GROUNDS_MAX = 2000;
 
 // The grounds of an appeal against a moderation decision (FR-S1 AC12): 20 to 2,000 characters after trimming, as the
 // database checks them.
-export const appealFormSchema = z.object({
-  grounds: z
-    .string({ error: "Enter your grounds." })
-    .trim()
-    .min(GROUNDS_MIN, `Give grounds of at least ${GROUNDS_MIN} characters.`)
-    .max(GROUNDS_MAX, `The grounds can have at most ${GROUNDS_MAX} characters`),
-});
-
-export type AppealForm = z.input<typeof appealFormSchema>;
-
 const positiveId = z.number().int().positive();
 
-export const appealInputSchema = appealFormSchema.extend({ decision: positiveId });
+const appealSchemas = byLang((lang) => {
+  const t = appealMessages(lang);
+  const form = z.object({
+    grounds: z
+      .string({ error: t.enterGrounds })
+      .trim()
+      .min(GROUNDS_MIN, t.groundsAtLeast(GROUNDS_MIN))
+      .max(GROUNDS_MAX, t.groundsAtMost(GROUNDS_MAX)),
+  });
+  return { form, input: form.extend({ decision: positiveId }) };
+});
 
-export type AppealInput = z.input<typeof appealInputSchema>;
+export const appealFormSchema = (lang: Locale) => appealSchemas(lang).form;
+
+export type AppealForm = z.input<ReturnType<typeof appealFormSchema>>;
+
+export const appealInputSchema = (lang: Locale) => appealSchemas(lang).input;
+
+export type AppealInput = z.input<ReturnType<typeof appealInputSchema>>;
 
 // An id of the address (a decision or an appeal), or null when it is not one.
 export function idParam(value: string): number | null {
@@ -41,48 +50,22 @@ export const appealDecisionInputSchema = moderationFormSchema.extend({ id: posit
 
 export type AppealDecisionInput = z.input<typeof appealDecisionInputSchema>;
 
-export const appealStatusLabels: Record<AppealStatus, string> = {
-  open: "Appeal under review",
-  upheld: "Decision upheld",
-  restored: "Decision reversed",
-};
+// ponytail: the English names for the admin console until it reads its own (lib/i18n/messages/admin).
 
 export const appealStatusTones: Record<AppealStatus, StatusTone> = { open: "warning", upheld: "neutral", restored: "success" };
 
-// The decisions that can be appealed, as the affected organisation and staff read them.
-export const appealableDecisionLabels: Record<string, string> = {
-  content_hidden: "Partner profile hidden",
-  job_hidden: "Vacancy hidden",
-  organization_suspended: "Organisation suspended",
-};
-
-export const appealTargetLabels: Record<string, string> = {
-  partner_profile: "Partner profile",
-  job: "Vacancy",
-  organization: "Organisation",
-  requirement: "Workforce requirement",
-  partner_response: "Response",
-  candidate_submission: "Candidate submission",
-  message: "Message",
-  contact_request: "Contact request",
-};
-
-// The appeal of a candidate's own message (V73) has no organisation.
-export const NO_ORGANIZATION = "None: a candidate's own message";
-
 // The decision as a heading: a hidden job order, response or submission (V57) is named by its kind, not as a profile.
-export function appealableDecisionLabel(action: string, targetType: string): string {
-  if (action === "content_hidden" && targetType !== "partner_profile" && appealTargetLabels[targetType]) {
-    return `${appealTargetLabels[targetType]} hidden`;
-  }
-  return appealableDecisionLabels[action] ?? "Moderation decision";
+export function appealableDecisionLabel(action: string, targetType: string, lang: Locale): string {
+  const t = appealMessages(lang);
+  const hidden: Record<string, string> = t.hidden;
+  const decisions: Record<string, string> = t.decisions;
+  if (action === "content_hidden" && hidden[targetType]) return hidden[targetType];
+  return decisions[action] ?? t.detailTitle;
 }
 
 export const appealListStatuses = ["open", "decided", "all"] as const;
 
 export type AppealListStatus = (typeof appealListStatuses)[number];
-
-export const appealListStatusLabels: Record<AppealListStatus, string> = { open: "Open", decided: "Decided", all: "All" };
 
 export const appealListStatusSchema = z.enum(appealListStatuses).catch("open");
 

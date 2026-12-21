@@ -9,6 +9,8 @@ const oauthMock = vi.fn();
 const throttledMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
+vi.mock("@/lib/i18n/lang-cookie", () => ({ rememberLang: async () => undefined, rememberedLang: async () => "en" }));
 vi.mock("@/lib/dal/rate-limit", () => ({ isThrottled: throttledMock }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { signInWithOAuth: oauthMock } }),

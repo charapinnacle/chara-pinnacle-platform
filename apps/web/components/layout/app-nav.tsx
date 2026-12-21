@@ -1,5 +1,6 @@
 "use client";
 
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AccountMenu, AccountPanel } from "@/components/layout/account-panel";
@@ -38,7 +39,8 @@ export function useAppNavigation({ lang, name, accountKind, organizations, submi
   const organization = accountKind === "company" ? currentOrganization(lang, pathname, orgParam, organizations) : undefined;
   const offered = accountKind === "worker" ? workerLinks(lang, { submissions, contactRequests, messaging: messages }) : organization ? organizationLinks(lang, organization) : [];
   const links = isGatePage(lang, pathname) ? [] : offered;
-  const roleLabel = accountKind === "worker" ? "Worker" : accountKind === "company" ? (organization?.roleLabel ?? "Company account") : undefined;
+  const t = navigationMessages(lang).app;
+  const roleLabel = accountKind === "worker" ? t.worker : accountKind === "company" ? (organization?.roleLabel ?? t.companyAccount) : undefined;
   const switcher = organizations.length > 1 ? organization : undefined;
   const account = { name, roleLabel, links: accountKind ? accountLinks(lang, accountKind, switcher?.slug, organization && organization.role !== "member" ? organization.slug : undefined) : [] };
   return { pathname, organization, links, switcher, account };
@@ -98,7 +100,7 @@ export function AppNav(props: AppNavProps) {
     >
       <div className="grid gap-2 lg:flex lg:items-center lg:gap-1">
         {links.length > 0 ? (
-          <nav aria-label="Main" className="lg:hidden">
+          <nav aria-label={navigationMessages(lang).main} className="lg:hidden">
             <ul className="grid">
               {links.map((link) => (
                 <li key={link.href}>
@@ -110,11 +112,11 @@ export function AppNav(props: AppNavProps) {
         ) : null}
         {switcher ? (
           <div className="grid gap-1 border-t pt-2 lg:hidden">
-            <p className="px-3 text-small text-muted-foreground">Your organisations</p>
+            <p className="px-3 text-small text-muted-foreground">{navigationMessages(lang).app.yourOrganisations}</p>
             <OrganizationList lang={lang} organizations={organizations} current={switcher.slug} />
           </div>
         ) : null}
-        <AccountMenu {...account} className="hidden lg:block" />
+        <AccountMenu lang={lang} {...account} className="hidden lg:block" />
         <div className="border-t pt-2 lg:hidden">
           <AccountPanel {...account} />
         </div>

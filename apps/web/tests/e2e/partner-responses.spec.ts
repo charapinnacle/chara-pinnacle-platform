@@ -525,7 +525,7 @@ test.describe("The eligibility panel (FR-N2 AC4, AC12, FR-J2 AC10)", () => {
 test.describe("The monthly limit's upgrade prompt (FR-R1 AC10, AC11)", () => {
   function firstOfNextMonth(): string {
     const now = new Date();
-    return formatDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString());
+    return formatDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString(), "en");
   }
 
   function prompts(organizationId: string): number {

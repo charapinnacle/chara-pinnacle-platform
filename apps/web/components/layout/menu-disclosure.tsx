@@ -72,7 +72,7 @@ export function MenuDisclosure({ label, icon, placement = "below", className, bu
         onClick={onPanelClick}
         className={cn(
           "absolute z-40 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-card p-2 shadow-card animate-in fade-in zoom-in-95 duration-150",
-          placement === "above" ? "bottom-full start-0 mb-2 origin-bottom-left" : "end-0 top-full mt-1 origin-top-right",
+          placement === "above" ? "bottom-full start-0 mb-2 origin-bottom-left rtl:origin-bottom-right" : "end-0 top-full mt-1 origin-top-right rtl:origin-top-left",
         )}
       >
         {children}

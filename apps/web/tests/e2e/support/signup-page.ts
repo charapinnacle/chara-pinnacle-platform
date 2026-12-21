@@ -25,7 +25,7 @@ export function agreementBox(page: Page) {
 
 // The sentence of the one box for the documents of a kind (the age wording of the database is a draft in the tests).
 export function agreementSentence(documents: readonly { slug: string; title: string; version: number }[]): string {
-  return agreementText(agreementParts(documents.map((document) => ({ ...document, publishedAt: "", changeSummary: "" })), null));
+  return agreementText(agreementParts(documents.map((document) => ({ ...document, publishedAt: "", changeSummary: "" })), null, "en"));
 }
 
 // A box of the consent page (a Google sign-up, a new version). The stored title keeps its DRAFT: prefix; the page shows the

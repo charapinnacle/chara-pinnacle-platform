@@ -1,3 +1,4 @@
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 import {
   analyticsPath,
   applicantsPath,
@@ -93,32 +94,29 @@ export function workerLinks(
     messaging = false,
   }: { submissions?: boolean; contactRequests?: boolean; messaging?: boolean } = {},
 ): NavLink[] {
+  const t = navigationMessages(lang).app;
   const dashboard = homePath(lang, "worker");
   return [
-    { label: "Dashboard", href: dashboard, match: dashboard, icon: "dashboard" },
-    { label: "Find jobs", href: `/${lang}/jobs`, match: `/${lang}/jobs`, icon: "jobs" },
-    { label: "Saved", href: `/${lang}/saved`, match: `/${lang}/saved`, icon: "saved" },
-    { label: "Applications", href: applicationsPath(lang), match: `/${lang}/applications`, icon: "applications" },
+    { label: t.dashboard, href: dashboard, match: dashboard, icon: "dashboard" },
+    { label: t.findJobs, href: `/${lang}/jobs`, match: `/${lang}/jobs`, icon: "jobs" },
+    { label: t.saved, href: `/${lang}/saved`, match: `/${lang}/saved`, icon: "saved" },
+    { label: t.applications, href: applicationsPath(lang), match: `/${lang}/applications`, icon: "applications" },
     ...(submissions
-      ? [{ label: "Submissions", href: submissionsPath(lang), match: submissionsPath(lang), icon: "submissions" } as const]
+      ? [{ label: t.submissions, href: submissionsPath(lang), match: submissionsPath(lang), icon: "submissions" } as const]
       : []),
     ...(contactRequests
       ? [
           {
-            label: "Contact requests",
+            label: t.contactRequests,
             href: contactRequestsPath(lang),
             match: contactRequestsPath(lang),
             icon: "contactRequests",
           } as const,
         ]
       : []),
-    ...(messaging ? [messagesLink(messagesPath(lang, null))] : []),
-    { label: "Passport", href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" },
+    ...(messaging ? [{ label: t.messages, href: messagesPath(lang, null), match: messagesPath(lang, null), icon: "messages" } as const] : []),
+    { label: t.passport, href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" },
   ];
-}
-
-function messagesLink(href: string): NavLink {
-  return { label: "Messages", href, match: href, icon: "messages" };
 }
 
 // The pages of one organisation, one list. Billing is for owners and administrators,
@@ -145,12 +143,13 @@ export function organizationLinks(
   >,
 ): NavLink[] {
   if (suspended) return [];
+  const t = navigationMessages(lang).app;
   // Contact requests are a tab of Find workers, and the conversations are behind the header's messages button, so neither
   // has a sidebar item of its own.
   const workers: NavLink[] = findWorkers
     ? [
         {
-          label: "Find workers",
+          label: t.findWorkers,
           href: findWorkersPath(lang, slug),
           match: findWorkersPath(lang, slug),
           also: [orgContactRequestsPath(lang, slug)],
@@ -158,14 +157,14 @@ export function organizationLinks(
         },
       ]
     : [];
-  const team: NavLink = { label: "Team", href: membersPath(lang, slug), match: membersPath(lang, slug), icon: "team" };
+  const team: NavLink = { label: t.team, href: membersPath(lang, slug), match: membersPath(lang, slug), icon: "team" };
   const analyticsLinks: NavLink[] = analytics
-    ? [{ label: "Analytics", href: analyticsPath(lang, slug), match: analyticsPath(lang, slug), icon: "analytics" }]
+    ? [{ label: t.analytics, href: analyticsPath(lang, slug), match: analyticsPath(lang, slug), icon: "analytics" }]
     : [];
   const links: NavLink[] = partnerSegment
     ? [
         {
-          label: "Dashboard",
+          label: t.dashboard,
           href: companyDashboardPath(lang, partnerSegment, slug),
           match: `/${lang}/dashboard/${partnerSegment}`,
           icon: "dashboard",
@@ -173,15 +172,15 @@ export function organizationLinks(
         ...(jobOrders
           ? ([
               {
-                label: "Job orders",
+                label: t.jobOrders,
                 href: jobOrdersPath(lang, slug),
                 match: jobOrdersPath(lang, slug),
                 also: [invitationsPath(lang, slug)],
                 icon: "jobOrders",
               },
-              { label: "Find employers", href: findEmployersPath(lang, slug), match: findEmployersPath(lang, slug), icon: "employers" },
+              { label: t.findEmployers, href: findEmployersPath(lang, slug), match: findEmployersPath(lang, slug), icon: "employers" },
               {
-                label: "Responses",
+                label: t.responses,
                 href: responsesPath(lang, slug),
                 match: responsesPath(lang, slug),
                 also: candidateSubmissions ? [partnerSubmissionsPath(lang, slug)] : [],
@@ -191,7 +190,7 @@ export function organizationLinks(
           : []),
         ...workers,
         {
-          label: "Workforce profile",
+          label: t.workforceProfile,
           href: workforceProfilePath(lang, slug),
           match: workforceProfilePath(lang, slug),
           icon: "workforce",
@@ -200,13 +199,13 @@ export function organizationLinks(
         team,
       ]
     : [
-        { label: "Dashboard", href: employerDashboardPath(lang, slug), match: `/${lang}/dashboard/employer`, icon: "dashboard" },
-        { label: "Vacancies", href: jobsPath(lang, slug), match: `/${lang}/org/${slug}/jobs`, icon: "vacancies" },
-        { label: "Applicants", href: applicantsPath(lang, slug), match: `/${lang}/org/${slug}/applicants`, icon: "applicants" },
+        { label: t.dashboard, href: employerDashboardPath(lang, slug), match: `/${lang}/dashboard/employer`, icon: "dashboard" },
+        { label: t.vacancies, href: jobsPath(lang, slug), match: `/${lang}/org/${slug}/jobs`, icon: "vacancies" },
+        { label: t.applicants, href: applicantsPath(lang, slug), match: `/${lang}/org/${slug}/applicants`, icon: "applicants" },
         ...(jobOrders
           ? [
               {
-                label: "Requirements",
+                label: t.requirements,
                 href: requirementsPath(lang, slug),
                 match: requirementsPath(lang, slug),
                 icon: "requirements",
@@ -217,7 +216,7 @@ export function organizationLinks(
         ...analyticsLinks,
         team,
       ];
-  if (role !== "member") links.push({ label: "Billing", href: billingPath(lang, slug), match: billingPath(lang, slug), icon: "billing" });
+  if (role !== "member") links.push({ label: t.billing, href: billingPath(lang, slug), match: billingPath(lang, slug), icon: "billing" });
   return links;
 }
 
@@ -227,15 +226,16 @@ export function organizationLinks(
 // and data). orgSlug is given to a person in several organisations, so that the page keeps the header of the one they
 // work in.
 export function accountLinks(lang: string, accountKind: "worker" | "company", orgSlug?: string, profileSlug?: string): NavLink[] {
+  const t = navigationMessages(lang).app;
   const settingsHref = orgSlug ? `${settingsPath(lang)}?org=${encodeURIComponent(orgSlug)}` : settingsPath(lang);
-  const settings: NavLink = { label: "Settings", href: settingsHref, match: settingsPath(lang), icon: "settings" };
-  const reports: NavLink = { label: "My reports", href: myReportsPath(lang), match: myReportsPath(lang), icon: "reports" };
+  const settings: NavLink = { label: t.settings, href: settingsHref, match: settingsPath(lang), icon: "settings" };
+  const reports: NavLink = { label: t.myReports, href: myReportsPath(lang), match: myReportsPath(lang), icon: "reports" };
   if (accountKind === "worker") {
-    return [{ label: "Edit profile", href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" }, settings, reports];
+    return [{ label: t.editProfile, href: `/${lang}/passport`, match: `/${lang}/passport`, icon: "passport" }, settings, reports];
   }
   if (!profileSlug) return [settings, reports];
   const profile = organizationProfilePath(lang, profileSlug);
-  return [{ label: "Edit company profile", href: profile, match: profile, icon: "organisation", exact: true }, settings, reports];
+  return [{ label: t.editCompanyProfile, href: profile, match: profile, icon: "organisation", exact: true }, settings, reports];
 }
 
 // The consent page exists to finish a step that every other page waits for, so the header offers no links there (onboarding

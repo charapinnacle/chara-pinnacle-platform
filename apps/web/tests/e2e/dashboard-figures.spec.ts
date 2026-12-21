@@ -131,7 +131,7 @@ test.describe("the employer dashboard: plan and payment status", () => {
     const plan = page.getByRole("region", { name: "Plan" });
     await expect(plan).toContainText("Basic");
     await expect(plan).toContainText("Trial");
-    await expect(plan).toContainText(formatDate(trialEnd));
+    await expect(plan).toContainText(formatDate(trialEnd, "en"));
     await expect(plan).toContainText("11 days left");
     await expect(trialAlerts(page)).toHaveCount(0);
     const farView = await memberView(far);
@@ -141,7 +141,7 @@ test.describe("the employer dashboard: plan and payment status", () => {
     await farView.context.close();
 
     await openDashboardAtAal2(page, soon);
-    await expect(trialAlerts(page)).toContainText(formatDate(soonEnd));
+    await expect(trialAlerts(page)).toContainText(formatDate(soonEnd, "en"));
     await expect(trialAlerts(page)).toContainText("2 days left");
     await expect(trialAlerts(page).getByRole("link")).toHaveAttribute("href", `/en/org/${soon.slug}/billing`);
     await expectNoAxeViolations(page);
@@ -177,8 +177,8 @@ test.describe("the employer dashboard: plan and payment status", () => {
     const warning = (target: Page) => target.getByRole("alert").filter({ hasText: "Payment failed" });
 
     await openDashboardAtAal2(page, team);
-    await expect(warning(page)).toContainText(`Payment failed on ${formatShortDate(since)}.`);
-    await expect(warning(page)).toContainText(`Update your payment method before ${formatShortDate(graceEnd)} to keep your plan.`);
+    await expect(warning(page)).toContainText(`Payment failed on ${formatShortDate(since, "en")}.`);
+    await expect(warning(page)).toContainText(`Update your payment method before ${formatShortDate(graceEnd, "en")} to keep your plan.`);
     await expect(warning(page).getByRole("button", { name: "Update payment method" })).toBeVisible();
     await expectNoAxeViolations(page);
     const plan = page.getByRole("region", { name: "Plan" });

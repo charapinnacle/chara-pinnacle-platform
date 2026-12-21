@@ -6,10 +6,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MyReportsList } from "@/components/reports/my-reports-list";
 import { requireUser } from "@/lib/dal/session";
 import { listMyReports } from "@/lib/dal/reports";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
 import { complaintPath, myReportsPath } from "@/lib/routes";
 import { reportCursorSchema } from "@/lib/validation/report";
 
-export const metadata: Metadata = { title: "My reports", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/reports">): Promise<Metadata> {
+  return { title: reportMessages((await params).lang).mine.title, robots: { index: false } };
+}
 
 // The reports the signed-in user made, newest first, each with its status and, once closed, the outcome and the note of
 // Trust & Safety. A report is read by its reporter only.
@@ -18,24 +21,25 @@ export default async function MyReportsPage({ params, searchParams }: PageProps<
   await requireUser(lang);
   const cursor = reportCursorSchema.safeParse({ at: afterAt, id: afterId });
   const { reports, next } = await listMyReports(cursor.success ? cursor.data : null);
+  const t = reportMessages(lang).mine;
 
   return (
     <div className="grid w-full gap-section">
-      <PageHeader title="My reports" description="What you reported or complained about, and what Trust & Safety decided.">
+      <PageHeader title={t.title} description={t.description}>
         <TextLink standalone href={complaintPath(lang)}>
-          Make a complaint
+          {t.makeComplaint}
         </TextLink>
       </PageHeader>
       {reports.length === 0 ? (
-        <EmptyState icon={Flag} title="You have not made a report" description="Report a vacancy, a company or a page from Trust & Safety.">
-          <TextLink href={`/${lang}/trust-safety`}>Go to Trust &amp; Safety</TextLink>
+        <EmptyState icon={Flag} title={t.emptyTitle} description={t.emptyDescription}>
+          <TextLink href={`/${lang}/trust-safety`}>{t.goToTrustSafety}</TextLink>
         </EmptyState>
       ) : (
-        <MyReportsList reports={reports} />
+        <MyReportsList lang={lang} reports={reports} />
       )}
       {next ? (
         <TextLink standalone href={myReportsPath(lang, next)}>
-          Show older reports
+          {t.showOlder}
         </TextLink>
       ) : null}
     </div>

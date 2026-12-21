@@ -1,20 +1,27 @@
 import type { User } from "@supabase/supabase-js";
-import { RATE_LIMITED, SUSPENDED } from "@/lib/auth-errors";
+import type { Locale } from "@/lib/i18n/locale";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
 
-export const GOOGLE_ERRORS = {
-  cancelled: "Google sign-in was cancelled. You can try again or log in with your email and password.",
-  email_unverified:
-    "Google has not verified this email address, so it cannot be used to sign in. Verify it with Google and try again.",
-  suspended: SUSPENDED,
-  unavailable: "Sign-in with Google is not available right now. Use your email and password instead.",
-  rate_limited: RATE_LIMITED,
-  failed: "We could not sign you in with Google. Try again.",
-} as const;
+const GOOGLE_ERROR_CODES = ["cancelled", "email_unverified", "suspended", "unavailable", "rate_limited", "failed"] as const;
 
-export type GoogleErrorCode = keyof typeof GOOGLE_ERRORS;
+export type GoogleErrorCode = (typeof GOOGLE_ERROR_CODES)[number];
+
+export function googleErrorMessage(code: GoogleErrorCode, lang: Locale): string {
+  const t = accountMessages(lang).google;
+  const errors = errorMessages(lang);
+  return {
+    cancelled: t.cancelled,
+    email_unverified: t.emailUnverified,
+    suspended: errors.suspended,
+    unavailable: t.unavailable,
+    rate_limited: errors.rateLimited,
+    failed: t.failed,
+  }[code];
+}
 
 export function isGoogleErrorCode(value: unknown): value is GoogleErrorCode {
-  return typeof value === "string" && Object.hasOwn(GOOGLE_ERRORS, value);
+  return (GOOGLE_ERROR_CODES as readonly unknown[]).includes(value);
 }
 
 // Maps what Auth puts in the callback URL (`error`, `error_code`) or in the error of the code exchange (`code`)

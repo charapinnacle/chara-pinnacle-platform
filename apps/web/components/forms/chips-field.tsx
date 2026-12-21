@@ -8,6 +8,9 @@ import { FieldMessage } from "@/components/forms/field-message";
 import { Field, FieldLabel } from "@/components/ui/field";
 import type { ComboboxOption } from "@/lib/combobox";
 import { chosenCount, type Noun } from "@/lib/chips";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
+
 
 // An option of the list; chip names it on its chip when the list label carries more (the code of an occupation).
 export type ChipOption = ComboboxOption & { chip?: string };
@@ -88,6 +91,7 @@ function ChipsControl({
 }: ChipsControlProps) {
   // Each blocked add is counted, and the notice is keyed by the count: a screen reader announces the replaced content of
   // the live region again on the second and later attempts, which an unchanged text would not trigger.
+  const lang = useLang();
   const [blockedAttempts, setBlockedAttempts] = useState(0);
   const descriptionId = `${id}-description`;
   const countId = `${id}-count`;
@@ -157,7 +161,7 @@ function ChipsControl({
               {nameOf(code)}
               <button
                 type="button"
-                aria-label={`Remove ${nameOf(code)}`}
+                aria-label={formsMessages(lang).remove(nameOf(code))}
                 className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={() => remove(code)}
                 onKeyDown={(event) => {
@@ -181,7 +185,7 @@ function ChipsControl({
           value.length === 0 && limit === null ? "sr-only" : "-mt-0.5 text-small text-muted-foreground tabular-nums"
         }
       >
-        {chosenCount(value.length, limit, noun)}
+        {chosenCount(value.length, limit, noun, lang)}
       </p>
       <div role="status" className="empty:hidden">
         {blockedAttempts > 0 ? <div key={blockedAttempts}>{limitNotice}</div> : null}

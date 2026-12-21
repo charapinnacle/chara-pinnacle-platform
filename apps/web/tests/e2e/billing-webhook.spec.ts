@@ -57,7 +57,7 @@ test.describe("payment webhook: the provider's events keep the billing page corr
 
     await page.goto(billingPath(team.slug));
     await expectPlan(page, "Basic", "Trial");
-    await expect(page.getByText(`Trial ends ${formatShortDate(new Date(trialEnd).toISOString())}`)).toBeVisible();
+    await expect(page.getByText(`Trial ends ${formatShortDate(new Date(trialEnd).toISOString(), "en")}`)).toBeVisible();
     await expect(page.getByRole("button", { name: /Manage billing/ })).toBeVisible();
     await expectNoAxeViolations(page);
 
@@ -82,7 +82,7 @@ test.describe("payment webhook: the provider's events keep the billing page corr
     await deliverBillingEvent({ ...subscribed, kind: "subscription.updated", status: "active", trialEndsAt: trialEnd, currentPeriodEnd: periodEnd });
     await page.goto(billingPath(team.slug));
     await expectPlan(page, "Basic", "Active");
-    await expect(page.getByText(`Next invoice ${formatDate(periodEnd)}`)).toBeVisible();
+    await expect(page.getByText(`Next invoice ${formatDate(periodEnd, "en")}`)).toBeVisible();
 
     // A failed payment: Past due, and one email however often it fails again.
     const failure = { kind: "payment.failed", orgId: team.id, providerSubscriptionRef: subscription, providerPaymentRef: `in_failed_${subscription}` };

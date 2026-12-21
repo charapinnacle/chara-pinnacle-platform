@@ -4,28 +4,20 @@ import { contentPathFrom, vacancyIdFrom } from "@/lib/reports/target";
 import { moderationFormSchema } from "@/lib/validation/admin";
 import type { StatusTone } from "@/lib/status-tone";
 import { characters } from "@/lib/utils";
-import { emailSchema } from "@/lib/validation/sign-up";
+import { emailSchemaIn } from "@/lib/validation/sign-up";
 import { BRAND_NAME } from "@/lib/brand";
+import type { Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
 
 type Enums = Database["public"]["Enums"];
 
 const DETAILS_MIN_CHARS = 20;
 export const DETAILS_MAX_CHARS = 2000;
 
-export const reportCategoryLabels = {
-  illegal_content: "Illegal content",
-  misleading_or_fraud: "Misleading or fraudulent",
-  discrimination: "Discrimination",
-  fee_demanded_from_worker: "A fee is demanded from the worker",
-  harassment: "Harassment",
-  privacy_violation: "Privacy violation",
-  other: "Something else",
-  account_access: "Account access",
-  billing_or_refund: "Billing or refund",
-  decision_challenge: "Challenge to a decision",
-  technical_problem: "Technical problem",
-} as const satisfies Record<Enums["report_category"], string>;
-
+// ponytail: the English names for the admin console until it reads its own (lib/i18n/messages/admin/reports.ts).
+const english = reportMessages("en");
 // The categories of a report; the last four of the labels belong to complaints only.
 const reportCategories = [
   "illegal_content",
@@ -37,28 +29,23 @@ const reportCategories = [
   "other",
 ] as const satisfies readonly Enums["report_category"][];
 
-export const reportCategoryOptions = reportCategories.map((value) => ({ value, label: reportCategoryLabels[value] }));
+export function reportCategoryOptions(lang: Locale): { value: (typeof reportCategories)[number]; label: string }[] {
+  const labels = reportMessages(lang).categories;
+  return reportCategories.map((value) => ({ value, label: labels[value] }));
+}
 
 export const FEE_DEMAND = "fee_demanded_from_worker" satisfies Enums["report_category"];
 
 // On a partner profile, a submission and a contact request the fee category says what a worker experienced (FR-J3 AC8);
 // elsewhere it keeps its Phase 1 label.
-export function reportCategoryOptionsFor(type: Enums["report_target_type"]) {
-  if (type !== "partner_profile" && type !== "candidate_submission" && type !== "contact_request") return reportCategoryOptions;
-  return reportCategoryOptions.map((option) =>
-    option.value === FEE_DEMAND ? { value: option.value, label: "The company asked me to pay a fee" } : option,
-  );
+export function reportCategoryOptionsFor(type: Enums["report_target_type"], lang: Locale) {
+  const options = reportCategoryOptions(lang);
+  if (type !== "partner_profile" && type !== "candidate_submission" && type !== "contact_request") return options;
+  const label = reportMessages(lang).feeAskedByCompany;
+  return options.map((option) => (option.value === FEE_DEMAND ? { value: option.value, label } : option));
 }
 
-// The label of a fee-demand report in the queue, where it comes first (FR-S1 AC10).
-export const FEE_DEMAND_LABEL = "Fee demand";
-
-export const reportStatusLabels = {
-  new: "New",
-  in_review: "In review",
-  actioned: "Actioned",
-  dismissed: "Dismissed",
-} as const satisfies Record<Enums["report_status"], string>;
+export const reportStatusLabels = english.statuses satisfies Record<Enums["report_status"], string>;
 
 // The tone of a status in a list; the label always says it in words.
 export const reportStatusTones = {
@@ -68,19 +55,7 @@ export const reportStatusTones = {
   dismissed: "neutral",
 } as const satisfies Record<Enums["report_status"], StatusTone>;
 
-export const reportTargetLabels = {
-  job: "Vacancy",
-  company: "Company",
-  profile: "Candidate profile",
-  content: "Page",
-  partner_profile: "Partner profile",
-  requirement: "Job order",
-  partner_response: "Partner response",
-  candidate_submission: "Candidate submission",
-  message: "Message",
-  contact_request: "Contact request",
-  complaint: "Complaint",
-} as const satisfies Record<Enums["report_target_type"], string>;
+export const reportTargetLabels = english.targets satisfies Record<Enums["report_target_type"], string>;
 
 // What the report form takes; a complaint has a form of its own (lib/validation/complaint.ts).
 export const reportTargetTypes = [
@@ -114,60 +89,62 @@ export function isParticipantReport(type: Enums["report_target_type"]): type is 
 }
 
 // The category a report link may preselect (?category=), for example "Report a fee demand"; anything else selects none.
-export const reportCategorySchema = z.enum(reportCategories, { error: "Choose a category." });
-
-const categorySchema = z.string({ error: "Choose a category." }).pipe(reportCategorySchema);
-
-const detailsSchema = z
-  .string({ error: "Describe what you are reporting." })
-  .trim()
-  .refine((value) => characters(value) >= DETAILS_MIN_CHARS, { error: `Describe it in at least ${DETAILS_MIN_CHARS} characters.` })
-  .refine((value) => characters(value) <= DETAILS_MAX_CHARS, { error: `Use at most ${DETAILS_MAX_CHARS} characters.` });
-
-const optionalEmailSchema = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || emailSchema.safeParse(value).success, { error: "Enter a valid email address." });
-
-const goodFaithSchema = z.boolean().refine((value) => value, { error: "Confirm that you are reporting in good faith." });
+export const reportCategorySchema = z.enum(reportCategories);
 
 // The fields every report form has. The address is only asked of a visitor, and the link only when the target is not
 // already known.
-const commonFields = { category: categorySchema, details: detailsSchema, email: optionalEmailSchema, goodFaith: goodFaithSchema };
-
-export const VACANCY_LINK = `Paste the address of a vacancy page on ${BRAND_NAME}.`;
-export const PAGE_LINK = `Enter the address of a page of ${BRAND_NAME}, for example /en/jobs.`;
-
-const vacancyReportFormSchema = z.object({
-  ...commonFields,
-  link: z.string().trim().refine((value) => vacancyIdFrom(value) !== null, { error: VACANCY_LINK }),
+const reportSchemas = byLang((lang) => {
+  const t = reportMessages(lang);
+  const email = emailSchemaIn(lang);
+  const commonFields = {
+    category: z.string({ error: t.chooseCategory }).pipe(z.enum(reportCategories, { error: t.chooseCategory })),
+    details: z
+      .string({ error: t.describe })
+      .trim()
+      .refine((value) => characters(value) >= DETAILS_MIN_CHARS, { error: t.describeMore(DETAILS_MIN_CHARS) })
+      .refine((value) => characters(value) <= DETAILS_MAX_CHARS, { error: t.useAtMost(DETAILS_MAX_CHARS) }),
+    email: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || email.safeParse(value).success, { error: errorMessages(lang).invalidEmail }),
+    goodFaith: z.boolean().refine((value) => value, { error: t.confirmGoodFaith }),
+  };
+  return {
+    vacancyLink: t.vacancyLink(BRAND_NAME),
+    pageLink: t.pageLink(BRAND_NAME),
+    vacancy: z.object({
+      ...commonFields,
+      link: z.string().trim().refine((value) => vacancyIdFrom(value) !== null, { error: t.vacancyLink(BRAND_NAME) }),
+    }),
+    content: z.object({
+      ...commonFields,
+      link: z.string().trim().refine((value) => contentPathFrom(value) !== null, { error: t.pageLink(BRAND_NAME) }),
+    }),
+    // A form whose target is known has no link to check.
+    known: z.object({ ...commonFields, link: z.string() }),
+    // What the Server Action receives: the kind, the target (the vacancy for a vacancy or a company, the application for a
+    // profile, a path for a page) and the fields of the form. The action resolves the link itself, so a form cannot send a
+    // target it did not parse.
+    input: z.object({ type: z.enum(reportTargetTypes), target: z.string().trim().min(1).max(2048), ...commonFields }),
+  };
 });
 
-const contentReportFormSchema = z.object({
-  ...commonFields,
-  link: z.string().trim().refine((value) => contentPathFrom(value) !== null, { error: PAGE_LINK }),
-});
-
-// A form whose target is known has no link to check.
-const knownTargetReportFormSchema = z.object({ ...commonFields, link: z.string() });
-
-export type ReportFormInput = z.input<typeof knownTargetReportFormSchema>;
-
-export function reportFormSchemaFor(type: Enums["report_target_type"], targetKnown: boolean) {
-  if (targetKnown) return knownTargetReportFormSchema;
-  return type === "content" ? contentReportFormSchema : vacancyReportFormSchema;
+export function reportLinkError(type: Enums["report_target_type"], lang: Locale): string {
+  const schemas = reportSchemas(lang);
+  return type === "content" ? schemas.pageLink : schemas.vacancyLink;
 }
 
-// What the Server Action receives: the kind, the target (the vacancy for a vacancy or a company, the application for a
-// profile, a path for a page) and the fields of the form. The action resolves the link itself, so a form cannot send a
-// target it did not parse.
-export const reportInputSchema = z.object({
-  type: z.enum(reportTargetTypes),
-  target: z.string().trim().min(1).max(2048),
-  ...commonFields,
-});
+export type ReportFormInput = z.input<ReturnType<typeof reportSchemas>["known"]>;
 
-export type ReportInput = z.input<typeof reportInputSchema>;
+export function reportFormSchemaFor(type: Enums["report_target_type"], targetKnown: boolean, lang: Locale) {
+  const schemas = reportSchemas(lang);
+  if (targetKnown) return schemas.known;
+  return type === "content" ? schemas.content : schemas.vacancy;
+}
+
+export const reportInputSchema = (lang: Locale) => reportSchemas(lang).input;
+
+export type ReportInput = z.input<ReturnType<typeof reportInputSchema>>;
 
 export const reportReferenceSchema = z.object({ reference: z.string().regex(/^R-\d{6,}$/), is_duplicate: z.boolean() });
 
@@ -186,12 +163,6 @@ export const reportMoveInputSchema = moderationFormSchema.extend({
 export type ReportMoveInput = z.input<typeof reportMoveInputSchema>;
 
 export const reportListStatuses = ["open", "new", "in_review", "actioned", "dismissed", "all"] as const;
-
-export const reportListStatusLabels = {
-  open: "Open (new and in review)",
-  ...reportStatusLabels,
-  all: "All",
-} as const satisfies Record<(typeof reportListStatuses)[number], string>;
 
 export const reportListFilterSchema = z.object({
   status: z.enum(reportListStatuses).catch("open"),
@@ -300,11 +271,6 @@ export const reportDecisionLabels: Record<string, string> = {
   content_hidden: "Partner profile hidden",
   organization_suspended: "Organisation suspended",
 };
-
-export function reportDecisionLabel(decision: string, targetType: Enums["report_target_type"]): string {
-  if (decision === "content_hidden" && isParticipantReport(targetType)) return `${reportTargetLabels[targetType]} hidden`;
-  return reportDecisionLabels[decision] ?? decision;
-}
 
 // The reference of a report as the database writes it (private.report_reference): R- and the id, six digits at least.
 export function reportReference(id: number): string {

@@ -3,21 +3,25 @@ import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { TextLink } from "@/components/forms/text-link";
 import { AuthCard } from "@/components/layout/auth-card";
 import { googleSignInEnabled } from "@/lib/env";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
 import { prefilledEmail } from "@/lib/pending-email";
 
-export const metadata: Metadata = { title: "Reset your password" };
+export async function generateMetadata({ params }: PageProps<"/[lang]/forgot-password">): Promise<Metadata> {
+  return { title: accountMessages((await params).lang).forgot.title };
+}
 
 export default async function ForgotPasswordPage({
   params,
 }: PageProps<"/[lang]/forgot-password">) {
   const [{ lang }, defaultEmail] = await Promise.all([params, prefilledEmail("recovery")]);
+  const t = accountMessages(lang).forgot;
   return (
     <AuthCard
-      title="Reset your password"
-      description={`Enter your email address and we will send you a link to choose a new password. The link is valid for 1 hour and works once.${googleSignInEnabled() ? " If you sign in with Google you have no password to reset: go back and use Continue with Google." : ""}`}
+      title={t.title}
+      description={googleSignInEnabled() ? `${t.description} ${t.googleNote}` : t.description}
       footer={
         <TextLink standalone="flush" href={`/${lang}/login`}>
-          Back to log in
+          {t.backToLogIn}
         </TextLink>
       }
     >

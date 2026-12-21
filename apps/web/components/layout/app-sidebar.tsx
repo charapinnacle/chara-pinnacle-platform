@@ -1,5 +1,6 @@
 "use client";
 
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 import {
   Bookmark,
   Building,
@@ -65,7 +66,7 @@ export function AppSidebar(props: AppNavProps) {
   return (
     <>
       {links.length > 0 ? (
-        <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <nav aria-label={navigationMessages(lang).main} className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
           <ul className="grid gap-1">
             {links.map((link) => (
               <li key={link.href}>

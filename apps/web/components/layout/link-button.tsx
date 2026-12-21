@@ -3,11 +3,12 @@ import Link from "next/link";
 import { formButtonVariants } from "@/components/forms/form-button";
 import { cn } from "@/lib/utils";
 
-// The sizes and the base of the Button primitive, which does not export them; the variants are those of FormButton.
+// The sizes and the base of the Button primitive, which does not export them; the variants are those of FormButton. A
+// label longer than the width it has wraps (long translations on a phone) instead of widening the page.
 const linkButtonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary text-small font-medium whitespace-nowrap text-primary-foreground transition-colors select-none hover:bg-primary/80",
+  "inline-flex max-w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary text-center text-small font-medium text-primary-foreground transition-colors select-none hover:bg-primary/80",
   {
-    variants: { size: { default: "h-9 px-4", lg: "h-11 px-6 text-base" } },
+    variants: { size: { default: "min-h-9 px-4 py-1.5", lg: "min-h-11 px-6 py-2 text-base" } },
     defaultVariants: { size: "lg" },
   },
 );

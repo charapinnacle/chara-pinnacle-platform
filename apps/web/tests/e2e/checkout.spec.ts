@@ -81,7 +81,7 @@ test.describe("checkout: the owner starts a trial through the hosted page (FR-G2
     const trialEnd = await startTrialThroughWebhook(team);
     await page.goto(billingPath(team.slug));
     await expectPlan(page, "Basic", "Trial");
-    await expect(page.getByText(`Trial ends ${formatShortDate(trialEnd)}`)).toBeVisible();
+    await expect(page.getByText(`Trial ends ${formatShortDate(trialEnd, "en")}`)).toBeVisible();
     await expect(page.getByRole("link", { name: /free trial of Basic/ })).toHaveCount(0);
   });
 

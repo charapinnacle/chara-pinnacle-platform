@@ -1,5 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { type Locale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
 
 type FaultError = { code?: string; message: string; details?: string | null };
 
@@ -17,6 +19,6 @@ export function logFault(action: string, error: FaultError): string {
   return reference;
 }
 
-export function faultMessage(reference: string): string {
-  return `Something went wrong on our side and nothing was changed. Please try again later. Reference: ${reference}.`;
+export function faultMessage(reference: string, lang: Locale): string {
+  return errorMessages(lang).fault(reference);
 }

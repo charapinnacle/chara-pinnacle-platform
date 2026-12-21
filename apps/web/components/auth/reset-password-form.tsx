@@ -9,20 +9,24 @@ import { InputField } from "@/components/forms/form-field";
 import { PasswordField } from "@/components/forms/password-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { resetPassword } from "@/lib/actions/recovery";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { useLang } from "@/lib/i18n/use-lang";
 import { resetPasswordFormSchema, type ResetPasswordFormInput } from "@/lib/validation/login";
 
 const ids = { password: "reset-password", code: "reset-code" };
 
 export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
+  const lang = useLang();
+  const t = accountMessages(lang).reset;
   const form = useForm<ResetPasswordFormInput>({
-    resolver: zodResolver(resetPasswordFormSchema),
+    resolver: zodResolver(resetPasswordFormSchema(lang)),
     defaultValues: { password: "", code: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
   const [needsCode, setNeedsCode] = useState(false);
   const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not change the password",
+    failureTitle: t.failure,
   });
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
         control={control}
         name="password"
         id={ids.password}
-        label="New password"
+        label={t.newPassword}
         autoComplete="new-password"
         checklist
       />
@@ -59,14 +63,14 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
           control={control}
           name="code"
           id={ids.code}
-          label="Authenticator code"
-          description="Your account uses two-step verification. Enter the 6-digit code from your authenticator app."
+          label={t.code}
+          description={t.codeDescription}
           inputMode="numeric"
           autoComplete="one-time-code"
         />
       ) : null}
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Saving..." : "Change password"}
+        {formState.isSubmitting ? t.saving : t.submit}
       </FormButton>
     </form>
   );
