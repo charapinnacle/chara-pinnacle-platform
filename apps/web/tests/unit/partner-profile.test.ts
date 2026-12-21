@@ -133,7 +133,7 @@ describe("the sitemap entries of the partner profiles (FR-K4 AC7)", () => {
   ];
 
   it("lists each given profile after the vacancies with the date of its last change", () => {
-    const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies: [], partners });
+    const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies: [], partners });
     expect(entries.slice(-2)).toEqual([
       { url: `${SITE}/en/partners/manila-skills`, lastModified: "2026-10-20" },
       { url: `${SITE}/en/partners/rival-staffing`, lastModified: "2026-09-01" },
@@ -141,14 +141,14 @@ describe("the sitemap entries of the partner profiles (FR-K4 AC7)", () => {
   });
 
   it("lists no profile when the database gives none (release off, or none listed)", () => {
-    const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies: [] });
+    const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies: [] });
     expect(entries.some((entry) => entry.url.includes("/partners/"))).toBe(false);
   });
 
   it("keeps the file under the limit of the protocol: the profiles fill what the vacancies leave", () => {
     const capacity = vacancyCapacity(0);
     const vacancies = Array.from({ length: capacity - 1 }, (_, index) => ({ id: `v${index}`, updatedAt: "2026-10-01T00:00:00Z" }));
-    const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies, partners });
+    const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies, partners });
     expect(entries).toHaveLength(50_000);
     expect(entries.at(-1)?.url).toBe(`${SITE}/en/partners/manila-skills`);
   });

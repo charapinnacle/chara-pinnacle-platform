@@ -1,4 +1,6 @@
 import * as z from "zod";
+import { byLang } from "@/lib/i18n/messages";
+import { partnersWorkforceMessages } from "@/lib/i18n/messages/public/partners-workforce";
 
 // The bounds repeat those of public.search_available_workforce, which stays the authority and refuses again.
 const MAX_WORKERS = 100_000;
@@ -14,12 +16,17 @@ function wholeNumber(max: number, error: string) {
 
 // Who can supply this many workers of one occupation for one destination within so many days (FR-K3 step Search). Every
 // field is needed: the question is about one requirement.
-export const availableWorkforceSchema = z.object({
-  occupation: z.string().regex(/^\d{4}$/, { error: "Select an occupation from the list." }),
-  destination: z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a destination country from the list." }),
-  workers: wholeNumber(MAX_WORKERS, "Enter a number of workers from 1 to 100,000."),
-  within_days: wholeNumber(MAX_WITHIN_DAYS, "Enter a number of days from 1 to 365."),
+export const availableWorkforceSchemaIn = byLang((lang) => {
+  const t = partnersWorkforceMessages(lang).errors;
+  return z.object({
+    occupation: z.string().regex(/^\d{4}$/, { error: t.occupation }),
+    destination: z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.destination }),
+    workers: wholeNumber(MAX_WORKERS, t.workers),
+    within_days: wholeNumber(MAX_WITHIN_DAYS, t.withinDays),
+  });
 });
+
+export const availableWorkforceSchema = availableWorkforceSchemaIn("en");
 
 export type AvailableWorkforceInput = z.input<typeof availableWorkforceSchema>;
 

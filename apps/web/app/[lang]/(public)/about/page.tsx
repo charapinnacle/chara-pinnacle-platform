@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { TextLink } from "@/components/forms/text-link";
 import { ContentPage, ContentSection } from "@/components/public/content-page";
+import { infoPagesMessages } from "@/lib/i18n/messages/public/info-pages";
+import { rich } from "@/lib/i18n/rich";
 import { staticPageMetadata } from "@/lib/seo/metadata";
-import { BRAND_NAME } from "@/lib/brand";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
   return staticPageMetadata("about", (await params).lang);
@@ -10,25 +11,21 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/about">): 
 
 export default async function AboutPage({ params }: PageProps<"/[lang]/about">) {
   const { lang } = await params;
+  const t = infoPagesMessages(lang).about;
   return (
-    <ContentPage title={`About ${BRAND_NAME}`} lead="Building the Global Workforce Network">
-      <ContentSection heading={`Who ${BRAND_NAME} connects`}>
-        <p>
-          {BRAND_NAME} connects workers and employers. The platform lets them discover one another, create structured profiles,
-          find opportunities and build professional connections. Recruitment companies and staffing companies follow in
-          a later phase.
-        </p>
+    <ContentPage title={t.title} lead={t.lead}>
+      <ContentSection heading={t.whoConnectsHeading}>
+        <p>{t.whoConnects}</p>
       </ContentSection>
-      <ContentSection heading="How we work">
-        <p>
-          Privacy is the default, vacancies are listed by the same rules for everyone, and the rules of the platform
-          are public.
-        </p>
+      <ContentSection heading={t.howWeWorkHeading}>
+        <p>{t.howWeWork}</p>
       </ContentSection>
-      <ContentSection heading={`Who is behind ${BRAND_NAME}`}>
+      <ContentSection heading={t.whoIsBehindHeading}>
         <p>
-          The details of the company that operates {BRAND_NAME} are on the <TextLink href={`/${lang}/imprint`}>Imprint</TextLink>{" "}
-          page. To reach us, see <TextLink href={`/${lang}/contact`}>Contact</TextLink>.
+          {rich(t.whoIsBehind, {
+            imprint: (chunk) => <TextLink href={`/${lang}/imprint`}>{chunk}</TextLink>,
+            contact: (chunk) => <TextLink href={`/${lang}/contact`}>{chunk}</TextLink>,
+          })}
         </p>
       </ContentSection>
     </ContentPage>

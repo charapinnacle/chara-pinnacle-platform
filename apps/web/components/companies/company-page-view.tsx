@@ -6,13 +6,18 @@ import { PageHeader } from "@/components/layout/page-header";
 import { OrgLogo } from "@/components/organization/org-logo";
 import type { CompanyJobOrder, CompanyPage, CompanyVacancy } from "@/lib/companies/page";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { companyMessages } from "@/lib/i18n/messages/public/companies";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
+import { rich } from "@/lib/i18n/rich";
 import { formatSalary, publicWebsite } from "@/lib/jobs/presentation";
 import { jobOrderPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { employmentTypeLabels } from "@/lib/validation/job";
 
 type CompanyPageViewProps = {
-  lang: string;
+  lang: Locale;
+  // The page with its countries and industry in the page's language (companyPageIn).
   page: CompanyPage;
   // The viewer's actions (FR-K5 AC8); the page that knows the viewer decides.
   actions?: React.ReactNode;
@@ -21,8 +26,9 @@ type CompanyPageViewProps = {
   logoPath?: string | null;
 };
 
-function VacancyRow({ lang, vacancy }: { lang: string; vacancy: CompanyVacancy }) {
-  const salary = formatSalary(vacancy);
+function VacancyRow({ lang, vacancy }: { lang: Locale; vacancy: CompanyVacancy }) {
+  const t = companyMessages(lang).page;
+  const salary = formatSalary(vacancy, lang);
   return (
     <li className="grid gap-1 py-5">
       <h3 className="text-h3">
@@ -31,12 +37,12 @@ function VacancyRow({ lang, vacancy }: { lang: string; vacancy: CompanyVacancy }
         </TextLink>
       </h3>
       <p className="text-body break-words text-muted-foreground">
-        {vacancy.city}, {vacancy.country} · {employmentTypeLabels[vacancy.employmentType]}
+        {t.place(vacancy.city, vacancy.country)} · {jobFieldMessages(lang).employmentTypes[vacancy.employmentType]}
       </p>
       <p className="text-body">
         {salary ? <span className="tabular-nums">{salary} · </span> : null}
         <span className="text-muted-foreground">
-          Posted <time dateTime={vacancy.publishedAt}>{formatDate(vacancy.publishedAt)}</time>
+          {rich(t.posted(formatDate(vacancy.publishedAt, lang)), { date: (date) => <time dateTime={vacancy.publishedAt}>{date}</time> })}
         </span>
       </p>
     </li>
@@ -45,7 +51,8 @@ function VacancyRow({ lang, vacancy }: { lang: string; vacancy: CompanyVacancy }
 
 // A named job order links to the job order page of the viewer's partner company; everyone else reads its title, since job
 // orders are opened by partners only (decision 3.1).
-function JobOrderRow({ lang, jobOrder, partnerSlug }: { lang: string; jobOrder: CompanyJobOrder; partnerSlug: string | null }) {
+function JobOrderRow({ lang, jobOrder, partnerSlug }: { lang: Locale; jobOrder: CompanyJobOrder; partnerSlug: string | null }) {
+  const t = companyMessages(lang).page;
   return (
     <li className="grid gap-1 py-5">
       <h3 className="text-h3 break-words">
@@ -58,9 +65,11 @@ function JobOrderRow({ lang, jobOrder, partnerSlug }: { lang: string; jobOrder: 
         )}
       </h3>
       <p className="text-body break-words text-muted-foreground">
-        {jobOrder.country} · <span className="tabular-nums">{jobOrder.workersNeeded}</span>{" "}
-        {jobOrder.workersNeeded === 1 ? "worker" : "workers"} · Published{" "}
-        <time dateTime={jobOrder.publishedOn}>{formatDate(jobOrder.publishedOn)}</time>
+        {jobOrder.country} ·{" "}
+        {rich(t.jobOrderLine(jobOrder.workersNeeded, formatDate(jobOrder.publishedOn, lang)), {
+          count: (count) => <span className="tabular-nums">{count}</span>,
+          date: (date) => <time dateTime={jobOrder.publishedOn}>{date}</time>,
+        })}
       </p>
     </li>
   );
@@ -70,18 +79,19 @@ function JobOrderRow({ lang, jobOrder, partnerSlug }: { lang: string; jobOrder: 
 // while release 2b is on, the job orders it chose to name; never the legal name, members, contact details, the plan or an
 // anonymous job order (DATA_MODEL.md section 10, NFR-S11).
 export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoPath = null }: CompanyPageViewProps) {
+  const t = companyMessages(lang).page;
   const website = publicWebsite(page.website);
   const details = [
-    { label: "Based in", value: page.basedIn.name },
-    ...(page.industry ? [{ label: "Industry", value: page.industry.name }] : []),
+    { label: t.basedInLabel, value: page.basedIn.name },
+    ...(page.industry ? [{ label: t.industry, value: page.industry.name }] : []),
     ...(website
       ? [
           {
-            label: "Website",
+            label: t.website,
             value: (
               <TextLink href={website.href} target="_blank" rel="nofollow noopener noreferrer" prefetch={false} className="break-all">
-                {website.label}
-                <span className="sr-only"> (opens in a new tab)</span>
+                <span dir="ltr">{website.label}</span>
+                <span className="sr-only"> {formsMessages(lang).opensInNewTab}</span>
               </TextLink>
             ),
           },
@@ -99,7 +109,7 @@ export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoP
           className="animate-rise gap-3 @4xl:col-start-1"
         >
           <p className="text-body break-words text-muted-foreground">
-            {[page.industry?.name, `Based in ${page.basedIn.name}`].filter(Boolean).join(" · ")}
+            {[page.industry?.name, t.basedIn(page.basedIn.name)].filter(Boolean).join(" · ")}
           </p>
         </PageHeader>
 
@@ -114,7 +124,7 @@ export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoP
         <div className="grid content-start gap-10 @4xl:col-start-1">
           <section aria-labelledby="company-about-heading" className="grid gap-3">
             <h2 id="company-about-heading" className="text-h2">
-              About the company
+              {t.aboutTheCompany}
             </h2>
             {page.description ? (
               <p className="max-w-[65ch] leading-7 break-words whitespace-pre-line">{page.description}</p>
@@ -124,16 +134,14 @@ export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoP
 
           <section aria-labelledby="company-vacancies-heading" className="grid gap-3">
             <h2 id="company-vacancies-heading" className="text-h2">
-              Open vacancies
+              {t.openVacancies}
             </h2>
             {shown === 0 ? (
-              <EmptyState title="No open vacancies right now" description="Check back soon." />
+              <EmptyState title={t.noOpenVacancies} description={t.checkBackSoon} />
             ) : (
               <>
                 {page.openVacancyCount > shown ? (
-                  <p className="text-body text-muted-foreground">
-                    The {shown} newest of {page.openVacancyCount} open vacancies.
-                  </p>
+                  <p className="text-body text-muted-foreground">{t.newestVacancies(shown, page.openVacancyCount)}</p>
                 ) : null}
                 <ul className="divide-y border-y">
                   {page.vacancies.map((vacancy) => (
@@ -147,17 +155,11 @@ export function CompanyPageView({ lang, page, actions, partnerSlug = null, logoP
           {page.jobOrders.length > 0 ? (
             <section aria-labelledby="company-job-orders-heading" className="grid gap-3">
               <h2 id="company-job-orders-heading" className="text-h2">
-                Job orders
+                {t.jobOrders}
               </h2>
-              <p className="text-body text-muted-foreground">
-                {partnerSlug
-                  ? "Workforce requirements this company published for recruitment and staffing companies. Open one to see whether your company can respond."
-                  : "Workforce requirements this company published for recruitment and staffing companies, who see the details when signed in."}
-              </p>
+              <p className="text-body text-muted-foreground">{partnerSlug ? t.jobOrdersForPartner : t.jobOrdersForVisitor}</p>
               {page.jobOrderCount > page.jobOrders.length ? (
-                <p className="text-body text-muted-foreground">
-                  The {page.jobOrders.length} newest of {page.jobOrderCount} job orders.
-                </p>
+                <p className="text-body text-muted-foreground">{t.newestJobOrders(page.jobOrders.length, page.jobOrderCount)}</p>
               ) : null}
               <ul className="divide-y border-y">
                 {page.jobOrders.map((jobOrder, index) => (

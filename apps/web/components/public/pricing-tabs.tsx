@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { textDirection } from "@/lib/i18n/locale";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 export type PricingTab = { key: string; label: string; panel: ReactNode };
@@ -9,6 +11,7 @@ export type PricingTab = { key: string; label: string; panel: ReactNode };
 // select the one they reach (automatic activation); Tab moves into the selected panel. Every panel is rendered on the
 // server; the panels not selected are hidden. initial is the key of the tab selected first (the viewer's own type).
 export function PricingTabs({ label, tabs, initial }: { label: string; tabs: readonly PricingTab[]; initial?: string }) {
+  const lang = useLang();
   const id = useId();
   const [selected, setSelected] = useState(() => Math.max(0, tabs.findIndex((tab) => tab.key === initial)));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -18,9 +21,12 @@ export function PricingTabs({ label, tabs, initial }: { label: string; tabs: rea
     refs.current[index]?.focus();
   }
 
+  // The arrow keys follow the screen: in an RTL page the next tab is to the left.
+  const forward = textDirection(lang) === "rtl" ? -1 : 1;
+
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const last = tabs.length - 1;
-    const next = { ArrowRight: selected + 1, ArrowLeft: selected - 1, Home: 0, End: last }[event.key];
+    const next = { ArrowRight: selected + forward, ArrowLeft: selected - forward, Home: 0, End: last }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     select(next > last ? 0 : next < 0 ? last : next);

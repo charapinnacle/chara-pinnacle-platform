@@ -1,4 +1,6 @@
-import { matchedFilterLabels, matchedFilterNames, type MatchedFilter } from "@/lib/partners/search-params";
+import { partnersDirectoryMessages } from "@/lib/i18n/messages/public/partners-directory";
+import { partnersRankingMessages } from "@/lib/i18n/messages/public/partners-ranking";
+import { matchedFilterNames, type MatchedFilter } from "@/lib/partners/search-params";
 import { suggestionPlanDisclosure } from "@/lib/requirements/suggestions";
 
 // The ranking of Find Partners as public.search_partners and public.search_available_workforce build it (V21, V22). The
@@ -82,7 +84,7 @@ const isRankingFilter = (name: MatchedFilter): name is RankingFilter => !(narrow
 // The filters that only rank, in the order search_partners names them on a result card.
 export const rankingFilters = matchedFilterNames.filter(isRankingFilter).map((name) => ({
   name,
-  label: matchedFilterLabels[name],
+  label: partnersDirectoryMessages.catalog.en.matchedFilters[name],
   ...rankingFilterDetails[name],
   advanced: (advancedFilters as readonly string[]).includes(name),
 }));
@@ -152,6 +154,10 @@ export const suggestionCopy = {
     "A limited number of suggestions is shown, with links to the directories when more companies fit; the limit does not change the order.",
 } as const;
 
+// The sentences that the pages of the job orders, Find Employers and Find Workers repeat read partnersRankingMessages(lang);
+// the constants below keep the English of the ranking page, which stays in English.
+const ordering = partnersRankingMessages.catalog.en;
+
 // The job orders of the marketplace as public.list_job_orders lists them (FR-N1, V39). The page describes them while
 // release 2b is on; tests/unit/ranking-transparency.test.tsx holds the order against the latest definition of the function.
 export const jobOrderOrderBy = "order by r.published_at desc, r.id limit v_limit + 1";
@@ -169,12 +175,11 @@ export const jobOrderCopy = {
     "Listed recruitment and staffing companies see the job orders of the marketplace: the workforce requirements that employers published to it, while they are open (not paused, closed or filled), not hidden by moderation, and the employer's account is active.",
   access:
     "Only a recruitment or staffing company that is listed in the directories, active and not hidden by moderation can open the job orders; the check is made again for every page of results and every job order.",
-  details:
-    "Every listed company sees every job order, in the same order. It sees the full job order when it serves one of the job order's destination countries, lists one of its occupations and its plan includes job orders; otherwise it sees only the title, the destination and the number of workers, with what it is missing. This decides how much a company sees, never the order.",
+  details: ordering.jobOrders.details,
   filters: "With a filter on a detail a company cannot see, only the job orders it sees in full are listed.",
   named:
     "Whether the employer shows its name on a job order, or has revealed it to a company by inviting, shortlisting or selecting it, decides only what that company reads, never the order.",
-  payment: "No employer can pay to place a job order higher, and the plan of the company looking never changes the order.",
+  payment: ordering.jobOrders.payment,
   paging:
     "Job orders come 20 per page by default, with a link to the next page, and the number of requests per person is limited to prevent scraping; neither changes the order.",
 } as const;
@@ -189,9 +194,8 @@ export const findEmployersSelection = "where e.type = 'employer' and e.status = 
 export const findEmployersCopy = {
   selection:
     "Listed recruitment and staffing companies on a paid partner plan can find employers: employers whose company page is public, and employers named on an open job order the company sees. A job order whose employer chose not to be named is listed on its own, never next to the employer.",
-  order:
-    "The latest activity of each result comes first: for an employer, the newest publication of a job order or of a vacancy on its public page; for a job order listed on its own, its publication.",
-  payment: "No employer can pay to appear higher, and the plan of the company searching decides only which filters it can use, never the order.",
+  order: ordering.findEmployers.order,
+  payment: ordering.findEmployers.payment,
   paging:
     "Results come 20 per page by default, with a link to the next page, and the number of searches per company is limited to prevent scraping; neither changes the order.",
 } as const;
@@ -210,10 +214,8 @@ export const findWorkersAccessChecks = ["organization_suspended", "not_listed", 
 export const findWorkersCopy = {
   selection:
     "Employers, and listed recruitment and staffing companies, on a paid plan can search the workers who chose to be found. Only workers whose choice is current and whose account is active are shown; every filter leaves out the workers that do not match it.",
-  score:
-    "The match score: one point for each field your keyword is found in (the occupation, the headline, the skills), and one point for each of the skills you chose that the worker lists. Without a keyword or skills, every worker scores the same.",
-  updated:
-    "The last time the worker changed a field their card shows, most recent first.",
+  score: ordering.findWorkers.score,
+  updated: ordering.findWorkers.updated,
   identifier: "A fixed random number of each card, so that cards equal on everything above always appear in the same order.",
   access:
     "Only an active organisation can search; a recruitment or staffing company must also be listed in the directories and not hidden by moderation. The check is made again for every search and every page of results.",
@@ -221,8 +223,7 @@ export const findWorkersCopy = {
     "The direct-hiring rules of the worker's country for your destination decide only whether a card offers direct contact or points to recruitment partners, never whether or where it is listed.",
   contact:
     "Whether your organisation saved a card or sent the worker a contact request, and the worker's answer, decide only what the card offers, never the order.",
-  never:
-    "No characteristic such as gender, age, nationality, religion or health is a filter or counts in the order. Whether your organisation pays, and its plan, decide only which filters it can use, never the order; workers never pay.",
+  never: ordering.findWorkers.never,
   paging:
     "Results come 20 per page by default, with a link to the next page, and the number of searches per person is limited to prevent scraping; neither changes the order.",
 } as const;

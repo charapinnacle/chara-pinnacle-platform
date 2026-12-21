@@ -1,22 +1,28 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import { formatDate } from "@/lib/i18n/format";
+import { defaultLocale, intlLocale, locales, type Locale } from "@/lib/i18n/locale";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
+import { jobPresentationMessages } from "@/lib/i18n/messages/public/jobs-presentation";
 import type { StatusTone } from "@/lib/status-tone";
-import { salaryPeriodLabels } from "@/lib/validation/job";
 
 type Enums = Database["public"]["Enums"];
 
 type JobStatus = Enums["job_status"];
 type JobModerationState = Enums["job_moderation_state"];
 
-export const statusLabels: Record<JobStatus, string> = {
-  draft: "Draft",
-  open: "Open",
-  paused: "Paused",
-  closed: "Closed",
-  filled: "Filled",
-};
+// The names of the statuses and of the moderation states in the language of the page; statusLabels and moderationLabels
+// are the English names.
+export function jobStatusLabels(lang: string): Readonly<Record<JobStatus, string>> {
+  return jobPresentationMessages(lang).status;
+}
 
-export const moderationLabels = { visible: "Visible", hidden: "Hidden", org_suspended: "Hidden with the suspension" } as const satisfies Record<JobModerationState, string>;
+export function jobModerationLabels(lang: string): Readonly<Record<JobModerationState, string>> {
+  return jobPresentationMessages(lang).moderation;
+}
+
+export const statusLabels: Readonly<Record<JobStatus, string>> = jobStatusLabels(defaultLocale);
+
+export const moderationLabels: Readonly<Record<JobModerationState, string>> = jobModerationLabels(defaultLocale);
 
 export const moderationTones = { visible: "success", hidden: "danger", org_suspended: "danger" } as const satisfies Record<JobModerationState, StatusTone>;
 
@@ -32,18 +38,22 @@ export function isJobStatus(value: unknown): value is JobStatus {
 }
 
 // A vacancy hidden by moderation is not public whatever its status.
-export function jobStatusText(status: JobStatus, moderationState: JobModerationState): string {
-  if (moderationState === "hidden") return "Hidden by moderation";
-  if (moderationState !== "visible") return "Hidden - not public";
-  return status === "open" ? statusLabels.open : `${statusLabels[status]} - not public`;
+export function jobStatusText(status: JobStatus, moderationState: JobModerationState, lang: Locale): string {
+  const t = jobPresentationMessages(lang);
+  if (moderationState === "hidden") return t.hiddenByModeration;
+  if (moderationState !== "visible") return t.hiddenNotPublic;
+  return status === "open" ? t.status.open : t.notPublic(t.status[status]);
 }
 
 // status_changed_at of a draft is its creation time, so a draft shows the creation date.
-export function jobDateText(job: { status: JobStatus; createdAt: string; statusChangedAt: string }): string {
-  return job.status === "draft" ? `Created ${formatDate(job.createdAt)}` : `Status changed ${formatDate(job.statusChangedAt)}`;
+export function jobDateText(job: { status: JobStatus; createdAt: string; statusChangedAt: string }, lang: Locale): string {
+  const t = jobPresentationMessages(lang);
+  return job.status === "draft" ? t.created(formatDate(job.createdAt, lang)) : t.statusChanged(formatDate(job.statusChangedAt, lang));
 }
 
-const amountFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const amountFormats = Object.fromEntries(
+  locales.map((lang) => [lang, new Intl.NumberFormat(intlLocale(lang), { maximumFractionDigits: 2 })]),
+) as Record<Locale, Intl.NumberFormat>;
 
 type Salary = {
   salaryMin: number | null;
@@ -53,22 +63,27 @@ type Salary = {
 };
 
 // No conversion between currencies or periods: the salary is shown as the employer entered it.
-export function formatSalary({ salaryMin, salaryMax, salaryCurrency, salaryPeriod }: Salary): string | null {
+export function formatSalary(
+  { salaryMin, salaryMax, salaryCurrency, salaryPeriod }: Salary,
+  lang: Locale,
+): string | null {
   if ((salaryMin === null && salaryMax === null) || !salaryCurrency || !salaryPeriod) return null;
-  const money = (amount: number) => `${salaryCurrency} ${amountFormat.format(amount)}`;
-  const period = salaryPeriodLabels[salaryPeriod].toLowerCase();
+  const t = jobPresentationMessages(lang);
+  const amount = (value: number) => amountFormats[lang].format(value);
+  const money = (value: number) => `${salaryCurrency} ${amount(value)}`;
+  const period = jobFieldMessages(lang).salaryPeriodsInline[salaryPeriod];
   if (salaryMin !== null && salaryMax !== null) {
-    const range = salaryMin === salaryMax ? money(salaryMin) : `${money(salaryMin)} to ${amountFormat.format(salaryMax)}`;
-    return `${range}, ${period}`;
+    const range = salaryMin === salaryMax ? money(salaryMin) : t.salaryRange(money(salaryMin), amount(salaryMax));
+    return t.salaryWithPeriod(range, period);
   }
-  return salaryMin !== null ? `From ${money(salaryMin)}, ${period}` : `Up to ${money(salaryMax ?? 0)}, ${period}`;
+  return salaryMin !== null ? t.salaryFrom(money(salaryMin), period) : t.salaryUpTo(money(salaryMax ?? 0), period);
 }
 
 // A vacancy that states no requirement shows nothing, so the page never suggests a requirement the employer did not set.
-export function formatRequiredExperience(years: number | null): string | null {
+export function formatRequiredExperience(years: number | null, lang: Locale): string | null {
   if (years === null) return null;
-  if (years === 0) return "No experience required";
-  return `At least ${years} ${years === 1 ? "year" : "years"} of experience`;
+  const t = jobPresentationMessages(lang);
+  return years === 0 ? t.noExperienceRequired : t.atLeastExperience(years);
 }
 
 // The employer's website as a link target: only http and https are linked, and an address with a user name or password

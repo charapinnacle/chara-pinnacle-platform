@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TextLink } from "@/components/forms/text-link";
-import { PartnerCards } from "@/components/home/partner-band";
+import { PartnerCards, PartnerDirectories } from "@/components/home/partner-band";
 import { ContentPage, ContentSection } from "@/components/public/content-page";
 import { StepList } from "@/components/public/step-list";
 import { isReleased } from "@/lib/dal/release";
-import { RECRUITMENT_DIRECTORY_PATH, STAFFING_DIRECTORY_PATH } from "@/lib/public/navigation";
-import { partnerNetworkCopy as copy, partnerSteps } from "@/lib/public/partner-network";
+import { partnerNetworkMessages } from "@/lib/i18n/messages/public/partner-network";
 import { forPartnersPageMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/for-partners">): Promise<Metadata> {
@@ -19,19 +17,18 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/for-partne
 export default async function ForPartnersPage({ params }: PageProps<"/[lang]/for-partners">) {
   const { lang } = await params;
   if (!(await isReleased("release_partner_directories"))) notFound();
+  const copy = partnerNetworkMessages(lang);
   return (
-    <ContentPage title={copy.forPartnersTitle} lead={copy.forPartnersLead}>
-      <ContentSection heading="How it works">
-        <StepList steps={partnerSteps} />
+    <ContentPage title={copy.heading} lead={copy.forPartnersLead}>
+      <ContentSection heading={copy.howItWorks}>
+        <StepList steps={copy.steps} />
         <p>
-          {copy.howItWorksDirectories}{" "}
-          <TextLink href={`/${lang}/${RECRUITMENT_DIRECTORY_PATH}`}>{copy.recruitmentDirectory}</TextLink> and{" "}
-          <TextLink href={`/${lang}/${STAFFING_DIRECTORY_PATH}`}>{copy.staffingDirectory}</TextLink>.
+          <PartnerDirectories lang={lang} />
         </p>
       </ContentSection>
       <section aria-labelledby="for-partners-start-heading" className="grid gap-6 border-t pt-8">
         <h2 id="for-partners-start-heading" className="text-h2">
-          Get started
+          {copy.getStarted}
         </h2>
         <PartnerCards lang={lang} />
       </section>

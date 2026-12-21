@@ -37,7 +37,7 @@ const NEVER_SAID = [
 
 const sections = () => [
   html(<Hero lang="en" what={[]} countries={[]} />),
-  html(<PassportSection />),
+  html(<PassportSection lang="en" />),
   html(<ClosingCall id="home-start-heading" title="Your Workforce. Your Network. One Platform." primary={{ href: "/en/signup", label: "Join Chara Pinnacle" }} />),
 ];
 
@@ -65,7 +65,7 @@ describe("the hero", () => {
 });
 
 describe("the CHARA Passport", () => {
-  const markup = html(<PassportSection />);
+  const markup = html(<PassportSection lang="en" />);
 
   it("has the client's line and the four facts the product enforces, and nothing else", () => {
     expect(markup).toMatch(/<h2 id="home-passport-heading"[^>]*>One professional profile. Multiple opportunities.<\/h2>/);
@@ -147,7 +147,7 @@ describe("the footer", () => {
   });
 
   it("keeps the logo and the copyright line when a page gives it no links", () => {
-    const markup = html(<SiteFooter />);
+    const markup = html(<SiteFooter lang="en" />);
     expect(markup).toContain("Chara Pinnacle");
     expect(markup).toContain(`© ${new Date().getFullYear()} Chara Pinnacle`);
     expect(textOf(markup)).toContain("City names from GeoNames , CC BY 4.0");

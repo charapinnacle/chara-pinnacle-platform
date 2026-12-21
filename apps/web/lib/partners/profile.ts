@@ -1,6 +1,5 @@
 import * as z from "zod";
 import type { Database } from "@chara-pinnacle/db-types";
-import { skillsText } from "@/lib/workforce/skills";
 import { partnerTypeSchema } from "@/lib/validation/sign-up";
 
 type ProfileRow = Database["public"]["Functions"]["get_partner_profile"]["Returns"][number];
@@ -26,14 +25,15 @@ export type Named = z.infer<typeof namedSchema>[number];
 
 export type PartnerListing = {
   occupation: string;
+  sourceCountryCode: string;
   sourceCountry: string;
   // Exact for the company's own members, a range for everyone else.
   available: number | string;
   monthlyCapacity: number | string;
   availableFrom: string;
   confirmedAt: string;
-  // The workers' skills as one line ("German B1 · at least 3 years · ISO 9606-1 welders"), null without any.
-  skills: string | null;
+  // The workers' skills, which skillsText writes as one line in the reader's language.
+  skills: { language: string | null; languageLevel: string | null; minExperienceYears: number | null; certificates: string | null };
 };
 
 // The public workforce profile of a partner (FR-K4): the fields get_partner_profile returns, nothing else.
@@ -88,17 +88,18 @@ export function partnerProfileFrom(row: SharedRow): PartnerProfile {
       .parse(row.listings ?? null)
       ?.map((listing) => ({
         occupation: listing.occupation,
+        sourceCountryCode: listing.source_country,
         sourceCountry: listing.source_country_name,
         available: listing.available,
         monthlyCapacity: listing.monthly_capacity,
         availableFrom: listing.available_from,
         confirmedAt: listing.confirmed_at,
-        skills: skillsText({
-          language: listing.language,
-          languageLevel: listing.language_level,
-          minExperienceYears: listing.min_experience_years,
-          certificates: listing.certificates,
-        }),
+        skills: {
+          language: listing.language ?? null,
+          languageLevel: listing.language_level ?? null,
+          minExperienceYears: listing.min_experience_years ?? null,
+          certificates: listing.certificates ?? null,
+        },
       })) ?? null,
   };
 }

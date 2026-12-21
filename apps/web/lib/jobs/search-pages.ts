@@ -1,4 +1,6 @@
 import { countryInSentence } from "@/lib/i18n/format";
+import { type Locale } from "@/lib/i18n/locale";
+import { jobSearchMessages } from "@/lib/i18n/messages/public/jobs-search";
 
 // A page with fewer open vacancies still answers, so that a link to it never breaks, but stays out of the index of the
 // search engines and of the sitemap (D93): a page that lists one vacancy says nothing the vacancy does not.
@@ -42,9 +44,16 @@ export function jobSearchPagePath(lang: string, slug: string): string {
   return `/${lang}/browse/${slug}`;
 }
 
-export function jobSearchPageHeading(names: { occupation?: string | null; city?: string | null; country: Country }): string {
-  const place = names.city ? `${names.city}, ${names.country.name}` : countryInSentence(names.country.code, names.country.name);
-  return `${names.occupation ? `${names.occupation} jobs` : "Jobs"} in ${place}`;
+// "Nursing professionals jobs in Dubai, United Arab Emirates", "Jobs in the Philippines"; the country is named in the
+// language of the page, and outside English the place stands alone after the words, never inside a sentence.
+export function jobSearchPageHeading(
+  names: { occupation?: string | null; city?: string | null; country: Country },
+  lang: Locale,
+): string {
+  const { heading } = jobSearchMessages(lang);
+  const country = lang === "en" ? countryInSentence(names.country.code, names.country.name) : names.country.name;
+  const place = names.city ? `${names.city}, ${names.country.name}` : country;
+  return names.occupation ? heading.occupationInPlace(names.occupation, place) : heading.place(place);
 }
 
 // The countries whose name ends the address, the longest name first ("Papua New Guinea" before "Guinea"): the page asks
@@ -58,11 +67,14 @@ export function countriesOfSlug(slug: string, countries: readonly Country[]): Co
 }
 
 // The entries as pages, in the order given. An entry whose country or occupation the reference lists do not know, or
-// whose names leave no address, is no page.
+// whose names leave no address, is no page. The addresses are made of the English names of countries; the headings name
+// a country by countryNames (its name in lang by code) when it holds it.
 export function jobSearchPages(
   entries: readonly JobSearchPageEntry[],
   countries: readonly Country[],
   occupations: readonly Occupation[],
+  lang: Locale,
+  countryNames: ReadonlyMap<string, string> = new Map(),
 ): JobSearchPage[] {
   const countryOf = new Map(countries.map((country) => [country.code, country]));
   const occupationOf = new Map(occupations.map((occupation) => [occupation.code, occupation]));
@@ -77,7 +89,7 @@ export function jobSearchPages(
       {
         ...entry,
         slug,
-        heading: jobSearchPageHeading({ ...names, country }),
+        heading: jobSearchPageHeading({ ...names, country: { code: country.code, name: countryNames.get(country.code) ?? country.name } }, lang),
         countryName: country.name,
         occupationLabel: occupation?.label ?? null,
         searchWords: occupation?.synonyms ?? [],

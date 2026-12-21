@@ -14,7 +14,7 @@ const salary = { salary_currency: "EUR", salary_period: "month" };
 const CURSOR = "0.30396357|2026-10-07T10:00:00.123456Z|6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11";
 
 function parse(params: Record<string, string | string[]>) {
-  return parseSearchParams(params);
+  return parseSearchParams(params, "en");
 }
 
 describe("parseSearchParams", () => {
@@ -227,7 +227,7 @@ describe("searchQuery", () => {
 
   it("round-trips a full filter set through the address", () => {
     const query = searchQuery(filters);
-    const parsed = parseSearchParams(Object.fromEntries(new URLSearchParams(query)));
+    const parsed = parseSearchParams(Object.fromEntries(new URLSearchParams(query)), "en");
     expect(parsed.errors).toEqual({});
     expect(parsed.filters).toEqual(filters);
     expect(searchQuery(parsed.filters)).toBe(query);
@@ -240,7 +240,7 @@ describe("searchQuery", () => {
 
   it("serialises the same query string that was parsed", () => {
     const query = "q=welder&country=DE&salary_min=2800.5&salary_currency=EUR&salary_period=year&visa_support=true&limit=10";
-    const parsed = parseSearchParams(Object.fromEntries(new URLSearchParams(query)));
+    const parsed = parseSearchParams(Object.fromEntries(new URLSearchParams(query)), "en");
     expect(searchQuery(parsed.filters)).toBe(query);
   });
 });
@@ -290,12 +290,12 @@ describe("searchFormSchema", () => {
   };
 
   it("turns an empty form into no filters", () => {
-    const result = searchFormSchema.safeParse(empty);
+    const result = searchFormSchema("en").safeParse(empty);
     expect(result.success && searchQuery(formFilters(result.data))).toBe("");
   });
 
   it("asks for the currency and the pay period next to a minimum salary", () => {
-    const result = searchFormSchema.safeParse({ ...empty, salary_min: "3000" });
+    const result = searchFormSchema("en").safeParse({ ...empty, salary_min: "3000" });
     expect(result.success).toBe(false);
     expect(!result.success && result.error.issues.map((issue) => issue.path[0]).sort()).toEqual([
       "salary_currency",
@@ -304,16 +304,16 @@ describe("searchFormSchema", () => {
   });
 
   it("writes the experience to the address as experience=5 and refuses 41 in the form", () => {
-    const result = searchFormSchema.safeParse({ ...empty, experience: "5" });
+    const result = searchFormSchema("en").safeParse({ ...empty, experience: "5" });
     expect(result.success && searchQuery(formFilters(result.data))).toBe("experience=5");
-    const zero = searchFormSchema.safeParse({ ...empty, experience: "0" });
+    const zero = searchFormSchema("en").safeParse({ ...empty, experience: "0" });
     expect(zero.success && searchQuery(formFilters(zero.data))).toBe("experience=0");
-    const tooMany = searchFormSchema.safeParse({ ...empty, experience: "41" });
+    const tooMany = searchFormSchema("en").safeParse({ ...empty, experience: "41" });
     expect(!tooMany.success && tooMany.error.issues.map((issue) => issue.path[0])).toEqual(["experience"]);
   });
 
   it("produces the address of the criteria", () => {
-    const result = searchFormSchema.safeParse({
+    const result = searchFormSchema("en").safeParse({
       ...empty,
       country: "de",
       employment_type: "full_time",
@@ -368,7 +368,7 @@ describe("the place of the home search (U70)", () => {
   });
 
   it("leaves a place that is too long to the validation of the city, which reports it", () => {
-    const { filters, errors } = parseSearchParams(resolvePlace({ where: "x".repeat(101) }, countries));
+    const { filters, errors } = parseSearchParams(resolvePlace({ where: "x".repeat(101) }, countries), "en");
     expect(filters.city).toBeUndefined();
     expect(errors.city).toBe("Use 100 characters or fewer in the city.");
   });

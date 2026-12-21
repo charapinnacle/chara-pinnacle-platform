@@ -22,11 +22,11 @@ import { getAgencyWorkRules, getCountries, getOccupations } from "@/lib/dal/refe
 import { outsideFreeMovement } from "@/lib/compliance/agency-work";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { partnersProfileMessages } from "@/lib/i18n/messages/public/partners-profile";
 import { loginPath, mfaPath, partnerProfilePath, reportPath, workforceProfilePath } from "@/lib/routes";
 import { absoluteUrl, partnerProfileMetadata } from "@/lib/seo/metadata";
 import { slugSchema } from "@/lib/validation/team";
-
-const RATE_LIMITED = "Too many requests, please try again in a minute";
 
 // The profile is read once per request (React cache) for the metadata and the page. A slug that cannot exist is not
 // looked up, and nothing is read while release 2a is off.
@@ -38,7 +38,9 @@ async function loadProfile(slug: string) {
 export async function generateMetadata({ params }: PageProps<"/[lang]/partners/[slug]">): Promise<Metadata> {
   const { lang, slug } = await params;
   const result = await loadProfile(slug);
-  if (result?.state === "rate_limited") return { title: "Too many requests", robots: { index: false, follow: false } };
+  if (result?.state === "rate_limited") {
+    return { title: partnersProfileMessages(lang).page.tooManyRequests, robots: { index: false, follow: false } };
+  }
   return result?.state === "found" ? partnerProfileMetadata(lang, result.profile) : {};
 }
 
@@ -49,10 +51,12 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
   const [{ lang, slug }, { for: forParam }] = await Promise.all([params, searchParams]);
   const [result, user] = await Promise.all([loadProfile(slug), getCurrentUser()]);
   if (!result || result.state === "not_found") notFound();
+  const locale = asLocale(lang);
+  const t = partnersProfileMessages(locale).page;
   if (result.state === "rate_limited") {
     return (
       <PageContainer layout="centered">
-        <AuthCard title={RATE_LIMITED} />
+        <AuthCard title={t.rateLimited} />
       </PageContainer>
     );
   }
@@ -62,10 +66,10 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
   const report = (
     <div className="flex flex-wrap gap-x-6">
       <TextLink standalone rel="nofollow" href={reportPath(lang, "partner_profile", profile.slug)}>
-        Report company
+        {t.reportCompany}
       </TextLink>
       <TextLink standalone rel="nofollow" href={reportPath(lang, "partner_profile", profile.slug, "fee_demanded_from_worker")}>
-        Report a fee demand
+        {t.reportFeeDemand}
       </TextLink>
     </div>
   );
@@ -103,7 +107,7 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
     connection?.id && connection.access.kind === "signed_in" ? await getContactEmployer(connection.access.saveFor) : null;
   const staffing = employer?.manager && offersStaffing(profile.type, profile.serviceTypes) && (await isReleased("release_job_orders"));
   const [occupations, countries, agencyRules] = staffing
-    ? await Promise.all([getOccupations(), getCountries(), getAgencyWorkRules()])
+    ? await Promise.all([getOccupations(), getCountries(locale), getAgencyWorkRules()])
     : [[], [], []];
   // A rule about non-EU workers matters unless every country this partner sources from is inside free movement.
   const nonEuWorkers = profile.sourceCountries.length === 0 || profile.sourceCountries.some(({ code }) => outsideFreeMovement(code));
@@ -115,7 +119,7 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
     (connection?.id && connection.access.kind === "signed_in"
       ? await getContactPartner({ id: connection.id, type: profile.type })
       : null);
-  const sendLabel = employer ? "Send inquiry" : "Contact this company";
+  const sendLabel = employer ? t.sendInquiry : t.contactCompany;
   // The database refuses an owner or admin at aal1, and the redirect would drop what they typed, so they verify first.
   const stepUp = sender?.manager && user?.aal !== "aal2" ? mfaPath(lang, path) : null;
   const contact =
@@ -125,11 +129,11 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
           <LinkButton href={stepUp}>{sendLabel}</LinkButton>
           {staffing ? (
             <LinkButton variant="secondary" href={stepUp}>
-              Request workforce
+              {t.requestWorkforce}
             </LinkButton>
           ) : null}
         </div>
-        <p className="text-small text-muted-foreground">Owners and admins write to partners after the two-step check.</p>
+        <p className="text-small text-muted-foreground">{t.stepUp}</p>
       </div>
     ) : sender && connection?.id ? (
       <div className="flex flex-wrap gap-3">
@@ -156,7 +160,7 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
   const share = <ShareLinks url={absoluteUrl(path)} />;
   const actions = viewerIsMember ? (
     <div className="grid gap-3">
-      <LinkButton href={workforceProfilePath(lang, profile.slug)}>Edit profile</LinkButton>
+      <LinkButton href={workforceProfilePath(lang, profile.slug)}>{t.editProfile}</LinkButton>
       {share}
     </div>
   ) : user ? (
@@ -169,7 +173,7 @@ export default async function PartnerProfilePage({ params, searchParams }: PageP
     </div>
   ) : (
     <div className="grid gap-3">
-      <LinkButton href={loginPath(lang, path)}>Sign in to contact</LinkButton>
+      <LinkButton href={loginPath(lang, path)}>{t.signInToContact}</LinkButton>
       {connect}
       {share}
       <div className="border-t pt-2">{report}</div>

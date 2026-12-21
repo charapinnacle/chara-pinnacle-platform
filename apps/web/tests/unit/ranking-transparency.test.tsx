@@ -84,6 +84,10 @@ const searchWorkers = latestDefinition("search_workers");
 const assertJobOrderPartner = latestDefinition("assert_job_order_partner", "private");
 const assertWorkerSearcher = latestDefinition("assert_worker_searcher", "private");
 
+async function renderMarkup(lang = "en"): Promise<string> {
+  return renderToStaticMarkup(await RankingPage({ params: Promise.resolve({ lang }) } as Parameters<typeof RankingPage>[0]));
+}
+
 async function renderPage(): Promise<string> {
   const page = await RankingPage({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof RankingPage>[0]);
   return squash(renderToStaticMarkup(page).replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'"));
@@ -92,6 +96,21 @@ async function renderPage(): Promise<string> {
 beforeEach(() => {
   isReleased.mockResolvedValue(true);
   getAvailabilityRules.mockResolvedValue({ staleDays: 60, reminderDays: 50, maxDays: 365 });
+});
+
+// Like the legal documents, the description is in English only; another language marks it English and says so.
+describe("the ranking page in another language", () => {
+  it("stays English, marked as such, with a note in the page's language", async () => {
+    const czech = await renderMarkup("cs");
+    expect(czech).toMatch(/^<div lang="en" dir="ltr">/);
+    expect(czech).toContain('lang="cs" dir="ltr"');
+    expect(czech).toContain("Tato stránka je k dispozici pouze v angličtině.");
+    expect(czech).toContain("How search results are ranked");
+    expect(await renderMarkup("ar")).toContain('lang="ar" dir="rtl"');
+    const english = await renderMarkup();
+    expect(english).not.toContain('lang="en"');
+    expect(english).not.toContain("English only");
+  });
 });
 
 // NFR-C8: the page says what the searches do. Each test fails when the SQL changes and lib/partners/ranking.ts does not.
@@ -368,7 +387,7 @@ describe("the ranking page (NFR-C8)", () => {
     expect(releasedPagePaths(["release_partner_directories"])).toContain(RANKING_PATH);
     const paths = sitemapEntries({
       siteUrl: "https://chara.example",
-      lang: "en",
+      languages: ["en"],
       legalSlugs: [],
       networkPaths: releasedPagePaths(["release_partner_directories"]),
       vacancies: [],
