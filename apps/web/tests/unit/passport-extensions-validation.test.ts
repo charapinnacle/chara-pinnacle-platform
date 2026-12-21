@@ -19,13 +19,13 @@ const employment = (patch: Record<string, unknown>) => ({
 });
 const training = (patch: Record<string, unknown>) => ({ course: "Welding MIG/MAG level 2", provider: "", yearCompleted: "2021", ...patch });
 const employmentErrors = (patch: Record<string, unknown>) => {
-  const result = employmentSchema(TODAY).safeParse(employment(patch));
+  const result = employmentSchema("en", TODAY).safeParse(employment(patch));
   return result.success ? {} : fieldErrors(result.error);
 };
 
 describe("employment history form (FR-Q4 AC6)", () => {
   it("accepts 2019-03 and maps it to the first day of the month", () => {
-    const result = employmentSchema(TODAY).parse(employment({}));
+    const result = employmentSchema("en", TODAY).parse(employment({}));
     expect(result.fromMonth).toBe("2019-03-01");
     expect(result.toMonth).toBe("2022-11-01");
   });
@@ -47,19 +47,19 @@ describe("employment history form (FR-Q4 AC6)", () => {
   });
 
   it("reads an empty To, or I still work here, as current", () => {
-    expect(employmentSchema(TODAY).parse(employment({ toMonth: "" })).toMonth).toBeNull();
-    expect(employmentSchema(TODAY).parse(employment({ toMonth: "2019-02", current: true })).toMonth).toBeNull();
+    expect(employmentSchema("en", TODAY).parse(employment({ toMonth: "" })).toMonth).toBeNull();
+    expect(employmentSchema("en", TODAY).parse(employment({ toMonth: "2019-02", current: true })).toMonth).toBeNull();
   });
 
   it("takes a role of 2 to 120 characters and an optional employer name of up to 120, empty as null", () => {
     expect(employmentErrors({ role: "" })).toHaveProperty("role");
     expect(employmentErrors({ role: "x" })).toHaveProperty("role");
     expect(employmentErrors({ employerName: "e".repeat(121) })).toHaveProperty("employerName");
-    expect(employmentSchema(TODAY).parse(employment({ employerName: "  " })).employerName).toBeNull();
+    expect(employmentSchema("en", TODAY).parse(employment({ employerName: "  " })).employerName).toBeNull();
   });
 
   it("never puts a worker id in the payload", () => {
-    const parsed = employmentSchema(TODAY).parse({ ...employment({}), worker_user_id: "someone-else" });
+    const parsed = employmentSchema("en", TODAY).parse({ ...employment({}), worker_user_id: "someone-else" });
     expect(parsed).not.toHaveProperty("worker_user_id");
     expect(Object.keys(parsed).sort()).toEqual(["country", "employerName", "fromMonth", "role", "toMonth"]);
   });
@@ -67,7 +67,7 @@ describe("employment history form (FR-Q4 AC6)", () => {
 
 describe("training form (FR-Q4 AC6)", () => {
   const errors = (patch: Record<string, unknown>) => {
-    const result = trainingSchema(TODAY).safeParse(training(patch));
+    const result = trainingSchema("en", TODAY).safeParse(training(patch));
     return result.success ? {} : fieldErrors(result.error);
   };
 
@@ -83,19 +83,19 @@ describe("training form (FR-Q4 AC6)", () => {
     expect(errors({ course: "c".repeat(121) })).toHaveProperty("course");
     expect(errors({ course: "c" })).toHaveProperty("course");
     expect(errors({ course: "c".repeat(120) })).toEqual({});
-    expect(trainingSchema(TODAY).parse(training({}))).toEqual({ course: "Welding MIG/MAG level 2", provider: null, yearCompleted: 2021 });
+    expect(trainingSchema("en", TODAY).parse(training({}))).toEqual({ course: "Welding MIG/MAG level 2", provider: null, yearCompleted: 2021 });
   });
 
   it("never puts a worker id in the payload", () => {
-    expect(trainingSchema(TODAY).parse({ ...training({}), worker_user_id: "someone-else" })).not.toHaveProperty("worker_user_id");
+    expect(trainingSchema("en", TODAY).parse({ ...training({}), worker_user_id: "someone-else" })).not.toHaveProperty("worker_user_id");
   });
 });
 
 describe("preferences (NFR-M3)", () => {
   it("takes an industry as one ISIC section letter and an employment type from the vacancy list", () => {
-    expect(preferredIndustrySchema.parse({ industry: " c " })).toEqual({ industry: "C" });
-    expect(preferredIndustrySchema.safeParse({ industry: "Z9" }).success).toBe(false);
-    expect(preferredEmploymentTypeSchema.safeParse({ employmentType: "seasonal" }).success).toBe(true);
-    expect(preferredEmploymentTypeSchema.safeParse({ employmentType: "hourly" }).success).toBe(false);
+    expect(preferredIndustrySchema("en").parse({ industry: " c " })).toEqual({ industry: "C" });
+    expect(preferredIndustrySchema("en").safeParse({ industry: "Z9" }).success).toBe(false);
+    expect(preferredEmploymentTypeSchema("en").safeParse({ employmentType: "seasonal" }).success).toBe(true);
+    expect(preferredEmploymentTypeSchema("en").safeParse({ employmentType: "hourly" }).success).toBe(false);
   });
 });

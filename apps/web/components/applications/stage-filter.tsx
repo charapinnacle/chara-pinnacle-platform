@@ -1,6 +1,8 @@
 import { FormButton } from "@/components/forms/form-button";
 import { NativeSelect } from "@/components/forms/native-select";
-import { applicationStageOptions } from "@/lib/applications/presentation";
+import { applicationStageOptionsIn } from "@/lib/applications/presentation";
+import { pathLocale } from "@/lib/i18n/locale";
+import { applicationStageMessages } from "@/lib/i18n/messages/worker/application-stages";
 
 // basePath is the address of the list with everything but the stage and the page (it may carry a query). A list of
 // submitted candidates passes its own stages (Submitted in place of Applied).
@@ -11,8 +13,10 @@ type StageFilterProps = {
 };
 
 // The address is the state of the list: the form is a plain GET, so it works without JavaScript, and nothing changes
-// until the reader presses Apply (WCAG 3.2.2). It shows the first page of the chosen stage.
-export function StageFilter({ basePath, stage, options = applicationStageOptions }: StageFilterProps) {
+// until the reader presses Apply (WCAG 3.2.2). It shows the first page of the chosen stage, in the language of the list.
+export function StageFilter({ basePath, stage, options }: StageFilterProps) {
+  const lang = pathLocale(basePath);
+  const t = applicationStageMessages(lang).filter;
   const [path, query = ""] = basePath.split("?");
 
   return (
@@ -22,11 +26,11 @@ export function StageFilter({ basePath, stage, options = applicationStageOptions
       ))}
       <div className="grid gap-2 sm:w-64">
         <label htmlFor="stage-filter" className="text-small leading-snug font-medium">
-          Filter by stage
+          {t.label}
         </label>
         <NativeSelect id="stage-filter" name="stage" defaultValue={stage ?? ""}>
-          <option value="">All stages</option>
-          {options.map(({ value, label }) => (
+          <option value="">{t.all}</option>
+          {(options ?? applicationStageOptionsIn(lang)).map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -34,7 +38,7 @@ export function StageFilter({ basePath, stage, options = applicationStageOptions
         </NativeSelect>
       </div>
       <FormButton type="submit" variant="secondary" className="w-auto">
-        Apply filter
+        {t.apply}
       </FormButton>
     </form>
   );

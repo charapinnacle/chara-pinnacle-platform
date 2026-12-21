@@ -16,8 +16,8 @@ const empty: CompletenessInput = {
   employmentHistory: [],
   hasCv: false,
 };
-const score = (patch: Partial<CompletenessInput>) => computeCompleteness({ ...empty, ...patch }, TODAY, false);
-const scoreFrom2c = (patch: Partial<CompletenessInput>) => computeCompleteness({ ...empty, ...patch }, TODAY, true);
+const score = (patch: Partial<CompletenessInput>) => computeCompleteness({ ...empty, ...patch }, TODAY, false, "en");
+const scoreFrom2c = (patch: Partial<CompletenessInput>) => computeCompleteness({ ...empty, ...patch }, TODAY, true, "en");
 const many = (count: number) => Array.from({ length: count }, (_, index) => `item ${index}`);
 const expiring = (...dates: (string | null)[]) => dates.map((expiresOn) => ({ expiresOn }));
 

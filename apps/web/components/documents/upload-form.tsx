@@ -12,19 +12,13 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { Input } from "@/components/ui/input";
 import { startDocumentUpload } from "@/lib/actions/documents";
 import { formatFileSize } from "@/lib/documents/presentation";
+import { documentMessages } from "@/lib/i18n/messages/worker/documents";
+import { useLang } from "@/lib/i18n/use-lang";
 import { createLazyClient } from "@/lib/supabase/lazy-browser";
 import { cn } from "@/lib/utils";
-import {
-  DOCUMENT_BUCKET,
-  acceptedExtensions,
-  documentTypeOptions,
-  uploadFormSchema,
-  type UploadFormInput,
-} from "@/lib/validation/documents";
+import { DOCUMENT_BUCKET, acceptedExtensions, documentSchemas, documentTypeOptionsIn, type UploadFormInput } from "@/lib/validation/documents";
 
 type Outcome = { errors?: Record<string, string>; message?: string; uploaded?: string };
-
-const SEND_FAILED = "The file could not be sent. Delete the unfinished upload from the list and try again.";
 
 type UploadFormProps = {
   presetType: "cv" | "certificate";
@@ -38,9 +32,11 @@ type UploadFormProps = {
 // or Add certificate, with that type chosen, and the focus goes to its first field. Pressing the other button while the
 // form is open changes the type and keeps what was typed.
 export function UploadForm({ presetType, onChanged, onFailed, onCancel }: UploadFormProps) {
+  const lang = useLang();
+  const t = documentMessages(lang);
   const emptyForm = { type: presetType, title: "", expiresOn: "" };
-  const form = useForm<UploadFormInput>({ resolver: zodResolver(uploadFormSchema), defaultValues: emptyForm });
-  const { submit } = useServerFormSubmit(form, { failureTitle: "Could not upload the document" });
+  const form = useForm<UploadFormInput>({ resolver: zodResolver(documentSchemas(lang).uploadFormSchema), defaultValues: emptyForm });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.couldNotUpload });
   const [announcement, setAnnouncement] = useState("");
   const [fileKey, setFileKey] = useState(0);
   const { control, formState } = form;
@@ -72,17 +68,17 @@ export function UploadForm({ presetType, onChanged, onFailed, onCancel }: Upload
           .uploadToSignedUrl(path, token, file, { contentType: file.type });
         if (error) onFailed(documentId);
         onChanged();
-        if (error) return { message: SEND_FAILED };
+        if (error) return { message: t.sendFailed };
         return { uploaded: file.name };
       },
       (result) => {
         if (result.uploaded) {
-          toast({ title: "Document uploaded" });
-          setAnnouncement(`Uploaded ${result.uploaded}. We are checking the file.`);
+          toast({ title: t.uploaded });
+          setAnnouncement(t.uploadedAnnouncement(result.uploaded));
           form.reset(emptyForm);
           setFileKey((key) => key + 1);
         } else if (result.message) {
-          toastError("Could not upload the document", result.message);
+          toastError(t.couldNotUpload, result.message);
           setAnnouncement(result.message);
         }
       },
@@ -91,12 +87,12 @@ export function UploadForm({ presetType, onChanged, onFailed, onCancel }: Upload
 
   return (
     <form noValidate className="grid gap-5" onSubmit={onSubmit}>
-      <SelectField control={control} name="type" label="Type" placeholder="Choose a type" options={documentTypeOptions} />
-      <InputField control={control} name="title" label="Title" />
+      <SelectField control={control} name="type" label={t.columns.type} placeholder={t.chooseType} options={documentTypeOptionsIn(lang)} />
+      <InputField control={control} name="title" label={t.columns.title} />
       {type === "certificate" ? (
-        <InputField control={control} name="expiresOn" label="Expiry date (optional)" type="date" />
+        <InputField control={control} name="expiresOn" label={t.expiryOptional} type="date" />
       ) : null}
-      <FormField control={control} name="file" label="File" description="PDF, JPG or PNG, up to 15 MB.">
+      <FormField control={control} name="file" label={t.file} description={t.fileHint}>
         {(field) => (
           <Input
             key={fileKey}
@@ -112,7 +108,7 @@ export function UploadForm({ presetType, onChanged, onFailed, onCancel }: Upload
             onChange={(event) => {
               const file = event.target.files?.[0];
               field.onChange(file);
-              setAnnouncement(file ? `Selected file: ${file.name} (${formatFileSize(file.size)})` : "");
+              setAnnouncement(file ? t.selectedFile(file.name, formatFileSize(file.size, lang)) : "");
             }}
           />
         )}
@@ -122,10 +118,10 @@ export function UploadForm({ presetType, onChanged, onFailed, onCancel }: Upload
       </p>
       <div className="flex flex-wrap gap-3">
         <FormButton type="submit" busy={formState.isSubmitting} className="w-auto">
-          {formState.isSubmitting ? "Uploading..." : "Upload"}
+          {formState.isSubmitting ? t.uploading : t.upload}
         </FormButton>
         <FormButton type="button" variant="secondary" disabled={formState.isSubmitting} className="w-auto" onClick={onCancel}>
-          Cancel
+          {t.cancel}
         </FormButton>
       </div>
     </form>

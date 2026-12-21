@@ -1,5 +1,7 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { notificationKindMessages } from "@/lib/i18n/messages/worker/notification-kinds";
 import { NOTIFICATIONS_PAGE_SIZE, type NotificationItem } from "@/lib/notifications/present";
 import { createClient } from "@/lib/supabase/server";
 import type { EmailDelivery } from "@/lib/validation/notifications";
@@ -20,12 +22,19 @@ export async function saveEmailDelivery(delivery: EmailDelivery): Promise<Postgr
 
 export type NotificationKindSetting = { kind: string; label: string; mandatory: boolean; emailEnabled: boolean };
 
+// The name of a kind in the language of the page. The database's label is the English one, and stays for a kind added
+// after this list.
+function kindLabel(kind: string, label: string, lang: Locale): string {
+  const labels: Readonly<Record<string, string>> = notificationKindMessages(lang);
+  return lang !== defaultLocale && Object.hasOwn(labels, kind) ? labels[kind] : label;
+}
+
 // The kinds the user can receive with their email state; only while the in-app notifications are released.
-export async function getNotificationKinds(): Promise<NotificationKindSetting[]> {
+export async function getNotificationKinds(lang: Locale): Promise<NotificationKindSetting[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("notification_kind_catalogue");
   if (error) throw new Error("The notification kinds could not be loaded", { cause: error });
-  return data.map(({ kind, label, mandatory, email_enabled: emailEnabled }) => ({ kind, label, mandatory, emailEnabled }));
+  return data.map(({ kind, label, mandatory, email_enabled: emailEnabled }) => ({ kind, label: kindLabel(kind, label, lang), mandatory, emailEnabled }));
 }
 
 export async function saveEmailKinds(kinds: Record<string, boolean>): Promise<PostgrestError | null> {

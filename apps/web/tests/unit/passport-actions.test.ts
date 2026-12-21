@@ -37,6 +37,7 @@ vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: requireUserMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock, from }) }));
 vi.mock("@/lib/welcome-cookie", () => ({ rememberWelcome: rememberWelcomeMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const actions = await import("@/lib/actions/passport");
 

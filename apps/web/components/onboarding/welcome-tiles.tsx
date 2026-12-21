@@ -24,7 +24,7 @@ export function WelcomeTiles({ tiles }: { tiles: readonly Tile[] }) {
             </span>
             <ArrowRight
               aria-hidden
-              className="size-5 shrink-0 transition-transform duration-200 ease-brand group-hover:translate-x-0.5"
+              className="size-5 shrink-0 transition-transform duration-200 ease-brand group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
             />
           </Link>
         </li>

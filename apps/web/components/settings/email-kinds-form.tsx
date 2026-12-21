@@ -8,19 +8,21 @@ import { FormButton } from "@/components/forms/form-button";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { saveEmailKindSettings } from "@/lib/actions/notifications";
 import type { NotificationKindSetting } from "@/lib/dal/notifications";
-import { emailKindsSchema, type EmailKinds } from "@/lib/validation/notifications";
-
-const FAILURE = "The email choices were not saved";
+import { settingsFormMessages } from "@/lib/i18n/messages/worker/settings-forms";
+import { useLang } from "@/lib/i18n/use-lang";
+import { emailKindsSchemaIn, type EmailKinds } from "@/lib/validation/notifications";
 
 // One switch per optional kind; a failed save keeps what the person chose, so they can try again.
 export function EmailKindsForm({ kinds }: { kinds: NotificationKindSetting[] }) {
+  const lang = useLang();
+  const t = settingsFormMessages(lang).emailKinds;
   const form = useForm<EmailKinds>({
-    resolver: zodResolver(emailKindsSchema),
+    resolver: zodResolver(emailKindsSchemaIn(lang)),
     defaultValues: { kinds: Object.fromEntries(kinds.map(({ kind, emailEnabled }) => [kind, emailEnabled])) },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, reset } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.notSaved });
 
   function save(values: EmailKinds) {
     return submit(
@@ -28,9 +30,9 @@ export function EmailKindsForm({ kinds }: { kinds: NotificationKindSetting[] }) 
       (result) => {
         if (result.done) {
           reset(values);
-          toast({ title: "Email choices saved" });
+          toast({ title: t.saved });
         } else if (result.message) {
-          toastError(FAILURE, result.message);
+          toastError(t.notSaved, result.message);
         }
       },
     );
@@ -39,7 +41,7 @@ export function EmailKindsForm({ kinds }: { kinds: NotificationKindSetting[] }) 
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(save)}>
       <fieldset className="grid gap-1">
-        <legend className="mb-1 font-semibold">Email me about</legend>
+        <legend className="mb-1 font-semibold">{t.legend}</legend>
         {kinds.map(({ kind, label }) => (
           <Controller
             key={kind}
@@ -64,7 +66,7 @@ export function EmailKindsForm({ kinds }: { kinds: NotificationKindSetting[] }) 
       </fieldset>
       <div>
         <FormButton type="submit" busy={formState.isSubmitting} className="w-full sm:w-auto">
-          Save email choices
+          {t.save}
         </FormButton>
       </div>
     </form>

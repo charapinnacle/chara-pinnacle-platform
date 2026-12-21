@@ -5,14 +5,19 @@ import { FormButton } from "@/components/forms/form-button";
 import { usePassportForm } from "@/components/passport/use-passport-form";
 import { saveOccupation } from "@/lib/actions/passport";
 import type { OccupationItem } from "@/lib/dal/reference";
+import { passportCommonMessages } from "@/lib/i18n/messages/worker/passport-common";
+import { passportSectionsMessages } from "@/lib/i18n/messages/worker/passport-sections";
+import { useLang } from "@/lib/i18n/use-lang";
 import { occupationFormSchema } from "@/lib/validation/passport";
 
 type OccupationFormProps = { occupationId: string | null; occupations: OccupationItem[] };
 
 export function OccupationForm({ occupationId, occupations }: OccupationFormProps) {
-  const { form, onSubmit } = usePassportForm(occupationFormSchema, { occupation: occupationId ?? "" }, saveOccupation, {
-    failureTitle: "Could not save your occupation",
-    saved: "Your occupation was saved",
+  const lang = useLang();
+  const t = passportSectionsMessages(lang).occupation;
+  const { form, onSubmit } = usePassportForm(occupationFormSchema(lang), { occupation: occupationId ?? "" }, saveOccupation, {
+    failureTitle: t.failed,
+    saved: t.saved,
   });
 
   return (
@@ -20,10 +25,10 @@ export function OccupationForm({ occupationId, occupations }: OccupationFormProp
       <ComboboxField
         control={form.control}
         name="occupation"
-        label="Occupation"
-        description="Search the ISCO-08 list by name, for example electrician. Only occupations from the list can be saved."
-        placeholder="Search for an occupation"
-        emptyText="No matching occupation"
+        label={t.label}
+        description={t.hint}
+        placeholder={t.placeholder}
+        emptyText={t.empty}
         options={occupations.map(({ code, label, synonyms }) => ({
           value: code,
           label,
@@ -31,7 +36,7 @@ export function OccupationForm({ occupationId, occupations }: OccupationFormProp
         }))}
       />
       <FormButton type="submit" busy={form.formState.isSubmitting}>
-        {form.formState.isSubmitting ? "Saving..." : "Save occupation"}
+        {form.formState.isSubmitting ? passportCommonMessages(lang).saving : t.save}
       </FormButton>
     </form>
   );

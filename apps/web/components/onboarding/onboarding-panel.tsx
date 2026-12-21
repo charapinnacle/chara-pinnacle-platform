@@ -1,8 +1,11 @@
 import { PartnerSteps, type PartnerStepNavigation } from "@/components/onboarding/onboarding-steps";
 import { StepHeading } from "@/components/onboarding/step-heading";
+import type { Locale } from "@/lib/i18n/locale";
+import { onboardingStepsMessages } from "@/lib/i18n/messages/onboarding/steps";
 import { cn } from "@/lib/utils";
 
 type OnboardingPanelProps = {
+  lang: Locale;
   steps?: React.ReactNode;
   // A step of the partner journey (FR-J1): the wide layout with the steps beside the form instead of above it.
   partnerStep?: { current: number; reopened?: readonly number[] } & PartnerStepNavigation;
@@ -13,7 +16,7 @@ type OnboardingPanelProps = {
   children?: React.ReactNode;
 };
 
-export function OnboardingPanel({ steps, partnerStep, title, description, wide, children }: OnboardingPanelProps) {
+export function OnboardingPanel({ lang, steps, partnerStep, title, description, wide, children }: OnboardingPanelProps) {
   const heading = (
     <div className="grid gap-2">
       <StepHeading title={title} />
@@ -24,9 +27,9 @@ export function OnboardingPanel({ steps, partnerStep, title, description, wide, 
     return (
       <div className="partner-step grid animate-rise gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
         <aside className="grid gap-4 lg:sticky lg:top-8">
-          <PartnerSteps {...partnerStep} />
+          <PartnerSteps lang={lang} {...partnerStep} />
           <p className="text-caption leading-relaxed text-muted-foreground max-lg:hidden">
-            Each step is saved when you continue. Our team reviews your company before it is listed.
+            {onboardingStepsMessages(lang).eachStepSaved}
           </p>
         </aside>
         <div className="grid min-w-0 gap-6">

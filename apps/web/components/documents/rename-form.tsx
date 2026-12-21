@@ -9,15 +9,19 @@ import { FormButton } from "@/components/forms/form-button";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { Input } from "@/components/ui/input";
 import { renameDocument } from "@/lib/actions/documents";
+import { documentMessages } from "@/lib/i18n/messages/worker/documents";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
-import { renameFormSchema, type RenameInput } from "@/lib/validation/documents";
+import { documentSchemas, type RenameInput } from "@/lib/validation/documents";
 
 type RenameFormProps = { documentId: string; title: string; onDone: (renamed: boolean) => void };
 
 // Enter saves, Escape (or Cancel) keeps the old title. A refused title shows its message beside the field.
 export function RenameForm({ documentId, title, onDone }: RenameFormProps) {
-  const form = useForm<RenameInput>({ resolver: zodResolver(renameFormSchema), defaultValues: { title } });
-  const { submit } = useServerFormSubmit(form, { failureTitle: "Could not rename the document" });
+  const lang = useLang();
+  const t = documentMessages(lang);
+  const form = useForm<RenameInput>({ resolver: zodResolver(documentSchemas(lang).renameFormSchema), defaultValues: { title } });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.couldNotRename });
   const errorId = useId();
   const { setFocus, formState } = form;
   const error = formState.errors.title?.message;
@@ -29,9 +33,9 @@ export function RenameForm({ documentId, title, onDone }: RenameFormProps) {
       () => renameDocument(documentId, form.getValues()),
       (result) => {
         if (result.message) {
-          toastError("Could not rename the document", result.message);
+          toastError(t.couldNotRename, result.message);
         } else if (!result.errors) {
-          toast({ title: "Document renamed" });
+          toast({ title: t.renamed });
           onDone(true);
         }
       },
@@ -42,7 +46,7 @@ export function RenameForm({ documentId, title, onDone }: RenameFormProps) {
     <form noValidate className="grid gap-2" onSubmit={onSubmit}>
       <Input
         {...form.register("title")}
-        aria-label={`New title for ${title}`}
+        aria-label={t.newTitleFor(title)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cn("h-12", controlClassName)}
@@ -57,10 +61,10 @@ export function RenameForm({ documentId, title, onDone }: RenameFormProps) {
       ) : null}
       <div className="flex flex-wrap gap-2">
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Save
+          {t.save}
         </FormButton>
         <FormButton type="button" variant="secondary" onClick={() => onDone(false)}>
-          Cancel
+          {t.cancel}
         </FormButton>
       </div>
     </form>

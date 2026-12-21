@@ -7,7 +7,6 @@ import { ChooseKindForm } from "@/components/consent/choose-kind-form";
 import { CommitKind } from "@/components/consent/commit-kind";
 import { ConsentForm } from "@/components/consent/consent-form";
 import { Notice } from "@/components/forms/notice";
-import { partnerTypeLabels } from "@/components/forms/account-kind-options";
 import { TextLink } from "@/components/forms/text-link";
 import { EnrolmentStartForm } from "@/components/mfa/enrolment-start-form";
 import { Card } from "@/components/layout/card";
@@ -42,7 +41,10 @@ import { requireUser } from "@/lib/dal/session";
 import { getUnenforcedAllowances, getUsagePrompts } from "@/lib/dal/usage";
 import { getAvailabilityRules, getWorkforceListings } from "@/lib/dal/workforce-availability";
 import { getWorkforceOffer, workforceOfferComplete, workforceOfferDefaults } from "@/lib/dal/workforce-offer";
-import { countryFromAcceptLanguage } from "@/lib/i18n/locale";
+import { asLocale, countryFromAcceptLanguage, type Locale } from "@/lib/i18n/locale";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
+import { partnerOnboardingMessages } from "@/lib/i18n/messages/onboarding/partner";
+import { onboardingStartMessages } from "@/lib/i18n/messages/onboarding/start";
 import { pendingInvitationToken } from "@/lib/invitation-cookie";
 import {
   billingPath,
@@ -54,15 +56,14 @@ import {
   whatYouOfferPath,
   whereYouServePath,
 } from "@/lib/routes";
-import { BRAND_NAME } from "@/lib/brand";
-import { COMMITMENT_SLUG, commitmentOutdated, WORKERS_NEVER_PAY } from "@/lib/validation/commitment";
-import { identifierKindLabels } from "@/lib/validation/organization";
+import { COMMITMENT_SLUG, commitmentOutdated } from "@/lib/validation/commitment";
 import { awaitingReview, infoStepIndexes, submittable } from "@/lib/validation/partner-review";
 import { partnerTypeSchema, type PartnerType } from "@/lib/validation/sign-up";
 
-export const metadata: Metadata = { title: "Welcome" };
-
-const kindLabel = { worker: "Worker", company: "Employer" } as const;
+export async function generateMetadata({ params }: PageProps<"/[lang]/onboarding">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: onboardingStartMessages(lang).welcomeTitle };
+}
 
 // The first step that is not done yet: a person who left half-way and comes back lands on it. An owner who created the
 // company but has no authenticator yet continues with the two-step set-up. A recruitment or staffing company (FR-J1)
@@ -71,15 +72,16 @@ export default async function OnboardingPage({
   params,
   searchParams,
 }: PageProps<"/[lang]/onboarding">) {
-  const { lang } = await params;
+  const lang = asLocale((await params).lang);
+  const t = onboardingStartMessages(lang);
   const user = await requireUser(lang);
   const partnerType = partnerTypeSchema.safeParse(user.intendedOrganizationType);
 
   if (user.accountKind === "company") {
     const [organization, countries, industries] = await Promise.all([
       getMyOrganization(user.id),
-      getCountries(),
-      getIndustries(),
+      getCountries(lang),
+      getIndustries(lang),
     ]);
     if (organization?.type === "recruitment_company" || organization?.type === "staffing_company") {
       const { step } = await searchParams;
@@ -117,11 +119,7 @@ export default async function OnboardingPage({
     }
     if (partnerType.success) {
       return (
-        <OnboardingPanel
-          partnerStep={{ current: 0 }}
-          title="Tell us about your company"
-          description="Our team reviews these details before your company is listed. You can edit most of them later."
-        >
+        <OnboardingPanel lang={lang} partnerStep={{ current: 0 }} title={t.company.title} description={t.company.partnerDescription}>
           <OrganizationForm
             lang={lang}
             countries={countries}
@@ -134,9 +132,10 @@ export default async function OnboardingPage({
     }
     return (
       <OnboardingPanel
-        steps={<OnboardingSteps kind="company" current={0} />}
-        title="Tell us about your company"
-        description="This is how candidates see you. You can edit most of it later."
+        lang={lang}
+        steps={<OnboardingSteps lang={lang} kind="company" current={0} />}
+        title={t.company.title}
+        description={t.company.employerDescription}
       >
         <OrganizationForm lang={lang} countries={countries} industries={industries} defaultCountry={defaultCountry} />
       </OnboardingPanel>
@@ -144,13 +143,14 @@ export default async function OnboardingPage({
   }
 
   if (user.accountKind === "worker") {
-    const [passport, countries] = await Promise.all([getPassport(user.id), getCountries()]);
+    const [passport, countries] = await Promise.all([getPassport(user.id), getCountries(lang)]);
     if (passport) redirect(homePath(lang, "worker"));
     return (
       <OnboardingPanel
-        steps={<OnboardingSteps kind="worker" current={0} />}
-        title="Create your CHARA Passport"
-        description="One profile for every application. An employer sees it only when you apply to one of their jobs."
+        lang={lang}
+        steps={<OnboardingSteps lang={lang} kind="worker" current={0} />}
+        title={t.worker.title}
+        description={t.worker.description}
       >
         <CreatePassportForm countries={countries} />
       </OnboardingPanel>
@@ -160,10 +160,7 @@ export default async function OnboardingPage({
   if (!user.intendedAccountKind) {
     const form = await getSignUpForm();
     return (
-      <OnboardingPanel
-        title="Choose your account type"
-        description={`Tell us how you will use ${BRAND_NAME} and accept the documents for it to finish creating your account.`}
-      >
+      <OnboardingPanel lang={lang} title={t.chooseKind.title} description={t.chooseKind.description}>
         <ChooseKindForm documents={form.documents} attestationWording={form.attestationWording} />
       </OnboardingPanel>
     );
@@ -174,12 +171,9 @@ export default async function OnboardingPage({
   );
   return (
     <OnboardingPanel
-      title={`Set up your ${partnerType.success ? partnerTypeLabels[partnerType.data] : kindLabel[user.intendedAccountKind]} account`}
-      description={
-        documents.length === 0
-          ? undefined
-          : "A document you accepted at sign-up has changed, or was not recorded. Accept the current version to continue."
-      }
+      lang={lang}
+      title={t.setUp[partnerType.success ? partnerType.data : user.intendedAccountKind]}
+      description={documents.length === 0 ? undefined : t.documentChanged}
     >
       {documents.length === 0 ? (
         <CommitKind />
@@ -187,7 +181,7 @@ export default async function OnboardingPage({
         <ConsentForm
           documents={documents}
           attestationWording={attestationWording}
-          submitLabel="Accept and continue"
+          submitLabel={t.acceptAndContinue}
           onAccept={commitAccountKind}
         />
       )}
@@ -202,7 +196,7 @@ const partnerStepSchema = z.enum(["where-you-serve", "what-you-offer", "company"
 type PartnerStep = z.infer<typeof partnerStepSchema>;
 
 type PartnerNextStepProps = {
-  lang: string;
+  lang: Locale;
   aal: "aal1" | "aal2";
   organization: { id: string; slug: string; displayName: string; type: PartnerType; role: string };
   countries: ReferenceItem[];
@@ -219,11 +213,11 @@ type PartnerNextStepProps = {
 // shows their message.
 // Only the owner or an admin saves the details; while release 2a is off the steps stay closed.
 async function PartnerNextStep({ lang, aal, organization, countries, industries, step }: PartnerNextStepProps) {
+  const t = partnerOnboardingMessages(lang);
   if (!(await isReleased("release_partner_directories"))) {
     return (
-      <StepPending lang={lang} current={1} title="Next: Where you serve">
-        This step is not open yet. {organization.displayName} is saved, and your company is not listed until you finish
-        onboarding and our team has reviewed it. Come back to this page to continue.
+      <StepPending lang={lang} current={1} title={t.nextWhereYouServe}>
+        {t.notOpen(organization.displayName)}
       </StepPending>
     );
   }
@@ -279,10 +273,8 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
 
   if (member && !(geographiesDone && offerDone)) {
     return (
-      <StepPending lang={lang} current={geographiesDone ? 2 : 1} title={geographiesDone ? "Next: What you offer" : "Next: Where you serve"}>
-        The owner or an admin of {organization.displayName}{" "}
-        {geographiesDone ? "chooses what you offer" : "chooses the countries where you serve"}. Come back to this page when
-        they have.
+      <StepPending lang={lang} current={geographiesDone ? 2 : 1} title={geographiesDone ? t.nextWhatYouOffer : t.nextWhereYouServe}>
+        {(geographiesDone ? t.ownerChoosesOffer : t.ownerChoosesCountries)(organization.displayName)}
       </StepPending>
     );
   }
@@ -292,15 +284,10 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
     if (aal !== "aal2") redirect(mfaPath(lang, partnerStepPath(lang, "company")));
     const [profile, billing] = await Promise.all([getOrganizationProfile(organization.id), getBillingState(organization.id)]);
     if (!profile) throw new Error("The organisation has no profile");
-    const identifier = billing.identifier
-      ? `${identifierKindLabels[billing.identifier_kind ?? ""] ?? "Identifier"}: ${billing.identifier}.`
-      : "No company registration number or VAT number is recorded yet.";
+    const details = t.companyDetails;
+    const kinds: Readonly<Record<string, string>> = details.identifierKinds;
     return (
-      <OnboardingPanel
-        partnerStep={{ current: 0, ...nav }}
-        title="Your company details"
-        description="Our team checks these details in the review."
-      >
+      <OnboardingPanel lang={lang} partnerStep={{ current: 0, ...nav }} title={details.title} description={details.description}>
         <ProfileForm
           slug={organization.slug}
           defaults={profile}
@@ -311,15 +298,17 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
         />
         <section aria-labelledby="identifier-heading" className="grid gap-2">
           <h2 id="identifier-heading" className="text-h2">
-            Company identifier
+            {details.identifierHeading}
           </h2>
           <p className="text-body text-muted-foreground">
-            {identifier}{" "}
-            {billing.identifier_locked
-              ? "It cannot be changed once a payment has been started for the company."
-              : organization.role === "owner"
-                ? "You correct it here."
-                : "The owner corrects it on this page."}
+            {billing.identifier ? (
+              <>
+                {kinds[billing.identifier_kind ?? ""] ?? details.identifier}: <span dir="ltr">{billing.identifier}</span>.
+              </>
+            ) : (
+              details.noIdentifier
+            )}{" "}
+            {billing.identifier_locked ? details.locked : organization.role === "owner" ? details.ownerCorrects : details.otherCorrects}
           </p>
           {!billing.identifier_locked && organization.role === "owner" ? (
             <LegalEntityForm
@@ -329,7 +318,7 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
           ) : null}
         </section>
         <TextLink standalone href={partnerStepPath(lang, "ready")}>
-          Back to Ready
+          {details.backToReady}
         </TextLink>
       </OnboardingPanel>
     );
@@ -338,16 +327,12 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
   if (!geographiesDone || (!member && step === "where-you-serve")) {
     const [profile, prompts, allowances] = await Promise.all([
       getOrganizationProfile(organization.id),
-      getUsagePrompts(organization.id, organization.type, ["markets"]),
+      getUsagePrompts(organization.id, organization.type, ["markets"], lang),
       getUnenforcedAllowances(organization.id, ["markets"]),
     ]);
     const basedIn = countries.find(({ code }) => code === profile?.country)?.name ?? profile?.country ?? "";
     return (
-      <OnboardingPanel
-        partnerStep={{ current: 1, ...nav }}
-        title="Where you serve"
-        description="Employers and job orders reach you through these countries, not through your address. Choose them from the list."
-      >
+      <OnboardingPanel lang={lang} partnerStep={{ current: 1, ...nav }} title={t.whereYouServe.title} description={t.whereYouServe.description}>
         <WhereYouServeForm
           slug={organization.slug}
           organizationId={organization.id}
@@ -367,16 +352,12 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
 
   if (!offerDone || (!member && step === "what-you-offer")) {
     const [prompts, occupations, languages] = await Promise.all([
-      getUsagePrompts(organization.id, organization.type, ["listed_occupations"]),
+      getUsagePrompts(organization.id, organization.type, ["listed_occupations"], lang),
       getOccupations(),
-      getLanguages(),
+      getLanguages(lang),
     ]);
     return (
-      <OnboardingPanel
-        partnerStep={{ current: 2, ...nav }}
-        title="What you offer"
-        description="Employers, job orders and the directories find you by the occupations you recruit or supply. Choose them from the list."
-      >
+      <OnboardingPanel lang={lang} partnerStep={{ current: 2, ...nav }} title={t.whatYouOffer.title} description={t.whatYouOffer.description}>
         <WorkforceOfferForm
           slug={organization.slug}
           organizationId={organization.id}
@@ -401,27 +382,28 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
     const owner = organization.role === "owner";
     return (
       <OnboardingPanel
+        lang={lang}
         partnerStep={{ current: 3, ...nav }}
-        title="Commitments"
+        title={t.commitments.title}
         description={
           commitment.accepted
-            ? `${organization.displayName} has accepted the employer-pays commitment. ${WORKERS_NEVER_PAY}.`
+            ? t.commitments.accepted(organization.displayName)
             : outdated
-              ? `The employer-pays commitment has changed since ${organization.displayName} accepted it. ${WORKERS_NEVER_PAY}, so every recruitment and staffing company accepts the current version.`
-              : `${WORKERS_NEVER_PAY}. Every recruitment and staffing company commits to this before it is listed.`
+              ? t.commitments.outdated(organization.displayName)
+              : t.commitments.open
         }
       >
         {document.isDraft ? (
           <Notice role="note" tone="info">
-            Draft - not yet approved by legal counsel. The commitment below is a draft; you accept the version shown.
+            {t.commitments.draft}
           </Notice>
         ) : null}
-        <CommitmentDocument document={document} outdated={outdated} />
+        <CommitmentDocument document={document} outdated={outdated} lang={lang} />
         {commitment.accepted ? (
           member ? null : (
             <StepActions backHref={whatYouOfferPath(lang)}>
               <LinkButton href={partnerStepPath(lang, "ready")} className="min-h-12 sm:min-w-48">
-                Continue
+                {t.commitments.continue}
               </LinkButton>
             </StepActions>
           )
@@ -429,8 +411,7 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
           <CommitmentForm slug={organization.slug} version={document.version} backHref={whatYouOfferPath(lang)} />
         ) : (
           <Notice tone="info" role="status">
-            Only the owner of {organization.displayName} can accept the commitment. Ask them to sign in and accept it, then
-            come back to this page.
+            {t.commitments.onlyOwner(organization.displayName)}
           </Notice>
         )}
       </OnboardingPanel>
@@ -440,9 +421,10 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
   if (!twoStepDone) {
     return (
       <OnboardingPanel
+        lang={lang}
         partnerStep={{ current: 4, ...nav }}
-        title="Secure your account"
-        description={`As ${organization.role === "owner" ? "the owner" : "an admin"} of ${organization.displayName} you will manage its team, billing, job orders and candidates, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
+        title={onboardingStartMessages(lang).security.title}
+        description={(organization.role === "owner" ? t.security.owner : t.security.admin)(organization.displayName)}
       >
         <Card padding="lg" elevated className="gap-5">
           <EnrolmentStartForm first next={onboardingPath(lang)} />
@@ -478,7 +460,7 @@ async function PartnerNextStep({ lang, aal, organization, countries, industries,
 // The available workforce on Ready (FR-K3): a listing names one of the occupations and one of the source countries saved in
 // the earlier steps. Listings change at aal2 only, so below it the step asks for the code first.
 async function readyAvailability(
-  lang: string,
+  lang: Locale,
   organization: PartnerNextStepProps["organization"],
   aal: "aal1" | "aal2",
   sourcesFrom: readonly string[],
@@ -487,17 +469,17 @@ async function readyAvailability(
   if (aal !== "aal2") {
     return (
       <TextLink standalone href={mfaPath(lang, partnerStepPath(lang, "ready"))}>
-        Enter your two-step code to add your available workforce
+        {partnerOnboardingMessages(lang).codeForWorkforce}
       </TextLink>
     );
   }
   const [listings, prompts, rules, countries, occupations, languages] = await Promise.all([
     getWorkforceListings(organization.id),
-    getUsagePrompts(organization.id, organization.type, ["workforce_listings"]),
+    getUsagePrompts(organization.id, organization.type, ["workforce_listings"], lang),
     getAvailabilityRules(),
-    getCountries(),
+    getCountries(lang),
     getOccupations(),
-    getLanguages(),
+    getLanguages(lang),
   ]);
   return (
     <AvailabilitySection
@@ -519,18 +501,18 @@ async function readyAvailability(
 
 // The licences on Ready (FR-J2), added in place instead of on the workforce profile. Like listings they change at aal2
 // only, so below it the step asks for the code first.
-async function readyLicences(lang: string, organization: PartnerNextStepProps["organization"], aal: "aal1" | "aal2") {
+async function readyLicences(lang: Locale, organization: PartnerNextStepProps["organization"], aal: "aal1" | "aal2") {
   if (aal !== "aal2") {
     return (
       <TextLink standalone href={mfaPath(lang, partnerStepPath(lang, "ready"))}>
-        Enter your two-step code to add your licences
+        {partnerOnboardingMessages(lang).codeForLicences}
       </TextLink>
     );
   }
   const [licences, { patterns, maxYears }, countries] = await Promise.all([
     getPartnerLicences(organization.id),
     getLicenceSettings(),
-    getCountries(),
+    getCountries(lang),
   ]);
   return (
     <LicencesSection
@@ -545,7 +527,7 @@ async function readyLicences(lang: string, organization: PartnerNextStepProps["o
 }
 
 type StepPendingProps = {
-  lang: string;
+  lang: Locale;
   current: number;
   title: string;
   children: React.ReactNode;
@@ -554,12 +536,12 @@ type StepPendingProps = {
 // A step of the partner journey that is not open yet, or that someone else completes.
 function StepPending({ lang, current, title, children }: StepPendingProps) {
   return (
-    <OnboardingPanel partnerStep={{ current: current }} title={title}>
+    <OnboardingPanel lang={lang} partnerStep={{ current: current }} title={title}>
       <Notice tone="info" role="status">
         {children}
       </Notice>
       <TextLink standalone href={`/${lang}`}>
-        Go to the home page
+        {siteMessages(lang).goToHome}
       </TextLink>
     </OnboardingPanel>
   );

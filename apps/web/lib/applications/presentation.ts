@@ -1,20 +1,18 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import { RECRUITMENT_DIRECTORY_PATH } from "@/lib/public/navigation";
+import { type Locale } from "@/lib/i18n/locale";
+import { applicationRefusalMessages } from "@/lib/i18n/messages/worker/application-refusals";
+import { applicationStageMessages } from "@/lib/i18n/messages/worker/application-stages";
 import type { StatusTone } from "@/lib/status-tone";
 
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 
-// "Not selected" is what the candidate sees for the stored value rejected.
-export const applicationStatusLabels: Record<ApplicationStatus, string> = {
-  applied: "Applied",
-  viewed: "Viewed",
-  shortlisted: "Shortlisted",
-  interview: "Interview",
-  offer: "Offer",
-  hired: "Hired",
-  rejected: "Not selected",
-  withdrawn: "Withdrawn",
-};
+// The English names, for the pages not yet translated; the others read applicationStatusLabel(status, lang).
+export const applicationStatusLabels: Record<ApplicationStatus, string> = applicationStageMessages("en").status;
+
+export function applicationStatusLabel(status: ApplicationStatus, lang: Locale): string {
+  return applicationStageMessages(lang).status[status];
+}
 
 // The tone of each stage in a list, so that a reader can scan it; the label always says the stage in words.
 export const applicationStatusTones: Record<ApplicationStatus, StatusTone> = {
@@ -32,58 +30,50 @@ export const applicationStatusTones: Record<ApplicationStatus, StatusTone> = {
 // stage a compile error there, and the board columns follow.
 export const pipelineStages = Object.keys(applicationStatusLabels) as ApplicationStatus[];
 
-export const FORMER_CANDIDATE = "Former candidate";
+export function formerCandidate(lang: Locale): string {
+  return applicationStageMessages(lang).formerCandidate;
+}
 
 export function isApplicationStatus(value: unknown): value is ApplicationStatus {
   return typeof value === "string" && Object.hasOwn(applicationStatusLabels, value);
 }
 
-export const applicationStageOptions = Object.entries(applicationStatusLabels).map(([value, label]) => ({ value, label }));
+// The stages a list can be filtered by, in the order of the pipeline.
+export function applicationStageOptionsIn(lang: Locale): { value: ApplicationStatus; label: string }[] {
+  const labels = applicationStageMessages(lang).status;
+  return pipelineStages.map((value) => ({ value, label: labels[value] }));
+}
 
-// What usually happens next at each stage, in plain words (FR-D3). At most 200 characters each; the text of a decline
-// says "not selected" and never "rejected", and the withdrawn text says the employer lost access to the documents.
-export const applicationNextSteps: Record<ApplicationStatus, string> = {
-  applied: "The employer has received your application. Employers usually open new applications first, so yours should be looked at soon.",
-  viewed: "The employer has opened your application. They may add you to a shortlist, invite you to an interview or decide not to continue.",
-  shortlisted: "The employer has put you on their shortlist. They usually get in touch to arrange an interview or to ask for more information.",
-  interview: "The employer wants to speak with you. Watch your email for the date and time, and prepare any questions you have for them.",
-  offer: "The employer has made you an offer. Read it carefully and ask about anything that is unclear before you accept.",
-  hired: "You have been hired for this vacancy. The employer will tell you about the next steps, such as paperwork and your start date.",
-  rejected: "You were not selected for this vacancy. This does not affect your other applications, and you can still apply to other vacancies.",
-  withdrawn: "You withdrew this application. The employer no longer has access to the shared documents.",
+// Who made a change on the timeline: the candidate, the employer or the system, never a name.
+export const eventActorRoles = ["you", "employer", "system"] as const;
+
+export type EventActorRole = (typeof eventActorRoles)[number];
+
+type ProfileField = "first_name" | "last_name" | "current_country" | "occupation_id";
+
+const profileFieldSections: Record<ProfileField, string> = {
+  first_name: "basics",
+  last_name: "basics",
+  current_country: "basics",
+  occupation_id: "occupation",
 };
 
-export const eventActorLabels = { you: "By you", employer: "By the employer", system: "Automatic" } as const;
-
-export type EventActorRole = keyof typeof eventActorLabels;
-
-export const eventNoteLabels: Record<EventActorRole, string> = {
-  you: "Your note",
-  employer: "Message from the employer",
-  system: "Note",
-};
-
-export const CROSS_BORDER_NOTICE =
-  "Cross-border hiring can be subject to legal requirements, such as work permits and visas. Check what applies to you and to the employer's country before you accept an offer.";
-
-export const NOT_ACCEPTING = "This vacancy is no longer accepting applications";
+export function isProfileField(name: string): name is ProfileField {
+  return Object.hasOwn(profileFieldSections, name);
+}
 
 // The keys are the field names in the detail of CHARA_PROFILE_INCOMPLETE.
-export const profileFields: Record<string, { label: string; section: string }> = {
-  first_name: { label: "First name", section: "basics" },
-  last_name: { label: "Last name", section: "basics" },
-  current_country: { label: "Current country", section: "basics" },
-  occupation_id: { label: "Occupation", section: "occupation" },
-};
+export function profileFieldsIn(lang: Locale): Record<ProfileField, { label: string; section: string }> {
+  const labels = applicationRefusalMessages(lang).fields;
+  return {
+    first_name: { label: labels.first_name, section: profileFieldSections.first_name },
+    last_name: { label: labels.last_name, section: profileFieldSections.last_name },
+    current_country: { label: labels.current_country, section: profileFieldSections.current_country },
+    occupation_id: { label: labels.occupation_id, section: profileFieldSections.occupation_id },
+  };
+}
 
-export const HIRING_RULES_REGION = "Hiring rules for your country";
-export const FIND_LICENSED_PARTNERS = "Find licensed recruitment partners";
-// What a candidate reads where a rule restricts direct hiring; the console's own labels are for staff. Where hiring is
-// allowed the candidate reads only the general notice.
-export const CANDIDATE_RULE_HEADINGS = {
-  licensed_partner_required: "Apply through a licensed recruitment partner",
-  blocked: "Direct applications are not possible from your country",
-} as const;
+// The English labels, for the pages not yet translated.
 
 // Find Recruitment Partners for a worker from p_source going to p_destination (FR-Q5 AC7); without them, the directory.
 export function licensedPartnersPath(lang: string, source?: string, destination?: string): string {

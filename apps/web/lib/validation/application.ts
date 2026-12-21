@@ -1,32 +1,30 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
 import { isApplicationStatus } from "@/lib/applications/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { applyFormMessages } from "@/lib/i18n/messages/worker/apply-form";
 
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 
 export type ApplyLimits = { coverNoteMaxChars: number; documentsMax: number };
 
-export const CONSENT_REQUIRED = "Confirm that you agree to share the selected documents.";
-
 // The form and the Server Action parse with this schema. The limits are the settings of the database, so the text the
 // form quotes is the limit apply_to_job enforces. The note is plain text, kept as typed after trimming.
-export function applyFormSchema({ coverNoteMaxChars, documentsMax }: ApplyLimits) {
+export function applyFormSchema({ coverNoteMaxChars, documentsMax }: ApplyLimits, lang: Locale) {
+  const t = applyFormMessages(lang).errors;
   return z.object({
-    coverNote: z
-      .string()
-      .trim()
-      .max(coverNoteMaxChars, { error: `Cover note must be at most ${coverNoteMaxChars} characters` }),
+    coverNote: z.string().trim().max(coverNoteMaxChars, { error: t.coverNoteTooLong(coverNoteMaxChars) }),
     documentIds: z
       .array(z.uuid())
       .transform((ids) => [...new Set(ids)])
-      .refine((ids) => ids.length <= documentsMax, { error: `Select at most ${documentsMax} documents` }),
-    consent: z.boolean({ error: CONSENT_REQUIRED }).refine(Boolean, { error: CONSENT_REQUIRED }),
+      .refine((ids) => ids.length <= documentsMax, { error: t.tooManyDocuments(documentsMax) }),
+    consent: z.boolean({ error: t.consentRequired }).refine(Boolean, { error: t.consentRequired }),
   });
 }
 
 // What the Server Action sends on: a note that is empty after trimming is no note.
-export function applyInputSchema(limits: ApplyLimits) {
-  return applyFormSchema(limits).transform(({ coverNote, documentIds }) => ({
+export function applyInputSchema(limits: ApplyLimits, lang: Locale) {
+  return applyFormSchema(limits, lang).transform(({ coverNote, documentIds }) => ({
     coverNote: coverNote === "" ? null : coverNote,
     documentIds,
   }));

@@ -38,6 +38,7 @@ function from(table: string) {
 const storage = { from: (bucket: string) => ({ createSignedUploadUrl: (path: string) => signUploadMock(bucket, path), createSignedUrl: (...args: unknown[]) => signMock(bucket, ...args) }) };
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: requireUserMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock, from, storage }) }));

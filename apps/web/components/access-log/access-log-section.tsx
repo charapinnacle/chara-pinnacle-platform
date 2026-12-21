@@ -7,10 +7,13 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { fetchAccessLog, type AccessLogCursor, type AccessLogItem } from "@/lib/access-log/fetch-access-log";
+import { accessLogMessages } from "@/lib/i18n/messages/worker/access-log";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type Phase = "loading" | "ready" | "error";
 
 export function AccessLogSection() {
+  const t = accessLogMessages(useLang());
   const [phase, setPhase] = useState<Phase>("loading");
   const [items, setItems] = useState<AccessLogItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -35,13 +38,13 @@ export function AccessLogSection() {
         if (!current) return;
         setPhase("error");
         setNavigating(false);
-        toastNetworkError("Could not load the access log");
+        toastNetworkError(t.couldNotLoad);
       },
     );
     return () => {
       current = false;
     };
-  }, [trail, reloads]);
+  }, [trail, reloads, t.couldNotLoad]);
 
   // The rows are replaced, so a keyboard user who pressed a page button would lose their place: focus moves to the table.
   useEffect(() => {
@@ -63,7 +66,7 @@ export function AccessLogSection() {
     <div className="grid min-w-0 gap-4">
       {phase === "loading" ? <LoadingSkeleton rows={3} /> : null}
       {phase === "error" ? (
-        <EmptyState flat title="Your access log could not be loaded">
+        <EmptyState flat title={t.notLoaded}>
           <FormButton
             type="button"
             variant="secondary"
@@ -72,7 +75,7 @@ export function AccessLogSection() {
               setReloads((count) => count + 1);
             }}
           >
-            Retry
+            {t.retry}
           </FormButton>
           {trail.length > 0 ? (
             <FormButton
@@ -83,7 +86,7 @@ export function AccessLogSection() {
                 go(trail.slice(0, -1));
               }}
             >
-              Previous page
+              {t.previousPage}
             </FormButton>
           ) : null}
         </EmptyState>
@@ -91,8 +94,8 @@ export function AccessLogSection() {
       {phase === "ready" && items.length === 0 ? (
         <EmptyState
           flat
-          title="No organisation has opened your documents yet"
-          description="When an organisation opens a document you shared with an application, it is listed here."
+          title={t.emptyTitle}
+          description={t.emptyDescription}
         />
       ) : null}
       {phase === "ready" && items.length > 0 ? (
@@ -103,11 +106,11 @@ export function AccessLogSection() {
           <div className="flex flex-wrap items-center gap-3">
             {trail.length > 0 ? (
               <FormButton type="button" variant="secondary" busy={navigating} onClick={() => go(trail.slice(0, -1))}>
-                Previous page
+                {t.previousPage}
               </FormButton>
             ) : null}
             <p aria-live="polite" className="text-body text-muted-foreground">
-              Page {trail.length + 1}
+              {t.page(trail.length + 1)}
             </p>
             {hasMore && last ? (
               <FormButton
@@ -116,7 +119,7 @@ export function AccessLogSection() {
                 busy={navigating}
                 onClick={() => go([...trail, { accessedAt: last.accessedAt, id: last.id }])}
               >
-                Next page
+                {t.nextPage}
               </FormButton>
             ) : null}
           </div>

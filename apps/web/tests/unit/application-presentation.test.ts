@@ -1,19 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
-  applicationNextSteps,
-  applicationStageOptions,
+  applicationStageOptionsIn,
+  applicationStatusLabel,
   applicationStatusLabels,
-  eventActorLabels,
+  eventActorRoles,
   isApplicationStatus,
 } from "@/lib/applications/presentation";
+import { locales } from "@/lib/i18n/locale";
+import { applicationsMessages } from "@/lib/i18n/messages/worker/applications";
+
+const applicationNextSteps = applicationsMessages("en").detail.nextSteps;
 
 const stages = ["applied", "viewed", "shortlisted", "interview", "offer", "hired", "rejected", "withdrawn"] as const;
 
 describe("the next-step text of an application (FR-D3 AC8)", () => {
-  it("has an entry for every stage and no other, none empty and none longer than 200 characters", () => {
-    expect(Object.keys(applicationNextSteps)).toEqual([...stages]);
+  it.each(locales)("has an entry for every stage and no other in %s, none empty and none longer than 200 characters", (lang) => {
+    const nextSteps = applicationsMessages(lang).detail.nextSteps;
+    expect(Object.keys(nextSteps)).toEqual([...stages]);
     for (const stage of stages) {
-      const text = applicationNextSteps[stage];
+      const text = nextSteps[stage];
       expect(text.trim(), stage).not.toBe("");
       expect(text.length, stage).toBeLessThanOrEqual(200);
     }
@@ -31,7 +36,7 @@ describe("the next-step text of an application (FR-D3 AC8)", () => {
 
 describe("the stage labels and the filter options", () => {
   it("offers the eight stages in the order of the pipeline, with Not selected for the stored value rejected", () => {
-    expect(applicationStageOptions).toEqual([
+    expect(applicationStageOptionsIn("en")).toEqual([
       { value: "applied", label: "Applied" },
       { value: "viewed", label: "Viewed" },
       { value: "shortlisted", label: "Shortlisted" },
@@ -44,6 +49,11 @@ describe("the stage labels and the filter options", () => {
     expect(Object.values(applicationStatusLabels)).not.toContain("Rejected");
   });
 
+  it("names the stages in the language of the page", () => {
+    expect(applicationStatusLabel("rejected", "de")).toBe("Nicht ausgewählt");
+    expect(applicationStageOptionsIn("lt").map(({ value }) => value)).toEqual([...stages]);
+  });
+
   it("knows a stored stage and nothing else, not even an inherited property", () => {
     for (const stage of stages) expect(isApplicationStatus(stage)).toBe(true);
     for (const value of ["foo", "", "Interview", "toString", "__proto__", null, undefined, 3, ["interview"]]) {
@@ -54,6 +64,7 @@ describe("the stage labels and the filter options", () => {
 
 describe("the actor of a timeline event", () => {
   it("is shown as you, the employer or the system, never as a name", () => {
-    expect(eventActorLabels).toEqual({ you: "By you", employer: "By the employer", system: "Automatic" });
+    expect(eventActorRoles).toEqual(["you", "employer", "system"]);
+    expect(applicationsMessages("en").detail.actors).toEqual({ you: "By you", employer: "By the employer", system: "Automatic" });
   });
 });

@@ -9,6 +9,8 @@ import { useActionCall } from "@/components/feedback/use-action-call";
 import { deleteDocument } from "@/lib/actions/documents";
 import { fetchShareCount } from "@/lib/documents/fetch-documents";
 import { shareWarning } from "@/lib/documents/presentation";
+import { documentMessages } from "@/lib/i18n/messages/worker/documents";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type DeleteDocumentDialogProps = { id: string; title: string; open: boolean; onClose: () => void; onDeleted: () => void };
 
@@ -16,8 +18,10 @@ type DeleteDocumentDialogProps = { id: string; title: string; open: boolean; onC
 type Shares = number | null | undefined;
 
 function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, "title" | "open">) {
+  const lang = useLang();
+  const t = documentMessages(lang);
   const [shares, setShares] = useState<Shares>(undefined);
-  const remove = useActionCall("Could not delete the document");
+  const remove = useActionCall(t.couldNotDelete);
 
   useEffect(() => {
     let current = true;
@@ -28,18 +32,18 @@ function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, 
       () => {
         if (!current) return;
         setShares(null);
-        toastNetworkError("Could not check where this document is shared");
+        toastNetworkError(t.couldNotCheckShares);
       },
     );
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, t.couldNotCheckShares]);
 
-  const warning = shares === undefined ? null : shareWarning(shares);
+  const warning = shares === undefined ? null : shareWarning(shares, lang);
   return (
     <>
-      <p className="text-body leading-relaxed">The file is removed from your passport. This cannot be undone.</p>
+      <p className="text-body leading-relaxed">{t.removedNotice}</p>
       {shares === undefined ? <LoadingSkeleton rows={1} /> : null}
       {warning ? (
         <p role="alert" className="text-body leading-relaxed font-medium">
@@ -48,7 +52,7 @@ function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, 
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" className="w-full" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton
           type="button"
@@ -58,7 +62,7 @@ function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, 
           onClick={() =>
             remove.run(
               () => deleteDocument(id),
-              "Document deleted",
+              t.deleted,
               () => {
                 onClose();
                 onDeleted();
@@ -66,7 +70,7 @@ function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, 
             )
           }
         >
-          Delete document
+          {t.deleteDocument}
         </FormButton>
       </div>
     </>
@@ -74,8 +78,9 @@ function DeleteBody({ id, onClose, onDeleted }: Omit<DeleteDocumentDialogProps, 
 }
 
 export function DeleteDocumentDialog({ id, title, open, onClose, onDeleted }: DeleteDocumentDialogProps) {
+  const t = documentMessages(useLang());
   return (
-    <ModalDialog open={open} onClose={onClose} title={`Delete ${title}?`}>
+    <ModalDialog open={open} onClose={onClose} title={t.deleteTitle(title)}>
       <DeleteBody id={id} onClose={onClose} onDeleted={onDeleted} />
     </ModalDialog>
   );

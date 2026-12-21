@@ -1,6 +1,5 @@
 "use client";
 
-import type { Database } from "@chara-pinnacle/db-types";
 import { BellOff } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -11,26 +10,29 @@ import { FormButton } from "@/components/forms/form-button";
 import { TextLink } from "@/components/forms/text-link";
 import { markNotificationsRead } from "@/lib/actions/notifications";
 import { formatDateTime, formatRelative } from "@/lib/i18n/format";
-import { presentNotification, type NotificationItem } from "@/lib/notifications/present";
+import type { Locale } from "@/lib/i18n/locale";
+import { notificationsMessages } from "@/lib/i18n/messages/worker/notifications";
+import { useLang } from "@/lib/i18n/use-lang";
+import type { NotificationItem, PresentedNotification } from "@/lib/notifications/present";
 import { announceUnreadChanged } from "@/lib/notifications/unread-channel";
 import { cn } from "@/lib/utils";
 
-type AccountKind = Database["public"]["Enums"]["account_kind"];
-
-const FAILURE = "The notifications were not marked as read";
+// An item as the page presented it on the server, in the page's language: the sentences of every kind in six languages
+// stay out of the browser.
+export type ListedNotification = Pick<NotificationItem, "id" | "readAt" | "createdAt"> & PresentedNotification;
 
 type RowProps = {
-  item: NotificationItem;
+  item: ListedNotification;
   read: boolean;
-  lang: string;
-  accountKind: AccountKind | null;
+  lang: Locale;
   now: Date;
   onRead: (ids: string[]) => void;
 };
 
-function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProps) {
-  const { title, kindLabel, href, secondary } = presentNotification(item, { lang, accountKind });
-  const { pending, run } = useActionCall(FAILURE);
+function NotificationRow({ item, read, lang, now, onRead }: RowProps) {
+  const { title, kindLabel, href, secondary } = item;
+  const t = notificationsMessages(lang);
+  const { pending, run } = useActionCall(t.notMarked);
 
   // Opening the item marks it read; the page it opens does not wait for that.
   function open() {
@@ -38,10 +40,10 @@ function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProp
     onRead([item.id]);
     markNotificationsRead([item.id])
       .then((result) => {
-        if (result.message) toastError(FAILURE, result.message);
+        if (result.message) toastError(t.notMarked, result.message);
         announceUnreadChanged();
       })
-      .catch(() => toastNetworkError(FAILURE));
+      .catch(() => toastNetworkError(t.notMarked));
   }
 
   function markRead() {
@@ -50,7 +52,7 @@ function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProp
       const result = await markNotificationsRead([item.id]);
       announceUnreadChanged();
       return result;
-    }, "Marked as read");
+    }, t.markedRead);
   }
 
   return (
@@ -58,12 +60,12 @@ function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProp
       <p className="flex flex-wrap items-center gap-x-2 text-small text-muted-foreground">
         <span>{kindLabel}</span>
         <span aria-hidden>·</span>
-        <time dateTime={item.createdAt} title={formatDateTime(item.createdAt)}>
-          {formatRelative(item.createdAt, now)}
+        <time dateTime={item.createdAt} title={formatDateTime(item.createdAt, lang)}>
+          {formatRelative(item.createdAt, now, lang)}
         </time>
       </p>
       <p className={cn("text-body wrap-anywhere", read ? "font-normal" : "font-semibold")}>
-        {read ? null : <span className="sr-only">Unread: </span>}
+        {read ? null : <span className="sr-only">{t.unread}</span>}
         {href ? (
           <Link
             href={href}
@@ -86,7 +88,8 @@ function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProp
       {!href && !read ? (
         <div>
           <FormButton type="button" variant="secondary" className="w-auto" busy={pending} onClick={markRead}>
-            Mark as read<span className="sr-only">: {title}</span>
+            {t.markRead}
+            <span className="sr-only">: {title}</span>
           </FormButton>
         </div>
       ) : null}
@@ -95,18 +98,18 @@ function NotificationRow({ item, read, lang, accountKind, now, onRead }: RowProp
 }
 
 type NotificationListProps = {
-  lang: string;
-  accountKind: AccountKind | null;
-  items: NotificationItem[];
+  items: ListedNotification[];
   // The time of the server render, so that the relative times of the server and the browser agree.
   renderedAt: string;
   nextHref: string | null;
   firstHref: string | null;
 };
 
-export function NotificationList({ lang, accountKind, items, renderedAt, nextHref, firstHref }: NotificationListProps) {
+export function NotificationList({ items, renderedAt, nextHref, firstHref }: NotificationListProps) {
+  const lang = useLang();
+  const t = notificationsMessages(lang);
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(() => new Set(items.filter((item) => item.readAt).map((item) => item.id)));
-  const { pending, run } = useActionCall(FAILURE);
+  const { pending, run } = useActionCall(t.notMarked);
   const now = new Date(renderedAt);
   const unread = items.filter((item) => !readIds.has(item.id)).length;
 
@@ -120,18 +123,18 @@ export function NotificationList({ lang, accountKind, items, renderedAt, nextHre
       if (!result.message) onRead(items.map((item) => item.id));
       announceUnreadChanged();
       return result;
-    }, "All notifications marked as read");
+    }, t.allMarkedRead);
   }
 
   if (items.length === 0) {
     return firstHref ? (
-      <EmptyState icon={BellOff} title="No more notifications on this page">
+      <EmptyState icon={BellOff} title={t.noMoreOnPage}>
         <TextLink standalone href={firstHref}>
-          Back to the first page
+          {t.backToFirst}
         </TextLink>
       </EmptyState>
     ) : (
-      <EmptyState icon={BellOff} title="No notifications yet" description="Updates about your account and your work on the platform appear here." />
+      <EmptyState icon={BellOff} title={t.empty} description={t.emptyDescription} />
     );
   }
 
@@ -139,28 +142,28 @@ export function NotificationList({ lang, accountKind, items, renderedAt, nextHre
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-small text-muted-foreground" aria-live="polite">
-          {unread > 0 ? `${unread} unread on this page` : "Everything on this page is read"}
+          {unread > 0 ? t.unreadOnPage(unread) : t.allRead}
         </p>
         {unread > 0 ? (
           <FormButton type="button" variant="secondary" className="w-auto" busy={pending} onClick={markAll}>
-            Mark all as read
+            {t.markAllRead}
           </FormButton>
         ) : null}
       </div>
-      <ul className="grid gap-3" aria-label="Notifications">
+      <ul className="grid gap-3" aria-label={t.title}>
         {items.map((item) => (
-          <NotificationRow key={item.id} item={item} read={readIds.has(item.id)} lang={lang} accountKind={accountKind} now={now} onRead={onRead} />
+          <NotificationRow key={item.id} item={item} read={readIds.has(item.id)} lang={lang} now={now} onRead={onRead} />
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-x-6">
         {nextHref ? (
           <TextLink standalone href={nextHref}>
-            Older notifications
+            {t.older}
           </TextLink>
         ) : null}
         {firstHref ? (
           <TextLink standalone href={firstHref}>
-            Back to the first page
+            {t.backToFirst}
           </TextLink>
         ) : null}
       </div>
