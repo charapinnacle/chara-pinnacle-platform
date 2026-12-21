@@ -17,7 +17,7 @@ const header = "Candidate,Stage,Applied,Completeness (%),Documents";
 
 // The cell of the candidate name of a file with one row.
 const cellOf = (candidateName: string): string => {
-  const csv = applicantsCsv([row({ candidateName })]);
+  const csv = applicantsCsv([row({ candidateName })], "en");
   return csv.slice(header.length + 2, csv.lastIndexOf(",Applied,"));
 };
 
@@ -46,26 +46,26 @@ describe("the cell of a name", () => {
 
 describe("applicantsCsv", () => {
   it("writes the header of the list and one line per row, with the labels of the page and the UTC date", () => {
-    const csv = applicantsCsv([row({}), row({ candidateName: "Ben Okoro", status: "rejected", appliedAt: "2026-09-03T00:00:00Z", completeness: 55, documents: 0 })]);
+    const csv = applicantsCsv([row({}), row({ candidateName: "Ben Okoro", status: "rejected", appliedAt: "2026-09-03T00:00:00Z", completeness: 55, documents: 0 })], "en");
     expect(csv).toBe(
       "Candidate,Stage,Applied,Completeness (%),Documents\r\nAna Silva,Applied,2026-09-04,80,2\r\nBen Okoro,Not selected,2026-09-03,55,0\r\n",
     );
   });
 
   it("takes the date in UTC whatever the offset", () => {
-    expect(applicantsCsv([row({ appliedAt: "2026-09-04T01:30:00+05:00" })])).toContain(",2026-09-03,");
+    expect(applicantsCsv([row({ appliedAt: "2026-09-04T01:30:00+05:00" })], "en")).toContain(",2026-09-03,");
   });
 
   it("names a candidate who was erased and writes the other columns as they are", () => {
-    expect(applicantsCsv([row({ candidateName: null })])).toContain("\r\nFormer candidate,Applied,");
+    expect(applicantsCsv([row({ candidateName: null })], "en")).toContain("\r\nFormer candidate,Applied,");
   });
 
   it("holds nothing but the five columns", () => {
-    const [, line] = applicantsCsv([row({})]).split("\r\n");
+    const [, line] = applicantsCsv([row({})], "en").split("\r\n");
     expect(line.split(",")).toHaveLength(5);
   });
 
   it("is the header alone for no row", () => {
-    expect(applicantsCsv([])).toBe("Candidate,Stage,Applied,Completeness (%),Documents\r\n");
+    expect(applicantsCsv([], "en")).toBe("Candidate,Stage,Applied,Completeness (%),Documents\r\n");
   });
 });

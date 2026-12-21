@@ -26,7 +26,7 @@ const { DirectHiringRuleList } = await import("@/components/admin/direct-hiring-
 
 describe("the direct-hiring rules table (FR-Q5 AC10)", () => {
   it("keeps every column at a readable width, so a narrow console scrolls the table instead of squeezing it", async () => {
-    const html = renderToStaticMarkup(await DirectHiringRuleList());
+    const html = renderToStaticMarkup(await DirectHiringRuleList({ lang: "en" }));
     const cells = [...html.matchAll(/<td class="([^"]*)"/g)].map((match) => match[1]);
     expect(cells).toHaveLength(6);
     expect(cells.slice(0, 5).map((cell) => /min-w-\d+/.exec(cell)?.[0])).toEqual(["min-w-32", "min-w-36", "min-w-44", "min-w-28", "min-w-36"]);

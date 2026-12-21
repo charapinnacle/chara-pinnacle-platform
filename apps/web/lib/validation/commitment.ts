@@ -1,16 +1,17 @@
 import * as z from "zod";
-import { BRAND_NAME } from "@/lib/brand";
+import { byLang } from "@/lib/i18n/messages";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
+import type { Locale } from "@/lib/i18n/locale";
 
 export const COMMITMENT_SLUG = "employer-pays-commitment";
-export const COMMITMENT_LABEL = "We charge workers no recruitment fees or related costs";
-export const COMMITMENT_REQUIRED = "Please confirm the commitment to continue.";
-// The line every partner page shows (FR-J3, NFR-C6).
-export const WORKERS_NEVER_PAY = `Workers never pay fees to get a job through ${BRAND_NAME}`;
-
 // The commitment is a separate confirmation, never ticked in advance (FR-J3 AC1).
-export const commitmentSchema = z.object({
-  confirmed: z.boolean().refine(Boolean, { error: COMMITMENT_REQUIRED }),
-});
+export const commitmentSchemaIn = byLang((lang) =>
+  z.object({
+    confirmed: z.boolean().refine(Boolean, { error: workforceCommitmentMessages(lang).required }),
+  }),
+);
+
+export const commitmentSchema = commitmentSchemaIn("en");
 
 export type CommitmentInput = z.input<typeof commitmentSchema>;
 
@@ -50,13 +51,8 @@ export function commitmentOutdated(status: CommitmentStatus): boolean {
 
 // Why responses and submissions are blocked while the commitment is not accepted in its current version, and who acts
 // (FR-J3 AC4, FR-S4 AC7, NFR-U4): the owner accepts, everyone else asks the owner.
-export function commitmentBlockedText(owner: boolean, outdated: boolean): string {
-  if (owner) {
-    return outdated
-      ? "The employer-pays commitment has changed. Accept the updated version so that your company can respond to job orders and submit candidates again."
-      : "Accept the employer-pays commitment so that your company can respond to job orders and submit candidates.";
-  }
-  return outdated
-    ? "Your owner needs to accept the updated commitment before you can respond to job orders or submit candidates."
-    : "Your owner needs to accept the employer-pays commitment before you can respond to job orders or submit candidates.";
+export function commitmentBlockedText(owner: boolean, outdated: boolean, lang: Locale): string {
+  const t = workforceCommitmentMessages(lang).blocked;
+  if (owner) return outdated ? t.ownerOutdated : t.owner;
+  return outdated ? t.memberOutdated : t.member;
 }

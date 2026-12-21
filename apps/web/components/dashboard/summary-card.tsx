@@ -3,20 +3,23 @@ import Link from "next/link";
 import { useId } from "react";
 import { cardVariants } from "@/components/layout/card";
 import { formatCount } from "@/lib/i18n/format";
+import { type Locale } from "@/lib/i18n/locale";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
 import { cn } from "@/lib/utils";
 
 // hint belongs to the label and is part of the name ("New applications in the last 7 days"); detail is a further line
 // that describes the card.
-type SummaryCardProps = { label: string; hint?: string; detail?: string; value: number; href: string };
+type SummaryCardProps = { label: string; hint?: string; detail?: string; value: number; href: string; lang: Locale };
 
 // A figure of a dashboard. The whole card is the link to the list it counts; its name carries the number, as in
 // "Active jobs: 2", so the visible "View all" is not read twice.
-export function SummaryCard({ label, hint, detail, value, href }: SummaryCardProps) {
+export function SummaryCard({ label, hint, detail, value, href, lang }: SummaryCardProps) {
   const detailId = useId();
+  const count = formatCount(value, lang);
   return (
     <Link
       href={href}
-      aria-label={`${hint ? `${label} ${hint}` : label}: ${formatCount(value)}`}
+      aria-label={`${hint ? `${label} ${hint}` : label}: ${count}`}
       aria-describedby={detail ? detailId : undefined}
       className={cn(
         cardVariants({ padding: "lg", elevated: true }),
@@ -33,10 +36,10 @@ export function SummaryCard({ label, hint, detail, value, href }: SummaryCardPro
         ) : null}
       </span>
       <span className="flex items-end justify-between gap-3">
-        <span className="text-figure tabular-nums">{formatCount(value)}</span>
+        <span className="text-figure tabular-nums">{count}</span>
         <span aria-hidden className="inline-flex items-center gap-1 text-small font-medium text-muted-foreground transition-colors duration-150 group-hover:text-foreground">
-          View all
-          <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+          {dashboardMessages(lang).viewAll}
+          <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
         </span>
       </span>
     </Link>

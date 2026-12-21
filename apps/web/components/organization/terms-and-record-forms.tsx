@@ -15,26 +15,20 @@ import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { saveStandardTerms, saveTrackRecord } from "@/lib/actions/partner-terms";
 import type { ReferenceItem } from "@/lib/dal/reference";
-import { formatCount } from "@/lib/i18n/format";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
+import { workforceOfferLabels } from "@/lib/i18n/messages/network/workforce-offer-labels";
+import { workforceTermsMessages } from "@/lib/i18n/messages/network/workforce-terms";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
   standardTermsSchema,
   TERMS_NOTE_MAX,
-  trackRecordSchema,
+  trackRecordSchemaIn,
   type StandardTerms,
   type StandardTermsInput,
   type TrackRecordInput,
 } from "@/lib/partners/terms-and-record";
 import { toOptions } from "@/lib/reference-options";
-import {
-  feeModelDescriptions,
-  feeModelLabels,
-  feeModelsByKind,
-  hasAmount,
-  hasCurrency,
-  type FeeModel,
-  type PartnerKind,
-} from "@/lib/responses/presentation";
-import { countryNoun } from "@/lib/validation/geographies";
+import { feeModelsByKind, hasAmount, hasCurrency, type FeeModel, type PartnerKind } from "@/lib/responses/presentation";
 
 const feeIcons = {
   fee_per_hire: UserCheck,
@@ -69,7 +63,9 @@ type StandardTermsFormProps = {
 // starting point. A response to a job order still states the fee for that job order.
 export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTermsFormProps) {
   const router = useRouter();
-  const schema = useMemo(() => standardTermsSchema(kind), [kind]);
+  const lang = useLang();
+  const t = workforceTermsMessages(lang);
+  const schema = useMemo(() => standardTermsSchema(kind, lang), [kind, lang]);
   const form = useForm<StandardTermsInput>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -82,16 +78,15 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
     },
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not save the standard terms",
-  });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.termsFailure });
   const feeModel = useWatch({ control, name: "feeModel" }) as FeeModel | "";
   const placement = feeModel === "fee_per_hire" || feeModel === "percent_first_year_salary";
   const rate = feeModel === "hourly_rate" || feeModel === "monthly_rate";
+  const fees = responseLabels(lang);
   const options = feeModelsByKind[kind].map((value) => ({
     value,
-    label: feeModelLabels[value],
-    description: feeModelDescriptions[value],
+    label: fees.feeModels[value],
+    description: fees.feeModelDescriptions[value],
     icon: feeIcons[value],
   }));
 
@@ -100,10 +95,10 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
       () => saveStandardTerms(slug, form.getValues()),
       (result) => {
         if (result.saved) {
-          toast({ title: "Standard terms saved" });
+          toast({ title: t.termsSaved });
           router.refresh();
         } else if (result.message) {
-          toastError("Could not save the standard terms", result.message);
+          toastError(t.termsFailure, result.message);
         }
       },
     );
@@ -113,26 +108,26 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
     <form noValidate className="grid gap-5" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={termsIds} />
       <div className="grid min-w-0 gap-5">
-        <RadioGroupField control={control} name="feeModel" id={termsIds.feeModel} legend="Usual fee" options={options} />
+        <RadioGroupField control={control} name="feeModel" id={termsIds.feeModel} legend={t.usualFee} options={options} />
         {hasAmount(feeModel) ? (
           <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
             <InputField
               control={control}
               name="feeAmount"
               id={termsIds.feeAmount}
-              label={feeModel === "percent_first_year_salary" ? "Percentage" : "Amount"}
+              label={feeModel === "percent_first_year_salary" ? t.percentage : t.amount}
               inputMode="decimal"
-              placeholder={feeModel === "percent_first_year_salary" ? "For example, 12.5" : "For example, 1500"}
+              placeholder={feeModel === "percent_first_year_salary" ? t.percentPlaceholder : t.amountPlaceholder}
             />
             {hasCurrency(feeModel) ? (
               <ComboboxField
                 control={control}
                 name="feeCurrency"
                 id={termsIds.feeCurrency}
-                label="Currency"
-                placeholder="Choose a currency"
+                label={t.currency}
+                placeholder={t.chooseCurrency}
                 options={toOptions(currencies)}
-                emptyText="No matching currency"
+                emptyText={t.noMatchingCurrency}
               />
             ) : null}
           </div>
@@ -143,10 +138,10 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
               control={control}
               name="guaranteeDays"
               id={termsIds.guaranteeDays}
-              label="Guarantee period (days, optional)"
-              description="A free replacement if a hire leaves within it; 0 for none."
+              label={t.guarantee}
+              description={t.guaranteeDescription}
               inputMode="numeric"
-              placeholder="For example, 90"
+              placeholder={t.guaranteePlaceholder}
             />
           ) : null}
           {kind !== "recruitment" && !placement ? (
@@ -154,10 +149,10 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
               control={control}
               name="minAssignmentWeeks"
               id={termsIds.minAssignmentWeeks}
-              label="Shortest assignment (weeks, optional)"
-              description="The shortest time you lease workers for."
+              label={t.assignment}
+              description={t.assignmentDescription}
               inputMode="numeric"
-              placeholder="For example, 12"
+              placeholder={t.assignmentPlaceholder}
             />
           ) : null}
         </div>
@@ -165,13 +160,13 @@ export function StandardTermsForm({ slug, kind, terms, currencies }: StandardTer
           control={control}
           name="note"
           id={termsIds.note}
-          label="What the fee includes (optional)"
-          description={`For example "Trade test and visa processing included". Up to ${formatCount(TERMS_NOTE_MAX)} characters.`}
+          label={t.note}
+          description={t.noteDescription(TERMS_NOTE_MAX)}
         />
       </div>
       <div>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : "Save standard terms"}
+          {formState.isSubmitting ? t.saving : t.saveTerms}
         </FormButton>
       </div>
     </form>
@@ -189,27 +184,27 @@ type TrackRecordFormProps = {
 // public profile labels them as stated by the company, apart from the hires counted on the platform.
 export function TrackRecordForm({ slug, placementsLastYear, countriesPlaced, countries }: TrackRecordFormProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = workforceTermsMessages(lang);
   const form = useForm<TrackRecordInput>({
-    resolver: zodResolver(trackRecordSchema),
+    resolver: zodResolver(trackRecordSchemaIn(lang)),
     defaultValues: {
       placementsLastYear: placementsLastYear === null ? "" : String(placementsLastYear),
       countriesPlaced,
     },
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not save the track record",
-  });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.recordFailure });
 
   function onSubmit() {
     return submit(
       () => saveTrackRecord(slug, form.getValues()),
       (result) => {
         if (result.saved) {
-          toast({ title: "Track record saved" });
+          toast({ title: t.recordSaved });
           router.refresh();
         } else if (result.message) {
-          toastError("Could not save the track record", result.message);
+          toastError(t.recordFailure, result.message);
         }
       },
     );
@@ -223,28 +218,28 @@ export function TrackRecordForm({ slug, placementsLastYear, countriesPlaced, cou
           control={control}
           name="placementsLastYear"
           id={recordIds.placementsLastYear}
-          label="Workers placed in the last 12 months (optional)"
+          label={t.placements}
           inputMode="numeric"
-          placeholder="For example, 120"
+          placeholder={t.placementsPlaceholder}
         />
         <div className="sm:col-span-2">
           <ChipsField
             control={control}
             name="countriesPlaced"
             id={recordIds.countriesPlaced}
-            label="Countries you have placed workers in (optional)"
+            label={t.countriesPlaced}
             options={toOptions(countries)}
-            placeholder="Type a country"
-            emptyText="No matching country"
-            noneChosen="No countries chosen yet."
-            noun={countryNoun}
+            placeholder={t.countryPlaceholder}
+            emptyText={t.noMatchingCountry}
+            noneChosen={t.noCountries}
+            noun={workforceOfferLabels(lang).countryNoun}
             limit={50}
           />
         </div>
       </div>
       <div>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : "Save track record"}
+          {formState.isSubmitting ? t.saving : t.saveRecord}
         </FormButton>
       </div>
     </form>

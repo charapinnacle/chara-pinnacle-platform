@@ -5,6 +5,7 @@ const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: async () => true }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, requireCandidate: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));

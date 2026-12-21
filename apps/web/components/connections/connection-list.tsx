@@ -12,6 +12,8 @@ import { setFollowing, setSavedPartner } from "@/lib/actions/connections";
 import type { ConnectionItem } from "@/lib/connections/list";
 import type { InviteChoices } from "@/lib/dal/invitations";
 import { formatDate } from "@/lib/i18n/format";
+import { connectionListMessages } from "@/lib/i18n/messages/network/connections-list";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type Mode = { kind: "saved"; organizationId: string } | { kind: "following" };
 
@@ -29,15 +31,11 @@ type ConnectionListProps = {
   invite?: Invite | null;
 };
 
-const TEXT = {
-  saved: { remove: "Remove", at: "Saved", failure: "The partner was not removed", removed: "removed from your saved partners" },
-  following: { remove: "Unfollow", at: "Followed", failure: "The company was not unfollowed", removed: "is no longer followed" },
-} as const;
-
 type RowProps = { mode: Mode; item: ConnectionItem; headingId: string; onRemove: (item: ConnectionItem) => void; invite: Invite | null };
 
 function ConnectionRow({ mode, item, headingId, onRemove, invite }: RowProps) {
-  const text = TEXT[mode.kind];
+  const lang = useLang();
+  const text = connectionListMessages(lang).rows[mode.kind];
   const { pending, run } = useActionCall(text.failure);
 
   function remove() {
@@ -50,7 +48,7 @@ function ConnectionRow({ mode, item, headingId, onRemove, invite }: RowProps) {
       onRemove(item);
       // The polite status of the list says it once; a toast would say it a second time.
       return { silent: true };
-    }, `${item.name} ${text.removed}`);
+    }, text.removed(item.name));
   }
 
   return (
@@ -66,7 +64,7 @@ function ConnectionRow({ mode, item, headingId, onRemove, invite }: RowProps) {
         </p>
       ))}
       <p className="text-small text-muted-foreground">
-        {text.at} <time dateTime={item.at}>{formatDate(item.at)}</time>
+        {text.at} <time dateTime={item.at}>{formatDate(item.at, lang)}</time>
       </p>
       <CardFooter>
         {invite ? (
@@ -90,13 +88,14 @@ function ConnectionRow({ mode, item, headingId, onRemove, invite }: RowProps) {
 // The saved partners of an employer or the companies a user follows (FR-L4 AC10): each row links to the profile or page
 // and has Remove (Unfollow), which takes the row away once the database confirms and says so in a polite live region.
 export function ConnectionList({ mode, items, headingId, empty, nextHref, firstHref, invite = null }: ConnectionListProps) {
+  const t = connectionListMessages(useLang());
   const [removed, setRemoved] = useState<string[]>([]);
   const visible = items.filter((item) => !removed.includes(item.id));
   const [announcement, setAnnouncement] = useState("");
 
   function onRemove(item: ConnectionItem) {
     setRemoved((ids) => [...ids, item.id]);
-    setAnnouncement(`${item.name} ${TEXT[mode.kind].removed}.`);
+    setAnnouncement(`${t.rows[mode.kind].removed(item.name)}.`);
   }
 
   const Icon = mode.kind === "saved" ? Bookmark : Bell;
@@ -107,9 +106,9 @@ export function ConnectionList({ mode, items, headingId, empty, nextHref, firstH
       </p>
       {visible.length === 0 ? (
         firstHref ? (
-          <EmptyState icon={Icon} title="Nothing more on this page">
+          <EmptyState icon={Icon} title={t.nothingMore}>
             <TextLink standalone href={firstHref}>
-              Back to the first page
+              {t.backToFirst}
             </TextLink>
           </EmptyState>
         ) : (
@@ -129,12 +128,12 @@ export function ConnectionList({ mode, items, headingId, empty, nextHref, firstH
       <div className="flex flex-wrap items-center gap-x-6">
         {nextHref && visible.length > 0 ? (
           <TextLink standalone href={nextHref}>
-            Next page
+            {t.nextPage}
           </TextLink>
         ) : null}
         {firstHref && visible.length > 0 ? (
           <TextLink standalone href={firstHref}>
-            Back to the first page
+            {t.backToFirst}
           </TextLink>
         ) : null}
       </div>

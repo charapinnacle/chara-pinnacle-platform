@@ -3,9 +3,12 @@ import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import type { Employer, VacancyDetails } from "@/lib/dal/hiring";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { vacancyMessages } from "@/lib/i18n/messages/company/jobs-vacancy";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
 import { formatRequiredExperience, formatSalary, publicWebsite } from "@/lib/jobs/presentation";
 import { cn } from "@/lib/utils";
-import { employmentTypeLabels, recruitmentPreferenceLabels } from "@/lib/validation/job";
 
 type VacancyViewProps = {
   job: VacancyDetails;
@@ -14,28 +17,29 @@ type VacancyViewProps = {
   employerHref?: string | null;
   publishedAt?: string;
   actions?: React.ReactNode;
+  lang?: string;
 };
-
-function yesNo(value: boolean): string {
-  return value ? "Yes" : "No";
-}
 
 // The public layout of a vacancy, shared by the public page and the employer's preview. The employer card, the date
 // of publication and the actions come from the pages that own them: a draft has no date, and the actions differ.
-export function VacancyView({ job, employer = null, employerHref = null, publishedAt, actions }: VacancyViewProps) {
-  const salary = formatSalary(job);
-  const experience = formatRequiredExperience(job.requiredExperienceYears);
+export function VacancyView({ job, employer = null, employerHref = null, publishedAt, actions, lang: pageLang }: VacancyViewProps) {
+  const lang = asLocale(pageLang);
+  const t = vacancyMessages(lang);
+  const fields = jobFieldMessages(lang);
+  const yesNo = (value: boolean) => (value ? t.yes : t.no);
+  const salary = formatSalary(job, lang);
+  const experience = formatRequiredExperience(job.requiredExperienceYears, lang);
   const details: (readonly [string, React.ReactNode])[] = [
-    ["Occupation", job.occupation],
-    ["Industry", job.industry],
-    ["Location", `${job.city}, ${job.country}`],
-    ["Employment type", employmentTypeLabels[job.employmentType]],
-    ...(experience ? [["Experience", experience] as const] : []),
-    ["Salary", salary ?? "Not stated"],
-    ["Accommodation", yesNo(job.accommodation)],
-    ["Visa support", yesNo(job.visaSupport)],
-    ["Recruitment", recruitmentPreferenceLabels[job.recruitmentPreference]],
-    ...(publishedAt ? [["Published", <time key="published" dateTime={publishedAt}>{formatDate(publishedAt)}</time>] as const] : []),
+    [t.occupation, job.occupation],
+    [t.industry, job.industry],
+    [t.location, `${job.city}, ${job.country}`],
+    [t.employmentType, fields.employmentTypes[job.employmentType]],
+    ...(experience ? [[t.experience, experience] as const] : []),
+    [t.salary, salary ?? t.notStated],
+    [t.accommodation, yesNo(job.accommodation)],
+    [t.visaSupport, yesNo(job.visaSupport)],
+    [t.recruitment, fields.recruitment[job.recruitmentPreference]],
+    ...(publishedAt ? [[t.published, <time key="published" dateTime={publishedAt}>{formatDate(publishedAt, lang)}</time>] as const] : []),
   ];
   const website = publicWebsite(employer?.website ?? null);
 
@@ -44,7 +48,7 @@ export function VacancyView({ job, employer = null, employerHref = null, publish
       <article className={cn("grid gap-8", actions && "@4xl:grid-cols-[minmax(0,1fr)_20rem] @4xl:gap-x-12")}>
         <PageHeader title={job.title} className="animate-rise gap-3 @4xl:col-start-1">
           <p aria-hidden className="text-body break-words text-muted-foreground">
-            {[employer?.displayName, `${job.city}, ${job.country}`, employmentTypeLabels[job.employmentType]].filter(Boolean).join(" · ")}
+            {[employer?.displayName, `${job.city}, ${job.country}`, fields.employmentTypes[job.employmentType]].filter(Boolean).join(" · ")}
           </p>
         </PageHeader>
 
@@ -52,8 +56,8 @@ export function VacancyView({ job, employer = null, employerHref = null, publish
           <div className="@4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1">
             <Card elevated padding="lg" className="animate-rise gap-4 @4xl:sticky @4xl:top-8">
               <div className="grid gap-0.5">
-                <p className="text-small text-muted-foreground">Salary</p>
-                <p className={salary ? "text-h2 tabular-nums" : "text-body"}>{salary ?? "Not stated"}</p>
+                <p className="text-small text-muted-foreground">{t.salary}</p>
+                <p className={salary ? "text-h2 tabular-nums" : "text-body"}>{salary ?? t.notStated}</p>
               </div>
               <div className="border-t pt-4">{actions}</div>
             </Card>
@@ -72,7 +76,7 @@ export function VacancyView({ job, employer = null, employerHref = null, publish
 
           <section aria-labelledby="job-description-heading" className="grid gap-3">
             <h2 id="job-description-heading" className="text-h2">
-              Description
+              {t.description}
             </h2>
             <p className="max-w-[65ch] leading-7 break-words whitespace-pre-line">{job.description}</p>
           </section>
@@ -88,8 +92,8 @@ export function VacancyView({ job, employer = null, employerHref = null, publish
                   employer.displayName
                 )}
               </h2>
-              <p className="text-body text-muted-foreground">Based in {employer.country}</p>
-              {employer.industry ? <p className="text-body text-muted-foreground">Industry: {employer.industry}</p> : null}
+              <p className="text-body text-muted-foreground">{t.basedIn(employer.country)}</p>
+              {employer.industry ? <p className="text-body text-muted-foreground">{t.industryOf(employer.industry)}</p> : null}
               {employer.description ? <p className="max-w-[65ch] leading-7 break-words whitespace-pre-wrap">{employer.description}</p> : null}
               {website ? (
                 <TextLink
@@ -100,8 +104,8 @@ export function VacancyView({ job, employer = null, employerHref = null, publish
                   prefetch={false}
                   className="break-all"
                 >
-                  {website.label}
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  <span dir="ltr">{website.label}</span>
+                  <span className="sr-only"> {formsMessages(lang).opensInNewTab}</span>
                 </TextLink>
               ) : null}
             </Card>

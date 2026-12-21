@@ -16,6 +16,7 @@ const rememberWelcomeMock = vi.hoisted(() => vi.fn());
 const organizationMock = vi.hoisted(() => vi.fn());
 const errorLogMock = vi.spyOn(console, "error").mockImplementation(() => {});
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: userMock }));

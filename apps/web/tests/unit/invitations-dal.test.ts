@@ -13,7 +13,7 @@ vi.mock("@/lib/fault", () => ({ logFault: faultMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock, from: fromMock }) }));
 
 const { getInviteChoices, getSuggestionInvitations } = await import("@/lib/dal/invitations");
-const { invitationSourceLabels } = await import("@/lib/invitations/presentation");
+const { invitationTrackingMessages } = await import("@/lib/i18n/messages/network/invitation-tracking");
 
 // A query builder that answers every chained call with itself and resolves to the result given.
 function query(result: { data: unknown; error: unknown }) {
@@ -126,6 +126,6 @@ describe("the invitations of the suggestions page", () => {
   });
 
   it("names the saved partners as a source", () => {
-    expect(invitationSourceLabels.saved).toBe("Invited from your saved partners");
+    expect(invitationTrackingMessages("en").sources.saved).toBe("Invited from your saved partners");
   });
 });

@@ -71,8 +71,8 @@ const figures = (over: Partial<PartnerFigures> = {}): PartnerFigures => ({
 
 describe("nextActions (SOP P2-37 purpose, NFR-U4)", () => {
   it("has nothing for a complete company and nothing for a member", () => {
-    expect(nextActions(figures(), true)).toEqual([]);
-    expect(nextActions(figures({ listingsStale: 3, profileMissing: "occupations" }), false)).toEqual([]);
+    expect(nextActions(figures(), true, "staffing_company", "en")).toEqual([]);
+    expect(nextActions(figures({ listingsStale: 3, profileMissing: "occupations" }), false, "staffing_company", "en")).toEqual([]);
   });
 
   it("lists the request of our team, the missing profile part, listings and licences, most urgent first", () => {
@@ -86,6 +86,8 @@ describe("nextActions (SOP P2-37 purpose, NFR-U4)", () => {
         licencesExpiring: 2,
       }),
       true,
+      "staffing_company",
+      "en",
     );
     expect(actions.map(({ text, target }) => `${target}: ${text}`)).toEqual([
       "onboarding: Answer the request of our team and submit your company again",
@@ -98,7 +100,7 @@ describe("nextActions (SOP P2-37 purpose, NFR-U4)", () => {
   });
 
   it("guides an empty company to its listings and licences, and an identifier to the company step", () => {
-    expect(nextActions(figures({ listingsTotal: 0, licencesCurrent: 0, profileMissing: "legal_entity_identifier" }), true)).toEqual([
+    expect(nextActions(figures({ listingsTotal: 0, licencesCurrent: 0, profileMissing: "legal_entity_identifier" }), true, "staffing_company", "en")).toEqual([
       { id: "profile", text: "Add your company registration number or other identifier to complete your workforce profile", target: "company" },
       { id: "listings", text: "Add the workers you can supply, by country and occupation", target: "availability" },
       { id: "licences", text: "Add the licence you hold for each country where you work", target: "licences" },
@@ -117,10 +119,11 @@ describe("usageLine (FR-R4 AC8)", () => {
   };
 
   it("says the usage against the plan's limit, enforced or not yet, or the usage with no limit when the plan has none", () => {
-    expect(usageLine(usage, "workforce_listings", "staffing_company")).toBe("7 of 10 workforce listings");
-    expect(usageLine(usage, "markets", "staffing_company")).toBe("7 countries served (no limit)");
-    expect(usageLine(usage, "listed_occupations", "recruitment_company")).toBe("1 of 10 occupations listed");
-    expect(usageLine(usage, "members", "recruitment_company")).toBeNull();
+    expect(usageLine(usage, "workforce_listings", "staffing_company", "en")).toBe("7 of 10 workforce listings");
+    expect(usageLine(usage, "markets", "staffing_company", "en")).toBe("7 countries served (no limit)");
+    expect(usageLine(usage, "listed_occupations", "recruitment_company", "en")).toBe("1 of 10 occupations listed");
+    expect(usageLine(usage, "members", "recruitment_company", "en")).toBeNull();
+    expect(usageLine(usage, "markets", "staffing_company", "lt")).toBe("Aptarnaujamos šalys: 7 (be limito)");
   });
 
   it("says a limit of 0 not in use is not included in the plan, and counts usage kept above it", () => {
@@ -132,11 +135,11 @@ describe("usageLine (FR-R4 AC8)", () => {
         markets: { used: 2, limit: 0, applies: true, resetsAt: null },
       },
     };
-    expect(usageLine(free, "workforce_listings", "staffing_company")).toBe("Workforce listings: not included in your plan");
-    expect(usageLine(free, "job_order_responses_per_month", "recruitment_company")).toBe(
+    expect(usageLine(free, "workforce_listings", "staffing_company", "en")).toBe("Workforce listings: not included in your plan");
+    expect(usageLine(free, "job_order_responses_per_month", "recruitment_company", "en")).toBe(
       "Job order responses: not included in your plan",
     );
-    expect(usageLine(free, "markets", "staffing_company")).toBe("2 of 0 countries served");
+    expect(usageLine(free, "markets", "staffing_company", "en")).toBe("2 of 0 countries served");
   });
 });
 
@@ -152,10 +155,10 @@ describe("usageAttention (FR-R1 AC2, AC8)", () => {
   };
 
   it("marks a limit the usage is over or at, so the card names it with the way to upgrade, and nothing within or without a limit", () => {
-    expect(usageLine(usage, "members", "staffing_company")).toBe("1 of 1 team member");
+    expect(usageLine(usage, "members", "staffing_company", "en")).toBe("1 of 1 team member");
     expect(usageAttention(usage, "members")).toBe("at_limit");
     const lapsed = { ...usage, items: { ...usage.items, members: { ...usage.items.members, used: 4 } } };
-    expect(usageLine(lapsed, "members", "staffing_company")).toBe("4 of 1 team member");
+    expect(usageLine(lapsed, "members", "staffing_company", "en")).toBe("4 of 1 team member");
     expect(usageAttention(lapsed, "members")).toBe("over_limit");
     expect(usageAttention(usage, "workforce_listings")).toBe("at_limit");
     expect(usageAttention(usage, "markets")).toBeNull();

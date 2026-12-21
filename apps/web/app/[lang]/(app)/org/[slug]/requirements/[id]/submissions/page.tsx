@@ -13,12 +13,16 @@ import { organizationCrumb } from "@/lib/app/navigation";
 import { getRequirement } from "@/lib/dal/requirements";
 import { requireOrgRole } from "@/lib/dal/session";
 import { getSubmissionTarget, submissionsReleased } from "@/lib/dal/submissions";
+import { asLocale } from "@/lib/i18n/locale";
+import { submissionPartnerMessages } from "@/lib/i18n/messages/network/submission-partner";
 import { employerLabel } from "@/lib/job-orders/presentation";
 import { newSubmissionPath, partnerSubmissionsPath, responsePath, submissionPipelinePath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
 // The tab names no requirement or employer (NFR-S11).
-export const metadata: Metadata = { title: "Candidates", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/submissions">): Promise<Metadata> {
+  return { title: submissionPartnerMessages(asLocale((await params).lang)).candidates, robots: { index: false } };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -31,7 +35,9 @@ export default async function RequirementSubmissionsPage({
   params,
   searchParams,
 }: PageProps<"/[lang]/org/[slug]/requirements/[id]/submissions">) {
-  const [{ lang, slug, id }, raw] = await Promise.all([params, searchParams]);
+  const [{ lang: path, slug, id }, raw] = await Promise.all([params, searchParams]);
+  const lang = asLocale(path);
+  const t = submissionPartnerMessages(lang);
   if (!(await submissionsReleased())) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: "either" });
   const parsedId = requirementIdSchema.safeParse(id);
@@ -39,13 +45,13 @@ export default async function RequirementSubmissionsPage({
 
   if (organization.type === "employer") {
     await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
-    if (organization.suspended) return <SuspendedOrganization title="Candidates" subject="workforce requirements" />;
+    if (organization.suspended) return <SuspendedOrganization title={t.candidates} subject="workforce requirements" />;
     const requirement = await getRequirement(organization.id, parsedId.data);
     if (!requirement) notFound();
     redirect(submissionPipelinePath(lang, slug, { requirement: requirement.id }));
   }
 
-  if (organization.suspended) return <SuspendedOrganization title="Candidates" subject="candidate submissions" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.candidates} subject="candidate submissions" />;
   const target = await getSubmissionTarget(organization.id, parsedId.data);
   if (!target) notFound();
   const cursor = typeof raw.cursor === "string" && UUID.test(raw.cursor) ? raw.cursor : null;
@@ -53,30 +59,29 @@ export default async function RequirementSubmissionsPage({
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Candidates"
+        title={t.candidates}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Submissions", href: partnerSubmissionsPath(lang, slug) },
+              { label: t.title, href: partnerSubmissionsPath(lang, slug) },
               { label: target.title },
             ]}
           />
         }
       >
         <p className="text-body break-words">
-          {target.title} · {employerLabel(target.employerName)}
+          {target.title} · {employerLabel(target.employerName, lang)}
         </p>
         {target.open ? (
           <div className="flex flex-wrap gap-3">
             <LinkButton href={newSubmissionPath(lang, slug, target.requirementId)} size="default">
-              Submit a candidate
+              {t.submitCandidate}
             </LinkButton>
           </div>
         ) : (
           <Notice tone="info" role="status">
-            Your company cannot submit more candidates for this requirement at the moment.{" "}
-            <TextLink href={responsePath(lang, slug, target.responseId)}>See your response</TextLink>
+            {t.cannotSubmitMore} <TextLink href={responsePath(lang, slug, target.responseId)}>{t.seeResponse}</TextLink>
           </Notice>
         )}
       </PageHeader>

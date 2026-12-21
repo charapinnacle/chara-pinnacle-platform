@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { formatDateTime } from "@/lib/i18n/format";
-import { contextLabels, counterpartLabel, type ConversationSummary } from "@/lib/messaging/present";
+import { messagingThreadMessages } from "@/lib/i18n/messages/network/messaging-thread";
+import { useLang } from "@/lib/i18n/use-lang";
+import { contextLabel, counterpartLabel, type ConversationSummary } from "@/lib/messaging/present";
 import type { UnreadMessages } from "@/lib/messaging/thread";
 import { useUnreadMessages } from "@/lib/messaging/unread";
 import { cn } from "@/lib/utils";
@@ -29,6 +31,8 @@ function unreadSignature(counts: UnreadMessages[], side: string | null): string 
 // message arrived or the reader read one elsewhere, and the page is read again so the order and the newest conversations
 // are the server's.
 export function ConversationList({ userId, side, items, initialUnread }: ConversationListProps) {
+  const lang = useLang();
+  const t = messagingThreadMessages(lang).list;
   const router = useRouter();
   const { counts } = useUnreadMessages(userId, initialUnread);
   const signature = unreadSignature(counts, side);
@@ -43,20 +47,20 @@ export function ConversationList({ userId, side, items, initialUnread }: Convers
   const unreadOf = (id: string) => counts.find((count) => count.conversationId === id && count.organizationId === side)?.unread ?? 0;
 
   return (
-    <ul className="grid gap-3" aria-label="Conversations">
+    <ul className="grid gap-3" aria-label={t.label}>
       {items.map((item) => {
         const unread = unreadOf(item.id);
-        const name = counterpartLabel(item);
+        const name = counterpartLabel(item, lang);
         return (
           <li key={item.id} className={cn("grid gap-1 rounded-xl border bg-card p-card-sm", unread > 0 && "border-foreground/30 bg-accent/40")}>
             <p className="flex flex-wrap items-center gap-x-2 text-small text-muted-foreground">
-              <span>{contextLabels[item.contextType]}</span>
+              <span>{contextLabel(item.contextType, lang)}</span>
               <span aria-hidden>·</span>
-              <time dateTime={item.lastMessageAt}>{formatDateTime(item.lastMessageAt)}</time>
+              <time dateTime={item.lastMessageAt}>{formatDateTime(item.lastMessageAt, lang)}</time>
               {item.readOnlyReason ? (
                 <>
                   <span aria-hidden>·</span>
-                  <span>Closed for new messages</span>
+                  <span>{t.closed}</span>
                 </>
               ) : null}
             </p>
@@ -64,7 +68,7 @@ export function ConversationList({ userId, side, items, initialUnread }: Convers
               <Link
                 href={item.href}
                 // One label: a visually hidden span is a separate box, so the name would read "Name , 1 unread".
-                aria-label={unread > 0 ? `${name}, ${unread} unread` : undefined}
+                aria-label={unread > 0 ? t.nameWithUnread(name, unread) : undefined}
                 className="rounded-sm underline decoration-transparent decoration-[1.5px] underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:decoration-foreground"
               >
                 {name}
@@ -74,7 +78,7 @@ export function ConversationList({ userId, side, items, initialUnread }: Convers
               {item.contextTitle ? <p className="text-small text-muted-foreground wrap-anywhere">{item.contextTitle}</p> : null}
               {unread > 0 ? (
                 <p aria-hidden className="rounded-full bg-foreground px-2 py-0.5 text-caption font-semibold text-background">
-                  {unread} unread
+                  {t.unread(unread)}
                 </p>
               ) : null}
             </div>

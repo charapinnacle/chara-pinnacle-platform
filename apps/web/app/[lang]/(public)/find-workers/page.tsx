@@ -5,6 +5,9 @@ import { ContentPage, ContentSection } from "@/components/public/content-page";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { findWorkersPublicMessages } from "@/lib/i18n/messages/network/find-workers-public";
+import { rich } from "@/lib/i18n/rich";
 import { FIND_WORKERS_PATH } from "@/lib/public/navigation";
 import { findWorkersPath, loginPath } from "@/lib/routes";
 import { findWorkersPageMetadata } from "@/lib/seo/metadata";
@@ -23,66 +26,51 @@ export default async function FindWorkersPublicPage({ params }: PageProps<"/[lan
   const user = await getCurrentUser();
   const organizations = user?.accountKind === "company" ? await getMyOrganizations(user.id) : [];
   const active = organizations.filter(({ suspended }) => !suspended);
+  const t = findWorkersPublicMessages(lang);
 
   return (
-    <ContentPage
-      title="Find workers"
-      lead="Employers, and recruitment and staffing companies, on a paid plan search workers who chose to be found: by occupation, the country they live in, the countries they want to work in, languages, experience and availability."
-    >
-      <ContentSection heading="Search workers">
+    <ContentPage title={t.title} lead={t.lead}>
+      <ContentSection heading={t.searchHeading}>
         {active.length > 0 ? (
           <ul className="grid gap-3">
             {active.map((organization) => (
               <li key={organization.slug}>
                 <LinkButton href={findWorkersPath(lang, organization.slug)} variant="secondary">
-                  Find workers for <span className="normal-case">{organization.displayName}</span>
+                  {rich(t.findWorkersFor(organization.displayName), { name: (chunk) => <span className="normal-case">{chunk}</span> })}
                 </LinkButton>
               </li>
             ))}
           </ul>
         ) : user?.accountKind === "worker" ? (
           <>
-            <p>Find Workers is for companies. You decide whether companies can find you.</p>
+            <p>{t.workerNote}</p>
             <div className="flex flex-wrap gap-3">
               <LinkButton href={`/${lang}/passport#find-workers`} variant="secondary">
-                Find Workers in your passport
+                {t.inPassport}
               </LinkButton>
             </div>
           </>
         ) : user ? (
-          <p>Find Workers is for members of employers and of recruitment and staffing companies.</p>
+          <p>{t.otherNote}</p>
         ) : (
           <>
-            <p>Sign in with your company account to search workers, or see the plans that include Find Workers.</p>
+            <p>{t.visitorNote}</p>
             <div className="flex flex-wrap gap-3">
-              <LinkButton href={loginPath(lang, `/${lang}/${FIND_WORKERS_PATH}`)}>Sign in</LinkButton>
+              <LinkButton href={loginPath(lang, `/${lang}/${FIND_WORKERS_PATH}`)}>{navigationMessages(lang).signIn}</LinkButton>
               <LinkButton href={`/${lang}/pricing`} variant="secondary">
-                See the plans
+                {t.seePlans}
               </LinkButton>
             </div>
           </>
         )}
       </ContentSection>
-      <ContentSection heading="What a card shows">
-        <p>
-          Each worker appears as a card: occupation, headline, skills, years of experience, languages, availability, the country
-          they live in, the countries they prefer and where they may work, and, only if the worker allows it, training,
-          employment history and preferred industries.
-        </p>
-        <p>
-          A card never shows the worker’s name, photo, email address, phone number or documents, nor the names of past
-          employers. A worker can stop being found at any time.
-        </p>
+      <ContentSection heading={t.cardHeading}>
+        <p>{t.cardShows}</p>
+        <p>{t.cardNever}</p>
       </ContentSection>
-      <ContentSection heading="Searching fairly">
-        <p>
-          Filters never use sensitive characteristics such as gender, age, nationality or religion. Searches are limited in
-          number, and cards cannot be exported.
-        </p>
-        <p>
-          Where the rules of a worker’s country do not allow direct hiring for your destination, or ask for a licensed
-          partner, the card says so and points to recruitment partners.
-        </p>
+      <ContentSection heading={t.fairHeading}>
+        <p>{t.fairFilters}</p>
+        <p>{t.fairRules}</p>
       </ContentSection>
     </ContentPage>
   );

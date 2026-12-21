@@ -433,7 +433,7 @@ describe("the layout of onboarding", () => {
 });
 
 describe("the footer links", () => {
-  const html = renderToStaticMarkup(<FooterLinks lang="en" label="Legal" links={appFooterLinks} />);
+  const html = renderToStaticMarkup(<FooterLinks lang="en" links={appFooterLinks("en")} />);
 
   it("are one named list: Terms, Privacy, Imprint and the index of all legal documents", () => {
     expect(html).toContain('aria-label="Legal"');

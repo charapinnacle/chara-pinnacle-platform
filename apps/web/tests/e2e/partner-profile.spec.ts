@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { WORKERS_NEVER_PAY } from "@/lib/validation/commitment";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
 import { displayName, expectAccessibleAtBothWidths } from "./support/applications";
 import { expectNoAxeViolations } from "./support/axe";
 import { execute, literal, query } from "./support/db";
@@ -133,7 +133,7 @@ test.describe("Public partner profile (FR-K4)", () => {
     );
     await expect(page.getByRole("region", { name: "Languages" })).toContainText("English");
     const commitment = page.getByRole("region", { name: "Commitment" });
-    await expect(commitment).toContainText(WORKERS_NEVER_PAY);
+    await expect(commitment).toContainText(workforceCommitmentMessages("en").workersNeverPay);
     await expect(commitment.getByRole("link", { name: "Read the employer-pays commitment" })).toHaveAttribute(
       "href",
       "/en/legal/employer-pays-commitment",

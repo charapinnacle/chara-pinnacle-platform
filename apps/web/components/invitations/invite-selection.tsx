@@ -11,11 +11,12 @@ import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
 import { invitePartners, type InviteResult } from "@/lib/actions/invitations";
 import type { UsagePrompt } from "@/lib/billing/limits";
+import { inviteMessages } from "@/lib/i18n/messages/network/invitation-invite";
+import { useLang } from "@/lib/i18n/use-lang";
 import { inviteConfirmation, invitationUsageText, selectedText, type InvitationUsage } from "@/lib/invitations/presentation";
 import { isRedirectError } from "@/lib/redirect-error";
 import { inviteSelectionSchema, type InviteSelectionInput } from "@/lib/validation/invitation";
 
-const FAILURE = "Nobody was invited";
 const ERROR_ID = "invite-selection-error";
 
 type Outcome =
@@ -39,8 +40,10 @@ type InviteSelectionProps = {
 // the requirement. Up to 25 at a time; the database checks the rest (the limit refuses the call as a whole, which shows
 // the upgrade prompt; a partner that already had an invitation is named with its real status).
 export function InviteSelection({ organizationId, slug, requirementId, billingHref, usage, names, children }: InviteSelectionProps) {
+  const lang = useLang();
+  const t = inviteMessages(lang);
   const form = useForm<InviteSelectionInput>({
-    resolver: zodResolver(inviteSelectionSchema),
+    resolver: zodResolver(inviteSelectionSchema(lang)),
     defaultValues: { partners: [] },
     shouldFocusError: false,
   });
@@ -55,7 +58,7 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
     try {
       result = await invitePartners(slug, { requirementId, partnerIds: values.partners, source: "suggestions" });
     } catch (error) {
-      if (!isRedirectError(error)) toastNetworkError(FAILURE);
+      if (!isRedirectError(error)) toastNetworkError(t.nobodyInvited);
       return;
     }
     if (result.limitReached) {
@@ -63,11 +66,12 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
       return;
     }
     if (result.message || !result.outcomes) {
-      toastError(FAILURE, result.message);
+      toastError(t.nobodyInvited, result.message);
       return;
     }
     const confirmation = inviteConfirmation(
-      result.outcomes.map((item) => ({ ...item, name: names[item.partnerId] ?? "A partner" })),
+      result.outcomes.map((item) => ({ ...item, name: names[item.partnerId] ?? t.aPartner })),
+      lang,
     );
     setOutcome({ kind: "sent", ...confirmation, usage: result.usage ?? null });
     reset({ partners: [] });
@@ -84,10 +88,10 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
             onClick={handleSubmit(onSubmit)}
             aria-describedby={formState.errors.partners ? ERROR_ID : undefined}
           >
-            Invite selected ({selected.length})
+            {t.inviteSelected(selected.length)}
           </FormButton>
           <p className="text-small text-muted-foreground">
-            {selectedText(selected.length)} · {invitationUsageText(shownUsage)}
+            {selectedText(selected.length, lang)} · {invitationUsageText(shownUsage, lang)}
           </p>
           <FieldMessage id={ERROR_ID} error={formState.errors.partners} />
         </div>
@@ -97,7 +101,7 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
             {outcome.already.map((line) => (
               <p key={line}>{line}</p>
             ))}
-            {outcome.usage ? <p>{invitationUsageText(outcome.usage)}.</p> : null}
+            {outcome.usage ? <p>{invitationUsageText(outcome.usage, lang)}.</p> : null}
           </Notice>
         ) : null}
         {outcome?.kind === "limit" ? (
@@ -110,7 +114,7 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
               canUpgrade
               requirement={{ id: requirementId, attempted: outcome.attempted }}
             />
-            <p className="mt-1">Nobody was invited. Select fewer partners, or withdraw an invitation before a response to make room.</p>
+            <p className="mt-1">{t.makeRoom}</p>
           </Notice>
         ) : null}
         {children}
@@ -122,6 +126,7 @@ export function InviteSelection({ organizationId, slug, requirementId, billingHr
 // The checkbox of one suggestion card, labelled "Invite <partner name>" in full, so each box of the list has its own name in
 // every assistive technology (FR-M3 AC7, FR-O1 AC12).
 export function InviteCheckbox({ partnerId, name }: { partnerId: string; name: string }) {
+  const t = inviteMessages(useLang());
   const { control } = useFormContext<InviteSelectionInput>();
   const { field } = useController({ control, name: "partners" });
   const id = `invite-${partnerId}`;
@@ -137,7 +142,7 @@ export function InviteCheckbox({ partnerId, name }: { partnerId: string; name: s
         }
       />
       <label htmlFor={id} className="cursor-pointer text-body wrap-anywhere">
-        Invite {name}
+        {t.invitePartner(name)}
       </label>
     </div>
   );

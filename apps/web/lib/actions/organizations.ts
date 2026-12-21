@@ -2,10 +2,12 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { refreshAppShell } from "@/lib/app/refresh-shell";
 import { requireOrgRole, requireUser } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { orgActionMessages } from "@/lib/i18n/messages/company/org-actions";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { requestLang } from "@/lib/i18n/server";
 import { mfaPath, onboardingPath, organizationProfilePath, partnerStepPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -28,8 +30,6 @@ export type CreateOrganizationResult = {
   duplicateLegalName?: true;
 };
 
-const LIMIT_REACHED = "You have reached the number of organisations one account can own.";
-
 const fieldByConstraint: Record<string, keyof OrganizationFormInput | keyof OrganizationProfileInput> = {
   legal_name: "legalName",
   based_in_country: "country",
@@ -48,23 +48,24 @@ const fieldByConstraint: Record<string, keyof OrganizationFormInput | keyof Orga
   legal_entity_identifier_kind: "identifierKind",
 };
 
-function refusal(error: PostgrestError): CreateOrganizationResult {
-  if (error.message === "CHARA_LIMIT_REACHED") return { message: LIMIT_REACHED };
+function refusal(error: PostgrestError, lang: Locale): CreateOrganizationResult {
+  if (error.message === "CHARA_LIMIT_REACHED") return { message: orgActionMessages(lang).organizationLimitReached };
   const constraint =
     error.message === "CHARA_INVALID_INPUT"
       ? error.details
       : /constraint "([^"]+)"/.exec(error.message)?.[1];
   const field = constraint ? fieldByConstraint[constraint] : undefined;
-  if (field) return { errors: { [field]: "Check this value." } };
+  if (field) return { errors: { [field]: orgActionMessages(lang).checkValue } };
   console.error("Saving the organization failed", { code: error.code, message: error.message });
-  return { message: GENERIC_FAILURE };
+  return { message: errorMessages(lang).genericFailure };
 }
 
 export async function createOrganization(
   input: OrganizationFormInput,
 ): Promise<CreateOrganizationResult | undefined> {
-  await requireUser(defaultLocale);
-  const parsed = organizationInputSchema.safeParse(input);
+  const lang = await requestLang();
+  await requireUser(lang);
+  const parsed = organizationInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const organization = parsed.data;
 
@@ -80,25 +81,24 @@ export async function createOrganization(
     p_identifier: organization.identifier ?? undefined,
     p_identifier_kind: organization.identifierKind ?? undefined,
   });
-  if (error) return refusal(error);
+  if (error) return refusal(error, lang);
 
   const created = createdOrganizationSchema.parse(data);
   if (created.duplicate_legal_name) return { duplicateLegalName: true };
   refreshAppShell();
-  redirect(onboardingPath(defaultLocale, "security"));
+  redirect(onboardingPath(lang, "security"));
 }
-
-const PARTNER_TYPE_UNAVAILABLE = "Registration for recruitment and staffing companies is not open at the moment.";
 
 // The Company step of a recruitment or staffing company (FR-J1). The type is the one the person chose at sign-up, read
 // from the profile, never from the form, so it cannot be changed here; the database checks it again.
 export async function createPartnerOrganization(
   input: PartnerOrganizationFormInput,
 ): Promise<CreateOrganizationResult | undefined> {
-  const user = await requireUser(defaultLocale);
+  const lang = await requestLang();
+  const user = await requireUser(lang);
   const type = partnerTypeSchema.safeParse(user.intendedOrganizationType);
-  if (!type.success) return { message: GENERIC_FAILURE };
-  const parsed = partnerOrganizationInputSchema.safeParse(input);
+  if (!type.success) return { message: errorMessages(lang).genericFailure };
+  const parsed = partnerOrganizationInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const organization = parsed.data;
 
@@ -116,21 +116,18 @@ export async function createPartnerOrganization(
   });
   if (error) {
     if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_type_not_available") {
-      return { message: PARTNER_TYPE_UNAVAILABLE };
+      return { message: orgActionMessages(lang).partnerTypeUnavailable };
     }
-    return refusal(error);
+    return refusal(error, lang);
   }
 
   const created = createdOrganizationSchema.parse(data);
   if (created.duplicate_legal_name) return { duplicateLegalName: true };
   refreshAppShell();
-  redirect(onboardingPath(defaultLocale));
+  redirect(onboardingPath(lang));
 }
 
 type UpdateOrganizationResult = CreateOrganizationResult & ({ saved?: undefined } | { saved: true; displayName: string });
-
-const LEGAL_NAME_LOCKED = "The legal name cannot be changed once a payment has been started for the company.";
-const SUSPENDED = "This organisation is suspended, so its profile cannot be changed.";
 
 // The organization comes from the slug in the address, checked against the caller's membership and role; the function
 // checks the role, two-step verification and the lock of the legal name again in the database. A recruitment or staffing
@@ -140,13 +137,15 @@ export async function updateOrganizationProfile(
   slug: string,
   input: OrganizationProfileInput,
 ): Promise<UpdateOrganizationResult> {
+  const lang = await requestLang();
+  const t = orgActionMessages(lang);
   const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) return { message: GENERIC_FAILURE };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "admin", {
+  if (!parsedSlug.success) return { message: errorMessages(lang).genericFailure };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "admin", {
     hideFromOutsiders: true,
     partner: "either",
   });
-  const parsed = profileSchema(organization.type !== "employer").safeParse(input);
+  const parsed = profileSchema(organization.type !== "employer", lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const supabase = await createClient();
@@ -163,18 +162,16 @@ export async function updateOrganizationProfile(
   const { error: cityError } = error
     ? { error: null }
     : await supabase.rpc("set_organization_city", { p_org: organization.id, p_city: parsed.data.city });
-  if (cityError) return refusal(cityError);
+  if (cityError) return refusal(cityError, lang);
   if (error) {
     const path =
-      organization.type === "employer"
-        ? organizationProfilePath(defaultLocale, parsedSlug.data)
-        : partnerStepPath(defaultLocale, "company");
-    if (error.message === "CHARA_FORBIDDEN" && error.details === "aal2_required") redirect(mfaPath(defaultLocale, path));
+      organization.type === "employer" ? organizationProfilePath(lang, parsedSlug.data) : partnerStepPath(lang, "company");
+    if (error.message === "CHARA_FORBIDDEN" && error.details === "aal2_required") redirect(mfaPath(lang, path));
     if (error.message === "CHARA_FORBIDDEN" && error.details === "legal_name_locked") {
-      return { errors: { legalName: LEGAL_NAME_LOCKED } };
+      return { errors: { legalName: t.legalNameLocked } };
     }
-    if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_suspended") return { message: SUSPENDED };
-    return refusal(error);
+    if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_suspended") return { message: t.profileSuspended };
+    return refusal(error, lang);
   }
 
   const updated = updatedOrganizationSchema.parse(data);

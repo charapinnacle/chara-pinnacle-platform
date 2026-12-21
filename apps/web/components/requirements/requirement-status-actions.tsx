@@ -18,15 +18,12 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { changeRequirementStatus, extendRequirement, publishRequirement, type RequirementStatusResult } from "@/lib/actions/requirements";
 import type { UsagePrompt } from "@/lib/billing/limits";
 import { formatDate } from "@/lib/i18n/format";
+import { requirementStatusTexts } from "@/lib/i18n/messages/network/requirement-status";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import { extendLabel, requirementActions, requirementClosesOn, type RequirementAction } from "@/lib/requirements/lifecycle";
 import { multiCountryText } from "@/lib/requirements/limits";
-import {
-  closeFormSchema,
-  publishFormSchema,
-  requirementVisibilityLabels,
-  type CloseFormInput,
-  type PublishFormInput,
-} from "@/lib/validation/requirement-status";
+import { closeFormSchema, publishFormSchema, type CloseFormInput, type PublishFormInput } from "@/lib/validation/requirement-status";
 import type { RequirementTarget } from "@/lib/validation/requirement-status-input";
 import type { Database } from "@chara-pinnacle/db-types";
 
@@ -68,10 +65,12 @@ export function RequirementStatusActions({
   openDays,
   extensionDays,
 }: RequirementStatusActionsProps) {
+  const lang = useLang();
+  const t = requirementStatusTexts(lang);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [refusal, setRefusal] = useState<PlanRefusal | null>(null);
   const [running, setRunning] = useState<RequirementAction | null>(null);
-  const call = useActionCall("The requirement was not changed");
+  const call = useActionCall(t.failure);
   const actions = requirementActions[status];
 
   function run(action: RequirementAction, request: () => ReturnType<typeof extendRequirement>, done: string) {
@@ -88,7 +87,7 @@ export function RequirementStatusActions({
 
   const buttons: Record<RequirementAction, { label: string; onClick: () => void; variant: "primary" | "secondary" | "destructive" }> = {
     publish: {
-      label: "Publish",
+      label: t.buttons.publish,
       variant: "primary",
       onClick: () => {
         setRefusal(null);
@@ -96,22 +95,22 @@ export function RequirementStatusActions({
       },
     },
     reopen: {
-      label: "Reopen",
+      label: t.buttons.reopen,
       variant: "primary",
-      onClick: () => run("reopen", () => changeRequirementStatus(slug, target, { to: "open" }), "The requirement is open again"),
+      onClick: () => run("reopen", () => changeRequirementStatus(slug, target, { to: "open" }), t.done.reopened),
     },
     pause: {
-      label: "Pause",
+      label: t.buttons.pause,
       variant: "secondary",
-      onClick: () => run("pause", () => changeRequirementStatus(slug, target, { to: "paused" }), "The requirement is paused"),
+      onClick: () => run("pause", () => changeRequirementStatus(slug, target, { to: "paused" }), t.done.paused),
     },
     extend: {
-      label: extendLabel(extensionDays),
+      label: extendLabel(extensionDays, lang),
       variant: "secondary",
-      onClick: () => run("extend", () => extendRequirement(slug, target), "The closing date is moved"),
+      onClick: () => run("extend", () => extendRequirement(slug, target), t.done.extended),
     },
-    close: { label: "Close", variant: "secondary", onClick: () => setDialog("close") },
-    fill: { label: "Mark as filled", variant: "secondary", onClick: () => setDialog("fill") },
+    close: { label: t.buttons.close, variant: "secondary", onClick: () => setDialog("close") },
+    fill: { label: t.buttons.fill, variant: "secondary", onClick: () => setDialog("fill") },
   };
 
   if (actions.length === 0) return null;
@@ -119,7 +118,7 @@ export function RequirementStatusActions({
   return (
     <section aria-labelledby="requirement-actions-heading" className="grid gap-3">
       <h2 id="requirement-actions-heading" className="text-h2">
-        Status actions
+        {t.heading}
       </h2>
       <div className="flex flex-wrap gap-3">
         {actions.map((action) => (
@@ -139,22 +138,16 @@ export function RequirementStatusActions({
       {refusal?.kind === "limit" ? (
         <Notice tone="warning" role="alert">
           <UpgradePrompt organizationId={organizationId} organizationType="employer" prompt={refusal.prompt} billingHref={billingHref} canUpgrade />
-          <p className="mt-1">
-            This requirement was not opened.
-            {refusal.prompt.limit > 0 ? " Pause or close an open requirement to make room." : null}
-          </p>
+          <p className="mt-1">{refusal.prompt.limit > 0 ? t.notOpenedMakeRoom : t.notOpened}</p>
         </Notice>
       ) : null}
       {refusal?.kind === "feature" ? (
         <Notice tone="warning" role="alert">
-          <p className="font-medium">{multiCountryText(refusal.planName)}</p>
-          <p>
-            This requirement was not opened. Edit it to keep one destination country, or{" "}
-            <TextLink href={billingHref}>upgrade your plan</TextLink>.
-          </p>
+          <p className="font-medium">{multiCountryText(refusal.planName, lang)}</p>
+          <p>{rich(t.notOpenedFeature, { link: (chunk) => <TextLink href={billingHref}>{chunk}</TextLink> })}</p>
         </Notice>
       ) : null}
-      <ModalDialog open={dialog === "publish"} onClose={closeDialog} title="Publish this requirement">
+      <ModalDialog open={dialog === "publish"} onClose={closeDialog} title={t.publishTitle}>
         <PublishForm
           slug={slug}
           target={target}
@@ -167,16 +160,14 @@ export function RequirementStatusActions({
           }}
         />
       </ModalDialog>
-      <ModalDialog open={dialog === "close"} onClose={closeDialog} title="Close this requirement">
+      <ModalDialog open={dialog === "close"} onClose={closeDialog} title={t.closeTitle}>
         <CloseForm slug={slug} target={target} onClose={closeDialog} />
       </ModalDialog>
-      <ModalDialog open={dialog === "fill"} onClose={closeDialog} title="Mark this requirement as filled?">
-        <p className="text-body leading-relaxed">
-          This is final. A filled requirement cannot be reopened or changed again, and partners can no longer respond to it.
-        </p>
+      <ModalDialog open={dialog === "fill"} onClose={closeDialog} title={t.fillTitle}>
+        <p className="text-body leading-relaxed">{t.fillBody}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={closeDialog}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton
             type="button"
@@ -184,10 +175,10 @@ export function RequirementStatusActions({
             busy={call.pending && running === "fill"}
             onClick={() => {
               setRunning("fill");
-              call.run(() => changeRequirementStatus(slug, target, { to: "filled" }), "The requirement is marked as filled", closeDialog);
+              call.run(() => changeRequirementStatus(slug, target, { to: "filled" }), t.done.filled, closeDialog);
             }}
           >
-            Mark as filled
+            {t.buttons.fill}
           </FormButton>
         </div>
       </ModalDialog>
@@ -199,32 +190,28 @@ type FormProps = { slug: string; target: RequirementTarget; onClose: () => void 
 
 const VISIBILITY_ID = "requirement-visibility";
 
-const visibilityOptions = [
-  {
-    value: "private",
-    label: requirementVisibilityLabels.private,
-    icon: Lock,
-    description: "Only the recruitment and staffing companies you invite see it.",
-  },
-  {
-    value: "job_order_marketplace",
-    label: requirementVisibilityLabels.job_order_marketplace,
-    icon: Store,
-    description: "Listed partners that serve the country and the occupations see it as a job order and can respond.",
-  },
-] as const;
-
 type PublishFormProps = FormProps & { closesOn: string; extensionDays: number; onRefused: (refusal: PlanRefusal) => void };
 
 function PublishForm({ slug, target, closesOn, extensionDays, onClose, onRefused }: PublishFormProps) {
+  const lang = useLang();
+  const t = requirementStatusTexts(lang);
+  const visibilityOptions = [
+    { value: "private", label: t.visibility.private, icon: Lock, description: t.visibilityDescriptions.private },
+    {
+      value: "job_order_marketplace",
+      label: t.visibility.job_order_marketplace,
+      icon: Store,
+      description: t.visibilityDescriptions.job_order_marketplace,
+    },
+  ] as const;
   const form = useForm<PublishFormInput>({
-    resolver: zodResolver(publishFormSchema),
+    resolver: zodResolver(publishFormSchema(lang)),
     defaultValues: { visibility: undefined, showIdentity: false },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
   const visibility = useWatch({ control, name: "visibility" });
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The requirement was not published" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.publishFailure });
 
   function onSubmit(values: PublishFormInput) {
     return submit(
@@ -234,7 +221,7 @@ function PublishForm({ slug, target, closesOn, extensionDays, onClose, onRefused
         if (planRefusal) onRefused(planRefusal);
         if (!result.done) return;
         onClose();
-        toast({ title: "The requirement is published" });
+        toast({ title: t.done.published });
       },
     );
   }
@@ -242,26 +229,26 @@ function PublishForm({ slug, target, closesOn, extensionDays, onClose, onRefused
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ visibility: VISIBILITY_ID }} />
-      <RadioGroupField control={control} name="visibility" id={VISIBILITY_ID} legend="Who can see it?" options={visibilityOptions} />
+      <RadioGroupField control={control} name="visibility" id={VISIBILITY_ID} legend={t.whoCanSeeIt} options={visibilityOptions} />
       {visibility === "job_order_marketplace" ? (
         <CheckboxField
           control={control}
           name="showIdentity"
           id="requirement-show-identity"
-          meta="Off: partners see your industry and the country only, until you invite or shortlist them."
+          meta={t.showIdentityMeta}
         >
-          Show our company name
+          {t.showIdentity}
         </CheckboxField>
       ) : null}
       <p className="text-small leading-relaxed text-muted-foreground">
-        Published today, it closes on {formatDate(closesOn)} unless you extend it by {extensionDays} days at a time.
+        {t.closesOn(formatDate(closesOn, lang), extensionDays)}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Publish requirement
+          {t.publishSubmit}
         </FormButton>
       </div>
     </form>
@@ -270,19 +257,20 @@ function PublishForm({ slug, target, closesOn, extensionDays, onClose, onRefused
 
 const REASON_ID = "requirement-close-reason";
 
-const reasonOptions = [
-  { value: "filled", label: "Filled", icon: CircleCheck, description: "You found the workers. This is final." },
-  { value: "cancelled", label: "Cancelled", icon: Ban, description: "You no longer need the workers. This is final." },
-] as const;
-
 function CloseForm({ slug, target, onClose }: FormProps) {
+  const lang = useLang();
+  const t = requirementStatusTexts(lang);
+  const reasonOptions = [
+    { value: "filled", label: t.reasons.filled.label, icon: CircleCheck, description: t.reasons.filled.description },
+    { value: "cancelled", label: t.reasons.cancelled.label, icon: Ban, description: t.reasons.cancelled.description },
+  ] as const;
   const form = useForm<CloseFormInput>({
-    resolver: zodResolver(closeFormSchema),
+    resolver: zodResolver(closeFormSchema(lang)),
     defaultValues: { reason: undefined },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The requirement was not closed" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.closeFailure });
 
   function onSubmit(values: CloseFormInput) {
     return submit(
@@ -291,7 +279,7 @@ function CloseForm({ slug, target, onClose }: FormProps) {
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: values.reason === "filled" ? "The requirement is marked as filled" : "The requirement is closed" });
+        toast({ title: values.reason === "filled" ? t.done.filled : t.done.closed });
       },
     );
   }
@@ -299,16 +287,14 @@ function CloseForm({ slug, target, onClose }: FormProps) {
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ reason: REASON_ID }} />
-      <p className="text-body leading-relaxed">
-        A closed requirement cannot be reopened. Partners can no longer respond, and what they sent stays readable.
-      </p>
-      <RadioGroupField control={control} name="reason" id={REASON_ID} legend="Why are you closing it?" options={reasonOptions} />
+      <p className="text-body leading-relaxed">{t.closeBody}</p>
+      <RadioGroupField control={control} name="reason" id={REASON_ID} legend={t.closeLegend} options={reasonOptions} />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" variant="destructive" busy={formState.isSubmitting}>
-          Close requirement
+          {t.closeSubmit}
         </FormButton>
       </div>
     </form>

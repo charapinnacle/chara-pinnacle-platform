@@ -35,7 +35,7 @@ describe("the CSV export of analytics (FR-R6 AC9)", () => {
     figure({ metric: "inquiries", value: 9 }),
     figure({}),
   ];
-  const lines = analyticsCsv(rows, { countries, occupations, fewerThan: 5 }).split("\r\n");
+  const lines = analyticsCsv(rows, { countries, occupations, fewerThan: 5 }, "en").split("\r\n");
 
   it("has the header of the aggregates and no column about a viewer", () => {
     expect(lines[0]).toBe("period_start,period_end,metric,country,occupation,count");
@@ -55,7 +55,7 @@ describe("the CSV export of analytics (FR-R6 AC9)", () => {
   });
 
   it("reads a suppressed cell as below the threshold in force", () => {
-    expect(analyticsCsv([figure({ value: null })], { countries, occupations, fewerThan: 8 })).toContain(",fewer than 8\r\n");
+    expect(analyticsCsv([figure({ value: null })], { countries, occupations, fewerThan: 8 }, "en")).toContain(",fewer than 8\r\n");
   });
 
   it("names the file after the organisation and the period", () => {
@@ -70,12 +70,12 @@ describe("the presentation of analytics (FR-R6 AC8)", () => {
   });
 
   it("names each metric from the side of the reader and gives an employer no profile views", () => {
-    expect(metricLabel("recruitment_company", "invitations")).toBe("Invitations received");
-    expect(metricLabel("employer", "invitations")).toBe("Invitations sent");
-    expect(metricLabel("staffing_company", "selections")).toBe("Times selected");
-    expect(metricLabel("employer", "responses")).toBe("Responses received");
-    expect(metricLabel("staffing_company", "inquiries")).toBe("Inquiries received");
-    expect(metricLabel("employer", "inquiries")).toBe("Inquiries sent");
+    expect(metricLabel("recruitment_company", "invitations", "en")).toBe("Invitations received");
+    expect(metricLabel("employer", "invitations", "en")).toBe("Invitations sent");
+    expect(metricLabel("staffing_company", "selections", "en")).toBe("Times selected");
+    expect(metricLabel("employer", "responses", "en")).toBe("Responses received");
+    expect(metricLabel("staffing_company", "inquiries", "en")).toBe("Inquiries received");
+    expect(metricLabel("employer", "inquiries", "en")).toBe("Inquiries sent");
     expect(shownMetric("employer", "inquiries")).toBe(true);
     expect(shownMetric("employer", "profile_views")).toBe(false);
     expect(shownMetric("employer", "hires")).toBe(true);
@@ -103,6 +103,7 @@ describe("the presentation of analytics (FR-R6 AC8)", () => {
         ["DE", "Germany"],
         ["AT", "Austria"],
       ]),
+      "en",
     );
     expect(rows).toEqual([
       { code: "AT", label: "Austria", cells: { profile_views: null } },

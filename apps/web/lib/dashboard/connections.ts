@@ -1,8 +1,8 @@
 import * as z from "zod";
-import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardConnectionMessages } from "@/lib/i18n/messages/company/dashboard-connections";
+import { dashboardWorkerMessages } from "@/lib/i18n/messages/company/dashboard-worker";
 import type { UnreadMessages } from "@/lib/messaging/thread";
-
-const plural = (count: number, one: string, other: string) => `${formatCount(count)} ${count === 1 ? one : other}`;
 
 // The matching workers of a dashboard (FR-R5 AC5, AC6), null while Find Workers is off: a count, a count below the
 // small-count threshold, or the reason the organisation cannot search. Never a card.
@@ -41,28 +41,16 @@ export function parseMatchingWorkers(row: MatchingWorkersRow): MatchingWorkers |
 
 export type MatchingAudience = "employer" | "partner";
 
-const needs: Record<MatchingAudience, string> = {
-  employer: "your requirements",
-  partner: "the occupations and countries you serve",
-};
-
 // The sentence of the block (FR-R5 AC6): "40 workers who chose to be visible match your requirements".
-export function matchingWorkersText(value: Exclude<MatchingWorkers, { kind: "unavailable" }>, audience: MatchingAudience): string {
-  if (value.kind === "suppressed") return `Fewer than ${formatCount(value.fewerThan)} workers match ${needs[audience]}.`;
-  if (value.count === 0) {
-    return audience === "employer"
-      ? "No visible worker matches your open requirements and vacancies yet. Search Find Workers with other filters."
-      : "No visible worker matches the occupations and countries you serve yet. Search Find Workers with other filters.";
-  }
-  return `${plural(value.count, "worker who chose to be visible matches", "workers who chose to be visible match")} ${needs[audience]}.`;
+export function matchingWorkersText(
+  value: Exclude<MatchingWorkers, { kind: "unavailable" }>,
+  audience: MatchingAudience,
+  lang: Locale,
+): string {
+  const t = dashboardConnectionMessages(lang).matching;
+  if (value.kind === "suppressed") return t.fewerThan[audience](value.fewerThan);
+  return value.count === 0 ? t.none[audience] : t.count[audience](value.count);
 }
-
-export const unavailableTexts: Record<MatchingWorkersReason, string> = {
-  feature_not_in_plan: "Find Workers is included in paid plans.",
-  not_listed: "Find Workers opens once your company is approved and listed.",
-  profile_hidden: "Find Workers is closed while your profile is hidden by our team.",
-  organization_suspended: "Find Workers is closed while your organisation is suspended.",
-};
 
 // The unread messages of one organisation's conversations among the caller's counts (FR-P1 AC7).
 export function organizationUnread(counts: readonly UnreadMessages[], organizationId: string): number {
@@ -78,8 +66,8 @@ export type EmployerRequests = { waiting: number; answered: number };
 // The worker's contact requests for the Find Workers card (FR-Q1 AC10).
 export type ContactRequestCounts = { pending: number; received: number };
 
-export function contactRequestsText({ pending, received }: ContactRequestCounts): string {
-  if (received === 0) return "No contact requests received yet.";
-  const total = plural(received, "contact request received", "contact requests received");
-  return pending > 0 ? `${total}, ${formatCount(pending)} waiting for your answer.` : `${total}.`;
+export function contactRequestsText({ pending, received }: ContactRequestCounts, lang: Locale): string {
+  const t = dashboardWorkerMessages(lang);
+  if (received === 0) return t.noContactRequests;
+  return pending > 0 ? t.contactRequestsWaiting(received, pending) : t.contactRequestsReceived(received);
 }

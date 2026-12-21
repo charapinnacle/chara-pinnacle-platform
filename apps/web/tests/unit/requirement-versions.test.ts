@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { requirementChangeFieldTexts } from "@/lib/i18n/messages/network/requirement-change-fields";
 import { changedFieldsText, changeFields, requirementChangeFieldLabels } from "@/lib/requirements/change-fields";
-import { changedByText, changeLines, changeValueText, toRequirementVersion } from "@/lib/requirements/versions";
+import { changedByText, changedFieldsIn, changeLines, changeValueText, toRequirementVersion } from "@/lib/requirements/versions";
 
 const names = {
   countries: new Map([
@@ -23,6 +24,11 @@ describe("the changed fields of a requirement (FR-M2 step Edit)", () => {
     expect(changedFieldsText(["workers_needed", "occupations", "salary_max"])).toBe("Number of workers, Occupations and Salary maximum");
     expect(changedFieldsText([])).toBeUndefined();
     expect(changedFieldsText(["constructor", "__proto__"])).toBeUndefined();
+    expect(changedFieldsIn(["workers_needed", "occupations", "salary_max"], "en")).toBe("Number of workers, Occupations and Salary maximum");
+  });
+
+  it("keep the English names of the emails equal to the English of the pages", () => {
+    expect(requirementChangeFieldTexts.catalog.en).toEqual(requirementChangeFieldLabels);
   });
 
   it("name every field private.requirement_change_fields lists, in its order", () => {
@@ -36,27 +42,27 @@ describe("the changed fields of a requirement (FR-M2 step Edit)", () => {
 
 describe("the values of a version in words", () => {
   it("write each kind of field as the requirement page does", () => {
-    expect(changeValueText("workers_needed", 120, names)).toBe("120 workers");
-    expect(changeValueText("workers_needed", 1, names)).toBe("1 worker");
-    expect(changeValueText("salary_max", 3600, names)).toBe("3,600");
-    expect(changeValueText("salary_min", "2500.50", names)).toBe("2,500.5");
-    expect(changeValueText("start_date", "2027-03-01", names)).toBe("1 March 2027");
-    expect(changeValueText("closes_on", "not a date", names)).toBe("Not stated");
-    expect(changeValueText("country_code", "DE", names)).toBe("Germany");
-    expect(changeValueText("countries", ["DE", "AT"], names)).toBe("Germany, Austria");
-    expect(changeValueText("countries", [], names)).toBe("None");
-    expect(changeValueText("countries", null, names)).toBe("None");
-    expect(changeValueText("industry_code", "C", names)).toBe("Manufacturing");
-    expect(changeValueText("industry_code", "Z", names)).toBe("Z");
-    expect(changeValueText("experience_years", 2, names)).toBe("2 years");
-    expect(changeValueText("duration_months", 12, names)).toBe("12 months");
-    expect(changeValueText("employment_type", "full_time", names)).toBe("Full time");
-    expect(changeValueText("employment_type", "constructor", names)).toBe("Not stated");
-    expect(changeValueText("accommodation", true, names)).toBe("Yes");
-    expect(changeValueText("visa_support", false, names)).toBe("No");
-    expect(changeValueText("title", "Hamburg welders", names)).toBe("Hamburg welders");
-    expect(changeValueText("skills", null, names)).toBe("Not stated");
-    expect(changeValueText("salary_currency", "", names)).toBe("Not stated");
+    expect(changeValueText("workers_needed", 120, names, "en")).toBe("120 workers");
+    expect(changeValueText("workers_needed", 1, names, "en")).toBe("1 worker");
+    expect(changeValueText("salary_max", 3600, names, "en")).toBe("3,600");
+    expect(changeValueText("salary_min", "2500.50", names, "en")).toBe("2,500.5");
+    expect(changeValueText("start_date", "2027-03-01", names, "en")).toBe("1 March 2027");
+    expect(changeValueText("closes_on", "not a date", names, "en")).toBe("Not stated");
+    expect(changeValueText("country_code", "DE", names, "en")).toBe("Germany");
+    expect(changeValueText("countries", ["DE", "AT"], names, "en")).toBe("Germany, Austria");
+    expect(changeValueText("countries", [], names, "en")).toBe("None");
+    expect(changeValueText("countries", null, names, "en")).toBe("None");
+    expect(changeValueText("industry_code", "C", names, "en")).toBe("Manufacturing");
+    expect(changeValueText("industry_code", "Z", names, "en")).toBe("Z");
+    expect(changeValueText("experience_years", 2, names, "en")).toBe("2 years");
+    expect(changeValueText("duration_months", 12, names, "en")).toBe("12 months");
+    expect(changeValueText("employment_type", "full_time", names, "en")).toBe("Full time");
+    expect(changeValueText("employment_type", "constructor", names, "en")).toBe("Not stated");
+    expect(changeValueText("accommodation", true, names, "en")).toBe("Yes");
+    expect(changeValueText("visa_support", false, names, "en")).toBe("No");
+    expect(changeValueText("title", "Hamburg welders", names, "en")).toBe("Hamburg welders");
+    expect(changeValueText("skills", null, names, "en")).toBe("Not stated");
+    expect(changeValueText("salary_currency", "", names, "en")).toBe("Not stated");
   });
 
   it("list the occupations with their codes, names and workers", () => {
@@ -67,11 +73,11 @@ describe("the values of a version in words", () => {
           { code: "7212", name: "Welders and flame cutters", quantity: 80 },
           { code: "7126", name: "Plumbers", quantity: 1 },
         ],
-        names,
+        names, "en"
       ),
     ).toBe("7212 · Welders and flame cutters: 80 workers; 7126 · Plumbers: 1 worker");
-    expect(changeValueText("occupations", [], names)).toBe("Not stated");
-    expect(changeValueText("occupations", [null, "x"], names)).toBe("Not stated");
+    expect(changeValueText("occupations", [], names, "en")).toBe("Not stated");
+    expect(changeValueText("occupations", [null, "x"], names, "en")).toBe("Not stated");
   });
 
   it("pair each changed field with its value before and after", () => {
@@ -83,7 +89,7 @@ describe("the values of a version in words", () => {
       new_values: { workers_needed: 120, salary_max: 3600 },
     });
     expect(version.changedBy).toBeUndefined();
-    expect(changeLines(version, names)).toEqual([
+    expect(changeLines(version, names, "en")).toEqual([
       { field: "workers_needed", label: "Number of workers", before: "100 workers", after: "120 workers" },
       { field: "salary_max", label: "Salary maximum", before: "3,400", after: "3,600" },
     ]);
@@ -94,11 +100,11 @@ describe("the values of a version in words", () => {
     const employer = toRequirementVersion({ ...row, changed_by_member: true, changed_by_name: "Ada Admin" });
     expect(employer.oldValues).toEqual({});
     expect(employer.newValues).toEqual({});
-    expect(changedByText(employer.changedBy)).toBe("Ada Admin");
-    expect(changedByText(toRequirementVersion({ ...row, changed_by_member: true, changed_by_name: null }).changedBy)).toBe(
+    expect(changedByText(employer.changedBy, "en")).toBe("Ada Admin");
+    expect(changedByText(toRequirementVersion({ ...row, changed_by_member: true, changed_by_name: null }).changedBy, "en")).toBe(
       "A member of your company",
     );
-    expect(changedByText(toRequirementVersion({ ...row, changed_by_member: false }).changedBy)).toBe("A former member");
-    expect(changedByText(toRequirementVersion(row).changedBy)).toBeNull();
+    expect(changedByText(toRequirementVersion({ ...row, changed_by_member: false }).changedBy, "en")).toBe("A former member");
+    expect(changedByText(toRequirementVersion(row).changedBy, "en")).toBeNull();
   });
 });

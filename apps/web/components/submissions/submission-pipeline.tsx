@@ -8,13 +8,12 @@ import { Checkbox } from "@/components/forms/checkbox";
 import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import { formatShortDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { submissionPipelineMessages } from "@/lib/i18n/messages/network/submission-pipeline";
+import { rich } from "@/lib/i18n/rich";
 import { employerSubmissionPath } from "@/lib/routes";
-import {
-  employerSubmissionLabels,
-  submissionTones,
-  submittedByLabel,
-  type PipelineSubmissionStage,
-} from "@/lib/submissions/presentation";
+import { pipelineSubmissionStages, submissionTones, type PipelineSubmissionStage } from "@/lib/submissions/presentation";
 
 // The bulk form (React Hook Form, the resolver and the schemas) is fetched after the page, not with it: the list and the
 // board are readable before the bulk actions are, and the applicants route stays within its first-load budget.
@@ -34,7 +33,7 @@ export type PipelineRow = {
 };
 
 type SubmissionPipelineProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   view: "list" | "board";
   rows: PipelineRow[];
@@ -46,6 +45,10 @@ type SubmissionPipelineProps = {
 // The submitted candidates of the pipeline (FR-O5 AC1) as a list or as a board in the stage order of direct applicants,
 // each marked "Submitted by <partner>", with the bulk action of AC8 (SubmissionBulkActions).
 export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlisting, noteMaxChars }: SubmissionPipelineProps) {
+  const t = submissionPipelineMessages(lang);
+  const labels = submissionLabels(lang);
+  const dated = (text: (date: string) => string, iso: string) =>
+    rich(text(formatShortDate(iso, lang)), { time: (chunk) => <time dateTime={iso}>{chunk}</time> });
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const selected = rows.filter((row) => selectedIds.has(row.id));
   const selectable = !frozen;
@@ -63,7 +66,7 @@ export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlistin
     return selectable ? (
       <label className="-m-2 grid cursor-pointer place-items-center p-2">
         <Checkbox
-          aria-label={`Select ${row.candidateName}`}
+          aria-label={t.select(row.candidateName)}
           checked={selectedIds.has(row.id)}
           onChange={(event) => toggle(row.id, event.target.checked)}
         />
@@ -84,19 +87,19 @@ export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlistin
       ) : null}
 
       {view === "board" ? (
-        <div className="-mx-4 overflow-x-auto px-4 pb-2" role="region" aria-label="Board" tabIndex={0}>
+        <div className="-mx-4 overflow-x-auto px-4 pb-2" role="region" aria-label={t.board} tabIndex={0}>
           <div className="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-3">
-            {Object.keys(employerSubmissionLabels).map((stage) => {
+            {pipelineSubmissionStages.map((stage) => {
               const columnRows = rows.filter((row) => row.status === stage);
-              const label = employerSubmissionLabels[stage as PipelineSubmissionStage];
+              const label = labels.employer[stage];
               return (
-                <Card as="section" key={stage} aria-label={`${label}, ${columnRows.length}`} padding="sm" className="content-start gap-2">
+                <Card as="section" key={stage} aria-label={t.column(label, columnRows.length)} padding="sm" className="content-start gap-2">
                   <h2 className="flex items-center justify-between gap-2 text-h3">
                     {label}
                     <span className="text-small font-normal text-muted-foreground">{columnRows.length}</span>
                   </h2>
                   {columnRows.length === 0 ? (
-                    <p className="text-small text-muted-foreground">No candidates</p>
+                    <p className="text-small text-muted-foreground">{t.noCandidates}</p>
                   ) : (
                     <ul className="grid gap-2">
                       {columnRows.map((row) => (
@@ -106,7 +109,7 @@ export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlistin
                             <TextLink href={employerSubmissionPath(lang, slug, row.id)} className="font-medium wrap-anywhere">
                               {row.candidateName}
                             </TextLink>
-                            <p className="text-small text-muted-foreground wrap-anywhere">{submittedByLabel(row.partnerName)}</p>
+                            <p className="text-small text-muted-foreground wrap-anywhere">{labels.submittedBy(row.partnerName)}</p>
                           </div>
                         </li>
                       ))}
@@ -118,7 +121,7 @@ export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlistin
           </div>
         </div>
       ) : (
-        <ul className="grid gap-3" aria-label="Submitted candidates">
+        <ul className="grid gap-3" aria-label={t.submittedCandidates}>
           {rows.map((row) => (
             <Card as="li" key={row.id} padding="sm" className="grid-cols-[auto_1fr] items-start gap-3 sm:grid-cols-[auto_1fr_auto]">
               {selectBox(row) ?? <span />}
@@ -126,19 +129,15 @@ export function SubmissionPipeline({ lang, slug, view, rows, frozen, shortlistin
                 <TextLink href={employerSubmissionPath(lang, slug, row.id)} className="font-medium wrap-anywhere">
                   {row.candidateName}
                 </TextLink>
-                <p className="text-small wrap-anywhere">{submittedByLabel(row.partnerName)}</p>
+                <p className="text-small wrap-anywhere">{labels.submittedBy(row.partnerName)}</p>
                 {row.requirementTitle ? <p className="text-small text-muted-foreground wrap-anywhere">{row.requirementTitle}</p> : null}
                 <p className="text-small text-muted-foreground">
-                  Submitted <time dateTime={row.approvedAt}>{formatShortDate(row.approvedAt)}</time>
-                  {row.stageChangedAt ? (
-                    <>
-                      {" · "}Last change <time dateTime={row.stageChangedAt}>{formatShortDate(row.stageChangedAt)}</time>
-                    </>
-                  ) : null}
+                  {dated(labels.dates.submitted, row.approvedAt)}
+                  {row.stageChangedAt ? <> · {dated(labels.dates.lastChange, row.stageChangedAt)}</> : null}
                 </p>
               </div>
               <p className="col-start-2 sm:col-start-3">
-                <StatusBadge status={submissionTones[row.status]}>{employerSubmissionLabels[row.status]}</StatusBadge>
+                <StatusBadge status={submissionTones[row.status]}>{labels.employer[row.status]}</StatusBadge>
               </p>
             </Card>
           ))}

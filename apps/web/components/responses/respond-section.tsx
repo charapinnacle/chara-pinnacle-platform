@@ -7,6 +7,7 @@ import { getCountries, getCurrencies, getLanguages } from "@/lib/dal/reference";
 import { getResponseDocumentsMax, listResponseDocuments, type ResponseEligibility } from "@/lib/dal/responses";
 import { getUsagePrompts } from "@/lib/dal/usage";
 import { getPartnerKind } from "@/lib/dal/workforce-offer";
+import type { Locale } from "@/lib/i18n/locale";
 import { RESPONSE_LIMIT_KEY } from "@/lib/responses/refusal";
 import { billingPath, responsePath } from "@/lib/routes";
 import type { CommitmentBlock } from "@/lib/validation/commitment";
@@ -15,9 +16,9 @@ type Organization = { id: string; type: OrganizationType; role: "owner" | "admin
 
 // The upgrade prompt of the monthly limit when that is what stops the partner (V13); null otherwise or when it cannot
 // be read, and the panel then says the limit in words.
-export async function limitPromptFor(organization: Organization, eligibility: ResponseEligibility): Promise<UsagePrompt | null> {
+export async function limitPromptFor(organization: Organization, eligibility: ResponseEligibility, lang: Locale): Promise<UsagePrompt | null> {
   if (eligibility.refusal !== "CHARA_LIMIT_REACHED") return null;
-  const prompts = await getUsagePrompts(organization.id, organization.type, [RESPONSE_LIMIT_KEY]).catch(() => null);
+  const prompts = await getUsagePrompts(organization.id, organization.type, [RESPONSE_LIMIT_KEY], lang).catch(() => null);
   return prompts?.[RESPONSE_LIMIT_KEY] ?? null;
 }
 
@@ -29,7 +30,7 @@ export async function commitmentBlockFor(organizationId: string, eligibility: Re
 }
 
 type RespondSectionProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   organization: Organization;
   requirement: { id: string; workersNeeded: number; countryCode: string; salaryCurrency: string | null };
@@ -46,8 +47,8 @@ export async function RespondSection({ lang, slug, organization, requirement, el
   const canManage = organization.role !== "member";
   if (!eligibility.canRespond || eligibility.maxCapacity === null) {
     const [countries, limitPrompt, commitment] = await Promise.all([
-      getCountries(),
-      limitPromptFor(organization, eligibility),
+      getCountries(lang),
+      limitPromptFor(organization, eligibility, lang),
       commitmentBlockFor(organization.id, eligibility),
     ]);
     const countryName = (code: string) => countries.find((country) => country.code === code)?.name ?? code;
@@ -66,8 +67,8 @@ export async function RespondSection({ lang, slug, organization, requirement, el
     );
   }
   const [currencies, languages, documents, documentsMax, kind] = await Promise.all([
-    getCurrencies(),
-    getLanguages(),
+    getCurrencies(lang),
+    getLanguages(lang),
     listResponseDocuments({ organizationId: organization.id, requirementId: requirement.id }),
     getResponseDocumentsMax(),
     getPartnerKind(organization),

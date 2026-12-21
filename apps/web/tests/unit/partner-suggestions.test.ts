@@ -51,29 +51,29 @@ const q4 = row({
 const noListing = row({ slug: "none" });
 
 const everyText = (suggestion: Suggestion) => {
-  const { met, notMet } = criteriaLists(suggestion);
-  return [suggestionSentence(suggestion), partnerKindText(suggestion), ...met, ...notMet].join(" | ");
+  const { met, notMet } = criteriaLists(suggestion, "en");
+  return [suggestionSentence(suggestion, "en"), partnerKindText(suggestion, "en"), ...met, ...notMet].join(" | ");
 };
 
 // FR-M3 AC8: the card sentence and the criteria in words, from the facts of the row only.
 describe("the suggestion card wording (FR-M3 AC8)", () => {
   it("writes Q1's sentence with the date in words and the number of the row", () => {
-    expect(suggestionSentence(q1)).toBe("Serves Germany, recruits Welders and flame cutters, 100–249 available from 1 February 2027");
+    expect(suggestionSentence(q1, "en")).toBe("Serves Germany, recruits Welders and flame cutters, 100–249 available from 1 February 2027");
   });
 
   it("writes the facts present for Q2, Q3 and Q4", () => {
-    expect(suggestionSentence(q2)).toBe("Serves Germany, recruits Welders and flame cutters, 50–99 available from 1 November 2026");
-    expect(suggestionSentence(q3)).toBe("Serves Germany, recruits Welders and flame cutters");
-    expect(suggestionSentence(q4)).toBe("Serves Germany, recruits Welders and flame cutters, 250+ available from 1 April 2027");
+    expect(suggestionSentence(q2, "en")).toBe("Serves Germany, recruits Welders and flame cutters, 50–99 available from 1 November 2026");
+    expect(suggestionSentence(q3, "en")).toBe("Serves Germany, recruits Welders and flame cutters");
+    expect(suggestionSentence(q4, "en")).toBe("Serves Germany, recruits Welders and flame cutters, 250+ available from 1 April 2027");
   });
 
   it("says nothing about capacity for a row without a listing", () => {
-    expect(suggestionSentence(noListing)).not.toMatch(/available|listing|\d/);
+    expect(suggestionSentence(noListing, "en")).not.toMatch(/available|listing|\d/);
     expect(latestConfirmation(noListing)).toBeNull();
   });
 
   it("lists the criteria met and not met in words", () => {
-    expect(criteriaLists(q1)).toEqual({
+    expect(criteriaLists(q1, "en")).toEqual({
       met: [
         "Works in your industry",
         "Offers the type of recruitment you need",
@@ -82,7 +82,7 @@ describe("the suggestion card wording (FR-M3 AC8)", () => {
       ],
       notMet: [],
     });
-    expect(criteriaLists(q4)).toEqual({
+    expect(criteriaLists(q4, "en")).toEqual({
       met: ["Current listings cover the number of workers you need for every occupation"],
       notMet: [
         "Does not list your industry",
@@ -104,22 +104,22 @@ describe("the suggestion card wording (FR-M3 AC8)", () => {
       servedDestinations: [germany, { code: "NL", name: "Netherlands" }],
       matchingOccupations: [welders("100–249", "2027-02-01", "2026-10-18T09:00:00+00:00"), fitters],
     });
-    expect(suggestionSentence(several)).toBe(
+    expect(suggestionSentence(several, "en")).toBe(
       "Serves Germany and the Netherlands, recruits Welders and flame cutters and Structural-metal preparers and erectors, 100–249 Welders and flame cutters available from 1 February 2027; no listing for Structural-metal preparers and erectors",
     );
     const both = row({
       matchingOccupations: [welders("100–249", "2027-02-01", "2026-10-18T09:00:00+00:00"), { ...fitters, available: "50–99", availableFrom: "2027-01-10", confirmedAt: "2026-10-20T09:00:00+00:00" }],
     });
-    expect(suggestionSentence(both)).toContain("100–249 Welders and flame cutters available from 1 February 2027; 50–99 Structural-metal preparers and erectors available from 10 January 2027");
+    expect(suggestionSentence(both, "en")).toContain("100–249 Welders and flame cutters available from 1 February 2027; 50–99 Structural-metal preparers and erectors available from 10 January 2027");
     expect(latestConfirmation(both)).toBe("2026-10-20T09:00:00+00:00");
   });
 
   it("says supplies for a staffing company and names the kind of partner", () => {
     const staffing = row({ organizationType: "staffing_company" });
-    expect(suggestionSentence(staffing)).toBe("Serves Germany, supplies Welders and flame cutters");
-    expect(partnerKindText(staffing)).toBe("Staffing company");
-    expect(partnerKindText(row({ alsoOffersStaffing: true }))).toBe("Recruitment company, also offers staffing");
-    expect(partnerKindText(q1)).toBe("Recruitment company");
+    expect(suggestionSentence(staffing, "en")).toBe("Serves Germany, supplies Welders and flame cutters");
+    expect(partnerKindText(staffing, "en")).toBe("Staffing company");
+    expect(partnerKindText(row({ alsoOffersStaffing: true }), "en")).toBe("Recruitment company, also offers staffing");
+    expect(partnerKindText(q1, "en")).toBe("Recruitment company");
   });
 });
 
@@ -134,16 +134,16 @@ describe("the suggestions page rules (FR-M3 AC6, AC10, AC11)", () => {
   });
 
   it("counts the suggestions and says when more partners fit", () => {
-    expect(suggestionCountText(1, false)).toBe("1 partner suggested.");
-    expect(suggestionCountText(50, true)).toBe("50 partners suggested. More partners fit; search the directories for the rest.");
+    expect(suggestionCountText(1, false, "en")).toBe("1 partner suggested.");
+    expect(suggestionCountText(50, true, "en")).toBe("50 partners suggested. More partners fit; search the directories for the rest.");
   });
 
   it("names every destination and the partner types in the empty state", () => {
     const countries = [germany, { code: "NL", name: "Netherlands" }];
-    expect(destinationsText(countries)).toBe("Germany or the Netherlands");
-    expect(noSuggestionsText("recruitment", countries)).toBe("No listed recruitment partners serve Germany or the Netherlands for these occupations yet");
-    expect(noSuggestionsText("staffing", [germany])).toBe("No listed staffing partners serve Germany for these occupations yet");
-    expect(noSuggestionsText("both", [germany])).toBe("No listed recruitment or staffing partners serve Germany for these occupations yet");
+    expect(destinationsText(countries, "en")).toBe("Germany or the Netherlands");
+    expect(noSuggestionsText("recruitment", countries, "en")).toBe("No listed recruitment partners serve Germany or the Netherlands for these occupations yet");
+    expect(noSuggestionsText("staffing", [germany], "en")).toBe("No listed staffing partners serve Germany for these occupations yet");
+    expect(noSuggestionsText("both", [germany], "en")).toBe("No listed recruitment or staffing partners serve Germany for these occupations yet");
   });
 
   it("discloses that two criteria use listings within the plan allowance and makes no claim that plans play no part", () => {

@@ -28,13 +28,13 @@ const valid: JobFormInput = {
 };
 
 function errorsFor(values: Partial<Record<keyof JobFormInput, unknown>>): Record<string, string> {
-  const result = jobFormSchema.safeParse({ ...valid, ...values });
+  const result = jobFormSchema("en").safeParse({ ...valid, ...values });
   return result.success ? {} : fieldErrors(result.error);
 }
 
 describe("the vacancy form schema (FR-C1 AC2)", () => {
   it("accepts a complete vacancy", () => {
-    expect(jobFormSchema.safeParse(valid).success).toBe(true);
+    expect(jobFormSchema("en").safeParse(valid).success).toBe(true);
   });
 
   it.each([
@@ -61,7 +61,7 @@ describe("the vacancy form schema (FR-C1 AC2)", () => {
 
   it("rejects a title of six spaces and trims the outer spaces of a title", () => {
     expect(errorsFor({ title: "      " })).toEqual({ title: "Enter the title." });
-    expect(jobFormSchema.parse({ ...valid, title: "  Welder  " }).title).toBe("Welder");
+    expect(jobFormSchema("en").parse({ ...valid, title: "  Welder  " }).title).toBe("Welder");
   });
 
   it.each([
@@ -103,7 +103,7 @@ describe("the vacancy form schema (FR-C1 AC2)", () => {
 
   it("refuses an occupation that is not a four-digit code and normalises the industry and country codes", () => {
     expect(errorsFor({ occupation: "Welding xyz" })).toEqual({ occupation: "Select an occupation from the list." });
-    const parsed = jobFormSchema.parse({ ...valid, industry: " c ", country: "de" });
+    const parsed = jobFormSchema("en").parse({ ...valid, industry: " c ", country: "de" });
     expect([parsed.industry, parsed.country]).toEqual(["C", "DE"]);
   });
 
@@ -116,7 +116,7 @@ describe("the vacancy form schema (FR-C1 AC2)", () => {
   it("defaults accommodation and visa support to false without being touched", () => {
     const { accommodation, visaSupport, ...untouched } = valid;
     expect([accommodation, visaSupport]).toEqual([true, true]);
-    expect(jobFormSchema.parse(untouched)).toMatchObject({ accommodation: false, visaSupport: false });
+    expect(jobFormSchema("en").parse(untouched)).toMatchObject({ accommodation: false, visaSupport: false });
   });
 });
 
@@ -157,7 +157,7 @@ describe("the insert payload (FR-C1 AC2)", () => {
   const organizationId = "0a1b2c3d-0000-4000-8000-000000000001";
 
   it("maps the form to the columns the client may write", () => {
-    expect(toJobInsert(jobFormSchema.parse(valid), organizationId)).toEqual({
+    expect(toJobInsert(jobFormSchema("en").parse(valid), organizationId)).toEqual({
       organization_id: organizationId,
       title: "Welder MIG/MAG",
       description: "d".repeat(120),
@@ -178,9 +178,9 @@ describe("the insert payload (FR-C1 AC2)", () => {
   });
 
   it("maps the required experience to a whole number, and an empty one to none (FR-Q4 AC9)", () => {
-    expect(toJobInsert(jobFormSchema.parse({ ...valid, requiredExperience: " 3 " }), organizationId).required_experience_years).toBe(3);
-    expect(toJobUpdate(jobFormSchema.parse({ ...valid, requiredExperience: "0" })).required_experience_years).toBe(0);
-    expect(toJobUpdate(jobFormSchema.parse({ ...valid, requiredExperience: "40" })).required_experience_years).toBe(40);
+    expect(toJobInsert(jobFormSchema("en").parse({ ...valid, requiredExperience: " 3 " }), organizationId).required_experience_years).toBe(3);
+    expect(toJobUpdate(jobFormSchema("en").parse({ ...valid, requiredExperience: "0" })).required_experience_years).toBe(0);
+    expect(toJobUpdate(jobFormSchema("en").parse({ ...valid, requiredExperience: "40" })).required_experience_years).toBe(40);
   });
 
   it.each(["41", "-1", "2.5", "three", "040"])("refuses %s years of required experience on the field", (value) => {
@@ -188,7 +188,7 @@ describe("the insert payload (FR-C1 AC2)", () => {
   });
 
   it("never carries a column the server owns, even when the input names it", () => {
-    const parsed = jobFormSchema.parse({
+    const parsed = jobFormSchema("en").parse({
       ...valid,
       status: "open",
       created_by: "someone",
@@ -206,21 +206,21 @@ describe("the insert payload (FR-C1 AC2)", () => {
 
   it("sends no currency and no period without an amount, and null for an amount left empty", () => {
     const payload = toJobInsert(
-      jobFormSchema.parse({ ...valid, salaryMin: "", salaryMax: "", salaryCurrency: "EUR", salaryPeriod: "year" }),
+      jobFormSchema("en").parse({ ...valid, salaryMin: "", salaryMax: "", salaryCurrency: "EUR", salaryPeriod: "year" }),
       organizationId,
     );
     expect(payload).toMatchObject({ salary_min: null, salary_max: null, salary_currency: null, salary_period: null });
-    const oneAmount = toJobInsert(jobFormSchema.parse({ ...valid, salaryMin: "", salaryMax: "3400" }), organizationId);
+    const oneAmount = toJobInsert(jobFormSchema("en").parse({ ...valid, salaryMin: "", salaryMax: "3400" }), organizationId);
     expect(oneAmount).toMatchObject({ salary_min: null, salary_max: 3400, salary_currency: "EUR", salary_period: "month" });
   });
 });
 
 describe("toJobUpdate", () => {
   it("maps the form to the content columns, never the organization, and clears an emptied salary", () => {
-    const update = toJobUpdate(jobFormSchema.parse({ ...valid, salaryMin: "", salaryMax: "" }));
+    const update = toJobUpdate(jobFormSchema("en").parse({ ...valid, salaryMin: "", salaryMax: "" }));
     expect(update).not.toHaveProperty("organization_id");
     expect(update).toMatchObject({ title: "Welder MIG/MAG", salary_min: null, salary_max: null, salary_currency: null, salary_period: null });
-    expect(toJobInsert(jobFormSchema.parse(valid), "org")).toEqual({ organization_id: "org", ...toJobUpdate(jobFormSchema.parse(valid)) });
+    expect(toJobInsert(jobFormSchema("en").parse(valid), "org")).toEqual({ organization_id: "org", ...toJobUpdate(jobFormSchema("en").parse(valid)) });
   });
 });
 

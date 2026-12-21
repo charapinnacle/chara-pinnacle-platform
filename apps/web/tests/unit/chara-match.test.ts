@@ -10,6 +10,7 @@ const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const logFaultMock = vi.hoisted(() => vi.fn(() => "ref-1"));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/fault", () => ({ logFault: logFaultMock, faultMessage: (reference: string) => `Something went wrong (${reference})` }));
@@ -71,7 +72,7 @@ beforeEach(() => {
 
 describe("the CHARA Match form (section 9.3, brief section 7)", () => {
   it("accepts what the employer needs and converts it to the arguments of chara_match", () => {
-    const parsed = charaMatchFormSchema(TODAY).parse(input);
+    const parsed = charaMatchFormSchema("en", TODAY).parse(input);
     expect(toCharaMatchArgs(parsed)).toEqual({
       p_destination: "DE",
       p_industry: "F",
@@ -93,7 +94,7 @@ describe("the CHARA Match form (section 9.3, brief section 7)", () => {
     ["start", "", "Enter the start date."],
     ["recruitment", "", "Select a recruitment type."],
   ])("refuses %s %j", (field, value, message) => {
-    const result = charaMatchFormSchema(TODAY).safeParse({ ...input, [field]: value });
+    const result = charaMatchFormSchema("en", TODAY).safeParse({ ...input, [field]: value });
     expect(result.success).toBe(false);
     expect(result.error?.issues.find((issue) => issue.path[0] === field)?.message).toBe(message);
   });
@@ -121,28 +122,28 @@ describe("the CHARA Match form (section 9.3, brief section 7)", () => {
 
 describe("Why this match", () => {
   it("says each rule in words, with the names of the codes", () => {
-    expect(reasonText({ rule: "serves_destination", points: 35, detail: "DE" }, "recruitment_partner", names)).toBe("Serves Germany");
-    expect(reasonText({ rule: "occupation", points: 20, detail: "7212" }, "staffing_partner", names)).toBe("Supplies Welders and flame cutters");
-    expect(reasonText({ rule: "occupation", points: 40, detail: "7212" }, "worker", names)).toBe("Works as Welders and flame cutters");
-    expect(reasonText({ rule: "sources_from", points: 15, detail: "NP,PH" }, "recruitment_partner", names)).toBe(
+    expect(reasonText({ rule: "serves_destination", points: 35, detail: "DE" }, "recruitment_partner", names, "en")).toBe("Serves Germany");
+    expect(reasonText({ rule: "occupation", points: 20, detail: "7212" }, "staffing_partner", names, "en")).toBe("Supplies Welders and flame cutters");
+    expect(reasonText({ rule: "occupation", points: 40, detail: "7212" }, "worker", names, "en")).toBe("Works as Welders and flame cutters");
+    expect(reasonText({ rule: "sources_from", points: 15, detail: "NP,PH" }, "recruitment_partner", names, "en")).toBe(
       "Sources workers from Nepal, Philippines",
     );
-    expect(reasonText({ rule: "industry", points: 10, detail: "F" }, "recruitment_partner", names)).toBe("Works in Construction");
-    expect(reasonText({ rule: "availability", points: 10, detail: "25–49" }, "recruitment_partner", names)).toBe(
+    expect(reasonText({ rule: "industry", points: 10, detail: "F" }, "recruitment_partner", names, "en")).toBe("Works in Construction");
+    expect(reasonText({ rule: "availability", points: 10, detail: "25–49" }, "recruitment_partner", names, "en")).toBe(
       "25–49 workers listed as available by the start date",
     );
-    expect(reasonText({ rule: "work_authorization", points: 25, detail: "DE" }, "worker", names)).toBe("May work in Germany");
-    expect(reasonText({ rule: "preferred_country", points: 10, detail: "DE" }, "worker", names)).toBe("Wants to work in Germany");
-    expect(reasonText({ rule: "availability", points: 15, detail: "now" }, "worker", names)).toBe("Available now");
-    expect(reasonText({ rule: "language_level", points: 5, detail: "de" }, "worker", names)).toBe("language level");
+    expect(reasonText({ rule: "work_authorization", points: 25, detail: "DE" }, "worker", names, "en")).toBe("May work in Germany");
+    expect(reasonText({ rule: "preferred_country", points: 10, detail: "DE" }, "worker", names, "en")).toBe("Wants to work in Germany");
+    expect(reasonText({ rule: "availability", points: 15, detail: "now" }, "worker", names, "en")).toBe("Available now");
+    expect(reasonText({ rule: "language_level", points: 5, detail: "de" }, "worker", names, "en")).toBe("language level");
   });
 
   it("says a worker count below k only as fewer than k", () => {
-    expect(matchingWorkersText({ matchingWorkers: null, workersFewerThan: 5 })).toBe("Fewer than 5 matching workers");
-    expect(matchingWorkersText({ matchingWorkers: 1820, workersFewerThan: null })).toBe("1,820 matching workers");
-    expect(matchingWorkersText({ matchingWorkers: 0, workersFewerThan: null })).toBe("0 matching workers");
-    expect(partnersText(1, "staffing")).toBe("1 staffing partner");
-    expect(partnersText(23, "recruitment")).toBe("23 recruitment partners");
+    expect(matchingWorkersText({ matchingWorkers: null, workersFewerThan: 5 }, "en")).toBe("Fewer than 5 matching workers");
+    expect(matchingWorkersText({ matchingWorkers: 1820, workersFewerThan: null }, "en")).toBe("1,820 matching workers");
+    expect(matchingWorkersText({ matchingWorkers: 0, workersFewerThan: null }, "en")).toBe("0 matching workers");
+    expect(partnersText(1, "staffing", "en")).toBe("1 staffing partner");
+    expect(partnersText(23, "recruitment", "en")).toBe("23 recruitment partners");
   });
 });
 

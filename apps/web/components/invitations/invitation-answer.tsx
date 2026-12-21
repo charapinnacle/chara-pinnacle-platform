@@ -12,8 +12,10 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { answerInvitation } from "@/lib/actions/invitations";
-import { characterCount } from "@/lib/i18n/format";
-import { DECLINE_REASON_MAX, declineFormSchema, type DeclineFormInput, type DeclineFormOutput } from "@/lib/validation/invitation";
+import { characterCount } from "@/lib/i18n/character-count";
+import { invitationAnswerMessages } from "@/lib/i18n/messages/network/invitation-answer";
+import { useLang } from "@/lib/i18n/use-lang";
+import { DECLINE_REASON_MAX, declineFormSchemaIn, type DeclineFormInput, type DeclineFormOutput } from "@/lib/validation/invitation";
 
 const REASON_ID = "decline-reason";
 
@@ -24,25 +26,24 @@ type AnswerProps = InvitationAnswerProps & { respondHref: string };
 // company. Both are final, so each is confirmed in a dialog: Accept then opens the response form (AC8); Decline asks for an
 // optional reason (up to 500 characters, shown to the employer) and the page is drawn again with the new status.
 export function InvitationAnswer({ slug, invitationId, employerName, respondHref }: AnswerProps) {
+  const t = invitationAnswerMessages(useLang());
   const [answering, setAnswering] = useState<"accepted" | "declined" | null>(null);
   const close = () => setAnswering(null);
   return (
     <section aria-labelledby="invitation-answer-heading" className="grid gap-3">
       <h2 id="invitation-answer-heading" className="text-h2">
-        Your answer
+        {t.yourAnswer}
       </h2>
-      <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-        {employerName} sees whether your company accepts or declines. An answer cannot be changed.
-      </p>
+      <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.seesAnswer(employerName)}</p>
       <div className="flex flex-wrap gap-3">
         <FormButton type="button" className="w-auto" onClick={() => setAnswering("accepted")}>
-          Accept
+          {t.accept}
         </FormButton>
         <FormButton type="button" variant="secondary" className="w-auto" onClick={() => setAnswering("declined")}>
-          Decline
+          {t.decline}
         </FormButton>
       </div>
-      <ModalDialog open={answering !== null} onClose={close} title={answering === "accepted" ? "Accept this invitation?" : "Decline this invitation?"}>
+      <ModalDialog open={answering !== null} onClose={close} title={answering === "accepted" ? t.acceptTitle : t.declineTitle}>
         {answering === "accepted" ? (
           <AcceptConfirmation slug={slug} invitationId={invitationId} employerName={employerName} respondHref={respondHref} onClose={close} />
         ) : (
@@ -54,17 +55,15 @@ export function InvitationAnswer({ slug, invitationId, employerName, respondHref
 }
 
 export function AcceptConfirmation({ slug, invitationId, employerName, respondHref, onClose }: AnswerProps & { onClose: () => void }) {
-  const accept = useActionCall("The invitation was not accepted");
+  const t = invitationAnswerMessages(useLang());
+  const accept = useActionCall(t.notAccepted);
   const router = useRouter();
   return (
     <>
-      <p className="text-body leading-relaxed">
-        This is final: {employerName} sees that your company accepted, and the invitation can no longer be declined. You
-        then write your response to the requirement.
-      </p>
+      <p className="text-body leading-relaxed">{t.acceptFinal(employerName)}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton
           type="button"
@@ -76,12 +75,12 @@ export function AcceptConfirmation({ slug, invitationId, employerName, respondHr
                 if (result.done) router.push(respondHref);
                 return result;
               },
-              "You accepted the invitation",
+              t.accepted,
               onClose,
             )
           }
         >
-          {accept.pending ? "Accepting" : "Accept invitation"}
+          {accept.pending ? t.accepting : t.acceptInvitation}
         </FormButton>
       </div>
     </>
@@ -89,13 +88,15 @@ export function AcceptConfirmation({ slug, invitationId, employerName, respondHr
 }
 
 function DeclineForm({ slug, invitationId, employerName, onClose }: InvitationAnswerProps & { onClose: () => void }) {
+  const lang = useLang();
+  const t = invitationAnswerMessages(lang);
   const form = useForm<DeclineFormInput, undefined, DeclineFormOutput>({
-    resolver: zodResolver(declineFormSchema),
+    resolver: zodResolver(declineFormSchemaIn(lang)),
     defaultValues: { reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The invitation was not declined" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.notDeclined });
   const length = useWatch({ control, name: "reason" }).length;
 
   function onSubmit(values: DeclineFormOutput) {
@@ -104,7 +105,7 @@ function DeclineForm({ slug, invitationId, employerName, onClose }: InvitationAn
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: "You declined the invitation" });
+        toast({ title: t.declined });
       },
     );
   }
@@ -112,22 +113,20 @@ function DeclineForm({ slug, invitationId, employerName, onClose }: InvitationAn
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ reason: REASON_ID }} />
-      <p className="text-body leading-relaxed">
-        This is final: your company can no longer respond to this requirement through the invitation.
-      </p>
+      <p className="text-body leading-relaxed">{t.declineFinal}</p>
       <TextareaField
         control={control}
         name="reason"
         id={REASON_ID}
-        label="Reason (optional)"
-        description={`${employerName} reads the reason. ${characterCount(length, DECLINE_REASON_MAX)}.`}
+        label={t.reasonLabel}
+        description={t.reasonDescription(employerName, characterCount(length, DECLINE_REASON_MAX, lang))}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" variant="destructive" busy={formState.isSubmitting}>
-          Decline invitation
+          {t.declineInvitation}
         </FormButton>
       </div>
     </form>

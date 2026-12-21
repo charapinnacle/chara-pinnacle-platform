@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { Notice } from "@/components/forms/notice";
-import { TextLink } from "@/components/forms/text-link";
 import { FindEmployersFilterForm } from "@/components/find-employers/find-employers-filter-form";
 import { FindEmployersRefusalNotice, FindEmployersResults, SavedSearches } from "@/components/find-employers/find-employers-results";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -15,30 +14,36 @@ import { getEmployerSearchAccess } from "@/lib/dal/find-employers";
 import { getCountries, getIndustries, getOccupations } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
-import { findEmployersCopy } from "@/lib/partners/ranking";
 import { findEmployersQuery, parseFindEmployersParams } from "@/lib/find-employers/search-params";
+import { asLocale } from "@/lib/i18n/locale";
+import { findEmployersMessages } from "@/lib/i18n/messages/network/find-employers";
+import { partnersRankingMessages } from "@/lib/i18n/messages/public/partners-ranking";
 import { billingPath } from "@/lib/routes";
 
 // No employer is named in the title or anywhere in the metadata (NFR-S11).
-export const metadata: Metadata = { title: "Find employers", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/find-employers">): Promise<Metadata> {
+  return { title: findEmployersMessages((await params).lang).title, robots: { index: false } };
+}
 
 // Find Employers of a recruitment or staffing company (FR-L3, SOP P2-12), rendered per request while release 2b is on:
 // the address holds the filters and the page cursor. Every member of a listed partner on a paid plan searches; what each
 // result shows is decided by search_employers alone, and the plan decides the filters, never the order.
 export default async function FindEmployersPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/find-employers">) {
-  const [{ lang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = findEmployersMessages(lang);
   const [released, directories] = await Promise.all([isReleased("release_job_orders"), isReleased("release_partner_directories")]);
   if (!released) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Find employers" subject="Find Employers" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.title} subject="employer search" />;
   const canManage = organization.role !== "member";
   const [access, occupations, industries, countries] = await Promise.all([
     getEmployerSearchAccess(organization.id),
     getOccupations(),
-    getIndustries(),
-    getCountries(),
+    getIndustries(lang),
+    getCountries(lang),
   ]);
-  const { filters, errors } = parseFindEmployersParams(rawParams);
+  const { filters, errors } = parseFindEmployersParams(rawParams, lang);
   const ignored = Object.values(errors);
   const names = {
     countries: new Map(countries.map(({ code, name }) => [code, name])),
@@ -49,13 +54,10 @@ export default async function FindEmployersPage({ params, searchParams }: PagePr
 
   return (
     <div className="grid w-full gap-section">
-      <PageHeader title="Find employers" breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Find employers" }]} />}>
-        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Employers with a public company page, and the open job orders you can supply, newest activity first. Where an
-          employer chose not to be named, its job order is listed on its own as “Company not named”.
-        </p>
+      <PageHeader title={t.title} breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.title }]} />}>
+        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.intro}</p>
         {directories ? (
-          <HowOrdered title="How results are ordered" paragraphs={[findEmployersCopy.order, findEmployersCopy.payment]} />
+          <HowOrdered title={t.howOrdered} paragraphs={[partnersRankingMessages(lang).findEmployers.order, partnersRankingMessages(lang).findEmployers.payment]} />
         ) : null}
       </PageHeader>
 
@@ -65,7 +67,7 @@ export default async function FindEmployersPage({ params, searchParams }: PagePr
         <>
           {ignored.length > 0 ? (
             <Notice tone="warning" role="alert">
-              <p className="font-semibold">Some filters were ignored</p>
+              <p className="font-semibold">{t.someFiltersIgnored}</p>
               <ul className="list-disc ps-5">
                 {ignored.map((message) => (
                   <li key={message}>{message}</li>

@@ -1,4 +1,6 @@
-import { FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { formerCandidate } from "@/lib/applications/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { messagingPresentMessages } from "@/lib/i18n/messages/network/messaging-present";
 import { employerLabel } from "@/lib/job-orders/presentation";
 import {
   applicantPath,
@@ -36,15 +38,9 @@ export type ConversationSummary = {
 // (V66).
 export type ReadOnlyReason = "org_suspended" | "context_closed" | "blocked";
 
-export const contextLabels: Record<ConversationContext, string> = {
-  application: "Application",
-  candidate_submission: "Submission",
-  requirement_invitation: "Invitation",
-  partner_response: "Response",
-  contact_request: "Contact request",
-  inquiry: "Inquiry",
-  partner_inquiry: "Partner inquiry",
-};
+export function contextLabel(contextType: ConversationContext, lang: Locale): string {
+  return messagingPresentMessages(lang).contexts[contextType];
+}
 
 // The filters of the inbox, the contexts the viewer can take part in.
 export function inboxContexts(viewer: MessagingViewer): readonly PageContext[] {
@@ -55,8 +51,11 @@ export function inboxContexts(viewer: MessagingViewer): readonly PageContext[] {
 
 // The other party as FR-P1 AC11 names it: the candidate by name, an organisation by display name; an employer the partner
 // may not know yet stays unnamed (NFR-S11).
-export function counterpartLabel({ counterpartKind, counterpartName }: Pick<ConversationSummary, "counterpartKind" | "counterpartName">): string {
-  return counterpartKind === "worker" ? (counterpartName ?? FORMER_CANDIDATE) : employerLabel(counterpartName);
+export function counterpartLabel(
+  { counterpartKind, counterpartName }: Pick<ConversationSummary, "counterpartKind" | "counterpartName">,
+  lang: Locale,
+): string {
+  return counterpartKind === "worker" ? (counterpartName ?? formerCandidate(lang)) : employerLabel(counterpartName, lang);
 }
 
 // The page the conversation belongs to (SOP P2-26 step Context link), from the viewer's side; null for a context whose
@@ -82,50 +81,26 @@ export function contextHref(lang: string, viewer: MessagingViewer, { contextType
   return null;
 }
 
-const contextLinkLabels: Record<ConversationContext, string> = {
-  application: "Open the application",
-  candidate_submission: "Open the submission",
-  requirement_invitation: "Open the requirement",
-  partner_response: "Open the response",
-  contact_request: "Open the contact request",
-  inquiry: "Open the inquiry",
-  partner_inquiry: "Open the inquiry",
-};
-
-export function contextLinkLabel(viewer: MessagingViewer, contextType: ConversationContext): string {
-  if (viewer.kind === "partner" && contextType === "requirement_invitation") return "Open the invitation";
-  return contextLinkLabels[contextType];
+export function contextLinkLabel(viewer: MessagingViewer, contextType: ConversationContext, lang: Locale): string {
+  const t = messagingPresentMessages(lang);
+  if (viewer.kind === "partner" && contextType === "requirement_invitation") return t.openInvitation;
+  return t.contextLinks[contextType];
 }
 
 // Why nobody can send, and what happens next (NFR-U4), from the viewer's side. A block names its blocker only to the blocker
 // (FR-P3 AC8); everyone else reads that the conversation is closed.
-export function readOnlyText(viewer: MessagingViewer, reason: ReadOnlyReason, blockedByMe = false): { title: string; next: string } {
+export function readOnlyText(
+  viewer: MessagingViewer,
+  reason: ReadOnlyReason,
+  lang: Locale,
+  blockedByMe = false,
+): { title: string; next: string } {
+  const t = messagingPresentMessages(lang).readOnly;
   if (reason === "blocked") {
-    return blockedByMe
-      ? {
-          title: "You blocked this conversation",
-          next: "Neither side can send messages until you unblock it. The history stays here.",
-        }
-      : {
-          title: "This conversation is closed for new messages",
-          next: "A participant closed it. You can still read the history.",
-        };
+    return blockedByMe ? { title: t.blockedByMeTitle, next: t.blockedByMeNext } : { title: t.closedTitle, next: t.blockedNext };
   }
-  if (reason === "org_suspended") {
-    return {
-      title: "No new messages while an organisation in this conversation is suspended",
-      next: "Messages can be sent again once the organisation is reinstated. The history stays here.",
-    };
-  }
-  return viewer.kind === "worker"
-    ? {
-        title: "This conversation is closed for new messages",
-        next: "You withdrew from this or closed your account. Apply again to talk to the employer. The history stays here.",
-      }
-    : {
-        title: "This conversation is closed for new messages",
-        next: "The candidate withdrew or closed their account. You can still read the history.",
-      };
+  if (reason === "org_suspended") return { title: t.suspendedTitle, next: t.suspendedNext };
+  return { title: t.closedTitle, next: viewer.kind === "worker" ? t.workerClosedNext : t.organizationClosedNext };
 }
 
 export function parseReadOnlyReason(value: string | null): ConversationSummary["readOnlyReason"] {
@@ -141,10 +116,11 @@ export function conversationCursor({ lastMessageAt, id }: Pick<ConversationSumma
 // How the thread names the sender of a message (FR-P1 AC5, AC11): "You", the candidate by name, a member with the
 // organisation; "Former member" and "Deleted user" once the account is gone; an employer the partner may not know yet
 // stays unnamed.
-export function senderLabel({ mine, senderKind, senderName, senderOrganizationName, senderErased }: MessageItem): string {
-  if (mine) return "You";
-  if (senderKind === "worker") return senderErased ? "Deleted user" : (senderName ?? FORMER_CANDIDATE);
-  const person = senderErased ? "Former member" : senderName;
+export function senderLabel({ mine, senderKind, senderName, senderOrganizationName, senderErased }: MessageItem, lang: Locale): string {
+  const t = messagingPresentMessages(lang);
+  if (mine) return t.you;
+  if (senderKind === "worker") return senderErased ? t.deletedUser : (senderName ?? formerCandidate(lang));
+  const person = senderErased ? t.formerMember : senderName;
   if (person && senderOrganizationName) return `${person}, ${senderOrganizationName}`;
-  return person ?? employerLabel(senderOrganizationName);
+  return person ?? employerLabel(senderOrganizationName, lang);
 }

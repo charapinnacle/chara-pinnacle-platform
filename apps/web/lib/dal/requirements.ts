@@ -24,12 +24,12 @@ export type RequirementSummary = {
   workersNeeded: number;
   cityRegion: string;
   country: string;
+  countryCode: string;
   status: Enums["requirement_status"];
   createdAt: string;
 };
 
 export type Requirement = RequirementSummary & {
-  countryCode: string;
   // The destinations next to the main country, by name (FR-M4).
   destinations: { code: string; name: string }[];
   industry: string;
@@ -67,7 +67,7 @@ export async function listRequirements(
   const supabase = await createClient();
   let query = supabase
     .from("workforce_requirements")
-    .select("id, title, workers_needed, city_region, status, created_at, countries!workforce_requirements_country_code_fkey(name)")
+    .select("id, title, workers_needed, country_code, city_region, status, created_at, countries!workforce_requirements_country_code_fkey(name)")
     .eq("organization_id", organizationId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -83,6 +83,7 @@ export async function listRequirements(
     workersNeeded: row.workers_needed,
     cityRegion: row.city_region,
     country: row.countries?.name ?? "",
+    countryCode: row.country_code,
     status: row.status,
     createdAt: row.created_at,
   }));

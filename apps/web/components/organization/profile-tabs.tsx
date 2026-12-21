@@ -3,9 +3,10 @@
 import { Circle, CircleCheck, CircleDot } from "lucide-react";
 import { Children, useEffect, useRef, useState } from "react";
 import type { ProfileSectionLink, SectionStatus } from "@/components/organization/profile-sections";
+import { textDirection } from "@/lib/i18n/locale";
+import { orgWorkforceMessages } from "@/lib/i18n/messages/company/org-workforce";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
-
-const statusText: Record<SectionStatus, string> = { done: "done", todo: "needs your attention", optional: "optional" };
 
 function StatusIcon({ status }: { status: SectionStatus }) {
   if (status === "done") return <CircleCheck aria-hidden className="size-4 shrink-0 text-success-foreground" />;
@@ -28,6 +29,8 @@ export function ProfileTabs({
   initial?: string;
   children: React.ReactNode;
 }) {
+  const lang = useLang();
+  const t = orgWorkforceMessages(lang);
   const panels = Children.toArray(children);
   const [active, setActive] = useState(initial ?? sections[0].headingId);
   const root = useRef<HTMLDivElement>(null);
@@ -52,9 +55,12 @@ export function ProfileTabs({
     if (focus) tabs.current[index]?.focus();
   }
 
+  // The arrow keys follow the screen: in an RTL page the next tab is to the left.
+  const forward = textDirection(lang) === "rtl" ? -1 : 1;
+
   function onKeyDown(event: React.KeyboardEvent, index: number) {
     const last = sections.length - 1;
-    const next = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
+    const next = { ArrowDown: index + 1, ArrowRight: index + forward, ArrowUp: index - 1, ArrowLeft: index - forward, Home: 0, End: last }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     open(next < 0 ? last : next > last ? 0 : next, true);
@@ -64,7 +70,7 @@ export function ProfileTabs({
     <div ref={root} className="grid scroll-mt-8 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
       <div
         role="tablist"
-        aria-label="Sections of the workforce profile"
+        aria-label={t.sectionsLabel}
         aria-orientation="vertical"
         className="-mx-4 flex gap-2 overflow-x-auto px-4 [contain:inline-size] lg:sticky lg:top-8 lg:mx-0 lg:grid lg:gap-1 lg:overflow-visible lg:px-0 lg:[contain:none]"
       >
@@ -93,7 +99,7 @@ export function ProfileTabs({
             >
               <StatusIcon status={section.status} />
               {section.title}
-              <span className="sr-only">, {statusText[section.status]}</span>
+              <span className="sr-only">{t.statusSr[section.status]}</span>
             </button>
           );
         })}

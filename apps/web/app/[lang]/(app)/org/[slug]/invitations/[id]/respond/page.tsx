@@ -10,19 +10,25 @@ import { getInvitation } from "@/lib/dal/invitations";
 import { isReleased } from "@/lib/dal/release";
 import { getResponseEligibility } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { invitationInboxMessages } from "@/lib/i18n/messages/network/invitation-inbox";
 import { invitationPath, invitationRespondPath, invitationsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
-export const metadata: Metadata = { title: "Respond to an invitation", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/invitations/[id]/respond">): Promise<Metadata> {
+  return { title: invitationInboxMessages(asLocale((await params).lang)).respondMetaTitle, robots: { index: false } };
+}
 
 // The response form for the requirement of an invitation (FR-O1 AC8: Accept opens it; FR-O2), for every member of the
 // invited company while release 2b is on, even for a private requirement. An invitation of another company, an unknown
 // id and a closed invitation end in the same 404.
 export default async function RespondToInvitationPage({ params }: PageProps<"/[lang]/org/[slug]/invitations/[id]/respond">) {
-  const { lang, slug, id } = await params;
+  const { lang: rawLang, slug, id } = await params;
+  const lang = asLocale(rawLang);
+  const t = invitationInboxMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Respond to an invitation" subject="invitations" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.respondMetaTitle} subject="invitations" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const invitation = await getInvitation(organization.id, parsedId.data);
@@ -34,15 +40,15 @@ export default async function RespondToInvitationPage({ params }: PageProps<"/[l
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Respond to this invitation"
+        title={t.respondTitle}
         description={`${invitation.title} · ${invitation.employerName}`}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Invitations", href: invitationsPath(lang, slug) },
+              { label: t.title, href: invitationsPath(lang, slug) },
               { label: invitation.title, href: invitationPath(lang, slug, invitation.id) },
-              { label: "Respond" },
+              { label: t.respondCrumb },
             ]}
           />
         }

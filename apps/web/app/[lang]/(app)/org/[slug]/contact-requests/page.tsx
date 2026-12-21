@@ -20,7 +20,7 @@ import {
   contactRequestPeriods,
   sentNextStep,
   type ContactRequestPeriods,
-  sentStatusLabels,
+  sentStatusLabel,
   type ContactRequestStatus,
 } from "@/lib/contact-requests/presentation";
 import { listSentContactRequests, type SentContactRequest } from "@/lib/dal/contact-requests";
@@ -29,11 +29,16 @@ import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
 import { getPublicSettings } from "@/lib/dal/settings";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { contactRequestsMessages } from "@/lib/i18n/messages/network/contact-requests";
+import { rich } from "@/lib/i18n/rich";
 import { appealPath, conversationPath, findWorkersPath, orgContactRequestsPath } from "@/lib/routes";
 import { WorkerTabs } from "@/components/layout/section-tabs";
 
 // Nothing about a worker who has not accepted is in the title or the metadata (NFR-S9).
-export const metadata: Metadata = { title: "Contact requests", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/contact-requests">): Promise<Metadata> {
+  return { title: contactRequestsMessages((await params).lang).title, robots: { index: false } };
+}
 
 const cursorSchema = z.object({ at: z.iso.datetime({ offset: true }), id: z.uuid() });
 
@@ -54,48 +59,48 @@ type Names = { occupations: Record<string, string>; countries: Record<string, st
 
 // How the organisation names the worker of a request: by first and last name once the worker accepted, by the card
 // otherwise (FR-Q3 AC7, NFR-S9).
-function workerLabel(request: SentContactRequest, names: Names): string {
+function workerLabel(request: SentContactRequest, names: Names, lang: Locale): string {
   if (request.workerName) return request.workerName;
   if (request.occupationId) return names.occupations[request.occupationId] ?? request.occupationId;
-  return "Worker no longer visible";
+  return contactRequestsMessages(lang).workerGone;
 }
 
 function RequestItem({ request, lang, slug, names, messaging, periods }: {
   request: SentContactRequest;
   periods: ContactRequestPeriods;
-  lang: string;
+  lang: Locale;
   slug: string;
   names: Names;
   messaging: boolean;
 }) {
-  const label = workerLabel(request, names);
+  const t = contactRequestsMessages(lang);
+  const label = workerLabel(request, names, lang);
+  const time = (chunk: string, at: string) => <time dateTime={at}>{chunk}</time>;
   const country = request.currentCountry ? (names.countries[request.currentCountry] ?? request.currentCountry) : null;
   return (
     <Card as="li" padding="lg" className="gap-2">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <h2 className="text-h3 min-w-0 wrap-anywhere">{label}</h2>
-        <StatusBadge status={contactRequestTones[request.status]}>{sentStatusLabels[request.status]}</StatusBadge>
+        <StatusBadge status={contactRequestTones[request.status]}>{sentStatusLabel(request.status, lang)}</StatusBadge>
       </div>
       <p className="text-body text-muted-foreground">
         {[request.headline, country].filter(Boolean).join(" · ")}
-        {request.headline || country ? " · " : ""}Sent <time dateTime={request.createdAt}>{formatDate(request.createdAt)}</time>
-        {request.sentByMe ? " by you" : ""}
+        {request.headline || country ? " · " : ""}
+        {rich((request.sentByMe ? t.sentByYou : t.sent)(formatDate(request.createdAt, lang)), {
+          time: (chunk) => time(chunk, request.createdAt),
+        })}
       </p>
       <p className="text-body leading-relaxed whitespace-pre-line wrap-anywhere">{request.message}</p>
-      {request.jobTitle ? <p className="text-body">Vacancy: {request.jobTitle}</p> : null}
+      {request.jobTitle ? <p className="text-body">{t.vacancy(request.jobTitle)}</p> : null}
       {request.hiddenBy !== null ? (
         <p className="text-small">
-          <strong>Hidden by moderation.</strong> The worker no longer sees this request and cannot answer it.{" "}
-          <TextLink href={appealPath(lang, request.hiddenBy)}>See the reasons and how to appeal</TextLink>
+          <strong>{t.hiddenTitle}</strong> {t.hiddenBody} <TextLink href={appealPath(lang, request.hiddenBy)}>{t.appeal}</TextLink>
         </p>
       ) : null}
       <p className="text-small text-muted-foreground">
-        {sentNextStep(request, periods)}
+        {sentNextStep(request, periods, lang)}
         {request.status === "pending" ? (
-          <>
-            {" "}
-            The request closes on <time dateTime={request.expiresAt}>{formatDate(request.expiresAt)}</time>.
-          </>
+          <> {rich(t.closesOn(formatDate(request.expiresAt, lang)), { time: (chunk) => time(chunk, request.expiresAt) })}</>
         ) : null}
       </p>
       {request.status === "pending" ? (
@@ -110,7 +115,7 @@ function RequestItem({ request, lang, slug, names, messaging, periods }: {
       ) : null}
       {request.status === "accepted" && request.conversationId ? (
         <p>
-          <TextLink href={conversationPath(lang, slug, request.conversationId)}>Open the conversation with {label}</TextLink>
+          <TextLink href={conversationPath(lang, slug, request.conversationId)}>{t.openConversationWithWorker(label)}</TextLink>
         </p>
       ) : request.status === "accepted" && messaging ? (
         <div>
@@ -121,19 +126,13 @@ function RequestItem({ request, lang, slug, names, messaging, periods }: {
   );
 }
 
-const filterLabels: Record<ContactRequestStatus, string> = {
-  pending: "Waiting",
-  accepted: "Accepted",
-  declined: "Declined",
-  expired: "No answer",
-  withdrawn: "Withdrawn",
-};
-
 // The contact requests an organisation sent from Find Workers (FR-Q3 AC7, AC8, AC10; SOP steps Send and Reveal; NFR-U4),
 // for every member while Find Workers is released; owners and admins at aal2, as for applicant data, since an accepted
 // request names the worker. Newest first, 20 a page, with a filter by status in the address.
 export default async function OrganizationContactRequestsPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/contact-requests">) {
-  const [{ lang, slug }, raw] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, raw] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = contactRequestsMessages(lang);
   if (!(await isReleased("release_find_workers"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
   const status = isContactRequestStatus(raw.status) ? raw.status : null;
@@ -141,7 +140,7 @@ export default async function OrganizationContactRequestsPage({ params, searchPa
   const [page, occupations, countries, messaging, settings] = await Promise.all([
     listSentContactRequests(organization.id, { status, cursor }),
     getOccupations(),
-    getCountries(),
+    getCountries(lang),
     isReleased("release_messaging"),
     getPublicSettings(),
   ]);
@@ -155,17 +154,17 @@ export default async function OrganizationContactRequestsPage({ params, searchPa
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Contact requests"
-        description="Requests your organisation sent to workers in Find Workers. A worker's name is shown only after they accept."
-        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Contact requests" }]} />}
+        title={t.title}
+        description={t.orgDescription}
+        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.title }]} />}
       />
       <WorkerTabs lang={lang} slug={slug} current="contact-requests" />
       <TabLinks
-        label="Filter by status"
+        label={t.filterLabel}
         items={filters.map((value) => ({
           key: value ?? "all",
           href: pagePath(lang, slug, value),
-          label: value ? filterLabels[value] : "All",
+          label: t.filters[value ?? "all"],
           current: value === status,
         }))}
       />
@@ -173,16 +172,16 @@ export default async function OrganizationContactRequestsPage({ params, searchPa
         <div role="status">
           <EmptyState
             icon={Handshake}
-            title={status ? "No contact requests with this status" : "No contact requests yet"}
-            description="Send a contact request from a worker's card in Find Workers. The worker decides whether to share their name with you."
+            title={status ? t.emptyFiltered : t.emptyOrgTitle}
+            description={t.emptyOrgDescription}
           >
             <TextLink standalone href={findWorkersPath(lang, slug)}>
-              Find workers
+              {t.findWorkers}
             </TextLink>
           </EmptyState>
         </div>
       ) : (
-        <ul aria-label="Contact requests" className="grid gap-3">
+        <ul aria-label={t.title} className="grid gap-3">
           {page.items.map((request) => (
             <RequestItem key={request.id} request={request} lang={lang} slug={slug} names={names} messaging={messaging} periods={periods} />
           ))}
@@ -191,12 +190,12 @@ export default async function OrganizationContactRequestsPage({ params, searchPa
       <div className="flex flex-wrap gap-x-6">
         {page.nextCursor ? (
           <TextLink standalone href={pagePath(lang, slug, status, page.nextCursor)}>
-            Show older requests
+            {t.older}
           </TextLink>
         ) : null}
         {cursor ? (
           <TextLink standalone href={pagePath(lang, slug, status)}>
-            Back to the newest
+            {t.newest}
           </TextLink>
         ) : null}
       </div>

@@ -6,9 +6,11 @@ import { NewBadge } from "@/components/applicants/new-badge";
 import { READ_ONLY_REASON_ID } from "@/components/billing/read-only-plan";
 import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
-import { applicationStatusLabels, FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { applicationStatusLabel, formerCandidate } from "@/lib/applications/presentation";
 import type { ApplicantRow } from "@/lib/dal/applicant-list";
 import { formatShortDate } from "@/lib/i18n/format";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 type Status = ApplicantRow["status"];
@@ -29,10 +31,12 @@ export const moveButtonId = (id: string) => `move-${id}`;
 // card may go to, the arrow keys choose one, Enter applies it and Escape closes it. A final card has nothing to move to,
 // so it has no button and cannot be dragged; a frozen board (a lapsed organisation) keeps the button aria-disabled, not disabled, so the reason is announced.
 export function BoardCard({ row, href, targets, frozen, onMove, onDragStart, onDragEnd }: BoardCardProps) {
+  const lang = useLang();
+  const t = applicantsBoardMessages(lang);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
-  const name = row.candidateName ?? FORMER_CANDIDATE;
+  const name = row.candidateName ?? formerCandidate(lang);
   const draggable = !frozen && targets.length > 0;
 
   useEffect(() => {
@@ -69,12 +73,12 @@ export function BoardCard({ row, href, targets, frozen, onMove, onDragStart, onD
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium wrap-anywhere">
         <SelectApplicant id={row.id} name={name} />
         <TextLink href={href}>{name}</TextLink>
-        {row.status === "applied" ? <NewBadge /> : null}
+        {row.status === "applied" ? <NewBadge label={t.newBadge} /> : null}
       </p>
       <p className="text-small text-muted-foreground">
-        <time dateTime={row.appliedAt}>{formatShortDate(row.appliedAt)}</time>
+        <time dateTime={row.appliedAt}>{formatShortDate(row.appliedAt, lang)}</time>
         {" · "}
-        {row.completeness} % · {row.documents} {row.documents === 1 ? "document" : "documents"}
+        {row.completeness} % · {t.documents(row.documents)}
       </p>
       {targets.length > 0 ? (
         <div
@@ -90,7 +94,7 @@ export function BoardCard({ row, href, targets, frozen, onMove, onDragStart, onD
             type="button"
             aria-disabled={frozen || undefined}
             aria-describedby={frozen ? READ_ONLY_REASON_ID : undefined}
-            aria-label={`Move ${name}`}
+            aria-label={t.moveName(name)}
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => {
@@ -98,13 +102,13 @@ export function BoardCard({ row, href, targets, frozen, onMove, onDragStart, onD
             }}
             className="min-h-11 rounded-lg border border-input bg-card px-3 text-small font-medium hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           >
-            Move
+            {t.move}
           </button>
           {open ? (
             <ul
               ref={menu}
               role="menu"
-              aria-label={`Move ${name} to`}
+              aria-label={t.moveNameTo(name)}
               className="absolute start-0 top-full z-10 mt-1 grid min-w-44 gap-0.5 rounded-lg border bg-card p-1 shadow-card"
             >
               {targets.map((target) => (
@@ -118,7 +122,7 @@ export function BoardCard({ row, href, targets, frozen, onMove, onDragStart, onD
                       onMove(row, target);
                     }}
                   >
-                    {applicationStatusLabels[target]}
+                    {applicationStatusLabel(target, lang)}
                   </button>
                 </li>
               ))}

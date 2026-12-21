@@ -12,7 +12,8 @@ import { InputField } from "@/components/forms/form-field";
 import { SelectField } from "@/components/forms/select-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { startCheckout } from "@/lib/actions/billing";
-import { oneTrialRule } from "@/lib/billing/presentation";
+import { billingFormsMessages } from "@/lib/i18n/messages/company/billing-forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { checkoutFormSchema, type CheckoutFormInput } from "@/lib/validation/billing";
 
 type CheckoutFormProps = {
@@ -43,8 +44,11 @@ export function CheckoutForm({
   countries,
   defaults,
 }: CheckoutFormProps) {
+  const lang = useLang();
+  const messages = billingFormsMessages(lang);
+  const t = messages.checkout;
   const form = useForm<CheckoutFormInput>({
-    resolver: zodResolver(checkoutFormSchema),
+    resolver: zodResolver(checkoutFormSchema(lang)),
     defaultValues: { ...defaults, termsAccepted: false },
     shouldFocusError: false,
   });
@@ -54,13 +58,13 @@ export function CheckoutForm({
   useEffect(() => {
     setValue("termsAccepted", false);
   }, [disclosedTrialDays, setValue]);
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "Could not start the checkout" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.couldNotStart });
 
   function onSubmit(values: CheckoutFormInput) {
     return submit(
       () => startCheckout({ ...values, slug, planCode, termsVersion, disclosedTrialDays }),
       (result) => {
-        if (result.message) toastError("Could not start the checkout", result.message);
+        if (result.message) toastError(t.couldNotStart, result.message);
       },
     );
   }
@@ -72,24 +76,24 @@ export function CheckoutForm({
         control={control}
         name="billingCountry"
         id={ids.billingCountry}
-        label="Billing country"
-        placeholder="Choose a country"
+        label={t.billingCountry}
+        placeholder={t.chooseCountry}
         options={countries}
       />
       <InputField
         control={control}
         name="vatId"
         id={ids.vatId}
-        label="VAT ID"
-        description="For example DE123456789. Enter it, or the registration number, or both."
+        label={t.vatId}
+        description={t.vatIdHint}
         autoComplete="off"
       />
       <InputField
         control={control}
         name="registrationNumber"
         id={ids.registrationNumber}
-        label="Company registration number"
-        description={oneTrialRule}
+        label={t.registrationNumber}
+        description={messages.oneTrialRule}
         autoComplete="off"
       />
       <ConsentList>
@@ -106,7 +110,7 @@ export function CheckoutForm({
         />
       </ConsentList>
       <FormButton type="submit" busy={formState.isSubmitting} disabled={!accepted}>
-        {formState.isSubmitting ? "Continuing to payment..." : "Continue to payment"}
+        {formState.isSubmitting ? t.continuing : t.continue}
       </FormButton>
     </form>
   );

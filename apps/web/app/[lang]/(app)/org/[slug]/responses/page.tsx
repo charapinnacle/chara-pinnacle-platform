@@ -10,29 +10,35 @@ import { organizationCrumb } from "@/lib/app/navigation";
 import { getCountries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { responsePageMessages } from "@/lib/i18n/messages/network/response-pages";
 import { ResponseTabs } from "@/components/layout/section-tabs";
 
-export const metadata: Metadata = { title: "Responses", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/responses">): Promise<Metadata> {
+  return { title: responsePageMessages((await params).lang).responses, robots: { index: false } };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // The responses a recruitment or staffing company sent (FR-O2 pages, NFR-U4), for every member while release 2b is on,
 // rendered per request with the page in the address.
 export default async function ResponsesPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/responses">) {
-  const [{ lang, slug }, raw] = await Promise.all([params, searchParams]);
+  const [{ lang: langParam, slug }, raw] = await Promise.all([params, searchParams]);
+  const lang = asLocale(langParam);
+  const t = responsePageMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
   const submissions = await isReleased("release_candidate_submissions");
-  if (organization.suspended) return <SuspendedOrganization title="Responses" subject="responses" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.responses} subject="responses" />;
   const cursor = typeof raw.cursor === "string" && UUID.test(raw.cursor) ? raw.cursor : null;
-  const countries = await getCountries();
+  const countries = await getCountries(lang);
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Responses"
-        description="The responses your company sent to job orders and invitations, newest first. Open one to read, change or withdraw it."
-        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Responses" }]} />}
+        title={t.responses}
+        description={t.myResponsesIntro}
+        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.responses }]} />}
       />
       <ResponseTabs lang={lang} slug={slug} current="responses" submissions={submissions} />
       <Suspense key={cursor ?? "first"} fallback={<LoadingSkeleton rows={4} />}>

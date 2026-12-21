@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { openConversation, type OpenConversationResult } from "@/lib/actions/messaging";
+import { messagingThreadMessages } from "@/lib/i18n/messages/network/messaging-thread";
+import { useLang } from "@/lib/i18n/use-lang";
 import type { PageContext } from "@/lib/validation/messaging";
 
 type MessageButtonProps = {
@@ -19,8 +21,9 @@ type MessageButtonProps = {
 // The "Message" action of a context page (FR-P1 AC1, SOP P2-26 step Open): opens the conversation of the context, or the
 // one already open, and goes to it.
 export function MessageButton({ contextType, contextId, slug, recipient }: MessageButtonProps) {
+  const t = messagingThreadMessages(useLang()).button;
   const pathname = usePathname();
-  const { pending, run } = useActionCall("The conversation could not be opened");
+  const { pending, run } = useActionCall(t.openFailed);
 
   function open() {
     run(async () => {
@@ -32,7 +35,8 @@ export function MessageButton({ contextType, contextId, slug, recipient }: Messa
   return (
     <FormButton type="button" variant="secondary" className="w-full sm:w-auto" busy={pending} onClick={open}>
       <MessageSquare aria-hidden className="size-4" />
-      Message<span className="sr-only normal-case"> {recipient}</span>
+      <span aria-hidden>{t.message}</span>
+      <span className="sr-only normal-case">{t.messageTo(recipient)}</span>
     </FormButton>
   );
 }

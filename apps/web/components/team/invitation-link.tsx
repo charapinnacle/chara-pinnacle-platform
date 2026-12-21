@@ -7,7 +7,11 @@ import { controlClassName } from "@/components/forms/control-class";
 import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
 import { formatDate } from "@/lib/i18n/format";
-import { roleLabels, type MemberRole } from "@/lib/validation/team";
+import { orgTeamMessages } from "@/lib/i18n/messages/company/org-team";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
+import type { MemberRole } from "@/lib/validation/team";
 
 type InvitationLinkProps = {
   path: string;
@@ -20,6 +24,8 @@ type InvitationLinkProps = {
 // The link holds the only copy of the token outside the invitee's inbox, so it is shown here and never again.
 export function InvitationLink({ path, email, role, expiresAt, onDone }: InvitationLinkProps) {
   const [copied, setCopied] = useState(false);
+  const lang = useLang();
+  const t = orgTeamMessages(lang);
   const link = `${window.location.origin}${path}`;
 
   async function copy() {
@@ -27,25 +33,26 @@ export function InvitationLink({ path, email, role, expiresAt, onDone }: Invitat
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch {
-      toastError("Could not copy the link", "Select the link and copy it by hand.");
+      toastError(t.couldNotCopy, t.copyByHand);
     }
   }
 
   return (
     <div className="grid gap-4">
       <Notice tone="info" role="status">
-        We are emailing the invitation to {email}. If it does not arrive, copy the link now and send it to them yourself: it is shown only once.
+        {rich(t.emailing(email), { email: (chunk) => <span dir="ltr">{chunk}</span> })}
       </Notice>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body">
-        <dt className="text-muted-foreground">Role</dt>
-        <dd>{roleLabels[role]}</dd>
-        <dt className="text-muted-foreground">Expires on</dt>
-        <dd>{formatDate(expiresAt)}</dd>
+        <dt className="text-muted-foreground">{t.role}</dt>
+        <dd>{formsMessages(lang).memberRoles[role]}</dd>
+        <dt className="text-muted-foreground">{t.expiresOn}</dt>
+        <dd>{formatDate(expiresAt, lang)}</dd>
       </dl>
       <input
         readOnly
         autoFocus
-        aria-label="Invitation link"
+        aria-label={t.invitationLink}
+        dir="ltr"
         value={link}
         onFocus={(event) => event.currentTarget.select()}
         className={`h-12 w-full min-w-0 border ${controlClassName}`}
@@ -53,10 +60,10 @@ export function InvitationLink({ path, email, role, expiresAt, onDone }: Invitat
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" className="w-full" onClick={copy}>
           {copied ? <Check aria-hidden className="size-4" /> : <Copy aria-hidden className="size-4" />}
-          {copied ? "Copied" : "Copy link"}
+          {copied ? t.copied : t.copyLink}
         </FormButton>
         <FormButton type="button" onClick={onDone}>
-          Done
+          {t.done}
         </FormButton>
       </div>
     </div>

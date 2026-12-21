@@ -12,6 +12,7 @@ const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const refreshShellMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/app/refresh-shell", () => ({ refreshAppShell: refreshShellMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: requireUserMock, requireOrgRole: requireOrgRoleMock }));

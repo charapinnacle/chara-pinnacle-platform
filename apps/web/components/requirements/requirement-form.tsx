@@ -23,18 +23,22 @@ import { agencyWorkRulesFor, type AgencyWorkRule } from "@/lib/compliance/agency
 import { saveRequirement } from "@/lib/actions/requirements";
 import type { OccupationItem, ReferenceItem } from "@/lib/dal/reference";
 import type { MultiCountryPlan } from "@/lib/dal/requirements";
-import { formatCount } from "@/lib/i18n/format";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { requirementFormTexts } from "@/lib/i18n/messages/network/requirement-form";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { requirementValidation } from "@/lib/i18n/messages/network/requirement-validation";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 import { toOptions } from "@/lib/reference-options";
 import { requirementDraftKey } from "@/lib/requirements/draft-keys";
 import { clearRequirementDraft, readRequirementDraft, writeRequirementDraft } from "@/lib/requirements/drafts";
 import { ADDITIONAL_COUNTRIES_MAX, multiCountryText } from "@/lib/requirements/limits";
-import { employmentTypeOptions, recruitmentPreferenceOptions, salaryPeriodOptions } from "@/lib/validation/job";
+import { employmentTypeOptionsIn, recruitmentPreferenceOptionsIn, salaryPeriodOptionsIn } from "@/lib/validation/job";
 import {
   emptyRequirementForm,
   OCCUPATIONS_MAX,
-  partnerNeedOptions,
-  PROHIBITED_CRITERION,
+  partnerNeeds,
   requirementFormSchema,
   type RequirementFormInput,
   type RequirementFormValues,
@@ -106,12 +110,20 @@ export function RequirementForm({
   agencyWorkRules,
   edit,
 }: RequirementFormProps) {
+  const lang = useLang();
+  const t = requirementFormTexts(lang);
+  const newTabLabel = formsMessages(lang).opensInNewTab;
+  const platformRulesLink = (chunk: string) => (
+    <LegalLink lang={lang} slug="platform-rules" newTabLabel={newTabLabel}>
+      {chunk}
+    </LegalLink>
+  );
   const form = useForm<RequirementFormInput, unknown, RequirementFormValues>({
-    resolver: zodResolver(requirementFormSchema()),
+    resolver: zodResolver(requirementFormSchema(lang)),
     defaultValues: edit?.values ?? emptyRequirementForm,
   });
   const { control, formState, handleSubmit } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: "Could not save the workforce requirement" });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const router = useRouter();
   const [removed, setRemoved] = useState("");
 
@@ -123,7 +135,7 @@ export function RequirementForm({
   const rows = useWatch({ control, name: "occupations" });
   const workers = useWatch({ control, name: "workersNeeded" });
   const total = rows.reduce((sum, row) => sum + (/^\d+$/.test(row.quantity.trim()) ? Number(row.quantity.trim()) : 0), 0);
-  const rowName = (index: number) => labelOf.get(rows[index]?.occupation ?? "") ?? `occupation ${index + 1}`;
+  const rowName = (index: number) => labelOf.get(rows[index]?.occupation ?? "") ?? t.occupationFallback(index + 1);
   const countryOptions = useMemo(() => toOptions(countries), [countries]);
   const countryName = useMemo(() => new Map(countries.map(({ code, name }) => [code, name])), [countries]);
   const destinations = useWatch({ control, name: "destinations" });
@@ -138,7 +150,7 @@ export function RequirementForm({
         )
       : [];
   const destinationName = (index: number) =>
-    countryName.get(destinations[index]?.country ?? "") ?? `destination country ${index + 1}`;
+    countryName.get(destinations[index]?.country ?? "") ?? t.destinationFallback(index + 1);
   const [occupationKeys, setOccupationKeys] = useState(() => rowKeys(rows.length));
   const [destinationKeys, setDestinationKeys] = useState(() => rowKeys(destinations.length));
 
@@ -206,7 +218,7 @@ export function RequirementForm({
     const label = rowName(index);
     setOccupationKeys((keys) => keys.filter((_, i) => i !== index));
     form.setValue("occupations", form.getValues("occupations").filter((_, i) => i !== index), listChange());
-    setRemoved(`Removed ${label}`);
+    setRemoved(t.removed(label));
     requestAnimationFrame(() => form.setFocus(`occupations.${Math.max(index - 1, 0)}.occupation`));
   }
 
@@ -214,7 +226,7 @@ export function RequirementForm({
     const label = destinationName(index);
     setDestinationKeys((keys) => keys.filter((_, i) => i !== index));
     form.setValue("destinations", form.getValues("destinations").filter((_, i) => i !== index), listChange());
-    setRemoved(`Removed ${label}`);
+    setRemoved(t.removed(label));
     requestAnimationFrame(() =>
       index > 0 ? form.setFocus(`destinations.${index - 1}.country`) : document.getElementById("requirement-add-destination")?.focus(),
     );
@@ -234,11 +246,11 @@ export function RequirementForm({
       (result) => {
         if (result.savedHref) {
           if (!edit) clearRequirementDraft(draftKey);
-          toast({ title: edit ? "Workforce requirement saved" : "Draft saved" });
+          toast({ title: edit ? t.savedEdit : t.savedDraft });
           router.push(result.savedHref);
           return;
         }
-        if (result.message) toastError("Could not save the workforce requirement", result.message);
+        if (result.message) toastError(t.failure, result.message);
         const [first] = Object.keys(result.errors ?? {});
         if (first) focusField(first);
       },
@@ -281,48 +293,55 @@ export function RequirementForm({
   return (
     <form noValidate className="grid gap-8" onSubmit={handleSubmit(onValid)}>
       <ErrorSummary items={summaryItems<FieldValues>(errors, summaryIds)} onSelect={focusField} />
-      <Notice tone="info">
-        A workforce requirement describes one need for a group of workers; candidates do not apply to it. It must follow the{" "}
-        <LegalLink slug="platform-rules" newTabLabel="(opens in a new tab)">
-          Platform Rules
-        </LegalLink>{" "}
-        and may not ask for gender, age, nationality, religion, marital status or other personal characteristics.
-      </Notice>
+      <Notice tone="info">{rich(t.intro, { link: platformRulesLink })}</Notice>
 
       <fieldset className="grid gap-6">
-        <legend className="mb-4 text-h2">Workers and place</legend>
+        <legend className="mb-4 text-h2">{t.legends.workersAndPlace}</legend>
         <InputField
           control={control}
           name="title"
           id={ids.title}
-          label="Title (optional)"
-          description="Leave it empty and we write one from the workers, the occupations and the place."
+          label={t.titleOptional}
+          description={t.titleHint}
           autoComplete="off"
         />
-        <InputField control={control} name="workersNeeded" id={ids.workersNeeded} label="Number of workers" inputMode="numeric" />
-        <ComboboxField control={control} name="country" id={ids.country} label="Country" placeholder="Choose a country" options={countryOptions} />
+        <InputField control={control} name="workersNeeded" id={ids.workersNeeded} label={t.numberOfWorkers} inputMode="numeric" />
+        <ComboboxField
+          control={control}
+          name="country"
+          id={ids.country}
+          label={t.country}
+          placeholder={t.countryPlaceholder}
+          options={countryOptions}
+        />
         <ComboboxField
           control={control}
           name="cityRegion"
           id={ids.cityRegion}
-          label="City or region"
-          placeholder="Type a city or region"
-          emptyText="No suggestion"
+          label={t.cityRegion}
+          placeholder={t.cityPlaceholder}
+          emptyText={t.noSuggestion}
           options={cities}
           maxLength={100}
           prefiltered
           freeText
         />
-        <ComboboxField control={control} name="industry" id={ids.industry} label="Industry" placeholder="Choose an industry" options={toOptions(industries)} />
+        <ComboboxField
+          control={control}
+          name="industry"
+          id={ids.industry}
+          label={t.industry}
+          placeholder={t.industryPlaceholder}
+          options={toOptions(industries)}
+        />
       </fieldset>
 
       <fieldset className="grid gap-4" aria-describedby={destinationsError ? "requirement-destinations-error" : undefined}>
         <legend id="requirement-destinations-heading" tabIndex={-1} className="mb-2 text-h2">
-          Further destination countries
+          {t.legends.furtherDestinations}
         </legend>
         <p className="text-small text-muted-foreground">
-          The country above is the main destination.
-          {multiCountry.allowed ? ` If the workers are needed in several countries, add up to ${ADDITIONAL_COUNTRIES_MAX} more.` : null}
+          {multiCountry.allowed ? t.mainDestinationMore(ADDITIONAL_COUNTRIES_MAX) : t.mainDestination}
         </p>
         {destinationKeys.length > 0 ? (
           <ul className="grid gap-4">
@@ -332,19 +351,19 @@ export function RequirementForm({
                   control={control}
                   name={`destinations.${index}.country`}
                   id={destinationId(index)}
-                  label={`Destination country ${index + 2}`}
-                  placeholder="Choose a country"
+                  label={t.destinationLabel(index + 2)}
+                  placeholder={t.countryPlaceholder}
                   options={countryOptions}
                 />
                 <FormButton
                   type="button"
                   variant="secondary"
                   className="gap-1.5 sm:mt-7"
-                  aria-label={`Remove ${destinationName(index)}`}
+                  aria-label={formsMessages(lang).remove(destinationName(index))}
                   onClick={() => removeDestination(index)}
                 >
                   <X aria-hidden className="size-4" />
-                  Remove
+                  {t.remove}
                 </FormButton>
               </li>
             ))}
@@ -366,16 +385,14 @@ export function RequirementForm({
               onClick={addDestination}
             >
               <Plus aria-hidden className="size-4" />
-              Add destination country
+              {t.addDestination}
             </FormButton>
           </div>
         ) : (
           <Notice tone="info">
-            {multiCountryText(multiCountry.planName)}{" "}
-            {destinationKeys.length > 0
-              ? `Remove the further destinations to ${!edit || edit.status === "draft" ? "publish" : "reopen"} this requirement on your plan. `
-              : null}
-            <TextLink href={billingHref}>Upgrade</TextLink>
+            {multiCountryText(multiCountry.planName, lang)}{" "}
+            {destinationKeys.length > 0 ? `${!edit || edit.status === "draft" ? t.removeToPublish : t.removeToReopen} ` : null}
+            <TextLink href={billingHref}>{t.upgrade}</TextLink>
           </Notice>
         )}
       </fieldset>
@@ -384,10 +401,8 @@ export function RequirementForm({
         className="grid gap-4"
         aria-describedby={listError ? "requirement-occupations-total requirement-occupations-error" : "requirement-occupations-total"}
       >
-        <legend className="mb-2 text-h2">Occupations</legend>
-        <p className="text-small text-muted-foreground">
-          One to {OCCUPATIONS_MAX} occupations from the ISCO-08 list. The quantities add up to the number of workers.
-        </p>
+        <legend className="mb-2 text-h2">{t.legends.occupations}</legend>
+        <p className="text-small text-muted-foreground">{t.occupationsHint(OCCUPATIONS_MAX)}</p>
         <ul className="grid gap-4">
           {occupationKeys.map((key, index) => (
             <li key={key} className="grid gap-4 rounded-xl border p-card sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-start">
@@ -395,16 +410,16 @@ export function RequirementForm({
                 control={control}
                 name={`occupations.${index}.occupation`}
                 id={occupationId(index)}
-                label={`Occupation ${index + 1}`}
-                placeholder="Search for an occupation"
-                emptyText="No matching occupation"
+                label={t.occupationLabel(index + 1)}
+                placeholder={t.occupationPlaceholder}
+                emptyText={t.noOccupation}
                 options={occupationOptions}
               />
               <InputField
                 control={control}
                 name={`occupations.${index}.quantity`}
                 id={quantityId(index)}
-                label={`Quantity of ${rowName(index)}`}
+                label={t.quantityOf(rowName(index))}
                 inputMode="numeric"
               />
               {occupationKeys.length > 1 ? (
@@ -412,20 +427,18 @@ export function RequirementForm({
                   type="button"
                   variant="secondary"
                   className="gap-1.5 sm:mt-7"
-                  aria-label={`Remove ${rowName(index)}`}
+                  aria-label={formsMessages(lang).remove(rowName(index))}
                   onClick={() => removeRow(index)}
                 >
                   <X aria-hidden className="size-4" />
-                  Remove
+                  {t.remove}
                 </FormButton>
               ) : null}
             </li>
           ))}
         </ul>
         <p id="requirement-occupations-total" aria-live="polite" className="text-small text-muted-foreground">
-          {workersCount === null
-            ? `Total: ${formatCount(total)} workers`
-            : `Total: ${formatCount(total)} of ${formatCount(workersCount)} workers`}
+          {workersCount === null ? t.total(total) : t.totalOf(total, workersCount)}
         </p>
         <p aria-live="polite" className="sr-only">
           {removed}
@@ -444,114 +457,108 @@ export function RequirementForm({
             onClick={addRow}
           >
             <Plus aria-hidden className="size-4" />
-            Add occupation
+            {t.addOccupation}
           </FormButton>
         </div>
       </fieldset>
 
       <fieldset className="grid gap-6">
-        <legend className="mb-4 text-h2">Work</legend>
+        <legend className="mb-4 text-h2">{t.legends.work}</legend>
         <TextareaField
           control={control}
           name="skills"
           id={ids.skills}
-          label="Skills (optional)"
-          description="Up to 1,000 characters, for example MIG/MAG welding, blueprint reading."
+          label={t.skillsOptional}
+          description={t.skillsHint}
         />
-        {formState.errors.skills?.message === PROHIBITED_CRITERION ? (
-          <Notice tone="error">
-            Describe the work and the skills it needs. See the{" "}
-            <LegalLink slug="platform-rules" newTabLabel="(opens in a new tab)">
-              Platform Rules
-            </LegalLink>
-            .
-          </Notice>
+        {formState.errors.skills?.message === requirementValidation(lang).prohibitedCriterion ? (
+          <Notice tone="error">{rich(t.prohibitedNotice, { link: platformRulesLink })}</Notice>
         ) : null}
-        <InputField control={control} name="experienceYears" id={ids.experienceYears} label="Experience in years (optional)" inputMode="numeric" />
-        <InputField control={control} name="startDate" id={ids.startDate} label="Start date" type="date" />
+        <InputField control={control} name="experienceYears" id={ids.experienceYears} label={t.experienceOptional} inputMode="numeric" />
+        <InputField control={control} name="startDate" id={ids.startDate} label={t.startDate} type="date" />
         <InputField
           control={control}
           name="durationMonths"
           id={ids.durationMonths}
-          label="Project duration in months (optional)"
-          description="Leave it empty for permanent or open-ended work."
+          label={t.durationOptional}
+          description={t.durationHint}
           inputMode="numeric"
         />
         <SelectField
           control={control}
           name="employmentType"
           id={ids.employmentType}
-          label="Employment type"
-          placeholder="Choose an employment type"
-          options={employmentTypeOptions}
+          label={t.employmentType}
+          placeholder={t.employmentTypePlaceholder}
+          options={employmentTypeOptionsIn(lang)}
         />
       </fieldset>
 
       <fieldset className="grid gap-6 sm:grid-cols-2">
-        <legend className="mb-4 text-h2">Salary or budget (optional)</legend>
-        <InputField control={control} name="salaryMin" id={ids.salaryMin} label="Salary minimum" inputMode="decimal" />
-        <InputField control={control} name="salaryMax" id={ids.salaryMax} label="Salary maximum" inputMode="decimal" />
+        <legend className="mb-4 text-h2">{t.legends.salary}</legend>
+        <InputField control={control} name="salaryMin" id={ids.salaryMin} label={t.salaryMin} inputMode="decimal" />
+        <InputField control={control} name="salaryMax" id={ids.salaryMax} label={t.salaryMax} inputMode="decimal" />
         <ComboboxField
           control={control}
           name="salaryCurrency"
           id={ids.salaryCurrency}
-          label="Currency"
-          placeholder="Choose a currency"
+          label={t.currency}
+          placeholder={t.currencyPlaceholder}
           options={currencies.map(({ code, name }) => ({ value: code, label: `${code} · ${name}` }))}
         />
         <SelectField
           control={control}
           name="salaryPeriod"
           id={ids.salaryPeriod}
-          label="Pay period"
-          placeholder="Choose a pay period"
-          options={salaryPeriodOptions}
+          label={t.payPeriod}
+          placeholder={t.payPeriodPlaceholder}
+          options={salaryPeriodOptionsIn(lang)}
         />
       </fieldset>
 
       <fieldset className="grid">
-        <legend className="mb-4 text-h2">Support</legend>
+        <legend className="mb-4 text-h2">{t.legends.support}</legend>
         <CheckboxField control={control} name="accommodation" id={ids.accommodation}>
-          Accommodation provided
+          {t.accommodation}
         </CheckboxField>
         <CheckboxField control={control} name="workPermitSupport" id={ids.workPermitSupport}>
-          Work permit support offered
+          {t.workPermit}
         </CheckboxField>
         <CheckboxField control={control} name="visaSupport" id={ids.visaSupport}>
-          Visa support offered
+          {t.visa}
         </CheckboxField>
       </fieldset>
 
       <fieldset className="grid gap-6">
-        <legend className="mb-4 text-h2">Recruitment</legend>
+        <legend className="mb-4 text-h2">{t.legends.recruitment}</legend>
         <SelectField
           control={control}
           name="recruitmentPreference"
           id={ids.recruitmentPreference}
-          label="Recruitment preference"
-          placeholder="Choose a recruitment preference"
-          options={recruitmentPreferenceOptions}
+          label={t.recruitmentPreference}
+          placeholder={t.recruitmentPreferencePlaceholder}
+          options={recruitmentPreferenceOptionsIn(lang)}
         />
         <SelectField
           control={control}
           name="partnerNeed"
           id={ids.partnerNeed}
-          label="Need workforce partners?"
-          placeholder="Choose an answer"
-          options={partnerNeedOptions}
+          label={t.partnerNeed}
+          placeholder={t.partnerNeedPlaceholder}
+          options={partnerNeeds.map((value) => ({ value, label: requirementLabels(lang).partnerNeeds[value] }))}
         />
         <AgencyWorkNotice rules={staffingRules} />
       </fieldset>
 
       <div className="grid gap-3">
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : edit ? "Save changes" : "Save draft"}
+          {formState.isSubmitting ? t.saving : edit ? t.saveChanges : t.saveDraft}
         </FormButton>
         {edit ? null : (
           <p className="text-small text-muted-foreground">
-            What you enter is kept in this browser tab until you save it.{" "}
+            {t.keptInTab}{" "}
             <button type="button" className={cn("cursor-pointer", textLinkVariants())} onClick={clearForm}>
-              Clear the form
+              {t.clearForm}
             </button>
           </p>
         )}

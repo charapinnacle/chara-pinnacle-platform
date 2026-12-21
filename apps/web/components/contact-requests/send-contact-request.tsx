@@ -12,7 +12,9 @@ import { SelectField } from "@/components/forms/select-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { sendContactRequest } from "@/lib/actions/contact-requests";
 import { CONTACT_MESSAGE_MAX } from "@/lib/contact-requests/presentation";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { contactRequestFormsMessages } from "@/lib/i18n/messages/network/contact-requests-forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
 import {
   contactRequestFormSchema,
@@ -41,12 +43,13 @@ type SendContactRequestProps = {
 export function SendContactRequest({ slug, cardId, cardLabel, destination, vacancies, fullProfile }: SendContactRequestProps) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const t = contactRequestFormsMessages(useLang()).send;
   return (
     <>
-      <FormButton type="button" className="w-auto" aria-label={`Send contact request: ${cardLabel}`} onClick={() => setOpen(true)}>
-        Send contact request
+      <FormButton type="button" className="w-auto" aria-label={t.buttonLabel(cardLabel)} onClick={() => setOpen(true)}>
+        {t.button}
       </FormButton>
-      <ModalDialog open={open} onClose={close} title="Send a contact request">
+      <ModalDialog open={open} onClose={close} title={t.title}>
         <SendForm slug={slug} cardId={cardId} destination={destination} vacancies={vacancies} fullProfile={fullProfile} onClose={close} />
       </ModalDialog>
     </>
@@ -54,13 +57,16 @@ export function SendContactRequest({ slug, cardId, cardLabel, destination, vacan
 }
 
 function SendForm({ slug, cardId, destination, vacancies, fullProfile, onClose }: Omit<SendContactRequestProps, "cardLabel"> & { onClose: () => void }) {
+  const lang = useLang();
+  const text = contactRequestFormsMessages(lang);
+  const t = text.send;
   const form = useForm<ContactRequestFormInput, undefined, ContactRequestFormOutput>({
-    resolver: zodResolver(contactRequestFormSchema),
+    resolver: zodResolver(contactRequestFormSchema(lang)),
     defaultValues: { message: "", jobId: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The contact request was not sent" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const length = characters(useWatch({ control, name: "message" }));
 
   function onSubmit(values: ContactRequestFormOutput) {
@@ -69,10 +75,7 @@ function SendForm({ slug, cardId, destination, vacancies, fullProfile, onClose }
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({
-          title: "Contact request sent",
-          description: fullProfile ? "The worker decides whether to accept." : "The worker decides whether to share their name with you.",
-        });
+        toast({ title: t.sentTitle, description: fullProfile ? t.sentFull : t.sentCard });
       },
     );
   }
@@ -80,35 +83,30 @@ function SendForm({ slug, cardId, destination, vacancies, fullProfile, onClose }
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ message: MESSAGE_ID, jobId: JOB_ID }} />
-      <p className="text-body leading-relaxed">
-        The worker sees your organisation&apos;s name and your message.{" "}
-        {fullProfile
-          ? "If they accept, a conversation with them opens."
-          : "Their name is shared with you only if they accept, and documents only if they later apply or share them."}
-      </p>
+      <p className="text-body leading-relaxed">{fullProfile ? t.introFull : t.introCard}</p>
       <TextareaField
         control={control}
         name="message"
         id={MESSAGE_ID}
-        label="Message to the worker"
-        description={`${characterCount(length, CONTACT_MESSAGE_MAX)}`}
+        label={t.message}
+        description={characterCount(length, CONTACT_MESSAGE_MAX, lang)}
       />
       {vacancies.length > 0 ? (
         <SelectField
           control={control}
           name="jobId"
           id={JOB_ID}
-          label="Invite to apply to a vacancy (optional)"
-          placeholder="No vacancy"
+          label={t.vacancy}
+          placeholder={t.noVacancy}
           options={vacancies.map(({ id, title }) => ({ value: id, label: title }))}
         />
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {text.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Send request
+          {t.submit}
         </FormButton>
       </div>
     </form>

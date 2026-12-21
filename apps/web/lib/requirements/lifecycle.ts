@@ -1,5 +1,6 @@
 import type { Database } from "@chara-pinnacle/db-types";
-import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { requirementStatusTexts } from "@/lib/i18n/messages/network/requirement-status";
 
 type RequirementStatus = Database["public"]["Enums"]["requirement_status"];
 
@@ -42,6 +43,6 @@ export const requirementActions: Record<RequirementStatus, readonly RequirementA
   filled: [],
 };
 
-export function extendLabel(days: number): string {
-  return `Extend by ${formatCount(days)} ${days === 1 ? "day" : "days"}`;
+export function extendLabel(days: number, lang: Locale): string {
+  return requirementStatusTexts(lang).extendBy(days);
 }

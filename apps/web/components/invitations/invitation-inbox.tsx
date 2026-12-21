@@ -5,16 +5,21 @@ import { TextLink } from "@/components/forms/text-link";
 import { InvitationStatusBadge } from "@/components/invitations/invitation-status";
 import { listMyInvitations } from "@/lib/dal/invitations";
 import { formatDate } from "@/lib/i18n/format";
-import { inboxCountText, inboxQuery, partnerStatusLabels, type InboxParams } from "@/lib/invitations/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { invitationInboxMessages } from "@/lib/i18n/messages/network/invitation-inbox";
+import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import { rich } from "@/lib/i18n/rich";
+import { inboxQuery, type InboxParams } from "@/lib/invitations/presentation";
 import { workersText } from "@/lib/requirements/presentation";
 import { invitationPath, invitationsPath } from "@/lib/routes";
 
-type InvitationInboxProps = { lang: string; slug: string; organizationId: string; params: InboxParams; countries: Map<string, string> };
+type InvitationInboxProps = { lang: Locale; slug: string; organizationId: string; params: InboxParams; countries: Map<string, string> };
 
 // One page of the invitations a recruitment or staffing company received, newest first (FR-O1 AC8): each names the
 // requirement and the employer (the invitation reveals it, decision 3.2) with its status; destination, workers and
 // start date while it is pending, accepted or responded. Reading the list marks nothing seen.
 export async function InvitationInbox({ lang, slug, organizationId, params, countries }: InvitationInboxProps) {
+  const t = invitationInboxMessages(lang);
   const { invitations, nextCursor, cursorIgnored } = await listMyInvitations(organizationId, params.status, params.cursor);
   const first = invitationsPath(lang, slug, inboxQuery({ status: params.status, cursor: null }));
 
@@ -22,17 +27,13 @@ export async function InvitationInbox({ lang, slug, organizationId, params, coun
     return (
       <div role="status">
         {params.status ? (
-          <EmptyState icon={Inbox} title={`No invitations with the status ${partnerStatusLabels[params.status]}`}>
+          <EmptyState icon={Inbox} title={t.noneWithStatus(invitationStatusMessages(lang).partner[params.status])}>
             <TextLink standalone href={invitationsPath(lang, slug)}>
-              Show all invitations
+              {t.showAll}
             </TextLink>
           </EmptyState>
         ) : (
-          <EmptyState
-            icon={Inbox}
-            title="No invitations yet"
-            description="Employers invite listed recruitment and staffing companies to their workforce requirements. Your owners and admins are told by email when one arrives."
-          />
+          <EmptyState icon={Inbox} title={t.noneYet} description={t.noneYetDescription} />
         )}
       </div>
     );
@@ -42,13 +43,13 @@ export async function InvitationInbox({ lang, slug, organizationId, params, coun
     <div className="grid gap-4">
       {cursorIgnored ? (
         <Notice tone="info" role="status">
-          That page no longer exists, so the newest invitations are shown.
+          {t.pageGone}
         </Notice>
       ) : null}
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {inboxCountText(invitations.length, nextCursor !== null)}
+        {nextCursor !== null ? t.shownMore(invitations.length) : t.shown(invitations.length)}
       </p>
-      <ul className="divide-y border-y" aria-label="Invitations">
+      <ul className="divide-y border-y" aria-label={t.title}>
         {invitations.map((invitation) => (
           <li key={invitation.id} className="grid gap-2 py-5">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -57,22 +58,26 @@ export async function InvitationInbox({ lang, slug, organizationId, params, coun
                   {invitation.title}
                 </TextLink>
               </h2>
-              <InvitationStatusBadge status={invitation.status} view="partner" />
+              <InvitationStatusBadge status={invitation.status} view="partner" lang={lang} />
             </div>
             <p className="text-body break-words">{invitation.employerName}</p>
             {invitation.countryCode && invitation.workersNeeded !== null ? (
               <p className="text-small text-muted-foreground">
-                {countries.get(invitation.countryCode) ?? invitation.countryCode} · {workersText(invitation.workersNeeded)}
+                {countries.get(invitation.countryCode) ?? invitation.countryCode} · {workersText(invitation.workersNeeded, lang)}
                 {invitation.startDate ? (
                   <>
                     {" "}
-                    · Starts <time dateTime={invitation.startDate}>{formatDate(invitation.startDate)}</time>
+                    · {rich(t.starts(formatDate(invitation.startDate, lang)), {
+                      time: (chunk) => <time dateTime={invitation.startDate ?? undefined}>{chunk}</time>,
+                    })}
                   </>
                 ) : null}
               </p>
             ) : null}
             <p className="text-small text-muted-foreground">
-              Invited <time dateTime={invitation.invitedAt}>{formatDate(invitation.invitedAt)}</time>
+              {rich(t.invited(formatDate(invitation.invitedAt, lang)), {
+                time: (chunk) => <time dateTime={invitation.invitedAt}>{chunk}</time>,
+              })}
             </p>
           </li>
         ))}
@@ -80,12 +85,12 @@ export async function InvitationInbox({ lang, slug, organizationId, params, coun
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {nextCursor ? (
           <TextLink standalone href={invitationsPath(lang, slug, inboxQuery({ status: params.status, cursor: nextCursor }))}>
-            Show more invitations
+            {t.showMore}
           </TextLink>
         ) : null}
         {params.cursor ? (
           <TextLink standalone href={first}>
-            Back to the first page
+            {t.firstPage}
           </TextLink>
         ) : null}
       </div>

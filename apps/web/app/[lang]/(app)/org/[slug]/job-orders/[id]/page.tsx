@@ -16,50 +16,56 @@ import { getCountries, getIndustries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { getResponseEligibility } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobOrderMessages } from "@/lib/i18n/messages/network/job-orders";
 import { employerLabel } from "@/lib/job-orders/presentation";
 import { companyPagePath, jobOrderRespondPath, jobOrdersPath, reportPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
 // The title of the tab and every tag of the page say only "Job order": no title, employer or place leaves the page in
 // its metadata (NFR-S11).
-export const metadata: Metadata = { title: "Job order", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/job-orders/[id]">): Promise<Metadata> {
+  return { title: jobOrderMessages((await params).lang).jobOrder, robots: { index: false } };
+}
 
 // One job order for a member of a recruitment or staffing company (FR-N1 AC2, AC3, AC5, AC9), while release 2b is on. A
 // job order that is no longer open says so and shows none of its fields. A job order shown in full has the eligibility
 // panel (FR-N2 AC1, AC4, AC12): Respond, or the condition that is missing; a failed read of it shows a toast and a retry
 // instead of Respond. Every member may report the job order to Trust & Safety (FR-S1).
 export default async function JobOrderPage({ params }: PageProps<"/[lang]/org/[slug]/job-orders/[id]">) {
-  const { lang, slug, id } = await params;
+  const { lang: langParam, slug, id } = await params;
+  const lang = asLocale(langParam);
+  const t = jobOrderMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Job order" subject="job orders" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.jobOrder} subject="job orders" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
-  const [result, countries, industries] = await Promise.all([getJobOrder(organization.id, parsedId.data), getCountries(), getIndustries()]);
+  const [result, countries, industries] = await Promise.all([getJobOrder(organization.id, parsedId.data), getCountries(lang), getIndustries(lang)]);
   if (result.state === "not_found") notFound();
   const crumbs = (label: string) => (
-    <Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Job orders", href: jobOrdersPath(lang, slug) }, { label }]} />
+    <Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.jobOrders, href: jobOrdersPath(lang, slug) }, { label }]} />
   );
 
   if (result.state !== "found") {
     return (
       <div className="grid w-full max-w-3xl gap-section">
-        <PageHeader title="Job order" breadcrumb={crumbs("Job order")} />
+        <PageHeader title={t.jobOrder} breadcrumb={crumbs(t.jobOrder)} />
         {result.state === "closed" ? (
           <Notice tone="info" role="status">
-            <p className="font-semibold">This job order is no longer open</p>
-            <p>The employer paused, closed or filled it, or it was removed by moderation.</p>
+            <p className="font-semibold">{t.detail.noLongerOpen}</p>
+            <p>{t.detail.noLongerOpenWhy}</p>
           </Notice>
         ) : result.state === "rate_limited" ? (
           <Notice tone="warning" role="alert">
-            <p className="font-semibold">Too many requests. Please wait a minute and try again.</p>
+            <p className="font-semibold">{t.tooManyRequests}</p>
           </Notice>
         ) : (
           <JobOrderRefusalNotice lang={lang} slug={slug} reason={result.reason} />
         )}
         <p>
           <TextLink standalone href={jobOrdersPath(lang, slug)}>
-            See the open job orders
+            {t.detail.seeOpen}
           </TextLink>
         </p>
       </div>
@@ -68,7 +74,7 @@ export default async function JobOrderPage({ params }: PageProps<"/[lang]/org/[s
 
   const { order } = result;
   const eligibility = order.eligible ? await getResponseEligibility(organization.id, order.id).catch(() => "failed" as const) : null;
-  const limitPrompt = eligibility && eligibility !== "failed" ? await limitPromptFor(organization, eligibility) : null;
+  const limitPrompt = eligibility && eligibility !== "failed" ? await limitPromptFor(organization, eligibility, lang) : null;
   const commitment = eligibility && eligibility !== "failed" ? await commitmentBlockFor(organization.id, eligibility) : null;
   const names = {
     countries: new Map(countries.map(({ code, name }) => [code, name])),
@@ -82,7 +88,7 @@ export default async function JobOrderPage({ params }: PageProps<"/[lang]/org/[s
             {order.employerCompanySlug && order.employerName ? (
               <TextLink href={companyPagePath(lang, order.employerCompanySlug)}>{order.employerName}</TextLink>
             ) : (
-              employerLabel(order.employerName)
+              employerLabel(order.employerName, lang)
             )}
           </p>
         ) : order.employerName ? (
@@ -106,7 +112,7 @@ export default async function JobOrderPage({ params }: PageProps<"/[lang]/org/[s
       ) : null}
       <JobOrderView order={order} names={names} context={{ lang, slug, canManage: organization.role !== "member" }} />
       <p>
-        <TextLink href={reportPath(lang, "requirement", order.id)}>Report this job order</TextLink>
+        <TextLink href={reportPath(lang, "requirement", order.id)}>{t.detail.report}</TextLink>
       </p>
     </div>
   );

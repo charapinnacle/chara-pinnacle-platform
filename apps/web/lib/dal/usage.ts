@@ -10,6 +10,7 @@ import {
   type UsagePrompt,
 } from "@/lib/billing/limits";
 import { listPublicPlans } from "@/lib/dal/pricing";
+import { type Locale } from "@/lib/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
 
 const usageSchema = z.array(
@@ -41,17 +42,18 @@ export async function getOrgUsage(organizationId: string, keys: readonly string[
   };
 }
 
-// The prompts of the given limit keys: the usage once, and the plans of a partner's type to compare.
+// The prompts of the given limit keys: the usage once, and the plans of a partner's type to compare, in the page's language.
 export async function getUsagePrompts<K extends string>(
   organizationId: string,
   type: OrganizationType,
   keys: readonly K[],
+  lang: Locale,
 ): Promise<Record<K, UsagePrompt | null>> {
   const [usage, plans] = await Promise.all([
     getOrgUsage(organizationId, keys),
     type === "employer" ? null : listPublicPlans(type),
   ]);
-  return Object.fromEntries(keys.map((key) => [key, limitPrompt(usage, key, type, plans)])) as Record<K, UsagePrompt | null>;
+  return Object.fromEntries(keys.map((key) => [key, limitPrompt(usage, key, type, plans, lang)])) as Record<K, UsagePrompt | null>;
 }
 
 // The plan limits of the given keys that are not enforced yet, which a form warns beyond.

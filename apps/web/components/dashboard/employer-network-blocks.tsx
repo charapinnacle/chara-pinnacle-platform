@@ -9,13 +9,17 @@ import {
   invitationAnswerLines,
   invitedPartnersText,
   requirementAction,
-  responsesText,
   type NetworkRequirement,
   type RequirementFigures,
 } from "@/lib/dashboard/employer-network";
 import { formatCount, formatDate } from "@/lib/i18n/format";
-import { UPDATED_BADGE } from "@/lib/responses/presentation";
-import { requirementStatusLabels, requirementStatusTones } from "@/lib/requirements/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
+import { dashboardConnectionMessages } from "@/lib/i18n/messages/company/dashboard-connections";
+import { dashboardEmployerMessages } from "@/lib/i18n/messages/company/dashboard-employer";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
+import { requirementStatusTones } from "@/lib/requirements/presentation";
 import {
   followingPath,
   requirementPartnersPath,
@@ -27,10 +31,11 @@ import {
 } from "@/lib/routes";
 import type { PipelineSubmissionStage } from "@/lib/submissions/presentation";
 
-type Place = { lang: string; slug: string };
+type Place = { lang: Locale; slug: string };
 
 function RequirementItem({ requirement, lang, slug }: Place & { requirement: NetworkRequirement }) {
-  const action = requirementAction(requirement);
+  const t = dashboardEmployerMessages(lang);
+  const action = requirementAction(requirement, lang);
   const href =
     action.kind === "invite" ? requirementPartnersPath(lang, slug, requirement.id) : requirementResponsesPath(lang, slug, requirement.id);
   return (
@@ -38,21 +43,21 @@ function RequirementItem({ requirement, lang, slug }: Place & { requirement: Net
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{requirement.title}</span>
         <StatusBadge status={requirementStatusTones[requirement.status]}>
-          <span className="sr-only">Status: </span>
-          {requirementStatusLabels[requirement.status]}
+          <span className="sr-only">{dashboardMessages(lang).status}</span>
+          {requirementLabels(lang).status[requirement.status]}
         </StatusBadge>
-        {requirement.updatedUnseen > 0 ? <StatusBadge status="warning">{UPDATED_BADGE}</StatusBadge> : null}
+        {requirement.updatedUnseen > 0 ? <StatusBadge status="warning">{responseLabels(lang).updatedBadge}</StatusBadge> : null}
       </span>
       <span className="text-small text-muted-foreground">
-        {responsesText(requirement.responses)}
-        <span className="sr-only"> to {requirement.title}</span>
-        {requirement.selected > 0 ? `, ${formatCount(requirement.selected)} selected` : null}
-        {requirement.invitationsWaiting > 0 ? `, ${formatCount(requirement.invitationsWaiting)} invited without an answer yet` : null}
-        {requirement.closesOn ? ` · closes ${formatDate(requirement.closesOn)}` : null}
+        {t.responses(requirement.responses)}
+        <span className="sr-only">{t.responsesTo(requirement.title)}</span>
+        {requirement.selected > 0 ? t.selected(requirement.selected) : null}
+        {requirement.invitationsWaiting > 0 ? t.invitedNoAnswer(requirement.invitationsWaiting) : null}
+        {requirement.closesOn ? t.closes(formatDate(requirement.closesOn, lang)) : null}
       </span>
       <TextLink href={href} className="justify-self-start text-small">
         {action.text}
-        <span className="sr-only"> for {requirement.title}</span>
+        <span className="sr-only">{t.forRequirement(requirement.title)}</span>
       </TextLink>
     </li>
   );
@@ -60,28 +65,21 @@ function RequirementItem({ requirement, lang, slug }: Place & { requirement: Net
 
 // The open and paused workforce requirements with their responses and next action (FR-R5 AC3, AC9, NFR-U4).
 export function RequirementsCard({ figures, lang, slug, canManage }: Place & { figures: RequirementFigures; canManage: boolean }) {
+  const t = dashboardEmployerMessages(lang);
   const live = figures.open + figures.paused;
   if (live === 0) {
     return (
-      <BlockCard id="requirements-heading" title="Workforce requirements">
-        <p className="text-body text-muted-foreground">
-          {canManage
-            ? "Post a workforce requirement to ask partners for a group of workers, for example 20 welders for Germany."
-            : "An owner or admin of your company posts workforce requirements to ask partners for a group of workers."}
-        </p>
-        {figures.drafts > 0 ? (
-          <p className="text-small text-muted-foreground">
-            {figures.drafts === 1 ? "1 draft is" : `${formatCount(figures.drafts)} drafts are`} not published yet.
-          </p>
-        ) : null}
+      <BlockCard id="requirements-heading" title={t.workforceRequirements}>
+        <p className="text-body text-muted-foreground">{canManage ? t.postToAsk : t.ownerPostsRequirements}</p>
+        {figures.drafts > 0 ? <p className="text-small text-muted-foreground">{t.draftsNotPublished(figures.drafts)}</p> : null}
         {canManage ? (
           figures.drafts > 0 ? (
             <TextLink standalone href={requirementsPath(lang, slug)}>
-              Publish a draft
+              {t.publishDraft}
             </TextLink>
           ) : (
             <LinkButton href={`${requirementsPath(lang, slug)}/new`} className="justify-self-start">
-              Post workforce requirement
+              {t.postWorkforceRequirement}
             </LinkButton>
           )
         ) : null}
@@ -90,11 +88,11 @@ export function RequirementsCard({ figures, lang, slug, canManage }: Place & { f
   }
   const more = live - figures.listed.length;
   return (
-    <BlockCard id="requirements-heading" title="Workforce requirements">
+    <BlockCard id="requirements-heading" title={t.workforceRequirements}>
       <dl className="grid grid-cols-3 gap-3">
-        <Figure label="Open">{formatCount(figures.open)}</Figure>
-        {figures.paused > 0 ? <Figure label="Paused">{formatCount(figures.paused)}</Figure> : null}
-        {figures.drafts > 0 ? <Figure label="Drafts">{formatCount(figures.drafts)}</Figure> : null}
+        <Figure label={t.open}>{formatCount(figures.open, lang)}</Figure>
+        {figures.paused > 0 ? <Figure label={t.paused}>{formatCount(figures.paused, lang)}</Figure> : null}
+        {figures.drafts > 0 ? <Figure label={t.drafts}>{formatCount(figures.drafts, lang)}</Figure> : null}
       </dl>
       <ul aria-labelledby="requirements-heading" className="grid gap-3">
         {figures.listed.map((requirement) => (
@@ -102,33 +100,34 @@ export function RequirementsCard({ figures, lang, slug, canManage }: Place & { f
         ))}
       </ul>
       <TextLink standalone href={requirementsPath(lang, slug)}>
-        {more > 0 ? `See all ${formatCount(live)} requirements` : "See your requirements"}
+        {more > 0 ? t.seeAllRequirements(live) : t.seeYourRequirements}
       </TextLink>
     </BlockCard>
   );
 }
 
 // The partners invited to open and paused requirements, their answers and the partners selected (FR-R5 AC4, AC9).
-export function PartnersCard({ figures, findPartnersHref }: { figures: RequirementFigures; findPartnersHref: string }) {
-  const answers = invitationAnswerLines(figures);
+export function PartnersCard({ figures, findPartnersHref, lang }: { figures: RequirementFigures; findPartnersHref: string; lang: Locale }) {
+  const t = dashboardEmployerMessages(lang);
+  const answers = invitationAnswerLines(figures, lang);
   const empty = figures.invitedPartners === 0 && figures.selectedPartners === 0;
   return (
-    <BlockCard id="partners-heading" title="Partners invited and selected">
+    <BlockCard id="partners-heading" title={t.partnersInvitedSelected}>
       {empty ? (
-        <p className="text-body text-muted-foreground">Invite recruitment or staffing partners from a requirement.</p>
+        <p className="text-body text-muted-foreground">{t.inviteFromRequirement}</p>
       ) : (
         <dl className="grid gap-3">
-          {figures.invitedPartners > 0 ? <Figure label="Invited">{invitedPartnersText(figures)}</Figure> : null}
+          {figures.invitedPartners > 0 ? <Figure label={t.invited}>{invitedPartnersText(figures, lang)}</Figure> : null}
           {answers.map((line) => (
             <Figure key={line.label} label={line.label}>
-              {formatCount(line.count)}
+              {formatCount(line.count, lang)}
             </Figure>
           ))}
-          {figures.selectedPartners > 0 ? <Figure label="Selected partners">{formatCount(figures.selectedPartners)}</Figure> : null}
+          {figures.selectedPartners > 0 ? <Figure label={t.selectedPartners}>{formatCount(figures.selectedPartners, lang)}</Figure> : null}
         </dl>
       )}
       <TextLink standalone href={findPartnersHref}>
-        Find partners
+        {dashboardConnectionMessages(lang).findPartners}
       </TextLink>
     </BlockCard>
   );
@@ -136,43 +135,42 @@ export function PartnersCard({ figures, findPartnersHref }: { figures: Requireme
 
 // The responses waiting for the employer's decision, with those updated since last opened (FR-O2 AC9, FR-O3).
 export function ResponsesWaitingCard({ figures, lang, slug }: Place & { figures: RequirementFigures }) {
+  const t = dashboardEmployerMessages(lang);
   const first = firstWaiting(figures.listed);
   return (
-    <BlockCard id="responses-waiting-heading" title="Responses waiting for your decision">
+    <BlockCard id="responses-waiting-heading" title={t.responsesWaitingTitle}>
       {figures.responsesWaiting === 0 ? (
         <>
           <p className="text-body text-muted-foreground">
-            {figures.responsesShortlisted > 0
-              ? `No new response waits. ${formatCount(figures.responsesShortlisted)} shortlisted ${figures.responsesShortlisted === 1 ? "response waits" : "responses wait"} for your selection.`
-              : "No response waits for your decision. Partners' responses to your open requirements show here."}
+            {figures.responsesShortlisted > 0 ? t.noNewResponse(figures.responsesShortlisted) : t.noResponseWaits}
           </p>
           <TextLink standalone href={requirementsPath(lang, slug)}>
-            See your requirements
+            {t.seeYourRequirements}
           </TextLink>
         </>
       ) : (
         <>
           <dl className="grid gap-3">
-            <Figure label="Waiting for a decision">
-              <span className="text-figure tabular-nums">{formatCount(figures.responsesWaiting)}</span>
+            <Figure label={t.waitingForDecision}>
+              <span className="text-figure tabular-nums">{formatCount(figures.responsesWaiting, lang)}</span>
             </Figure>
             {figures.responsesUpdated > 0 ? (
-              <Figure label="Updated since you last opened them">
+              <Figure label={t.updatedSinceOpened}>
                 <span className="flex items-center gap-2">
-                  {formatCount(figures.responsesUpdated)}
-                  <StatusBadge status="warning">{UPDATED_BADGE}</StatusBadge>
+                  {formatCount(figures.responsesUpdated, lang)}
+                  <StatusBadge status="warning">{responseLabels(lang).updatedBadge}</StatusBadge>
                 </span>
               </Figure>
             ) : null}
-            {figures.responsesShortlisted > 0 ? <Figure label="Shortlisted">{formatCount(figures.responsesShortlisted)}</Figure> : null}
+            {figures.responsesShortlisted > 0 ? <Figure label={t.shortlisted}>{formatCount(figures.responsesShortlisted, lang)}</Figure> : null}
           </dl>
           {first ? (
             <TextLink standalone href={requirementResponsesComparePath(lang, slug, first.id)}>
-              Compare the responses to {first.title}
+              {t.compareResponsesTo(first.title)}
             </TextLink>
           ) : (
             <TextLink standalone href={requirementsPath(lang, slug)}>
-              See your requirements
+              {t.seeYourRequirements}
             </TextLink>
           )}
         </>
@@ -183,16 +181,15 @@ export function ResponsesWaitingCard({ figures, lang, slug }: Place & { figures:
 
 // The candidates partners submitted and the workers approved, by stage of the pipeline, new ones first (FR-O5).
 export function EmployerSubmissionsCard({ stages, lang, slug }: Place & { stages: Record<PipelineSubmissionStage, number> }) {
-  const lines = employerStageLines(stages);
+  const t = dashboardEmployerMessages(lang);
+  const lines = employerStageLines(stages, lang);
   return (
-    <BlockCard id="employer-submissions-heading" title="Submitted candidates">
+    <BlockCard id="employer-submissions-heading" title={t.submittedCandidates}>
       {lines.length === 0 ? (
         <>
-          <p className="text-body text-muted-foreground">
-            No candidates submitted yet. Partners you shortlist or select can submit candidates for your requirement.
-          </p>
+          <p className="text-body text-muted-foreground">{t.noCandidatesYet}</p>
           <TextLink standalone href={requirementsPath(lang, slug)}>
-            See your requirements
+            {t.seeYourRequirements}
           </TextLink>
         </>
       ) : (
@@ -204,17 +201,15 @@ export function EmployerSubmissionsCard({ stages, lang, slug }: Place & { stages
                   href={submissionPipelinePath(lang, slug, {
                     stage: line.stage,
                   })}
-                  aria-label={`${line.label}: ${formatCount(line.count)}`}
+                  aria-label={`${line.label}: ${formatCount(line.count, lang)}`}
                 >
-                  {formatCount(line.count)}
+                  {formatCount(line.count, lang)}
                 </TextLink>
               </Figure>
             ))}
           </dl>
           <TextLink standalone href={submissionPipelinePath(lang, slug, stages.submitted > 0 ? { stage: "submitted" } : {})}>
-            {stages.submitted > 0
-              ? `Review ${formatCount(stages.submitted)} new ${stages.submitted === 1 ? "candidate" : "candidates"}`
-              : "See the submitted candidates"}
+            {stages.submitted > 0 ? t.reviewNewCandidates(stages.submitted) : t.seeSubmittedCandidates}
           </TextLink>
         </>
       )}
@@ -224,25 +219,27 @@ export function EmployerSubmissionsCard({ stages, lang, slug }: Place & { stages
 
 // The partners the organisation saved (FR-L4 AC10, FR-R5 AC4, AC9); a suspended partner is not counted.
 export function SavedPartnersCard({ count, findPartnersHref, lang, slug }: Place & { count: number; findPartnersHref: string }) {
-  if (count > 0) return <SummaryCard label="Saved partners" value={count} href={savedPartnersPath(lang, slug)} />;
+  const t = dashboardEmployerMessages(lang);
+  if (count > 0) return <SummaryCard label={t.savedPartners} value={count} href={savedPartnersPath(lang, slug)} lang={lang} />;
   return (
-    <BlockCard id="saved-partners-heading" title="Saved partners">
-      <p className="text-body text-muted-foreground">Save partners from their profile to find them here.</p>
+    <BlockCard id="saved-partners-heading" title={t.savedPartners}>
+      <p className="text-body text-muted-foreground">{t.savePartnersHint}</p>
       <TextLink standalone href={findPartnersHref}>
-        Find partners
+        {dashboardConnectionMessages(lang).findPartners}
       </TextLink>
     </BlockCard>
   );
 }
 
 // The companies the user follows (FR-L4 AC10).
-export function FollowedCompaniesCard({ count, findPartnersHref, lang }: { count: number; findPartnersHref: string; lang: string }) {
-  if (count > 0) return <SummaryCard label="Followed companies" value={count} href={followingPath(lang)} />;
+export function FollowedCompaniesCard({ count, findPartnersHref, lang }: { count: number; findPartnersHref: string; lang: Locale }) {
+  const t = dashboardEmployerMessages(lang);
+  if (count > 0) return <SummaryCard label={t.followedCompanies} value={count} href={followingPath(lang)} lang={lang} />;
   return (
-    <BlockCard id="followed-heading" title="Followed companies">
-      <p className="text-body text-muted-foreground">Follow partners and companies from their page to hear when they publish.</p>
+    <BlockCard id="followed-heading" title={t.followedCompanies}>
+      <p className="text-body text-muted-foreground">{t.followHint}</p>
       <TextLink standalone href={findPartnersHref}>
-        Find partners
+        {dashboardConnectionMessages(lang).findPartners}
       </TextLink>
     </BlockCard>
   );

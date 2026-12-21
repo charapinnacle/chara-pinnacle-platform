@@ -21,7 +21,9 @@ import { deleteListing, saveListing } from "@/lib/actions/workforce-availability
 import type { UsagePrompt } from "@/lib/billing/limits";
 import type { ReferenceItem } from "@/lib/dal/reference";
 import type { WorkforceListing } from "@/lib/dal/workforce-availability";
-import { formatCount, formatDate } from "@/lib/i18n/format";
+import { formatDate } from "@/lib/i18n/format";
+import { workforceAvailabilityMessages } from "@/lib/i18n/messages/network/workforce-availability";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import { todayUtc } from "@/lib/validation/passport";
 import { cefrLevels, SKILL_CERTIFICATES_MAX, skillsText } from "@/lib/workforce/skills";
@@ -33,8 +35,6 @@ import {
   type AvailabilityRules,
   type ListingInput,
 } from "@/lib/validation/workforce-availability";
-
-const SAVE_FAILED = "Could not save the listing";
 
 const ids = {
   occupation: "listing-occupation",
@@ -84,19 +84,25 @@ export function AvailabilitySection({
   billingHref,
   now,
 }: AvailabilitySectionProps) {
+  const lang = useLang();
+  const t = workforceAvailabilityMessages(lang);
+  const words = t.partnerTypes[partnerType];
   const router = useRouter();
   const [editing, setEditing] = useState<WorkforceListing | "new" | null>(null);
   const [deleting, setDeleting] = useState<WorkforceListing | null>(null);
   const occupationOf = (code: string) => occupations.find((item) => item.code === code)?.name ?? code;
   const countryOf = (code: string) => countries.find((item) => item.code === code)?.name ?? code;
   const skillsOf = (listing: WorkforceListing) =>
-    skillsText({
-      language: listing.languageCode ? (languages.find((item) => item.code === listing.languageCode)?.name ?? listing.languageCode) : null,
-      languageLevel: listing.languageLevel,
-      minExperienceYears: listing.minExperienceYears,
-      certificates: listing.certificates,
-    });
-  const nameOf = (listing: WorkforceListing) => `${occupationOf(listing.occupation)} from ${countryOf(listing.country)}`;
+    skillsText(
+      {
+        language: listing.languageCode ? (languages.find((item) => item.code === listing.languageCode)?.name ?? listing.languageCode) : null,
+        languageLevel: listing.languageLevel,
+        minExperienceYears: listing.minExperienceYears,
+        certificates: listing.certificates,
+      },
+      lang,
+    );
+  const nameOf = (listing: WorkforceListing) => t.listingName(occupationOf(listing.occupation), countryOf(listing.country));
   const close = () => setEditing(null);
   const profileReady = occupations.length > 0 && countries.length > 0;
   const limit = prompt?.limit ?? null;
@@ -104,7 +110,7 @@ export function AvailabilitySection({
   const addButton =
     canManage && profileReady && !atLimit ? (
       <FormButton type="button" className="w-full sm:w-auto" onClick={() => setEditing("new")}>
-        Add a listing
+        {t.addListing}
       </FormButton>
     ) : null;
   const limitNotice =
@@ -118,9 +124,7 @@ export function AvailabilitySection({
           canUpgrade
         />
       ) : (
-        <p className="text-small">
-          {formatCount(listings.length)} of {formatCount(prompt.limit)} {prompt.limit === 1 ? "listing" : "listings"}.
-        </p>
+        <p className="text-small">{t.listingsOfLimit(listings.length, prompt.limit)}</p>
       )
     ) : null;
 
@@ -129,14 +133,8 @@ export function AvailabilitySection({
       {listings.length === 0 ? (
         <EmptyState
           flat
-          title="No availability listed yet"
-          description={
-            !canManage
-              ? "Your owner or an administrator lists the workers your company can supply."
-              : profileReady
-                ? words[partnerType].empty
-                : "A listing names one of the occupations you offer and one of the countries you source workers from. Add them above first."
-          }
+          title={t.emptyTitle}
+          description={!canManage ? t.emptyMember : profileReady ? words.empty : t.emptyNoProfile}
         >
           {limitNotice}
           {addButton}
@@ -149,32 +147,29 @@ export function AvailabilitySection({
               {addButton ? <div>{addButton}</div> : null}
             </div>
           ) : null}
-          <ul className="grid gap-4" aria-label="Availability listings">
+          <ul className="grid gap-4" aria-label={t.listLabel}>
             {listings.map((listing) => {
               const freshness = listingFreshness(listing.confirmedAt, new Date(now), rules);
-              const { badge, text } = freshnessLabel(freshness, listing.confirmedAt, new Date(now));
+              const { badge, text } = freshnessLabel(freshness, listing.confirmedAt, new Date(now), lang);
               return (
                 <li key={listing.id} className="grid gap-3 rounded-xl border bg-card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-h3 break-words">
-                      {occupationOf(listing.occupation)}, {countryOf(listing.country)}
-                    </h3>
+                    <h3 className="text-h3 break-words">{t.heading(occupationOf(listing.occupation), countryOf(listing.country))}</h3>
                     {badge ? <StatusBadge status="warning">{badge}</StatusBadge> : null}
                   </div>
-                  <p className="text-body">
-                    {formatCount(listing.available)} {words[partnerType].line}, {formatCount(listing.monthlyCapacity)} per month, from{" "}
-                    {formatDate(listing.availableFrom)}
-                  </p>
+                  <p className="text-body">{words.line(listing.available, listing.monthlyCapacity, formatDate(listing.availableFrom, lang))}</p>
                   {skillsOf(listing) ? <p className="text-body break-words">{skillsOf(listing)}</p> : null}
                   <p className="text-small text-muted-foreground">{text}</p>
                   {canManage ? (
                     <div className="flex flex-wrap gap-2">
                       {freshness.state === "fresh" ? null : <ConfirmListing slug={slug} listing={listing} name={nameOf(listing)} />}
                       <FormButton type="button" variant="secondary" onClick={() => setEditing(listing)}>
-                        Edit<span className="sr-only"> the listing for {nameOf(listing)}</span>
+                        {t.edit}
+                        <span className="sr-only">{t.theListingFor(nameOf(listing))}</span>
                       </FormButton>
                       <FormButton type="button" variant="secondary" onClick={() => setDeleting(listing)}>
-                        Delete<span className="sr-only"> the listing for {nameOf(listing)}</span>
+                        {t.delete}
+                        <span className="sr-only">{t.theListingFor(nameOf(listing))}</span>
                       </FormButton>
                     </div>
                   ) : null}
@@ -184,7 +179,7 @@ export function AvailabilitySection({
           </ul>
         </>
       )}
-      <ModalDialog wide open={editing !== null} onClose={close} title={editing === "new" ? "Add a listing" : "Edit the listing"}>
+      <ModalDialog wide open={editing !== null} onClose={close} title={editing === "new" ? t.addListing : t.editTitle}>
         {editing ? (
           <ListingForm
             partnerType={partnerType}
@@ -206,7 +201,7 @@ export function AvailabilitySection({
       <ModalDialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={deleting ? `Delete the listing for ${nameOf(deleting)}?` : ""}
+        title={deleting ? t.deleteTitle(nameOf(deleting)) : ""}
       >
         {deleting ? (
           <DeleteListing slug={slug} listing={deleting} onClose={() => setDeleting(null)} onDeleted={() => router.refresh()} />
@@ -215,25 +210,6 @@ export function AvailabilitySection({
     </>
   );
 }
-
-// A recruitment company lists the candidates it can put forward and recruit per month; a staffing company the workers on its
-// own payroll it can supply. The listing is the same row either way.
-const words = {
-  recruitment_company: {
-    available: "Candidates ready to present",
-    monthly: "Candidates recruited per month",
-    intro: "How many screened candidates you can put forward now and recruit each month, for one occupation and source country.",
-    line: "candidates ready",
-    empty: "List how many candidates you can put forward now and recruit each month, per occupation and source country.",
-  },
-  staffing_company: {
-    available: "Workers available now",
-    monthly: "More workers per month",
-    intro: "How many workers on your payroll you can supply now and each month, for one occupation and source country.",
-    line: "available",
-    empty: "List how many workers you can supply now and each month, per occupation and source country.",
-  },
-} as const satisfies Record<PartnerType, Record<string, string>>;
 
 type ListingFormProps = {
   partnerType: PartnerType;
@@ -251,8 +227,11 @@ type ListingFormProps = {
 // A new listing chooses its occupation and source country from the profile; a saved one keeps them and changes its
 // numbers and date. A failed save keeps the dialog open with every value.
 function ListingForm({ partnerType, slug, listing, occupations, countries, languages, maxDays, name, onClose, onSaved }: ListingFormProps) {
+  const lang = useLang();
+  const t = workforceAvailabilityMessages(lang);
+  const words = t.partnerTypes[partnerType];
   const form = useForm<ListingInput>({
-    resolver: zodResolver(listingFormSchema({ occupations, countries, maxDays })),
+    resolver: zodResolver(listingFormSchema({ occupations, countries, maxDays }, lang)),
     defaultValues: {
       occupation: listing?.occupation ?? "",
       country: listing?.country ?? "",
@@ -267,7 +246,7 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: SAVE_FAILED });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.saveFailed });
 
   function onSubmit() {
     return submit(
@@ -275,9 +254,9 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
       (result) => {
         if (result.saved) {
           onSaved();
-          toast({ title: "Listing saved" });
+          toast({ title: t.listingSaved });
         } else if (result.message) {
-          toastError(SAVE_FAILED, result.message);
+          toastError(t.saveFailed, result.message);
         }
       },
     );
@@ -286,7 +265,7 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
   return (
     <form noValidate className="grid gap-6" onSubmit={handleSubmit(onSubmit)}>
       <p className="-mt-2 text-body leading-relaxed text-muted-foreground">
-        {listing ? name : words[partnerType].intro}
+        {listing ? name : words.intro}
       </p>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={ids} />
       <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
@@ -296,19 +275,19 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
               control={control}
               name="occupation"
               id={ids.occupation}
-              label="Occupation"
-              placeholder="Choose an occupation"
+              label={t.occupation}
+              placeholder={t.chooseOccupation}
               options={toOptions(occupations)}
-              emptyText="No matching occupation"
+              emptyText={t.noMatchingOccupation}
             />
             <ComboboxField
               control={control}
               name="country"
               id={ids.country}
-              label="Source country"
-              placeholder="Choose a country"
+              label={t.sourceCountry}
+              placeholder={t.chooseCountry}
               options={toOptions(countries)}
-              emptyText="No matching country"
+              emptyText={t.noMatchingCountry}
             />
           </>
         )}
@@ -316,8 +295,8 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
           control={control}
           name="available"
           id={ids.available}
-          label={words[partnerType].available}
-          placeholder="For example, 40"
+          label={words.available}
+          placeholder={t.forExample("40")}
           inputMode="numeric"
           autoComplete="off"
         />
@@ -325,8 +304,8 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
           control={control}
           name="monthlyCapacity"
           id={ids.monthlyCapacity}
-          label={words[partnerType].monthly}
-          placeholder="For example, 10"
+          label={words.monthly}
+          placeholder={t.forExample("10")}
           inputMode="numeric"
           autoComplete="off"
         />
@@ -334,38 +313,38 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
           control={control}
           name="availableFrom"
           id={ids.availableFrom}
-          label="Available from"
-          description="An earlier date is saved as today."
+          label={t.availableFrom}
+          description={t.availableFromHint}
           type="date"
         />
       </div>
       <fieldset className="grid gap-5 rounded-xl border bg-secondary/40 p-4 sm:grid-cols-2 sm:items-start sm:p-5">
         <legend className="float-start mb-1 text-body font-semibold sm:col-span-2">
-          The workers&apos; skills <span className="font-normal text-muted-foreground">(optional)</span>
+          {t.skillsLegend} <span className="font-normal text-muted-foreground">{t.optional}</span>
         </legend>
         <ComboboxField
           control={control}
           name="languageCode"
           id={ids.languageCode}
-          label="Language"
-          placeholder="Choose a language"
+          label={t.language}
+          placeholder={t.chooseLanguage}
           options={toOptions(languages)}
-          emptyText="No matching language"
+          emptyText={t.noMatchingLanguage}
         />
         <SelectField
           control={control}
           name="languageLevel"
           id={ids.languageLevel}
-          label="Level, at least"
-          placeholder="Choose a level"
+          label={t.levelAtLeast}
+          placeholder={t.chooseLevel}
           options={cefrLevels.map((level) => ({ value: level, label: level }))}
         />
         <InputField
           control={control}
           name="minExperienceYears"
           id={ids.minExperienceYears}
-          label="Experience, at least (years)"
-          placeholder="For example, 3"
+          label={t.experienceAtLeast}
+          placeholder={t.forExample("3")}
           inputMode="numeric"
           autoComplete="off"
         />
@@ -374,17 +353,17 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
             control={control}
             name="certificates"
             id={ids.certificates}
-            label="Certificates and tests"
-            description={`For example "ISO 9606-1 welders, 3G and 6G, trade-tested". Up to ${formatCount(SKILL_CERTIFICATES_MAX)} characters.`}
+            label={t.certificates}
+            description={t.certificatesHint(SKILL_CERTIFICATES_MAX)}
           />
         </div>
       </fieldset>
       <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
         <FormButton type="button" variant="secondary" className="sm:w-auto" disabled={formState.isSubmitting} onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" className="sm:w-auto sm:min-w-40" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : "Save listing"}
+          {formState.isSubmitting ? t.saving : t.saveListing}
         </FormButton>
       </div>
     </form>
@@ -394,13 +373,14 @@ function ListingForm({ partnerType, slug, listing, occupations, countries, langu
 type DeleteListingProps = { slug: string; listing: WorkforceListing; onClose: () => void; onDeleted: () => void };
 
 function DeleteListing({ slug, listing, onClose, onDeleted }: DeleteListingProps) {
-  const remove = useActionCall("Could not delete the listing");
+  const t = workforceAvailabilityMessages(useLang());
+  const remove = useActionCall(t.deleteFailed);
   return (
     <>
-      <p className="text-body leading-relaxed">The listing is removed. This cannot be undone.</p>
+      <p className="text-body leading-relaxed">{t.deleteBody}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton
           type="button"
@@ -409,7 +389,7 @@ function DeleteListing({ slug, listing, onClose, onDeleted }: DeleteListingProps
           onClick={() =>
             remove.run(
               () => deleteListing(slug, listing.id),
-              "Listing deleted",
+              t.listingDeleted,
               () => {
                 onClose();
                 onDeleted();
@@ -417,7 +397,7 @@ function DeleteListing({ slug, listing, onClose, onDeleted }: DeleteListingProps
             )
           }
         >
-          Delete listing
+          {t.deleteListing}
         </FormButton>
       </div>
     </>

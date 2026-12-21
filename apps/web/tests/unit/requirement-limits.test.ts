@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { featurePlanName, usageText, type UsagePrompt } from "@/lib/billing/limits";
 import type { PublicPlan } from "@/lib/billing/pricing";
 import { multiCountryText } from "@/lib/requirements/limits";
-import { lifecycleRefusal, REQUIREMENT_MESSAGES, requirementRefusal } from "@/lib/requirements/refusal";
+import { lifecycleRefusal, requirementRefusal, requirementRefusalMessages } from "@/lib/requirements/refusal";
 import type { RequirementFormInput } from "@/lib/validation/requirement";
 
 const rpcMock = vi.fn();
@@ -12,6 +12,7 @@ const promptsMock = vi.hoisted(() => vi.fn());
 const plansMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -41,40 +42,40 @@ const prompt: UsagePrompt = { limitKey: "active_requirements", used: 3, limit: 3
 
 describe("the words of the requirement limits (FR-M4 AC9, AC11)", () => {
   it("counts open workforce requirements", () => {
-    expect(usageText("active_requirements", "employer", 3, 3)).toBe("3 of 3 open workforce requirements");
-    expect(usageText("active_requirements", "employer", 0, 1)).toBe("0 of 1 open workforce requirement");
+    expect(usageText("active_requirements", "employer", 3, 3, "en")).toBe("3 of 3 open workforce requirements");
+    expect(usageText("active_requirements", "employer", 0, 1, "en")).toBe("0 of 1 open workforce requirement");
   });
 
   it("names the first public plan with several destinations", () => {
     expect(featurePlanName(employerPlans, "multi_country_requirements")).toBe("Professional");
     expect(featurePlanName(employerPlans.slice(0, 1), "multi_country_requirements")).toBeNull();
-    expect(multiCountryText("Professional")).toBe("Several destination countries are available on Professional.");
-    expect(multiCountryText(null)).toBe("Several destination countries are available on a higher plan.");
+    expect(multiCountryText("Professional", "en")).toBe("Several destination countries are available on Professional.");
+    expect(multiCountryText(null, "en")).toBe("Several destination countries are available on a higher plan.");
   });
 });
 
 describe("the error mapping of the requirement limits (FR-M4 AC12)", () => {
   it("maps the limit and the feature to their prompts", () => {
-    expect(lifecycleRefusal(refusal("CHARA_LIMIT_REACHED", "active_requirements").error)).toEqual({ kind: "limit" });
-    expect(lifecycleRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "multi_country_requirements").error)).toEqual({ kind: "feature" });
-    expect(requirementRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "multi_country_requirements").error)).toEqual({ kind: "feature" });
+    expect(lifecycleRefusal(refusal("CHARA_LIMIT_REACHED", "active_requirements").error, "en")).toEqual({ kind: "limit" });
+    expect(lifecycleRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "multi_country_requirements").error, "en")).toEqual({ kind: "feature" });
+    expect(requirementRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "multi_country_requirements").error, "en")).toEqual({ kind: "feature" });
   });
 
   it("maps an unknown plan to the generic access message and anything else to a fault, never the detail", () => {
-    expect(lifecycleRefusal(refusal("CHARA_FORBIDDEN", "unknown_plan", "42501").error)).toEqual({
+    expect(lifecycleRefusal(refusal("CHARA_FORBIDDEN", "unknown_plan", "42501").error, "en")).toEqual({
       kind: "message",
-      message: REQUIREMENT_MESSAGES.notAllowed,
+      message: requirementRefusalMessages("en").notAllowed,
     });
-    expect(lifecycleRefusal(refusal("CHARA_LIMIT_REACHED", "members").error)).toEqual({
+    expect(lifecycleRefusal(refusal("CHARA_LIMIT_REACHED", "members").error, "en")).toEqual({
       kind: "message",
       message: "Your plan's limit is reached.",
     });
-    expect(lifecycleRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "shortlisting").error)).toEqual({ kind: "fault" });
-    expect(lifecycleRefusal(refusal('duplicate key value violates unique constraint "x"', null, "23505").error)).toEqual({ kind: "fault" });
+    expect(lifecycleRefusal(refusal("CHARA_FEATURE_NOT_IN_PLAN", "shortlisting").error, "en")).toEqual({ kind: "fault" });
+    expect(lifecycleRefusal(refusal('duplicate key value violates unique constraint "x"', null, "23505").error, "en")).toEqual({ kind: "fault" });
   });
 
   it("maps the destinations a save refuses to the destination list", () => {
-    expect(requirementRefusal(refusal("CHARA_INVALID_INPUT", "countries").error)).toEqual({
+    expect(requirementRefusal(refusal("CHARA_INVALID_INPUT", "countries").error, "en")).toEqual({
       kind: "field",
       field: "destinations.root",
       message: "Add up to 9 further destination countries from the list.",
@@ -82,7 +83,7 @@ describe("the error mapping of the requirement limits (FR-M4 AC12)", () => {
     expect(
       requirementRefusal(
         refusal('insert or update on table "requirement_countries" violates foreign key constraint "requirement_countries_country_code_fkey"', null, "23503")
-          .error,
+          .error, "en"
       ),
     ).toEqual({ kind: "field", field: "destinations.root", message: "Select each destination country from the list." });
   });
@@ -100,7 +101,7 @@ describe("the actions at the plan limits (FR-M4 AC9, AC12)", () => {
   it("answers a publish at the limit with the usage of the upgrade prompt, read after the refusal", async () => {
     rpcMock.mockResolvedValueOnce(refusal("CHARA_LIMIT_REACHED", "active_requirements"));
     expect(await publishRequirement("acme-bau", target, { visibility: "private", showIdentity: false })).toEqual({ limitReached: prompt });
-    expect(promptsMock).toHaveBeenCalledWith("org-1", "employer", ["active_requirements"]);
+    expect(promptsMock).toHaveBeenCalledWith("org-1", "employer", ["active_requirements"], "en");
   });
 
   it("answers a reopen at the limit the same way, and in words when the usage cannot be read", async () => {

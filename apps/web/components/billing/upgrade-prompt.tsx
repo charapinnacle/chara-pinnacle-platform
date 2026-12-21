@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import { TextLink } from "@/components/forms/text-link";
 import { recordLimitPrompt } from "@/lib/actions/limits";
 import { resetText, usagePromptText, type OrganizationType, type UsagePrompt } from "@/lib/billing/limits";
+import { billingLimitsMessages } from "@/lib/i18n/messages/company/billing-limits";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type UpgradePromptProps = {
   organizationId: string;
@@ -35,6 +38,7 @@ export function UpgradePrompt({
   reasonId,
 }: UpgradePromptProps) {
   const { limitKey, used, limit, resetsAt, planName, comparison } = prompt;
+  const lang = useLang();
   const upgradeLink = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -51,18 +55,21 @@ export function UpgradePrompt({
   return (
     <div className="grid gap-1 text-small">
       <p id={reasonId} className="font-medium">
-        {usagePromptText(limitKey, organizationType, used, limit, planName)}
+        {usagePromptText(limitKey, organizationType, used, limit, planName, lang)}
       </p>
       {/* A limit of 0 (the free plan after a lapse) does not come back with the month. */}
-      {resetsAt && limit > 0 ? <p>{resetText(resetsAt)}</p> : null}
+      {resetsAt && limit > 0 ? <p>{resetText(resetsAt, lang)}</p> : null}
       {canUpgrade ? (
         <>
           {comparison ? <p>{comparison}</p> : null}
           <p>
-            <TextLink ref={upgradeLink} href={billingHref}>
-              Upgrade your plan
-            </TextLink>{" "}
-            to add more.
+            {rich(billingLimitsMessages(lang).upgradeToAddMore, {
+              link: (chunk) => (
+                <TextLink ref={upgradeLink} href={billingHref}>
+                  {chunk}
+                </TextLink>
+              ),
+            })}
           </p>
         </>
       ) : null}

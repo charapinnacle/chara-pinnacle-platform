@@ -13,23 +13,24 @@ import { SelectField } from "@/components/forms/select-field";
 import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { StepCard } from "@/components/onboarding/step-card";
-import { partnerTypeLabels } from "@/components/forms/account-kind-options";
 import { createOrganization, createPartnerOrganization } from "@/lib/actions/organizations";
-import { identifierPurpose } from "@/lib/billing/presentation";
 import type { ReferenceItem } from "@/lib/dal/reference";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { asLocale } from "@/lib/i18n/locale";
+import { orgFormsMessages } from "@/lib/i18n/messages/company/org-forms";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { rich } from "@/lib/i18n/rich";
 import { toOptions } from "@/lib/reference-options";
 import { onboardingPath } from "@/lib/routes";
 import {
   DESCRIPTION_MAX_CHARS,
   OTHER_INDUSTRY,
   PARTNER_DESCRIPTION_MIN_CHARS,
-  identifierKindOptions,
+  identifierKindOptionsIn,
   companyStepSchema,
   type PartnerOrganizationFormInput,
 } from "@/lib/validation/organization";
 import type { PartnerType } from "@/lib/validation/sign-up";
-import { BRAND_NAME } from "@/lib/brand";
 
 type OrganizationFormProps = {
   lang: string;
@@ -38,10 +39,6 @@ type OrganizationFormProps = {
   defaultCountry: string;
   partnerType?: PartnerType;
 };
-
-const IDENTIFIER_HELP = `${identifierPurpose} 4 to 32 letters and digits, for example DE123456789 (VAT) or HRB12345 (company register); spaces, dots, hyphens and slashes are ignored.`;
-
-const PARTNER_IDENTIFIER_HELP = "Our team checks it before your company is listed. 4 to 32 letters and digits, for example DE123456789 (VAT) or HRB12345 (company register); spaces, dots, hyphens and slashes are ignored.";
 
 const ids = {
   legalName: "org-legal-name",
@@ -61,8 +58,9 @@ const groupTitleClassName = "mb-5 text-eyebrow text-muted-foreground uppercase";
 // company (FR-J1) registers the type it chose at sign-up, which is shown and cannot be changed, with the identifier
 // required and the description asked at once.
 export function OrganizationForm({ lang, countries, industries, defaultCountry, partnerType }: OrganizationFormProps) {
+  const t = orgFormsMessages(lang);
   const form = useForm<PartnerOrganizationFormInput>({
-    resolver: zodResolver(companyStepSchema(partnerType !== undefined)),
+    resolver: zodResolver(companyStepSchema(partnerType !== undefined, lang)),
     defaultValues: {
       legalName: "",
       displayName: "",
@@ -81,7 +79,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
   const industryValue = useWatch({ control, name: "industry" });
   const [duplicateLegalName, setDuplicateLegalName] = useState(false);
   const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not create the company",
+    failureTitle: t.couldNotCreate,
   });
 
   function onSubmit() {
@@ -93,7 +91,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       (result) => {
         setDuplicateLegalName(Boolean(result.duplicateLegalName));
         if (result.message) {
-          toastError("Could not create the company", result.message);
+          toastError(t.couldNotCreate, result.message);
         }
       },
     );
@@ -102,31 +100,27 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
   if (duplicateLegalName) {
     return (
       <div className="grid gap-4">
-        <p className="text-body">Your company was created.</p>
+        <p className="text-body">{t.created}</p>
         <Notice tone="info" role="status">
-          An organisation with a similar name already exists on {BRAND_NAME}.
+          {t.similarName}
         </Notice>
         <TextLink standalone href={partnerType ? onboardingPath(lang) : onboardingPath(lang, "security")}>
-          Continue
+          {t.continue}
         </TextLink>
       </div>
     );
   }
 
   const legalName = (
-    <InputField control={control} name="legalName" id={ids.legalName} label="Legal company name" autoComplete="organization" />
+    <InputField control={control} name="legalName" id={ids.legalName} label={t.legalName} autoComplete="organization" />
   );
   const displayName = (
     <InputField
       control={control}
       name="displayName"
       id={ids.displayName}
-      label="Display name (optional)"
-      description={
-        partnerType
-          ? "The name employers and other companies see. Defaults to the legal name."
-          : "The name candidates see. Defaults to the legal name."
-      }
+      label={t.displayName}
+      description={partnerType ? t.displayNameForPartners : t.displayNameForCandidates}
     />
   );
   const country = (
@@ -134,8 +128,8 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       control={control}
       name="country"
       id={ids.country}
-      label={partnerType ? "Country where you are based" : "Country"}
-      placeholder="Choose a country"
+      label={partnerType ? t.countryBased : t.country}
+      placeholder={t.chooseCountry}
       options={toOptions(countries)}
     />
   );
@@ -144,9 +138,9 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       control={control}
       name="industry"
       id={ids.industry}
-      label="Industry"
-      placeholder="Choose an industry"
-      emptyText='No match. Type "other" to name your own.'
+      label={t.industry}
+      placeholder={t.chooseIndustry}
+      emptyText={t.industryNoMatch}
       options={toOptions(industries)}
     />
   );
@@ -156,20 +150,20 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
         control={control}
         name="industryOther"
         id={ids.industryOther}
-        label="Your industry"
-        description="In a few words, for example drone inspection. We use it to grow the list."
+        label={t.yourIndustry}
+        description={t.yourIndustryHint}
       />
     ) : null;
   const website = (
-    <InputField control={control} name="website" id={ids.website} label="Website (optional)" type="url" autoComplete="url" />
+    <InputField control={control} name="website" id={ids.website} label={t.website} type="url" autoComplete="url" />
   );
   const description = (
     <TextareaField
       control={control}
       name="description"
       id={ids.description}
-      label="About your company"
-      description={`At least ${PARTNER_DESCRIPTION_MIN_CHARS} characters: what you do and for whom. Plain text; line breaks are kept. ${characterCount(descriptionLength, DESCRIPTION_MAX_CHARS)}.`}
+      label={t.about}
+      description={t.aboutForOnboarding(PARTNER_DESCRIPTION_MIN_CHARS, characterCount(descriptionLength, DESCRIPTION_MAX_CHARS, asLocale(lang)))}
     />
   );
   const identifier = (
@@ -177,12 +171,8 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       control={control}
       name="identifier"
       id={ids.identifier}
-      label={
-        partnerType
-          ? "Company registration number, VAT number or other identifier"
-          : "Company registration number or VAT number (optional until you choose a plan)"
-      }
-      description={partnerType ? PARTNER_IDENTIFIER_HELP : IDENTIFIER_HELP}
+      label={partnerType ? t.identifierPartner : t.identifierEmployer}
+      description={partnerType ? t.partnerIdentifierHelp : t.identifierHelp}
     />
   );
   const identifierKind = (
@@ -190,9 +180,9 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       control={control}
       name="identifierKind"
       id={ids.identifierKind}
-      label="Type of identifier"
-      placeholder="Choose a type"
-      options={identifierKindOptions}
+      label={t.identifierKind}
+      placeholder={t.chooseType}
+      options={identifierKindOptionsIn(lang)}
     />
   );
 
@@ -202,13 +192,10 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       {partnerType ? (
         <>
           <StepCard
-            title="Company details"
-            hint={
-              <>
-                Company type: <strong className="font-semibold text-foreground">{partnerTypeLabels[partnerType]}</strong>. You
-                chose it when you signed up; only our team can correct it.
-              </>
-            }
+            title={t.companyDetails}
+            hint={rich(t.companyType(formsMessages(lang).organizationTypes[partnerType]), {
+              strong: (chunk) => <strong className="font-semibold text-foreground">{chunk}</strong>,
+            })}
             columns
           >
             {legalName}
@@ -217,7 +204,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
             {website}
             <div className="sm:col-span-2">{description}</div>
           </StepCard>
-          <StepCard title="Registration" columns>
+          <StepCard title={t.registration} columns>
             {identifier}
             {identifierKind}
           </StepCard>
@@ -225,7 +212,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
       ) : (
         <>
           <fieldset className="grid min-w-0 gap-6">
-            <legend className={groupTitleClassName}>Company</legend>
+            <legend className={groupTitleClassName}>{t.company}</legend>
             {legalName}
             {displayName}
             {country}
@@ -235,7 +222,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
           </fieldset>
           <div className="border-t pt-8">
             <fieldset className="grid min-w-0 gap-6">
-              <legend className={groupTitleClassName}>Registration</legend>
+              <legend className={groupTitleClassName}>{t.registration}</legend>
               {identifier}
               {identifierKind}
             </fieldset>
@@ -243,7 +230,7 @@ export function OrganizationForm({ lang, countries, industries, defaultCountry, 
         </>
       )}
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Creating company..." : "Continue"}
+        {formState.isSubmitting ? t.creating : t.continue}
       </FormButton>
     </form>
   );

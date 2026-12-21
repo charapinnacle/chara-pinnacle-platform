@@ -1,12 +1,11 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import type { EmployerRequests, MatchingWorkers } from "@/lib/dashboard/connections";
-import { formatCount } from "@/lib/i18n/format";
-import { employerSubmissionLabels, pipelineSubmissionStages, type PipelineSubmissionStage } from "@/lib/submissions/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardEmployerMessages } from "@/lib/i18n/messages/company/dashboard-employer";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { pipelineSubmissionStages, type PipelineSubmissionStage } from "@/lib/submissions/presentation";
 
 type RequirementStatus = Database["public"]["Enums"]["requirement_status"];
-
-// The question the partner network part of the employer dashboard answers (spec §30, FR-R5 AC1).
-export const EMPLOYER_NETWORK_QUESTION = "Who can help me fill my workforce requirement?";
 
 // An open or paused requirement as the dashboard lists it (FR-R5 AC3): the employer's own title and its counts.
 export type NetworkRequirement = {
@@ -53,12 +52,6 @@ export type EmployerNetwork = {
   matchingWorkers: MatchingWorkers | null;
 };
 
-const plural = (count: number, one: string, other: string) => `${formatCount(count)} ${count === 1 ? one : other}`;
-
-export function responsesText(count: number): string {
-  return plural(count, "response", "responses");
-}
-
 export type RequirementAction = {
   kind: "decide" | "invite" | "responses";
   text: string;
@@ -66,17 +59,11 @@ export type RequirementAction = {
 
 // What the employer does next with one requirement (NFR-U4): decide on the responses that wait, invite partners while
 // nobody was asked or answered, else read the responses.
-export function requirementAction(requirement: NetworkRequirement): RequirementAction {
-  if (requirement.awaitingDecision > 0) {
-    return {
-      kind: "decide",
-      text: `Decide on ${plural(requirement.awaitingDecision, "response", "responses")}`,
-    };
-  }
-  if (requirement.responses === 0 && requirement.invitationsWaiting === 0) {
-    return { kind: "invite", text: "Invite partners" };
-  }
-  return { kind: "responses", text: "See the responses" };
+export function requirementAction(requirement: NetworkRequirement, lang: Locale): RequirementAction {
+  const t = dashboardEmployerMessages(lang);
+  if (requirement.awaitingDecision > 0) return { kind: "decide", text: t.decideOn(requirement.awaitingDecision) };
+  if (requirement.responses === 0 && requirement.invitationsWaiting === 0) return { kind: "invite", text: t.invitePartners };
+  return { kind: "responses", text: t.seeResponses };
 }
 
 // The requirement whose responses to review first: the first listed one with a response waiting, preferring an update
@@ -86,42 +73,34 @@ export function firstWaiting(listed: readonly NetworkRequirement[]): NetworkRequ
 }
 
 // The answers of the partners invited to open and paused requirements, those above 0, in the order an invitation moves.
-export function invitationAnswerLines(figures: RequirementFigures): { label: string; count: number }[] {
+export function invitationAnswerLines(figures: RequirementFigures, lang: Locale): { label: string; count: number }[] {
+  const t = dashboardEmployerMessages(lang).answers;
   return [
-    {
-      label: "Waiting for the partner's answer",
-      count: figures.invitationsWaiting,
-    },
-    { label: "Accepted, response to come", count: figures.invitationsAccepted },
-    { label: "Responded", count: figures.invitationsResponded },
-    { label: "Declined", count: figures.invitationsDeclined },
+    { label: t.waiting, count: figures.invitationsWaiting },
+    { label: t.accepted, count: figures.invitationsAccepted },
+    { label: t.responded, count: figures.invitationsResponded },
+    { label: t.declined, count: figures.invitationsDeclined },
   ].filter((line) => line.count > 0);
 }
 
 // "3 partners: 2 recruitment, 1 staffing", the type at 0 left out.
-export function invitedPartnersText(figures: RequirementFigures): string {
+export function invitedPartnersText(figures: RequirementFigures, lang: Locale): string {
+  const t = dashboardEmployerMessages(lang);
   const parts = [
-    figures.invitedRecruitment > 0 ? `${formatCount(figures.invitedRecruitment)} recruitment` : null,
-    figures.invitedStaffing > 0 ? `${formatCount(figures.invitedStaffing)} staffing` : null,
+    figures.invitedRecruitment > 0 ? t.invitedRecruitment(figures.invitedRecruitment) : null,
+    figures.invitedStaffing > 0 ? t.invitedStaffing(figures.invitedStaffing) : null,
   ].filter((part) => part !== null);
-  const head = plural(figures.invitedPartners, "partner", "partners");
-  return parts.length > 0 ? `${head}: ${parts.join(", ")}` : head;
+  const head = t.invitedPartners(figures.invitedPartners);
+  return parts.length > 0 ? t.invitedSummary(head, parts.join(t.listSeparator)) : head;
 }
-
-const stageLabels: Record<PipelineSubmissionStage, string> = {
-  ...employerSubmissionLabels,
-  submitted: "New, not opened yet",
-};
 
 // The pipeline stages that hold a candidate, in the order a submission moves; none when no candidate was submitted.
 export function employerStageLines(
   stages: Record<PipelineSubmissionStage, number>,
+  lang: Locale,
 ): { stage: PipelineSubmissionStage; label: string; count: number }[] {
+  const labels = { ...submissionLabels(lang).employer, submitted: dashboardEmployerMessages(lang).newNotOpened };
   return pipelineSubmissionStages
     .filter((stage) => stages[stage] > 0)
-    .map((stage) => ({
-      stage,
-      label: stageLabels[stage],
-      count: stages[stage],
-    }));
+    .map((stage) => ({ stage, label: labels[stage], count: stages[stage] }));
 }

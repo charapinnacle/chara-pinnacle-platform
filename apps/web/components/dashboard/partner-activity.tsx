@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { Panel } from "@/components/dashboard/panel";
 import type { FollowerCount } from "@/lib/connections/access";
-import { unavailableTexts, type MatchingWorkers, type PartnerRequests } from "@/lib/dashboard/connections";
+import type { MatchingWorkers, PartnerRequests } from "@/lib/dashboard/connections";
 import type { NetworkFigures } from "@/lib/dashboard/partner-dashboard";
 import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
+import { dashboardConnectionMessages } from "@/lib/i18n/messages/company/dashboard-connections";
+import { dashboardPartnerMessages } from "@/lib/i18n/messages/company/dashboard-partner";
 import type { SubmissionStatus } from "@/lib/submissions/presentation";
 import { invitationsPath, jobOrdersPath, messagesPath, partnerSubmissionsPath, responsesPath } from "@/lib/routes";
 
 type PartnerActivityProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   recruitment: boolean;
   network: NetworkFigures | null;
@@ -39,14 +43,16 @@ type PartnerActivityProps = {
   };
 };
 
-function Tile({ href, count, label, hint }: { href: string; count: number | string | null; label: string; hint?: string }) {
+type TileProps = { href: string; count: number | string | null; label: string; hint?: string; lang: Locale };
+
+function Tile({ href, count, label, hint, lang }: TileProps) {
   return (
     <li>
       <Link
         href={href}
         className="grid h-full content-start gap-1 rounded-xl border bg-card p-4 transition-colors outline-none hover:border-foreground/25 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <span className="text-figure leading-none tabular-nums">{count === null ? "–" : typeof count === "number" ? formatCount(count) : count}</span>{" "}
+        <span className="text-figure leading-none tabular-nums">{count === null ? "–" : typeof count === "number" ? formatCount(count, lang) : count}</span>{" "}
         <span className="text-small font-medium">{label}</span>
         {hint ? <span className="text-small text-muted-foreground"> {hint}</span> : null}
       </Link>
@@ -74,10 +80,12 @@ export function PartnerActivity({
     ? network.responsesOpen + network.responsesShortlisted + network.responsesSelected + network.responsesDeclined
     : 0;
   const submitted = submissionStages ? Object.values(submissionStages).reduce((sum, n) => sum + n, 0) : 0;
+  const t = dashboardPartnerMessages(lang);
+  const connections = dashboardConnectionMessages(lang);
   return (
     <section aria-labelledby="activity-heading" className="grid gap-4">
       <h2 id="activity-heading" className="text-h2">
-        Your activity
+        {t.yourActivity}
       </h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {network ? (
@@ -85,23 +93,21 @@ export function PartnerActivity({
             <Tile
               href={jobOrdersPath(lang, slug)}
               count={network.fittingJobOrders}
-              label={recruitment ? "Fitting job orders" : "Workforce requests"}
-              hint={
-                network.matchingEmployers > 0
-                  ? `From ${formatCount(network.matchingEmployers)} ${network.matchingEmployers === 1 ? "employer" : "employers"}`
-                  : undefined
-              }
+              label={recruitment ? t.fittingJobOrders : t.workforceRequests}
+              hint={network.matchingEmployers > 0 ? t.fromEmployers(network.matchingEmployers) : undefined}
+              lang={lang}
             />
-            <Tile href={invitationsPath(lang, slug)} count={network.invitationsAwaiting} label="Invitations waiting" />
+            <Tile href={invitationsPath(lang, slug)} count={network.invitationsAwaiting} label={t.invitationsWaiting} lang={lang} />
             <Tile
               href={responsesPath(lang, slug)}
               count={responses}
-              label="Responses"
+              label={t.responses}
               hint={
                 network.responsesShortlisted + network.responsesSelected > 0
-                  ? `${formatCount(network.responsesShortlisted)} shortlisted, ${formatCount(network.responsesSelected)} selected`
+                  ? t.shortlistedSelected(network.responsesShortlisted, network.responsesSelected)
                   : undefined
               }
+              lang={lang}
             />
           </>
         ) : null}
@@ -109,35 +115,48 @@ export function PartnerActivity({
           <Tile
             href={partnerSubmissionsPath(lang, slug)}
             count={submitted}
-            label="Candidates submitted"
-            hint={submissionStages.hired > 0 ? `${formatCount(submissionStages.hired)} hired` : undefined}
+            label={t.candidatesSubmitted}
+            hint={submissionStages.hired > 0 ? t.hired(submissionStages.hired) : undefined}
+            lang={lang}
           />
         ) : null}
         {requests ? (
-          <Tile href={messagesPath(lang, slug, { context: "inquiry" })} count={requests.total} label="Partner requests waiting" />
+          <Tile
+            href={messagesPath(lang, slug, { context: "inquiry" })}
+            count={requests.total}
+            label={t.partnerRequestsWaiting}
+            lang={lang}
+          />
         ) : null}
         {unread && "lockedHref" in unread ? (
-          <Tile href={unread.lockedHref} count={null} label="Unread messages" hint="Complete the two-step check" />
+          <Tile
+            href={unread.lockedHref}
+            count={null}
+            label={connections.unreadMessages}
+            hint={dashboardMessages(lang).completeTwoStepCheck}
+            lang={lang}
+          />
         ) : unread ? (
-          <Panel promise={unread.count} errorTitle="Your unread messages could not be loaded" quiet>
-            {(count) => <Tile href={messagesPath(lang, slug)} count={count} label="Unread messages" />}
+          <Panel promise={unread.count} errorTitle={t.unreadNotLoaded} quiet>
+            {(count) => <Tile href={messagesPath(lang, slug)} count={count} label={connections.unreadMessages} lang={lang} />}
           </Panel>
         ) : null}
         {matchingWorkers ? (
           <Tile
             href={findWorkersHref}
             count={matchingWorkers.kind === "count" ? matchingWorkers.count : null}
-            label="Matching workers"
+            label={connections.matchingWorkers}
             hint={
               matchingWorkers.kind === "suppressed"
-                ? `Fewer than ${formatCount(matchingWorkers.fewerThan)} match`
+                ? t.fewerThanMatch(matchingWorkers.fewerThan)
                 : matchingWorkers.kind === "unavailable"
-                  ? unavailableTexts[matchingWorkers.reason]
+                  ? connections.unavailable[matchingWorkers.reason]
                   : undefined
             }
+            lang={lang}
           />
         ) : null}
-        <Panel promise={Promise.all([listings.summary, listings.notInPlan])} errorTitle="The listings could not be loaded" quiet>
+        <Panel promise={Promise.all([listings.summary, listings.notInPlan])} errorTitle={t.listingsNotLoaded} quiet>
           {([summary, notInPlan]) => (
             <Tile
               href={listings.href}
@@ -145,39 +164,43 @@ export function PartnerActivity({
               label={listings.label}
               hint={
                 summary.needConfirming > 0
-                  ? `${formatCount(summary.needConfirming)} ${summary.needConfirming === 1 ? "needs" : "need"} confirming`
+                  ? t.needConfirming(summary.needConfirming)
                   : summary.count === 0 && notInPlan
-                    ? "Not in your plan"
+                    ? t.notInPlan
                     : undefined
               }
+              lang={lang}
             />
           )}
         </Panel>
         <Tile
           href={company.licencesHref}
           count={company.licencesCurrent}
-          label={company.licencesCurrent === 1 ? "Current licence" : "Current licences"}
+          label={t.currentLicences(company.licencesCurrent)}
           hint={
             company.licencesExpired > 0
-              ? `${formatCount(company.licencesExpired)} expired`
+              ? t.expired(company.licencesExpired)
               : company.licencesExpiring > 0
-                ? `${formatCount(company.licencesExpiring)} ${company.licencesExpiring === 1 ? "expires" : "expire"} soon`
+                ? t.expiresSoon(company.licencesExpiring)
                 : undefined
           }
+          lang={lang}
         />
         <Tile
           href={company.viewsHref}
-          count={company.views === null ? null : "count" in company.views ? company.views.count : `<${formatCount(company.views.fewerThan)}`}
-          label="Profile views, 30 days"
-          hint={company.views === null ? "Not in your plan" : undefined}
+          count={company.views === null ? null : "count" in company.views ? company.views.count : `<${formatCount(company.views.fewerThan, lang)}`}
+          label={t.profileViews}
+          hint={company.views === null ? t.notInPlan : undefined}
+          lang={lang}
         />
-        <Panel promise={company.followers} errorTitle="The follower count could not be loaded" quiet>
+        <Panel promise={company.followers} errorTitle={t.followersNotLoaded} quiet>
           {(followers) =>
             followers ? (
               <Tile
                 href={company.viewsHref}
-                count={"count" in followers ? followers.count : `<${formatCount(followers.fewerThan)}`}
-                label="Followers"
+                count={"count" in followers ? followers.count : `<${formatCount(followers.fewerThan, lang)}`}
+                label={t.followers}
+                lang={lang}
               />
             ) : null
           }

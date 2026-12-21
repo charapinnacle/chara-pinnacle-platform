@@ -6,7 +6,12 @@ import { ContentPage, ContentSection } from "@/components/public/content-page";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
-import { COMPANY_NOT_NAMED } from "@/lib/job-orders/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { jobOrderLabels } from "@/lib/i18n/messages/network/job-order-labels";
+import { jobOrdersInfoMessages } from "@/lib/i18n/messages/network/job-orders-info";
+import { notificationKindMessages } from "@/lib/i18n/messages/worker/notification-kinds";
+import { rich } from "@/lib/i18n/rich";
 import { jobOrdersPath, loginPath, requirementsPath, signUpPath } from "@/lib/routes";
 import { jobOrdersPageMetadata } from "@/lib/seo/metadata";
 
@@ -19,7 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/job-orders
 // each visitor. The job orders themselves are read only by members of listed partners on their company's page (FR-N1),
 // so this page shows none of them and no figure. Nothing exists while release 2b is off.
 export default async function JobOrdersInfoPage({ params }: PageProps<"/[lang]/job-orders">) {
-  const { lang } = await params;
+  const lang = asLocale((await params).lang);
+  const t = jobOrdersInfoMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const user = await getCurrentUser();
   const organizations = user?.accountKind === "company" ? await getMyOrganizations(user.id) : [];
@@ -27,63 +33,46 @@ export default async function JobOrdersInfoPage({ params }: PageProps<"/[lang]/j
   const employer = organizations.find(({ type, suspended }) => type === "employer" && !suspended);
 
   return (
-    <ContentPage
-      title="Job orders"
-      lead="Employers publish their workforce requirements as job orders, such as “Germany, 100 welders”, for recruitment and staffing companies that can supply the workers."
-    >
-      <ContentSection heading="Find job orders">
+    <ContentPage title={t.title} lead={t.lead}>
+      <ContentSection heading={t.findHeading}>
         {partners.length > 0 ? (
           <ul className="grid gap-3">
             {partners.map((partner) => (
               <li key={partner.slug}>
                 <LinkButton href={jobOrdersPath(lang, partner.slug)} variant={partners.length === 1 ? "primary" : "secondary"}>
-                  Job orders for <span className="normal-case">{partner.displayName}</span>
+                  {rich(t.jobOrdersFor, { name: () => <span className="normal-case">{partner.displayName}</span> })}
                 </LinkButton>
               </li>
             ))}
           </ul>
         ) : employer ? (
-          <p>
-            Your company publishes job orders from its{" "}
-            <TextLink href={requirementsPath(lang, employer.slug)}>workforce requirements</TextLink>: choose the job order
-            marketplace when you publish one.
-          </p>
+          <p>{rich(t.employerPublishes, { link: (chunk) => <TextLink href={requirementsPath(lang, employer.slug)}>{chunk}</TextLink> })}</p>
         ) : user ? (
-          <p>Job orders are for recruitment and staffing companies listed in the partner directories.</p>
+          <p>{t.forListed}</p>
         ) : (
           <>
-            <p>Sign in with your recruitment or staffing company to see the job orders, or register your company.</p>
+            <p>{t.signInToSee}</p>
             <div className="flex flex-wrap gap-3">
-              <LinkButton href={loginPath(lang, `/${lang}/job-orders`)}>Sign in</LinkButton>
+              <LinkButton href={loginPath(lang, `/${lang}/job-orders`)}>{navigationMessages(lang).signIn}</LinkButton>
               <LinkButton href={signUpPath(lang, "recruitment_company")} variant="secondary">
-                Sign up as a recruitment company
+                {t.signUpRecruitment}
               </LinkButton>
               <LinkButton href={signUpPath(lang, "staffing_company")} variant="secondary">
-                Sign up as a staffing company
+                {t.signUpStaffing}
               </LinkButton>
             </div>
           </>
         )}
       </ContentSection>
-      <ContentSection heading="Who sees a job order">
-        <p>
-          Companies listed in the partner directories see every open job order. Those on a paid partner plan that serve its
-          destination and list one of its occupations see it in full; the others see its title, destination and number of
-          workers, with what to add to their profile.
-        </p>
-        <p>Job orders are newest first. No company pays to see a job order earlier or higher in the list.</p>
+      <ContentSection heading={t.whoSeesHeading}>
+        <p>{t.whoSees}</p>
+        <p>{t.newestFirst}</p>
       </ContentSection>
-      <ContentSection heading="The employer’s name">
-        <p>
-          The employer chooses whether its name is shown. Otherwise the job order says “{COMPANY_NOT_NAMED}”, with the
-          industry and the destination, until the employer invites a company or shortlists its response.
-        </p>
+      <ContentSection heading={t.nameHeading}>
+        <p>{t.employerName(jobOrderLabels(lang).companyNotNamed)}</p>
       </ContentSection>
-      <ContentSection heading="New job orders by email">
-        <p>
-          Owners and administrators of a listed company can switch on “New job orders that fit” in their notification
-          settings: one email for each new job order their company sees in full, up to a daily limit.
-        </p>
+      <ContentSection heading={t.emailHeading}>
+        <p>{t.emailText(notificationKindMessages(lang).job_order_match)}</p>
       </ContentSection>
     </ContentPage>
   );

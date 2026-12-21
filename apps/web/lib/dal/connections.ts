@@ -3,7 +3,9 @@ import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
 import { connectionAccess, type ConnectionAccess, type FollowerCount } from "@/lib/connections/access";
 import { getMyOrganizations } from "@/lib/dal/organizations";
+import { getCountries } from "@/lib/dal/reference";
 import { getCurrentUser } from "@/lib/dal/session";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
 
 type OrganizationType = Database["public"]["Enums"]["organization_type"];
@@ -79,6 +81,11 @@ export async function getProfileConnection(
 
 const namedSchema = z.array(z.object({ code: z.string(), name: z.string() }));
 
+// The country names of a language by code; null in English, which keeps the names the database gives.
+async function countryNames(lang: Locale): Promise<ReadonlyMap<string, string> | null> {
+  return lang === defaultLocale ? null : new Map((await getCountries(lang)).map(({ code, name }) => [code, name]));
+}
+
 export type SavedPartner = {
   id: string;
   slug: string;
@@ -89,18 +96,19 @@ export type SavedPartner = {
   savedAt: string;
 };
 
-// One page of the public partners an employer saved, newest first (FR-L4 AC10); total counts them over every page.
+// One page of the public partners an employer saved, newest first (FR-L4 AC10), the countries named in lang; total counts
+// them over every page.
 export async function listSavedPartners(
   organizationId: string,
   cursor: string | null,
+  lang: Locale,
   limit = CONNECTIONS_PAGE_SIZE,
 ): Promise<{ partners: SavedPartner[]; total: number; nextCursor: string | null }> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_saved_partners", {
-    p_org: organizationId,
-    p_cursor: cursor ?? undefined,
-    p_limit: limit,
-  });
+  const [{ data, error }, names] = await Promise.all([
+    supabase.rpc("list_saved_partners", { p_org: organizationId, p_cursor: cursor ?? undefined, p_limit: limit }),
+    countryNames(lang),
+  ]);
   if (error) throw new Error("The saved partners could not be loaded", { cause: error });
   return {
     partners: data.map((row) => ({
@@ -108,8 +116,8 @@ export async function listSavedPartners(
       slug: row.slug,
       displayName: row.display_name,
       organizationType: row.organization_type,
-      basedIn: row.based_in_country_name,
-      servedCountries: namedSchema.parse(row.served_countries).map((country) => country.name),
+      basedIn: names?.get(row.based_in_country) ?? row.based_in_country_name,
+      servedCountries: namedSchema.parse(row.served_countries).map(({ code, name }) => names?.get(code) ?? name),
       savedAt: row.saved_at,
     })),
     total: data[0]?.total ?? 0,
@@ -126,13 +134,18 @@ export type FollowedCompany = {
   followedAt: string;
 };
 
-// One page of the companies the user follows that can still be followed, newest first (FR-L4 AC8, AC10).
+// One page of the companies the user follows that can still be followed, newest first (FR-L4 AC8, AC10), the countries
+// named in lang.
 export async function listFollowedCompanies(
   cursor: string | null,
+  lang: Locale,
   limit = CONNECTIONS_PAGE_SIZE,
 ): Promise<{ companies: FollowedCompany[]; total: number; nextCursor: string | null }> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("list_followed_companies", { p_cursor: cursor ?? undefined, p_limit: limit });
+  const [{ data, error }, names] = await Promise.all([
+    supabase.rpc("list_followed_companies", { p_cursor: cursor ?? undefined, p_limit: limit }),
+    countryNames(lang),
+  ]);
   if (error) throw new Error("The followed companies could not be loaded", { cause: error });
   return {
     companies: data.map((row) => ({
@@ -140,7 +153,7 @@ export async function listFollowedCompanies(
       slug: row.slug,
       displayName: row.display_name,
       organizationType: row.organization_type,
-      basedIn: row.based_in_country_name,
+      basedIn: names?.get(row.based_in_country) ?? row.based_in_country_name,
       followedAt: row.followed_at,
     })),
     total: data[0]?.total ?? 0,
@@ -150,7 +163,7 @@ export async function listFollowedCompanies(
 
 // The number of followed companies a dashboard card shows: the total of the first row of the list.
 export async function countFollowedCompanies(): Promise<number> {
-  return (await listFollowedCompanies(null, 1)).total;
+  return (await listFollowedCompanies(null, defaultLocale, 1)).total;
 }
 
 const followerCountSchema = z.union([

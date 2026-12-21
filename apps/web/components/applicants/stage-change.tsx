@@ -6,6 +6,8 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { FormButton } from "@/components/forms/form-button";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import type { StageChangeProps } from "@/components/applicants/stage-change-form";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
+import { useLang } from "@/lib/i18n/use-lang";
 
 // The form (React Hook Form, the resolver and the schema) is fetched when the dialog first opens, not with the page.
 const StageChangeForm = dynamic(
@@ -15,9 +17,10 @@ const StageChangeForm = dynamic(
 
 type StageChangeDialogProps = StageChangeProps & { open: boolean; onClose: () => void; title?: string };
 
-export function StageChangeDialog({ open, onClose, title = "Change stage", ...props }: StageChangeDialogProps) {
+export function StageChangeDialog({ open, onClose, title, ...props }: StageChangeDialogProps) {
+  const t = applicantsBoardMessages(useLang());
   return (
-    <ModalDialog open={open} onClose={onClose} title={title}>
+    <ModalDialog open={open} onClose={onClose} title={title ?? t.changeStage}>
       <StageChangeForm {...props} onClose={onClose} />
     </ModalDialog>
   );
@@ -25,10 +28,11 @@ export function StageChangeDialog({ open, onClose, title = "Change stage", ...pr
 
 export function StageChange(props: StageChangeProps) {
   const [open, setOpen] = useState(false);
+  const t = applicantsBoardMessages(useLang());
   return (
     <>
       <FormButton type="button" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Change stage
+        {t.changeStage}
       </FormButton>
       <StageChangeDialog {...props} open={open} onClose={() => setOpen(false)} />
     </>

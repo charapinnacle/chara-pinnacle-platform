@@ -13,11 +13,14 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import type { ReviewSubject } from "@/components/applicants/review-subject";
 import { changeApplicantStage } from "@/lib/actions/applicants";
 import { changeSubmissionStage } from "@/lib/actions/submission-pipeline";
-import { applicationStatusLabels } from "@/lib/applications/presentation";
+import { applicationStatusLabel } from "@/lib/applications/presentation";
 import type { Database } from "@chara-pinnacle/db-types";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
+import { applicantsStageMessages } from "@/lib/i18n/messages/company/applicants-stage";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
-  declineReasonOptions,
+  declineReasonOptionsIn,
   stageChangeFormSchema,
   type StageChangeFormOutput,
   type StageChangeFormValues,
@@ -48,7 +51,10 @@ export function StageChangeForm({
   reasonMinChars,
   onClose,
 }: StageChangeProps & { onClose: () => void }) {
-  const schema = useMemo(() => stageChangeFormSchema(noteMaxChars, reasonMinChars), [noteMaxChars, reasonMinChars]);
+  const lang = useLang();
+  const t = applicantsStageMessages(lang);
+  const { stageNotChanged, stageChangedTo } = applicantsBoardMessages(lang);
+  const schema = useMemo(() => stageChangeFormSchema(noteMaxChars, reasonMinChars, lang), [noteMaxChars, reasonMinChars, lang]);
   const form = useForm<StageChangeFormValues, undefined, StageChangeFormOutput>({
     resolver: zodResolver(schema),
     defaultValues: { status: initialStatus ?? "", reason: "", note: "" },
@@ -56,12 +62,12 @@ export function StageChangeForm({
   });
   const [review, setReview] = useState<StageChangeFormOutput | null>(null);
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The stage was not changed" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: stageNotChanged });
   const noteLength = useWatch({ control, name: "note" }).length;
   const status = useWatch({ control, name: "status" });
   const reason = useWatch({ control, name: "reason" });
   const declining = status === "rejected";
-  const noteLabel = declining ? "Other reason (visible to the candidate)" : "Note (visible to the candidate)";
+  const noteLabel = declining ? t.otherReasonLabel : t.noteLabel;
 
   function confirm(values: StageChangeFormOutput) {
     return submit(
@@ -72,12 +78,12 @@ export function StageChangeForm({
       (result) => {
         if (result.done) {
           onClose();
-          toast({ title: `Stage changed to ${applicationStatusLabels[values.status]}` });
+          toast({ title: stageChangedTo(applicationStatusLabel(values.status, lang)) });
         } else if (result.errors) {
           setReview(null);
         } else if (result.message) {
           onClose();
-          toastError("The stage was not changed", result.message);
+          toastError(stageNotChanged, result.message);
         }
       },
     );
@@ -89,31 +95,31 @@ export function StageChangeForm({
         <>
           <dl className="grid gap-3">
             <div className="grid gap-0.5">
-              <dt className="text-small text-muted-foreground">Applicant</dt>
+              <dt className="text-small text-muted-foreground">{t.applicant}</dt>
               <dd className="font-medium wrap-anywhere">{applicantName}</dd>
             </div>
             <div className="grid gap-0.5">
-              <dt className="text-small text-muted-foreground">New stage</dt>
-              <dd className="font-medium">{applicationStatusLabels[review.status]}</dd>
+              <dt className="text-small text-muted-foreground">{t.newStage}</dt>
+              <dd className="font-medium">{applicationStatusLabel(review.status, lang)}</dd>
             </div>
             <div className="grid gap-0.5">
               <dt className="text-small text-muted-foreground">
-                {review.status === "rejected" ? "Reason (visible to the candidate)" : "Note (visible to the candidate)"}
+                {review.status === "rejected" ? t.reasonLabel : t.noteLabel}
               </dt>
-              <dd className="wrap-anywhere whitespace-pre-line">{review.note === "" ? "No note" : review.note}</dd>
+              <dd className="wrap-anywhere whitespace-pre-line">{review.note === "" ? t.noNote : review.note}</dd>
             </div>
           </dl>
           {review.status === "rejected" ? (
-            <Notice tone="info">A decision of Not selected is final. The candidate is told by email.</Notice>
+            <Notice tone="info">{t.notSelectedFinal}</Notice>
           ) : (
-            <Notice tone="info">The candidate is told by email.</Notice>
+            <Notice tone="info">{t.toldByEmail}</Notice>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <FormButton type="button" variant="secondary" className="w-full" onClick={() => setReview(null)}>
-              Back
+              {t.back}
             </FormButton>
             <FormButton type="submit" busy={formState.isSubmitting}>
-              Confirm
+              {t.confirm}
             </FormButton>
           </div>
         </>
@@ -124,18 +130,18 @@ export function StageChangeForm({
             control={control}
             name="status"
             id={ids.status}
-            label="New stage"
-            placeholder="Choose a stage"
-            options={targets.map((value) => ({ value, label: applicationStatusLabels[value] }))}
+            label={t.newStage}
+            placeholder={t.chooseStage}
+            options={targets.map((value) => ({ value, label: applicationStatusLabel(value, lang) }))}
           />
           {declining ? (
             <SelectField
               control={control}
               name="reason"
               id={ids.reason}
-              label="Reason (visible to the candidate)"
-              placeholder="Choose a reason"
-              options={declineReasonOptions}
+              label={t.reasonLabel}
+              placeholder={t.chooseReason}
+              options={declineReasonOptionsIn(lang)}
             />
           ) : null}
           {!declining || reason === "other" ? (
@@ -144,14 +150,14 @@ export function StageChangeForm({
               name="note"
               id={ids.note}
               label={noteLabel}
-              description={`${declining ? "" : "Optional. "}The candidate sees this text. ${characterCount(noteLength, noteMaxChars)}.`}
+              description={(declining ? t.noteHelp : t.noteHelpOptional)(characterCount(noteLength, noteMaxChars, lang))}
             />
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <FormButton type="button" variant="secondary" className="w-full" onClick={onClose}>
-              Cancel
+              {t.cancel}
             </FormButton>
-            <FormButton type="submit">Review</FormButton>
+            <FormButton type="submit">{t.review}</FormButton>
           </div>
         </>
       )}

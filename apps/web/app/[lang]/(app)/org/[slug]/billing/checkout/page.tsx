@@ -5,19 +5,24 @@ import { Card } from "@/components/layout/card";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageHeader } from "@/components/layout/page-header";
 import { organizationCrumb } from "@/lib/app/navigation";
-import { checkoutDisclosures, formatPrice, type SoldPlan } from "@/lib/billing/presentation";
+import { checkoutDisclosures, perInterval, type SoldPlan } from "@/lib/billing/presentation";
 import { daysLeft } from "@/lib/dashboard/plan-status";
 import { getBillingState, getSubscription, listSoldPlans, paymentsAvailable, type BillingState } from "@/lib/dal/billing";
 import { getLegalDocument } from "@/lib/dal/legal";
 import { getCountries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { billingPageMessages } from "@/lib/i18n/messages/company/billing-page";
 import { toOptions } from "@/lib/reference-options";
 import { billingPath } from "@/lib/routes";
 import { planCodeSchema } from "@/lib/validation/billing";
-import { BRAND_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Confirm your plan", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/billing/checkout">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: billingPageMessages(lang).checkoutTitle, robots: { index: false } };
+}
 
 function identifierDefaults(state: BillingState) {
   const fromKind = (kinds: readonly string[]) =>
@@ -30,7 +35,9 @@ function identifierDefaults(state: BillingState) {
 }
 
 export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/billing/checkout">) {
-  const [{ lang, slug }, { plan: planParam }] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, { plan: planParam }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = billingPageMessages(lang);
   const { organization } = await requireOrgRole(lang, slug, "admin", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer" && !(await isReleased("release_partner_directories"))) notFound();
   const code = planCodeSchema.safeParse(typeof planParam === "string" ? planParam : "");
@@ -44,7 +51,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     getBillingState(organization.id),
     getSubscription(organization.id),
     getLegalDocument("subscription-and-billing-terms"),
-    getCountries(),
+    getCountries(lang),
   ]);
   const plan: SoldPlan | undefined = plans.find((candidate) => candidate.code === code.data);
   if (!plan || !terms) notFound();
@@ -57,21 +64,25 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Confirm your plan"
-        description={`${organization.displayName} · ${plan.name}, ${formatPrice(plan.priceMinor, plan.currency)} per ${plan.interval}`}
+        title={t.checkoutTitle}
+        description={`${organization.displayName} · ${plan.name}, ${perInterval(plan, lang)}`}
         breadcrumb={
           <Breadcrumbs
-            items={[organizationCrumb(lang, organization), { label: "Billing", href: billingPath(lang, slug) }, { label: "Checkout" }]}
+            items={[
+              organizationCrumb(lang, organization),
+              { label: navigationMessages(lang).app.billing, href: billingPath(lang, slug) },
+              { label: t.checkout },
+            ]}
           />
         }
       />
 
       <Card as="section" aria-labelledby="terms-heading">
         <h2 id="terms-heading" className="text-h2">
-          Before you continue
+          {t.beforeYouContinue}
         </h2>
         <dl className="grid gap-3">
-          {checkoutDisclosures(plan, state.trial_used, freeMonthDays).map((item) => (
+          {checkoutDisclosures(plan, state.trial_used, freeMonthDays, lang).map((item) => (
             <div key={item.title} className="grid gap-0.5">
               <dt className="font-medium">{item.title}</dt>
               <dd className="text-body text-muted-foreground">{item.text}</dd>
@@ -79,7 +90,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           ))}
         </dl>
         <p className="text-small text-muted-foreground">
-          You enter your card on the page of our payment provider. {BRAND_NAME} never sees or stores your card details.
+          {t.cardOnProvider}
         </p>
       </Card>
 

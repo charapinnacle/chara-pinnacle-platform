@@ -2,7 +2,7 @@ import "server-only";
 import * as z from "zod";
 import { getApplicant } from "@/lib/dal/applicants";
 import { requireOrgRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { requestLang } from "@/lib/i18n/server";
 import { slugSchema } from "@/lib/validation/team";
 
 // The organization comes from the slug and the caller's membership and role, looked up on every call (owners and admins
@@ -13,7 +13,7 @@ export async function resolveApplicantTarget(slug: string, applicationId: string
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedId = z.uuid().safeParse(applicationId);
   if (!parsedSlug.success || !parsedId.success) return null;
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "member", { hideFromOutsiders: true });
+  const { organization } = await requireOrgRole(await requestLang(), parsedSlug.data, "member", { hideFromOutsiders: true });
   const applicant = await getApplicant(parsedId.data);
   return applicant?.organizationId === organization.id ? { organization, applicationId: parsedId.data } : null;
 }

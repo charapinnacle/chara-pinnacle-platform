@@ -33,7 +33,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("the address of Find Employers (FR-L3 AC9)", () => {
   it("reads the four filters, drops and names a value that does not parse, and writes them back", () => {
-    const { filters, errors } = parseFindEmployersParams({ destination: "de", industry: "c", occupation: "72", min_workers: "0", limit: "500", verified: "1" });
+    const { filters, errors } = parseFindEmployersParams({ destination: "de", industry: "c", occupation: "72", min_workers: "0", limit: "500", verified: "1" }, "en");
     expect(filters).toEqual({ destination: "DE", industry: "C", occupation: undefined, min_workers: undefined, limit: 50 });
     expect(Object.keys(errors).sort()).toEqual(["min_workers", "occupation"]);
     expect(findEmployersQuery({ destination: "DE", occupation: "7212", min_workers: 50, cursor: CURSOR, limit: 20 })).toBe(
@@ -42,7 +42,7 @@ describe("the address of Find Employers (FR-L3 AC9)", () => {
   });
 
   it("refuses a page link that is not an id and fills the form without the cursor", () => {
-    expect(parseFindEmployersParams({ cursor: "nope" }).errors.cursor).toBe("The page link is not valid, so the first page is shown.");
+    expect(parseFindEmployersParams({ cursor: "nope" }, "en").errors.cursor).toBe("The page link is not valid, so the first page is shown.");
     expect(findEmployersFormDefaults(`destination=DE&min_workers=100001&cursor=${CURSOR}`)).toEqual({
       destination: "DE", industry: "", occupation: "", min_workers: "",
     });
@@ -56,7 +56,7 @@ describe("the words of a result (FR-L3 AC7)", () => {
   });
 
   it("names the filters of a saved search", () => {
-    expect(savedSearchText({ id: "s", destination: "DE", industry: null, occupation: "7212", minWorkers: 50 }, names)).toBe(
+    expect(savedSearchText({ id: "s", destination: "DE", industry: null, occupation: "7212", minWorkers: 50 }, names, "en")).toBe(
       "Germany · 7212 Welders and flame cutters · at least 50 workers",
     );
   });

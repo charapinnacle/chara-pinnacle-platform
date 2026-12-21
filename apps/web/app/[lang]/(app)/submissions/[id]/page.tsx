@@ -18,28 +18,29 @@ import { requireCandidate } from "@/lib/dal/session";
 import { listSubmissionEvents } from "@/lib/dal/submission-pipeline";
 import { getMySubmission, type SubmissionRequest } from "@/lib/dal/submissions";
 import { formatCount, formatDate } from "@/lib/i18n/format";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { submissionCandidateMessages } from "@/lib/i18n/messages/network/submission-candidate";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { rich } from "@/lib/i18n/rich";
 import { submissionsPath } from "@/lib/routes";
-import {
-  CANDIDATE_CLOSED_NEXT_STEP,
-  candidateNextSteps,
-  candidateSubmissionLabels,
-  isWithdrawable,
-  submissionActorLabels,
-} from "@/lib/submissions/presentation";
+import { isWithdrawable } from "@/lib/submissions/presentation";
 
 // The tab names no partner, employer or requirement.
-export const metadata: Metadata = { title: "Submission request", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/submissions/[id]">): Promise<Metadata> {
+  return { title: submissionCandidateMessages(asLocale((await params).lang)).requestTitle, robots: { index: false } };
+}
 
-function RequestSummary({ request }: { request: SubmissionRequest }) {
+function RequestSummary({ lang, request }: { lang: Locale; request: SubmissionRequest }) {
+  const t = submissionCandidateMessages(lang);
   return (
     <DetailList
       items={[
-        { label: "Proposed by", value: request.partnerName },
-        { label: "Employer", value: request.employerName ?? "Not named by the employer" },
-        { label: "Destination", value: request.cityRegion ? `${request.cityRegion}, ${request.countryName}` : request.countryName },
-        { label: "Start date", value: request.startDate ? formatDate(request.startDate) : "Not set" },
-        { label: "Workers needed", value: formatCount(request.workersNeeded) },
-        { label: "Answer by", value: formatDate(request.expiresAt) },
+        { label: t.proposedByLabel, value: request.partnerName },
+        { label: t.employerLabel, value: request.employerName ?? t.notNamed },
+        { label: t.destination, value: request.cityRegion ? `${request.cityRegion}, ${request.countryName}` : request.countryName },
+        { label: t.startDate, value: request.startDate ? formatDate(request.startDate, lang) : t.notSet },
+        { label: t.workersNeeded, value: formatCount(request.workersNeeded, lang) },
+        { label: t.answerBy, value: formatDate(request.expiresAt, lang) },
       ]}
     />
   );
@@ -53,7 +54,12 @@ function RequestSummary({ request }: { request: SubmissionRequest }) {
 // decline (FR-O5 AC3, AC9; never an internal note) and can be withdrawn at any stage. Another person's id and an unknown
 // one end in the same 404, as does the page while candidate submissions are not released.
 export default async function SubmissionPage({ params }: PageProps<"/[lang]/submissions/[id]">) {
-  const { lang, id } = await params;
+  const { lang: path, id } = await params;
+  const lang = asLocale(path);
+  const t = submissionCandidateMessages(lang);
+  const labels = submissionLabels(lang);
+  const dated = (text: (date: string) => string, iso: string) =>
+    rich(text(formatDate(iso, lang)), { time: (chunk) => <time dateTime={iso}>{chunk}</time> });
   if (!(await isReleased("release_candidate_submissions"))) notFound();
   await requireCandidate(lang);
   const parsedId = z.uuid().safeParse(id);
@@ -77,47 +83,39 @@ export default async function SubmissionPage({ params }: PageProps<"/[lang]/subm
                 contextType="candidate_submission"
                 contextId={submission.id}
                 slug={null}
-                recipient={submission.employerName ?? "the employer"}
+                recipient={submission.employerName ?? t.theEmployer}
               />
             ) : undefined
           }
         >
           <p className="text-body wrap-anywhere">
-            Proposed by {submission.partnerName} · {submission.employerName ? `${submission.employerName}, ` : ""}
-            {submission.countryName}
+            {t.proposedLine(
+              submission.partnerName,
+              submission.employerName ? `${submission.employerName}, ${submission.countryName}` : submission.countryName,
+            )}
           </p>
           <TextLink standalone href={submissionsPath(lang)}>
-            All submissions
+            {t.allSubmissions}
           </TextLink>
         </PageHeader>
         <section aria-labelledby="status-heading" className="grid gap-3">
           <h2 id="status-heading" className="text-h2">
-            Status
+            {t.statusHeading}
           </h2>
           <p>
-            <SubmissionStatusBadge status={submission.status} view="candidate" closed={submission.submissionsClosed} />
+            <SubmissionStatusBadge lang={lang} status={submission.status} view="candidate" closed={submission.submissionsClosed} />
           </p>
           <p className="max-w-[65ch] text-body leading-relaxed">
             {submission.submissionsClosed
-              ? CANDIDATE_CLOSED_NEXT_STEP
+              ? t.closedNextStep
               : submission.status === "awaiting_candidate"
                 ? null
-                : candidateNextSteps[submission.status]}
+                : t.nextSteps[submission.status]}
           </p>
           <p className="text-small text-muted-foreground">
-            Received <time dateTime={submission.createdAt}>{formatDate(submission.createdAt)}</time>
-            {submission.approvedAt ? (
-              <>
-                {" "}
-                · Approved <time dateTime={submission.approvedAt}>{formatDate(submission.approvedAt)}</time>
-              </>
-            ) : null}
-            {submission.withdrawnAt ? (
-              <>
-                {" "}
-                · Withdrawn <time dateTime={submission.withdrawnAt}>{formatDate(submission.withdrawnAt)}</time>
-              </>
-            ) : null}
+            {dated(labels.dates.received, submission.createdAt)}
+            {submission.approvedAt ? <> · {dated(labels.dates.approved, submission.approvedAt)}</> : null}
+            {submission.withdrawnAt ? <> · {dated(labels.dates.withdrawn, submission.withdrawnAt)}</> : null}
           </p>
           {isWithdrawable(submission.status, submission.approvedAt) ? (
             <WithdrawSubmission submissionId={submission.id} title={submission.title} />
@@ -126,22 +124,22 @@ export default async function SubmissionPage({ params }: PageProps<"/[lang]/subm
         {history.length > 0 ? (
           <section aria-labelledby="timeline-heading" className="grid gap-2">
             <h2 id="timeline-heading" className="text-h2">
-              Timeline
+              {t.timeline}
             </h2>
             <ol className="grid gap-2">
               {history.map((event) => (
                 <Card as="li" padding="sm" key={`${event.createdAt}-${event.toStatus}`} className="block">
                   <p className="font-medium">
-                    {candidateSubmissionLabels[event.toStatus]}{" "}
+                    {labels.candidate[event.toStatus]}{" "}
                     <time dateTime={event.createdAt} className="font-normal text-muted-foreground">
-                      {formatDate(event.createdAt)}
+                      {formatDate(event.createdAt, lang)}
                     </time>
                   </p>
-                  <p className="text-small text-muted-foreground">{submissionActorLabels[event.actorRole]}</p>
+                  <p className="text-small text-muted-foreground">{labels.actors[event.actorRole]}</p>
                   {event.note ? (
                     <div className="mt-1 grid gap-0.5">
                       <p className="text-small text-muted-foreground">
-                        {event.toStatus === "rejected" ? "Reason from the employer" : "Note from the employer"}
+                        {event.toStatus === "rejected" ? t.reasonFromEmployer : t.noteFromEmployer}
                       </p>
                       <p className="wrap-anywhere whitespace-pre-line">{event.note}</p>
                     </div>
@@ -162,23 +160,23 @@ export default async function SubmissionPage({ params }: PageProps<"/[lang]/subm
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader title={request.title}>
-        <p className="text-body wrap-anywhere">{request.partnerName} would like to submit you as a candidate for this job.</p>
+        <p className="text-body wrap-anywhere">{t.wouldLikeToSubmit(request.partnerName)}</p>
         <TextLink standalone href={submissionsPath(lang)}>
-          All submissions
+          {t.allSubmissions}
         </TextLink>
       </PageHeader>
 
       <section aria-labelledby="request-heading" className="grid gap-3">
         <h2 id="request-heading" className="text-h2">
-          The request
+          {t.requestHeading}
         </h2>
         <p>
-          <SubmissionStatusBadge status="awaiting_candidate" view="candidate" />
+          <SubmissionStatusBadge lang={lang} status="awaiting_candidate" view="candidate" />
         </p>
-        <RequestSummary request={request} />
+        <RequestSummary lang={lang} request={request} />
         {request.note ? (
           <div className="grid gap-1">
-            <h3 className="text-h3">Note from {request.partnerName}</h3>
+            <h3 className="text-h3">{t.noteFrom(request.partnerName)}</h3>
             <p className="leading-7 wrap-anywhere whitespace-pre-line">{request.note}</p>
           </div>
         ) : null}
@@ -188,23 +186,20 @@ export default async function SubmissionPage({ params }: PageProps<"/[lang]/subm
 
       <section aria-labelledby="answer-heading" className="grid gap-4">
         <h2 id="answer-heading" className="text-h2">
-          Your answer
+          {t.answerHeading}
         </h2>
         {request.submittedByPartner ? (
           <Notice tone="info" role="status">
-            You have already been proposed for this requirement by {request.submittedByPartner}, so you can only decline this
-            request.
+            {t.alreadyProposed(request.submittedByPartner)}
           </Notice>
         ) : (
           <>
             <p className="max-w-[65ch] text-body leading-relaxed">
-              Approve to let {request.partnerName} submit you: the employer then reads your profile and the documents you
-              choose. You can withdraw at any time, which ends the employer&apos;s access.
+              {t.approveIntro(request.partnerName)}
             </p>
             <ApproveRequestForm
-              lang={lang}
               submissionId={request.id}
-              recipient={request.employerName ?? "the employer"}
+              recipient={request.employerName}
               documents={documents}
               documentsMax={limits.documentsMax}
             />

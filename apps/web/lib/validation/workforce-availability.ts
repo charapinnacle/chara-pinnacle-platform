@@ -1,7 +1,10 @@
 import * as z from "zod";
-import { LEVEL_WITHOUT_LANGUAGE, skillFields } from "@/lib/workforce/skills";
-import { formatCount } from "@/lib/i18n/format";
+import { intlLocale, type Locale } from "@/lib/i18n/locale";
+import { workforceAvailabilityMessages } from "@/lib/i18n/messages/network/workforce-availability";
+import { workforceAvailabilityFreshnessMessages } from "@/lib/i18n/messages/network/workforce-availability-freshness";
+import { workforceSkillsMessages } from "@/lib/i18n/messages/network/workforce-skills";
 import { parseDate, todayUtc } from "@/lib/validation/passport";
+import { skillFields } from "@/lib/workforce/skills";
 
 // The same bounds as the workforce_availability checks and private.listing_available_from; the database stays the
 // authority.
@@ -26,8 +29,7 @@ export type ListingFormRules = {
   today?: string;
 };
 
-function count(empty: string) {
-  const range = `Enter a whole number from ${formatCount(LISTING_MIN)} to ${formatCount(LISTING_MAX)}.`;
+function count(empty: string, range: string) {
   return z
     .string({ error: empty })
     .trim()
@@ -40,42 +42,49 @@ function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-export function listingFormSchema(rules: ListingFormRules = {}) {
+export function listingFormSchema(rules: ListingFormRules, lang: Locale) {
+  const t = workforceAvailabilityMessages(lang).errors;
+  const range = t.wholeNumber(LISTING_MIN, LISTING_MAX);
   const today = rules.today ?? todayUtc();
   return z
     .object({
       occupation: z
-        .string({ error: "Choose an occupation." })
+        .string({ error: t.chooseOccupation })
         .trim()
-        .min(1, { error: "Choose an occupation.", abort: true })
+        .min(1, { error: t.chooseOccupation, abort: true })
         .refine((code) => !rules.occupations || rules.occupations.some((item) => item.code === code), {
-          error: "Choose one of the occupations you offer.",
+          error: t.occupationNotOffered,
         }),
       country: z
-        .string({ error: "Choose a source country." })
+        .string({ error: t.chooseSourceCountry })
         .trim()
         .toUpperCase()
-        .min(1, { error: "Choose a source country.", abort: true })
+        .min(1, { error: t.chooseSourceCountry, abort: true })
         .refine((code) => !rules.countries || rules.countries.some((item) => item.code === code), {
-          error: "Choose one of the countries you source workers from.",
+          error: t.countryNotSourced,
         }),
-      available: count("Enter how many workers are available now."),
-      monthlyCapacity: count("Enter how many workers you can supply each month."),
-      availableFrom: z.string({ error: "Enter the date from which the workers are available." }).trim(),
-      ...skillFields,
+      available: count(t.enterAvailable, range),
+      monthlyCapacity: count(t.enterMonthly, range),
+      availableFrom: z.string({ error: t.enterAvailableFrom }).trim(),
+      ...skillFields(lang),
     })
     .check((context) => {
       const { availableFrom } = context.value;
       if (context.value.languageLevel !== "" && context.value.languageCode === "") {
-        context.issues.push({ code: "custom", input: context.value.languageCode, path: ["languageCode"], message: LEVEL_WITHOUT_LANGUAGE });
+        context.issues.push({
+          code: "custom",
+          input: context.value.languageCode,
+          path: ["languageCode"],
+          message: workforceSkillsMessages(lang).levelWithoutLanguage,
+        });
       }
       const message =
         availableFrom === ""
-          ? "Enter the date from which the workers are available."
+          ? t.enterAvailableFrom
           : parseDate(availableFrom) === null
-            ? "Choose a valid date."
+            ? t.validDate
             : rules.maxDays !== undefined && availableFrom > addDays(today, rules.maxDays)
-              ? `Choose a date up to ${formatCount(rules.maxDays)} days ahead.`
+              ? t.dateWithinDays(rules.maxDays)
               : null;
       if (message) context.issues.push({ code: "custom", input: availableFrom, path: ["availableFrom"], message });
     });
@@ -92,13 +101,13 @@ export function listingRemovalWarning(
   current: readonly string[],
   counts: Readonly<Record<string, number>>,
   nameOf: (code: string) => string,
+  lang: Locale,
 ): string | null {
   const removed = saved.filter((code) => !current.includes(code) && (counts[code] ?? 0) > 0);
   if (removed.length === 0) return null;
   const total = removed.reduce((sum, code) => sum + counts[code], 0);
-  const names = removed.map(nameOf);
-  const named = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `Removing ${named} also deletes ${formatCount(total)} availability ${total === 1 ? "listing" : "listings"}.`;
+  const names = new Intl.ListFormat(intlLocale(lang), { type: "conjunction" }).format(removed.map(nameOf));
+  return workforceAvailabilityFreshnessMessages(lang).removalWarning(names, total);
 }
 
 // The listings confirmed longest ago first (they need the partner's attention), then by occupation and country.

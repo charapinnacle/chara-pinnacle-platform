@@ -5,9 +5,11 @@ const releasedMock = vi.hoisted(() => vi.fn());
 const logFaultMock = vi.hoisted(() => vi.fn(() => "ref-1"));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/fault", () => ({ logFault: logFaultMock, faultMessage: (reference: string) => `Something went wrong (${reference})` }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/dal/reference", () => ({ getCountries: async () => [{ code: "NP", name: "Nepalas" }] }));
 
 const { searchAvailableWorkforce } = await import("@/lib/actions/available-workforce");
 
@@ -31,6 +33,23 @@ describe("searchAvailableWorkforce", () => {
       p_within_days: 60,
       p_cursor: undefined,
     });
+  });
+
+  it("names the source country of a listing as the page's country list does", async () => {
+    const listing = {
+      source_country: "NP",
+      source_country_name: "Nepal",
+      available: "10-24",
+      monthly_capacity: "5-9",
+      available_from: "2027-01-01",
+      confirmed_at: "2026-12-01T00:00:00Z",
+    };
+    rpcMock.mockResolvedValueOnce({
+      data: [{ id: "s1", slug: "s", display_name: "S", organization_type: "staffing_company", supply: "x", available_now: true, listings: [listing], next_cursor: null }],
+      error: null,
+    });
+    const result = await searchAvailableWorkforce(input, null);
+    expect(result.page?.suppliers[0].listings[0].sourceCountry).toBe("Nepalas");
   });
 
   it("returns field errors and sends nothing for invalid values or while release 2a is off", async () => {

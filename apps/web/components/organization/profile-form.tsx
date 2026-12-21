@@ -13,7 +13,9 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { updateOrganizationProfile } from "@/lib/actions/organizations";
 import type { ReferenceItem } from "@/lib/dal/reference";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { orgFormsMessages } from "@/lib/i18n/messages/company/org-forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import {
   DESCRIPTION_MAX_CHARS,
@@ -22,7 +24,6 @@ import {
   profileSchema,
   type OrganizationProfileInput,
 } from "@/lib/validation/organization";
-import { BRAND_NAME } from "@/lib/brand";
 
 type ProfileFormProps = {
   slug: string;
@@ -45,12 +46,12 @@ const ids = {
   description: "org-description",
 } as const satisfies Record<keyof OrganizationProfileInput, string>;
 
-const FAILURE = "Could not save the company profile";
-
 // The labels are those of the registration form, so a company finds its details where it entered them.
 export function ProfileForm({ slug, defaults, legalNameLocked, countries, industries, partner = false }: ProfileFormProps) {
+  const lang = useLang();
+  const t = orgFormsMessages(lang);
   const form = useForm<OrganizationProfileInput>({
-    resolver: zodResolver(profileSchema(partner)),
+    resolver: zodResolver(profileSchema(partner, lang)),
     defaultValues: defaults,
     shouldFocusError: false,
   });
@@ -59,7 +60,7 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
   const descriptionLength = useWatch({ control, name: "description" }).length;
   const [country, city, industryValue] = useWatch({ control, name: ["country", "city", "industry"] });
   const cities = useCitySuggestions(country ?? "", city ?? "");
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.couldNotSave });
 
   function onSubmit(values: OrganizationProfileInput) {
     return submit(
@@ -68,9 +69,9 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
         setDuplicateLegalName(Boolean(result.duplicateLegalName));
         if (result.saved) {
           reset({ ...values, displayName: result.displayName });
-          toast({ title: "Company profile saved" });
+          toast({ title: t.saved });
         } else if (result.message) {
-          toastError(FAILURE, result.message);
+          toastError(t.couldNotSave, result.message);
         }
       },
     );
@@ -83,42 +84,34 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
         control={control}
         name="legalName"
         id={ids.legalName}
-        label="Legal company name"
+        label={t.legalName}
         autoComplete="organization"
         readOnly={legalNameLocked}
-        description={
-          legalNameLocked
-            ? "It cannot be changed once a payment has been started for the company."
-            : "It can be changed until a payment is started for the company."
-        }
+        description={legalNameLocked ? t.legalNameLocked : t.legalNameOpen}
       />
       <InputField
         control={control}
         name="displayName"
         id={ids.displayName}
-        label="Display name (optional)"
-        description={
-          partner
-            ? "The name employers see on your profile. Defaults to the legal name."
-            : "The name candidates see on your vacancies. Defaults to the legal name."
-        }
+        label={t.displayName}
+        description={partner ? t.displayNameOnProfile : t.displayNameOnVacancies}
       />
       <ComboboxField
         control={control}
         name="country"
         id={ids.country}
-        label="Country"
-        placeholder="Choose a country"
+        label={t.country}
+        placeholder={t.chooseCountry}
         options={toOptions(countries)}
       />
       <ComboboxField
         control={control}
         name="city"
         id={ids.city}
-        label="City (optional)"
-        description="Choose the country first: City then suggests its cities, and takes any city you type."
-        placeholder="Type a city"
-        emptyText="No suggestion"
+        label={t.city}
+        description={t.cityHint}
+        placeholder={t.typeCity}
+        emptyText={t.noSuggestion}
         options={cities}
         maxLength={100}
         prefiltered
@@ -129,9 +122,9 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
           control={control}
           name="industry"
           id={ids.industry}
-          label="Industry"
-          placeholder="Choose an industry"
-          emptyText='No match. Type "other" to name your own.'
+          label={t.industry}
+          placeholder={t.chooseIndustry}
+          emptyText={t.industryNoMatch}
           options={toOptions(industries)}
         />
       )}
@@ -140,25 +133,29 @@ export function ProfileForm({ slug, defaults, legalNameLocked, countries, indust
           control={control}
           name="industryOther"
           id={ids.industryOther}
-          label="Your industry"
-          description="In a few words, for example drone inspection. We use it to grow the list."
+          label={t.yourIndustry}
+          description={t.yourIndustryHint}
         />
       ) : null}
-      <InputField control={control} name="website" id={ids.website} label="Website (optional)" type="url" autoComplete="url" />
+      <InputField control={control} name="website" id={ids.website} label={t.website} type="url" autoComplete="url" />
       <TextareaField
         control={control}
         name="description"
         id={ids.description}
-        label={partner ? "About your company" : "About your company (optional)"}
-        description={`${partner ? `At least ${PARTNER_DESCRIPTION_MIN_CHARS} characters, shown to employers on your profile` : "Plain text, shown to candidates on your vacancies"}. Line breaks are kept. ${characterCount(descriptionLength, DESCRIPTION_MAX_CHARS)}.`}
+        label={partner ? t.about : t.aboutOptional}
+        description={
+          partner
+            ? t.aboutForEmployers(PARTNER_DESCRIPTION_MIN_CHARS, characterCount(descriptionLength, DESCRIPTION_MAX_CHARS, lang))
+            : t.aboutForCandidates(characterCount(descriptionLength, DESCRIPTION_MAX_CHARS, lang))
+        }
       />
       {duplicateLegalName ? (
         <Notice tone="info" role="status">
-          An organisation with a similar name already exists on {BRAND_NAME}.
+          {t.similarName}
         </Notice>
       ) : null}
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Saving..." : "Save profile"}
+        {formState.isSubmitting ? t.saving : t.saveProfile}
       </FormButton>
     </form>
   );

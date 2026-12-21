@@ -54,8 +54,8 @@ describe("who may save and follow a company (FR-L4)", () => {
   });
 
   it("AC5, AC11: names the count from the minimum on and no number below it", () => {
-    expect(followerCountText({ count: 7 })).toBe("Followers: 7");
-    expect(followerCountText({ fewerThan: 5 })).toBe("Followers: fewer than 5");
+    expect(followerCountText({ count: 7 }, "en")).toBe("Followers: 7");
+    expect(followerCountText({ fewerThan: 5 }, "en")).toBe("Followers: fewer than 5");
   });
 });
 

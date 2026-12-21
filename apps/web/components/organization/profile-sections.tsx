@@ -1,3 +1,5 @@
+import { type Locale } from "@/lib/i18n/locale";
+import { orgWorkforceMessages } from "@/lib/i18n/messages/company/org-workforce";
 import { cn } from "@/lib/utils";
 
 // Whether a section of the workforce profile is complete, still needs something, or may stay empty.
@@ -13,6 +15,7 @@ export function ProfileSection({
   description,
   optional,
   className,
+  lang,
   children,
 }: {
   headingId: string;
@@ -20,6 +23,7 @@ export function ProfileSection({
   description?: React.ReactNode;
   optional?: boolean;
   className?: string;
+  lang: Locale;
   children: React.ReactNode;
 }) {
   return (
@@ -29,7 +33,7 @@ export function ProfileSection({
           <h2 id={headingId} className="scroll-mt-8 text-h2">
             {title}
           </h2>
-          {optional ? <span className="text-small text-muted-foreground">Optional</span> : null}
+          {optional ? <span className="text-small text-muted-foreground">{orgWorkforceMessages(lang).optional}</span> : null}
         </div>
         {description ? <p className="max-w-prose text-body text-muted-foreground">{description}</p> : null}
       </header>

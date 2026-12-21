@@ -10,20 +10,26 @@ import { getJobOrder } from "@/lib/dal/job-orders";
 import { isReleased } from "@/lib/dal/release";
 import { getResponseEligibility } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobOrderMessages } from "@/lib/i18n/messages/network/job-orders";
 import { jobOrderPath, jobOrderRespondPath, jobOrdersPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
 // Like the job order page, nothing of the requirement or the employer leaves the page in its metadata (NFR-S11).
-export const metadata: Metadata = { title: "Respond to a job order", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/job-orders/[id]/respond">): Promise<Metadata> {
+  return { title: jobOrderMessages((await params).lang).respond.title, robots: { index: false } };
+}
 
 // The response form for a job order of the marketplace (FR-N2 step Respond, FR-O2), for every member of a listed
 // recruitment or staffing company while release 2b is on. A job order the partner may not see ends in the neutral 404; one
 // it sees but may not respond to goes back to the job order page, which says why.
 export default async function RespondToJobOrderPage({ params }: PageProps<"/[lang]/org/[slug]/job-orders/[id]/respond">) {
-  const { lang, slug, id } = await params;
+  const { lang: langParam, slug, id } = await params;
+  const lang = asLocale(langParam);
+  const t = jobOrderMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Respond to a job order" subject="job orders" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.respond.title} subject="job orders" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const result = await getJobOrder(organization.id, parsedId.data);
@@ -36,15 +42,15 @@ export default async function RespondToJobOrderPage({ params }: PageProps<"/[lan
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Respond to this job order"
+        title={t.respond.heading}
         description={order.title}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Job orders", href: jobOrdersPath(lang, slug) },
+              { label: t.jobOrders, href: jobOrdersPath(lang, slug) },
               { label: order.title, href: jobOrderPath(lang, slug, order.id) },
-              { label: "Respond" },
+              { label: t.respond.crumb },
             ]}
           />
         }
