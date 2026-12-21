@@ -1,4 +1,6 @@
 import * as z from "zod";
+import { byLang } from "@/lib/i18n/messages";
+import { referenceDataMessages } from "@/lib/i18n/messages/admin/reference-data";
 
 // The industries editor of the console. The bounds mirror admin_save_industry, which checks them again.
 export const SEARCH_WORD_MAX = 60;
@@ -20,24 +22,29 @@ export function searchWords(text: string): string[] {
     });
 }
 
-export const industryFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, { error: "Name must be at least 2 characters." })
-    .max(120, { error: "Name must be 120 characters or fewer." })
-    .refine((value) => !/\p{Cc}/u.test(value), { error: "Name cannot contain control characters." }),
-  searchWords: z
-    .string()
-    .refine((text) => searchWords(text).length <= SEARCH_WORDS_MAX, { error: `Enter at most ${SEARCH_WORDS_MAX} search words.` })
-    .refine((text) => searchWords(text).every((word) => word.length <= SEARCH_WORD_MAX && !/\p{Cc}/u.test(word)), {
-      error: `Each search word can have at most ${SEARCH_WORD_MAX} characters.`,
-    }),
+export const industryFormSchema = byLang((lang) => {
+  const t = referenceDataMessages(lang).errors;
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { error: t.nameTooShort })
+      .max(120, { error: t.nameTooLong })
+      .refine((value) => !/\p{Cc}/u.test(value), { error: t.nameControl }),
+    searchWords: z
+      .string()
+      .refine((text) => searchWords(text).length <= SEARCH_WORDS_MAX, { error: t.tooManyWords(SEARCH_WORDS_MAX) })
+      .refine((text) => searchWords(text).every((word) => word.length <= SEARCH_WORD_MAX && !/\p{Cc}/u.test(word)), {
+        error: t.wordTooLong(SEARCH_WORD_MAX),
+      }),
+  });
 });
 
-export type IndustryFormValues = z.input<typeof industryFormSchema>;
+export type IndustryFormValues = z.input<ReturnType<typeof industryFormSchema>>;
 
 // An empty code adds an industry.
-export const industryInputSchema = industryFormSchema.extend({ code: z.union([z.literal(""), z.string().regex(/^[A-Z]$/)]) });
+export const industryInputSchema = byLang((lang) =>
+  industryFormSchema(lang).extend({ code: z.union([z.literal(""), z.string().regex(/^[A-Z]$/)]) }),
+);
 
-export type IndustryInput = z.input<typeof industryInputSchema>;
+export type IndustryInput = z.input<ReturnType<typeof industryInputSchema>>;

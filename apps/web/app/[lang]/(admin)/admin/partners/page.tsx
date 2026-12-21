@@ -6,9 +6,13 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { isReleased } from "@/lib/dal/release";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { partnerReviewsMessages } from "@/lib/i18n/messages/admin/partner-reviews";
 import { queueCursorSchema } from "@/lib/validation/partner-review";
 
-export const metadata: Metadata = { title: "Partner reviews", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/partners">): Promise<Metadata> {
+  return { title: adminMessages((await params).lang).nav.partners, robots: { index: false } };
+}
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -21,14 +25,12 @@ export default async function PartnerReviewsPage({ params, searchParams }: PageP
   const cursor = queueCursorSchema.safeParse(first(query.after) ?? "");
   const after = cursor.success ? cursor.data : null;
   const decided = first(query.decided) === "1";
+  const t = partnerReviewsMessages(lang);
 
   return (
     <div className="grid gap-page">
-      <PageHeader title="Partners to review">
-        <p className="text-body text-muted-foreground">
-          Recruitment and staffing companies waiting to be listed, oldest first. A review is not a verification and is never
-          shown as one.
-        </p>
+      <PageHeader title={t.queueTitle}>
+        <p className="text-body text-muted-foreground">{t.queueLead}</p>
       </PageHeader>
       <Suspense key={`${after?.at ?? ""}-${after?.id ?? ""}-${decided}`} fallback={<LoadingSkeleton rows={4} />}>
         <PartnerReviewQueue lang={lang} after={after} decided={decided} />

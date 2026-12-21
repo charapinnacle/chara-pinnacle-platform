@@ -6,6 +6,8 @@ import { SidebarIdentity } from "@/components/layout/sidebar-identity";
 import { SidebarLink } from "@/components/layout/sidebar-link";
 import type { adminEntries } from "@/lib/admin/navigation";
 import { isCurrent } from "@/lib/app/navigation";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type Segment = (typeof adminEntries)[number]["segment"];
 
@@ -40,10 +42,11 @@ type AdminSidebarProps = {
 // The console navigation from 1024 px (below it AdminNav, a grid under the header), and the staff member at its foot.
 export function AdminSidebar({ entries, email, roleLabel }: AdminSidebarProps) {
   const pathname = usePathname();
+  const lang = useLang();
   return (
     <>
       {entries.length > 0 ? (
-        <nav aria-label="Administration" className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+        <nav aria-label={adminMessages(lang).administration} className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
           <ul className="grid gap-1">
             {entries.map(({ label, href, segment }) => (
               <li key={href}>

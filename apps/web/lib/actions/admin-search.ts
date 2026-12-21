@@ -11,7 +11,7 @@ import {
 } from "@/lib/dal/admin";
 import { searchJobs, type JobRow } from "@/lib/dal/admin-jobs";
 import { requirePlatformRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { requestLang } from "@/lib/i18n/server";
 import {
   auditFilterSchema,
   jobCursorSchema,
@@ -39,8 +39,9 @@ async function answer<Row, Cursor>(what: string, read: () => Promise<Page<Row, C
 }
 
 export async function searchUsersAction(term: string, after: NameCursor): Promise<Answer<UserRow, NonNullable<NameCursor>>> {
-  await requirePlatformRole(defaultLocale, ["admin", "trust_safety"]);
-  const parsed = searchTermSchema.safeParse(term);
+  const lang = await requestLang();
+  await requirePlatformRole(lang, ["admin", "trust_safety"]);
+  const parsed = searchTermSchema(lang).safeParse(term);
   const cursor = nameCursorSchema.safeParse(after);
   if (!parsed.success || !cursor.success) return { ok: false };
   return answer("The user search", () => searchUsers(parsed.data, cursor.data));
@@ -50,16 +51,18 @@ export async function searchOrganizationsAction(
   term: string,
   after: NameCursor,
 ): Promise<Answer<OrganizationRow, NonNullable<NameCursor>>> {
-  await requirePlatformRole(defaultLocale, ["admin", "trust_safety"]);
-  const parsed = searchTermSchema.safeParse(term);
+  const lang = await requestLang();
+  await requirePlatformRole(lang, ["admin", "trust_safety"]);
+  const parsed = searchTermSchema(lang).safeParse(term);
   const cursor = nameCursorSchema.safeParse(after);
   if (!parsed.success || !cursor.success) return { ok: false };
   return answer("The organisation search", () => searchOrganizations(parsed.data, cursor.data));
 }
 
 export async function searchJobsAction(term: string, after: JobCursor): Promise<Answer<JobRow, NonNullable<JobCursor>>> {
-  await requirePlatformRole(defaultLocale, ["trust_safety"]);
-  const parsed = searchTermSchema.safeParse(term);
+  const lang = await requestLang();
+  await requirePlatformRole(lang, ["trust_safety"]);
+  const parsed = searchTermSchema(lang).safeParse(term);
   const cursor = jobCursorSchema.safeParse(after);
   if (!parsed.success || !cursor.success) return { ok: false };
   return answer("The vacancy search", () => searchJobs(parsed.data, cursor.data));
@@ -69,8 +72,9 @@ export async function searchAuditAction(
   filter: AuditFilterForm,
   after: TimeCursor,
 ): Promise<Answer<AuditRow, NonNullable<TimeCursor>>> {
-  await requirePlatformRole(defaultLocale, ["admin"]);
-  const parsed = auditFilterSchema.safeParse(filter);
+  const lang = await requestLang();
+  await requirePlatformRole(lang, ["admin"]);
+  const parsed = auditFilterSchema(lang).safeParse(filter);
   const cursor = timeCursorSchema.safeParse(after);
   if (!parsed.success || !cursor.success) return { ok: false };
   return answer("The audit search", () => searchAudit(parsed.data, cursor.data));

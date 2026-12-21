@@ -11,35 +11,44 @@ import { acceptanceLine, inLegalDocumentGroup, legalDocumentGroup, legalDocument
 import { listLegalAcceptance, listLegalDocuments } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { formatShortDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { legalAdminMessages } from "@/lib/i18n/messages/admin/legal";
+import { rich } from "@/lib/i18n/rich";
 import { adminPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Legal documents", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/legal">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: legalAdminMessages(lang).title, robots: { index: false } };
+}
 
 function GroupFilter({ lang, group }: { lang: string; group: LegalDocumentGroup }) {
+  const t = legalAdminMessages(lang);
   return (
-    <form action={adminPath(lang, "legal")} method="get" role="search" aria-label="Filter legal documents" className="flex flex-wrap items-end gap-3">
+    <form action={adminPath(lang, "legal")} method="get" role="search" aria-label={t.filter} className="flex flex-wrap items-end gap-3">
       <div className="grid gap-2 sm:w-64">
         <label htmlFor="legal-group-filter" className="text-small leading-snug font-medium">
-          Documents
+          {t.documents}
         </label>
         <NativeSelect id="legal-group-filter" name="group" defaultValue={group}>
-          {Object.entries(legalDocumentGroups).map(([value, label]) => (
+          {legalDocumentGroups.map((value) => (
             <option key={value} value={value}>
-              {label}
+              {t.groups[value]}
             </option>
           ))}
         </NativeSelect>
       </div>
       <FormButton type="submit" variant="secondary" className="w-auto">
-        Apply filter
+        {t.applyFilter}
       </FormButton>
     </form>
   );
 }
 
+// The titles and texts of the documents are in English (data); the words of the console around them are translated.
 export default async function LegalPage({ params, searchParams }: PageProps<"/[lang]/admin/legal">) {
   const [{ lang }, query] = await Promise.all([params, searchParams]);
   await requirePlatformRole(lang, ["admin"]);
+  const t = legalAdminMessages(lang);
   const [all, acceptance] = await Promise.all([listLegalDocuments(), listLegalAcceptance()]);
   const group = legalDocumentGroup(query.group);
   const documents = all.filter((document) => inLegalDocumentGroup(document.slug, group));
@@ -47,30 +56,31 @@ export default async function LegalPage({ params, searchParams }: PageProps<"/[l
 
   return (
     <div className="grid gap-page">
-      <PageHeader title="Legal documents" />
-      <Section id="current" title="Current versions" description="Version 0 is the draft placeholder until the first approved text is published.">
+      <PageHeader title={t.title} />
+      <Section id="current" title={t.currentTitle} description={t.currentDescription}>
         <GroupFilter lang={lang} group={group} />
-        <ResultsTable
-          caption="Current versions of the legal documents"
-          columns={["Document", "Title", "Version", "Status", "Published", "On the current version", "New version"]}
-        >
+        <ResultsTable caption={t.caption} columns={t.columns}>
           {documents.map((document) => (
             <tr key={document.slug}>
-              <td className={`${cell} break-words`}>{document.slug}</td>
-              <td className={`${cell} break-words`}>{document.title}</td>
+              <td className={`${cell} break-words`}>
+                <span dir="ltr">{document.slug}</span>
+              </td>
+              <td lang="en" className={`${cell} break-words`}>
+                {document.title}
+              </td>
               <td className={cell}>{document.version}</td>
-              <td className={cell}>{document.isDraft ? "Draft" : "Approved"}</td>
-              <td className={`${cell} whitespace-nowrap`}>{formatShortDate(document.publishedAt)}</td>
+              <td className={cell}>{document.isDraft ? t.draft : t.approved}</td>
+              <td className={`${cell} whitespace-nowrap`}>{formatShortDate(document.publishedAt, asLocale(lang))}</td>
               <td className={cell}>
                 {acceptance.get(document.slug)?.map((row) => (
                   <span key={row.audience} className="block whitespace-nowrap">
-                    {acceptanceLine(row)}
+                    {acceptanceLine(row, lang)}
                   </span>
-                )) ?? <span className="text-muted-foreground">Not in a sign-up list</span>}
+                )) ?? <span className="text-muted-foreground">{t.notInSignUp}</span>}
               </td>
               <td className={cell}>
                 <TextLink href={`${adminPath(lang, "legal")}?slug=${document.slug}#publish`}>
-                  Publish<span className="sr-only"> a new version of {document.slug}</span>
+                  {rich(t.publish(document.slug), { sr: (chunk) => <span className="sr-only">{chunk}</span> })}
                 </TextLink>
               </td>
             </tr>
@@ -80,11 +90,7 @@ export default async function LegalPage({ params, searchParams }: PageProps<"/[l
           <LegalExportButton href={`${adminPath(lang, "legal")}/export`} />
         </div>
       </Section>
-      <Section
-        id="publish"
-        title="Publish a new version"
-        description="The new version is public at once. Everyone who accepted the document gets an email; a new version of a contract is also accepted again at the next sign-in, the Privacy Policy is only notified."
-      >
+      <Section id="publish" title={t.publishTitle} description={t.publishDescription}>
         <LegalForm key={chosen?.slug ?? "new"} slug={chosen?.slug ?? ""} title={chosen?.title ?? ""} />
       </Section>
     </div>

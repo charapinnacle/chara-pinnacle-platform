@@ -9,25 +9,29 @@ import { TextLink } from "@/components/forms/text-link";
 import { searchJobsAction } from "@/lib/actions/admin-search";
 import type { JobRow } from "@/lib/dal/admin-jobs";
 import { formatShortDate } from "@/lib/i18n/format";
-import { statusLabels } from "@/lib/jobs/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { vacancyModerationMessages } from "@/lib/i18n/messages/admin/vacancy-moderation";
 import { adminPath } from "@/lib/routes";
 import type { JobCursor } from "@/lib/validation/admin";
 
 export function JobModerationSearch({ lang }: { lang: string }) {
   const { state, page, search, next, previous, retry } = usePagedSearch<string, JobRow, NonNullable<JobCursor>>(searchJobsAction);
+  const t = vacancyModerationMessages(lang);
+  const locale = asLocale(lang);
 
   return (
     <div className="grid gap-page">
       <SearchBox
-        label="Search vacancies"
-        description="Part of the title, part of the name of the organisation, or the vacancy id."
+        label={t.searchLabel}
+        description={t.searchHint}
         busy={state.status === "loading"}
         onSearch={search}
       />
       <ResultsPanel
+        lang={lang}
         status={state.status}
-        empty="No vacancies found"
-        failure="The vacancies could not be loaded"
+        empty={t.noneFound}
+        failure={t.loadFailed}
         hasRows={state.rows.length > 0}
         page={page}
         hasNext={state.next !== null}
@@ -35,7 +39,7 @@ export function JobModerationSearch({ lang }: { lang: string }) {
         onPrevious={previous}
         onRetry={retry}
       >
-        <ResultsTable caption="Vacancies" columns={["Vacancy", "Organisation", "Status", "Visibility", "Created"]}>
+        <ResultsTable caption={t.resultsCaption} columns={t.resultColumns}>
           {state.rows.map((job) => (
             <tr key={job.id}>
               <td className={cell}>
@@ -44,11 +48,11 @@ export function JobModerationSearch({ lang }: { lang: string }) {
                 </TextLink>
               </td>
               <td className={`${cell} break-words`}>{job.organizationName}</td>
-              <td className={cell}>{statusLabels[job.status]}</td>
+              <td className={cell}>{t.statuses[job.status]}</td>
               <td className={cell}>
-                <JobModerationBadge state={job.moderationState} />
+                <JobModerationBadge state={job.moderationState} lang={lang} />
               </td>
-              <td className={cell}>{formatShortDate(job.createdAt)}</td>
+              <td className={cell}>{formatShortDate(job.createdAt, locale)}</td>
             </tr>
           ))}
         </ResultsTable>

@@ -6,8 +6,11 @@ import { JobModerationView } from "@/components/admin/job-moderation-view";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { getModerationJob } from "@/lib/dal/admin-jobs";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { vacancyModerationMessages } from "@/lib/i18n/messages/admin/vacancy-moderation";
 
-export const metadata: Metadata = { title: "Vacancy moderation", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/moderation/[id]">): Promise<Metadata> {
+  return { title: vacancyModerationMessages((await params).lang).title, robots: { index: false } };
+}
 
 export default async function ModerationJobPage({ params }: PageProps<"/[lang]/admin/moderation/[id]">) {
   const { lang, id } = await params;

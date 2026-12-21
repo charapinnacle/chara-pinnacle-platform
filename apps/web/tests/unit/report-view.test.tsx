@@ -48,10 +48,11 @@ describe("the page of a content report", () => {
 
   it("links a public page of the site", async () => {
     expect(await render("/en/pricing")).toContain('href="/en/pricing"');
+    expect(await render("/de/pricing")).toContain('href="/de/pricing"');
   });
 
   it("shows a path that a visitor typed to a private or acting route as text, never as a link", async () => {
-    for (const path of ["/en/org/acme/billing/checkout", "/en/admin/users", "/en/jobs/6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11/apply", "/api/export", "/de/pricing"]) {
+    for (const path of ["/en/org/acme/billing/checkout", "/en/admin/users", "/en/jobs/6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11/apply", "/api/export", "/de/admin/users", "/xx/pricing"]) {
       const html = await render(path);
       expect(html).toContain(path);
       expect(html).not.toContain(`href="${path}"`);

@@ -12,51 +12,58 @@ import { Section } from "@/components/layout/section";
 import { getOrganization } from "@/lib/dal/admin";
 import { getPartnerModeration } from "@/lib/dal/admin-reports";
 import { formatShortDate } from "@/lib/i18n/format";
-import { isJobStatus, statusLabels } from "@/lib/jobs/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { organizationsMessages } from "@/lib/i18n/messages/admin/organizations";
+import { vacancyModerationMessages } from "@/lib/i18n/messages/admin/vacancy-moderation";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { isJobStatus } from "@/lib/jobs/presentation";
 import { adminPath } from "@/lib/routes";
 import type { PlatformRole } from "@/lib/validation/admin";
-import { roleLabels } from "@/lib/validation/team";
 
 export async function OrganizationView({ lang, id, roles }: { lang: string; id: string; roles: readonly PlatformRole[] }) {
   const [organization, partner] = await Promise.all([getOrganization(id), getPartnerModeration(id)]);
   if (!organization) notFound();
   const canDecide = roles.includes("trust_safety");
+  const t = organizationsMessages(lang);
+  const locale = asLocale(lang);
+  const jobStatuses = vacancyModerationMessages(lang).statuses;
+  const memberRoles = formsMessages(lang).memberRoles;
 
   return (
     <div className="grid gap-page">
       <PageHeader title={organization.displayName}>
         <TextLink standalone href={adminPath(lang, "organizations")}>
-          Back to the organisation search
+          {t.backToSearch}
         </TextLink>
       </PageHeader>
-      <Section id="organisation" title="Organisation">
+      <Section id="organisation" title={t.organisation}>
         <DetailList
           items={[
-            { label: "Legal name", value: organization.legalName },
-            { label: "Address name", value: organization.slug },
-            { label: "Organisation id", value: organization.id },
-            { label: "Status", value: <AccountStatusBadge status={organization.status} /> },
+            { label: t.details.legalName, value: organization.legalName },
+            { label: t.details.addressName, value: <span dir="ltr">{organization.slug}</span> },
+            { label: t.details.organisationId, value: <span dir="ltr">{organization.id}</span> },
+            { label: t.details.status, value: <AccountStatusBadge status={organization.status} lang={lang} /> },
           ]}
         />
       </Section>
-      <Section id="members" title="Members">
-        <ResultsTable caption="Members" columns={["Member", "Role", "Joined"]}>
+      <Section id="members" title={t.members}>
+        <ResultsTable caption={t.members} columns={t.memberColumns}>
           {organization.members.map((member) => (
             <tr key={member.userId}>
               <td className={`${cell} wrap-break-word`}>
-                <TextLink href={adminPath(lang, `users/${member.userId}`)}>{member.displayName ?? member.userId}</TextLink>
+                <TextLink href={adminPath(lang, `users/${member.userId}`)}>{member.displayName ?? <span dir="ltr">{member.userId}</span>}</TextLink>
               </td>
-              <td className={cell}>{roleLabels[member.role]}</td>
-              <td className={cell}>{member.acceptedAt ? formatShortDate(member.acceptedAt) : "Not accepted yet"}</td>
+              <td className={cell}>{memberRoles[member.role]}</td>
+              <td className={cell}>{member.acceptedAt ? formatShortDate(member.acceptedAt, locale) : t.notAccepted}</td>
             </tr>
           ))}
         </ResultsTable>
       </Section>
-      <Section id="vacancies" title="Vacancies" description="The latest 100. Applicants are not shown here.">
+      <Section id="vacancies" title={t.vacancies} description={t.vacanciesNote}>
         {organization.vacancies.length === 0 ? (
-          <p className="text-body">This organisation has no vacancies.</p>
+          <p className="text-body">{t.noVacancies}</p>
         ) : (
-          <ResultsTable caption="Vacancies" columns={["Vacancy", "Status", "Visibility"]}>
+          <ResultsTable caption={t.vacancies} columns={t.vacancyColumns}>
             {organization.vacancies.map((vacancy) => (
               <tr key={vacancy.id}>
                 <td className={`${cell} break-words`}>
@@ -66,9 +73,9 @@ export async function OrganizationView({ lang, id, roles }: { lang: string; id: 
                     vacancy.title
                   )}
                 </td>
-                <td className={cell}>{isJobStatus(vacancy.status) ? statusLabels[vacancy.status] : vacancy.status}</td>
+                <td className={cell}>{isJobStatus(vacancy.status) ? jobStatuses[vacancy.status] : vacancy.status}</td>
                 <td className={cell}>
-                  <JobModerationBadge state={vacancy.moderationState} />
+                  <JobModerationBadge state={vacancy.moderationState} lang={lang} />
                 </td>
               </tr>
             ))}
@@ -78,10 +85,10 @@ export async function OrganizationView({ lang, id, roles }: { lang: string; id: 
       {partner ? (
         <Section
           id="partner-profile"
-          title="Partner profile"
-          description="Hiding the profile takes it, its listings and its directory entries out of the public. The owner and administrators are emailed the reasons."
+          title={t.partnerProfile}
+          description={t.partnerProfileNote}
         >
-          <DetailList items={[{ label: "Visibility", value: <JobModerationBadge state={partner.moderationState} /> }]} />
+          <DetailList items={[{ label: t.visibility, value: <JobModerationBadge state={partner.moderationState} lang={lang} /> }]} />
           {canDecide && (partner.moderationState === "visible" || partner.moderationState === "hidden") ? (
             <PartnerProfileModerationForm id={organization.id} action={partner.moderationState === "visible" ? "hide" : "unhide"} />
           ) : null}
@@ -91,12 +98,8 @@ export async function OrganizationView({ lang, id, roles }: { lang: string; id: 
       {canDecide ? (
         <Section
           id="standing"
-          title={organization.status === "suspended" ? "Reinstate this organisation" : "Suspend this organisation"}
-          description={
-            organization.status === "suspended"
-              ? "Its vacancies and partner profile come back, except any that were hidden on their own. The owner and administrators are emailed."
-              : "Its visible vacancies and partner profile leave the public, its members are signed out and its owner and administrators are emailed the reasons. The subscription is left as it is."
-          }
+          title={organization.status === "suspended" ? t.reinstate : t.suspend}
+          description={organization.status === "suspended" ? t.reinstateNote : t.suspendNote}
         >
           <ModerationForm target="organization" id={organization.id} standing={organization.status} />
         </Section>

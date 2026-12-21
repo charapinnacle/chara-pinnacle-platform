@@ -3,10 +3,13 @@ import { Suspense } from "react";
 import { ReportQueue } from "@/components/admin/report-queue";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
+import { reportsMessages } from "@/lib/i18n/messages/admin/reports";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { reportListFilterSchema, reportQueueCursorSchema } from "@/lib/validation/report";
 
-export const metadata: Metadata = { title: "Reports", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/reports">): Promise<Metadata> {
+  return { title: reportsMessages((await params).lang).title, robots: { index: false } };
+}
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -17,14 +20,12 @@ export default async function ReportsPage({ params, searchParams }: PageProps<"/
   await requirePlatformRole(lang, ["trust_safety", "admin"]);
   const filter = reportListFilterSchema.parse({ status: first(query.status), type: first(query.type) });
   const after = reportQueueCursorSchema.safeParse(first(query.after) ?? "").data ?? null;
+  const t = reportsMessages(lang);
 
   return (
     <div className="grid gap-page">
-      <PageHeader title="Reports">
-        <p className="text-body text-muted-foreground">
-          What visitors, candidates and companies reported. Open reports of fee demands come first, then the others by the
-          time they are due.
-        </p>
+      <PageHeader title={t.title}>
+        <p className="text-body text-muted-foreground">{t.intro}</p>
       </PageHeader>
       <Suspense key={`${filter.status}-${filter.type ?? ""}-${first(query.after) ?? ""}`} fallback={<LoadingSkeleton rows={4} />}>
         <ReportQueue lang={lang} filter={filter} after={after} />

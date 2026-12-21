@@ -11,9 +11,12 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { decideAppeal } from "@/lib/actions/admin-appeals";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { appealDecisionMessages } from "@/lib/i18n/messages/admin/appeal-decision";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
-import { moderationFormSchema, type ModerationForm } from "@/lib/validation/admin";
+import { moderationFormSchemaIn, type ModerationForm } from "@/lib/validation/admin";
 import type { AppealOutcome } from "@/lib/validation/appeal";
 
 type AppealDecisionProps = {
@@ -25,18 +28,13 @@ type AppealDecisionProps = {
 };
 
 const REASONS_MAX = 2000;
-const REASONS_MIN = 10;
 const NOTE_ID = "appeal-reasons";
-
-const words: Record<AppealOutcome, { open: string; title: string; confirm: string; done: string }> = {
-  uphold: { open: "Uphold the decision", title: "Uphold the decision", confirm: "Uphold decision", done: "The decision is upheld" },
-  restore: { open: "Reverse the decision", title: "Reverse the decision", confirm: "Reverse decision", done: "The decision is reversed" },
-};
 
 // The second reviewer's decision on an appeal (FR-S1 AC9), by keyboard as every console dialog: uphold, or reverse what the
 // decision took away, each with the statement of reasons the appellant is sent.
 export function AppealDecision({ id, subject, undo }: AppealDecisionProps) {
   const [outcome, setOutcome] = useState<AppealOutcome | null>(null);
+  const t = appealDecisionMessages(useLang());
   return (
     <div className="flex flex-wrap gap-3">
       {(["restore", "uphold"] as const).map((choice) => (
@@ -47,10 +45,10 @@ export function AppealDecision({ id, subject, undo }: AppealDecisionProps) {
           className="w-full sm:w-auto"
           onClick={() => setOutcome(choice)}
         >
-          {words[choice].open}
+          {t.words[choice].open}
         </FormButton>
       ))}
-      <ModalDialog open={outcome !== null} onClose={() => setOutcome(null)} title={outcome ? words[outcome].title : ""}>
+      <ModalDialog open={outcome !== null} onClose={() => setOutcome(null)} title={outcome ? t.words[outcome].title : ""}>
         {outcome ? <DecisionForm id={id} outcome={outcome} subject={subject} undo={undo} onClose={() => setOutcome(null)} /> : null}
       </ModalDialog>
     </div>
@@ -59,9 +57,11 @@ export function AppealDecision({ id, subject, undo }: AppealDecisionProps) {
 
 function DecisionForm({ id, outcome, subject, undo, onClose }: AppealDecisionProps & { outcome: AppealOutcome; onClose: () => void }) {
   const router = useRouter();
-  const form = useForm<ModerationForm>({ resolver: zodResolver(moderationFormSchema), defaultValues: { reason: "" }, shouldFocusError: false });
+  const lang = useLang();
+  const t = appealDecisionMessages(lang);
+  const form = useForm<ModerationForm>({ resolver: zodResolver(moderationFormSchemaIn(lang)), defaultValues: { reason: "" }, shouldFocusError: false });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The decision on the appeal was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const reason = useWatch({ control, name: "reason" });
   const count = characters((reason ?? "").trim());
 
@@ -71,7 +71,7 @@ function DecisionForm({ id, outcome, subject, undo, onClose }: AppealDecisionPro
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: words[outcome].done });
+        toast({ title: t.words[outcome].done });
         router.refresh();
       },
     );
@@ -80,21 +80,21 @@ function DecisionForm({ id, outcome, subject, undo, onClose }: AppealDecisionPro
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <p className="text-body wrap-anywhere">{subject}</p>
-      <p className="text-body text-muted-foreground">{outcome === "restore" ? undo : "Nothing changes; the decision stays in place."}</p>
+      <p className="text-body text-muted-foreground">{outcome === "restore" ? undo : t.nothingChanges}</p>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ reason: NOTE_ID }} />
       <TextareaField
         control={control}
         name="reason"
         id={NOTE_ID}
-        label="Statement of reasons"
-        description={`Required, ${REASONS_MIN} to ${REASONS_MAX} characters. ${characterCount(count, REASONS_MAX)} used. The person who appealed is sent it with the outcome.`}
+        label={t.statementOfReasons}
+        description={t.reasonHint(characterCount(count, REASONS_MAX, lang))}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {adminMessages(lang).cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {words[outcome].confirm}
+          {t.words[outcome].confirm}
         </FormButton>
       </div>
     </form>

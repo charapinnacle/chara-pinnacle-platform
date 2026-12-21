@@ -7,8 +7,11 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { getPartnerReviewDetail } from "@/lib/dal/admin-partner-reviews";
 import { isReleased } from "@/lib/dal/release";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { partnerReviewsMessages } from "@/lib/i18n/messages/admin/partner-reviews";
 
-export const metadata: Metadata = { title: "Partner review", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/partners/[id]">): Promise<Metadata> {
+  return { title: partnerReviewsMessages((await params).lang).reviewTitle, robots: { index: false } };
+}
 
 // The review page of one partner (FR-J4 AC2): Trust & Safety decide, a Verification Reviewer and a Platform Administrator
 // read. Release 2a only.

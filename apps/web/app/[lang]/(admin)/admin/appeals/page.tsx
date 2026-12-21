@@ -4,11 +4,14 @@ import { Suspense } from "react";
 import { AppealQueue } from "@/components/admin/appeal-queue";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
+import { appealsMessages } from "@/lib/i18n/messages/admin/appeals";
 import { isReleased } from "@/lib/dal/release";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { appealCursorSchema, appealListStatusSchema } from "@/lib/validation/appeal";
 
-export const metadata: Metadata = { title: "Appeals", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/appeals">): Promise<Metadata> {
+  return { title: appealsMessages((await params).lang).title, robots: { index: false } };
+}
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -20,13 +23,12 @@ export default async function AppealsPage({ params, searchParams }: PageProps<"/
   if (!(await isReleased("release_partner_directories"))) notFound();
   const status = appealListStatusSchema.parse(first(query.status));
   const after = appealCursorSchema.safeParse(first(query.after) ?? "").data ?? null;
+  const t = appealsMessages(lang);
 
   return (
     <div className="grid gap-page">
-      <PageHeader title="Appeals">
-        <p className="text-body text-muted-foreground">
-          Appeals against moderation decisions. Each is decided by a Trust &amp; Safety administrator who did not take the decision.
-        </p>
+      <PageHeader title={t.title}>
+        <p className="text-body text-muted-foreground">{t.intro}</p>
       </PageHeader>
       <Suspense key={`${status}-${first(query.after) ?? ""}`} fallback={<LoadingSkeleton rows={4} />}>
         <AppealQueue lang={lang} status={status} after={after} />

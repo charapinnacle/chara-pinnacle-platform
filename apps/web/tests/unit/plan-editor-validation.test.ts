@@ -45,7 +45,7 @@ const plan: EditorPlan = {
 const reason = "Raise after first month of usage review";
 
 function parse(overrides: Partial<ReturnType<typeof planFormValues>>) {
-  return planFormSchema.parse({ ...planFormValues(plan), reason, ...overrides });
+  return planFormSchema("en").parse({ ...planFormValues(plan), reason, ...overrides });
 }
 
 describe("the plan edit form (FR-R2 AC4, AC10)", () => {
@@ -65,7 +65,7 @@ describe("the plan edit form (FR-R2 AC4, AC10)", () => {
   });
 
   it("asks for a reason of 10 to 500 characters", () => {
-    const errors = (value: string) => planFormSchema.safeParse({ ...planFormValues(plan), reason: value }).error?.issues.map((issue) => issue.message);
+    const errors = (value: string) => planFormSchema("en").safeParse({ ...planFormValues(plan), reason: value }).error?.issues.map((issue) => issue.message);
     expect(errors("")).toEqual(["Give a reason of at least 10 characters."]);
     expect(errors("  short  ")).toEqual(["Give a reason of at least 10 characters."]);
     expect(errors("r".repeat(501))).toEqual(["The reason can have at most 500 characters."]);
@@ -74,7 +74,7 @@ describe("the plan edit form (FR-R2 AC4, AC10)", () => {
   });
 
   it("refuses a limit outside 0 to 1,000,000 on the limit's own field, and trial days outside 0 to 365", () => {
-    const issues = planFormSchema.safeParse({
+    const issues = planFormSchema("en").safeParse({
       ...planFormValues(plan),
       reason,
       trialDays: "366",
@@ -85,22 +85,22 @@ describe("the plan edit form (FR-R2 AC4, AC10)", () => {
       ["limits.job_order_responses_per_month.value", "Enter a whole number from 0 to 1,000,000."],
       ["limits.markets.value", "Enter a whole number from 0 to 1,000,000."],
     ]);
-    expect(planFormSchema.safeParse({ ...planFormValues(plan), reason, trialDays: "0" }).success).toBe(true);
-    expect(planFormSchema.safeParse({ ...planFormValues(plan), reason, trialDays: "365" }).success).toBe(true);
+    expect(planFormSchema("en").safeParse({ ...planFormValues(plan), reason, trialDays: "0" }).success).toBe(true);
+    expect(planFormSchema("en").safeParse({ ...planFormValues(plan), reason, trialDays: "365" }).success).toBe(true);
   });
 
   it("refuses an empty name and one of 61 characters", () => {
-    expect(planFormSchema.safeParse({ ...planFormValues(plan), reason, name: "   " }).success).toBe(false);
-    expect(planFormSchema.safeParse({ ...planFormValues(plan), reason, name: "n".repeat(61) }).success).toBe(false);
-    expect(planFormSchema.safeParse({ ...planFormValues(plan), reason, name: "n".repeat(60) }).success).toBe(true);
+    expect(planFormSchema("en").safeParse({ ...planFormValues(plan), reason, name: "   " }).success).toBe(false);
+    expect(planFormSchema("en").safeParse({ ...planFormValues(plan), reason, name: "n".repeat(61) }).success).toBe(false);
+    expect(planFormSchema("en").safeParse({ ...planFormValues(plan), reason, name: "n".repeat(60) }).success).toBe(true);
   });
 });
 
 describe("the changes a plan edit makes (FR-R2 AC10)", () => {
   it("lists 'Job order responses per month: 10 → 12' and sends that limit only", () => {
     const values = parse({ limits: { ...planFormValues(plan).limits, job_order_responses_per_month: { unlimited: false, value: "12" } } });
-    const changes = planChanges(plan, values);
-    expect(changes.lines.map(changeLine)).toEqual(["Job order responses per month: 10 → 12"]);
+    const changes = planChanges(plan, values, "en");
+    expect(changes.lines.map((line) => changeLine(line, "en"))).toEqual(["Job order responses per month: 10 → 12"]);
     expect(changes).toMatchObject({ plan: null, limits: [{ key: "job_order_responses_per_month", value: 12, expected: 10 }], features: [] });
   });
 
@@ -112,9 +112,9 @@ describe("the changes a plan edit makes (FR-R2 AC10)", () => {
       limits: { ...planFormValues(plan).limits, markets: { unlimited: true, value: "3" }, workforce_listings: { unlimited: false, value: "25" } },
       features: { analytics_advanced: true, job_order_access: false },
     });
-    const changes = planChanges(plan, values);
+    const changes = planChanges(plan, values, "en");
     expect(changes.plan).toEqual({ name: "Basic Plus", isPublic: false, trialDays: 14, expected: { name: "Basic", isPublic: true, trialDays: 30 } });
-    expect(changes.lines.map(changeLine)).toEqual([
+    expect(changes.lines.map((line) => changeLine(line, "en"))).toEqual([
       "Name: Basic → Basic Plus",
       "Visibility: Public → Not public",
       "Trial days: 30 → 14",
@@ -133,20 +133,29 @@ describe("the changes a plan edit makes (FR-R2 AC10)", () => {
     ]);
   });
 
+  it("says the lines in the page's language, with the arrow pointing right to left in Arabic", () => {
+    const values = parse({ isPublic: false, limits: { ...planFormValues(plan).limits, markets: { unlimited: false, value: "1000000" } } });
+    expect(planChanges(plan, values, "de").lines.map((line) => changeLine(line, "de"))).toEqual([
+      "Sichtbarkeit: Öffentlich → Nicht öffentlich",
+      "Countries served: 3 → 1.000.000",
+    ]);
+    expect(changeLine({ label: "الاسم", from: "Basic", to: "Plus" }, "ar")).toBe("الاسم: Basic ← Plus");
+  });
+
   it("finds nothing to save when no value changed, and a limit without a row stays unlimited", () => {
-    expect(planChanges(plan, parse({})).lines).toEqual([]);
+    expect(planChanges(plan, parse({}), "en").lines).toEqual([]);
     const undefinedRow = { ...plan, limits: [{ ...plan.limits[2], defined: false }] };
-    expect(planChanges(undefinedRow, planFormSchema.parse({ ...planFormValues(undefinedRow), reason })).lines).toEqual([]);
+    expect(planChanges(undefinedRow, planFormSchema("en").parse({ ...planFormValues(undefinedRow), reason }), "en").lines).toEqual([]);
   });
 
   it("is refused by the action input when nothing changes", () => {
-    expect(savePlanInputSchema.safeParse({ code: "recruitment_partner", plan: null, limits: [], features: [], reason }).error?.issues[0]?.message).toBe(
+    expect(savePlanInputSchema("en").safeParse({ code: "recruitment_partner", plan: null, limits: [], features: [], reason }).error?.issues[0]?.message).toBe(
       "Change at least one value.",
     );
-    expect(savePlanInputSchema.safeParse({ code: "recruitment_partner", plan: null, limits: [{ key: "markets", value: 1_000_001, expected: 3 }], features: [], reason }).success).toBe(
+    expect(savePlanInputSchema("en").safeParse({ code: "recruitment_partner", plan: null, limits: [{ key: "markets", value: 1_000_001, expected: 3 }], features: [], reason }).success).toBe(
       false,
     );
-    expect(savePlanInputSchema.safeParse({ code: "recruitment_partner", plan: null, limits: [{ key: "markets", value: null, expected: 3 }], features: [], reason }).success).toBe(true);
+    expect(savePlanInputSchema("en").safeParse({ code: "recruitment_partner", plan: null, limits: [{ key: "markets", value: null, expected: 3 }], features: [], reason }).success).toBe(true);
   });
 });
 
@@ -171,7 +180,7 @@ describe("overrides (FR-R2 AC5)", () => {
   });
 
   it("need an organisation, a limit, a value of 0 to 1,000,000 and a reason", () => {
-    const issues = overrideFormSchema.safeParse({ organizationId: "", limitKey: "", value: "1000001", expiresOn: "2020-01-01", reason: "" }).error?.issues;
+    const issues = overrideFormSchema("en").safeParse({ organizationId: "", limitKey: "", value: "1000001", expiresOn: "2020-01-01", reason: "" }).error?.issues;
     expect(issues?.map((issue) => issue.path.join("."))).toEqual(["organizationId", "limitKey", "value", "expiresOn", "reason"]);
   });
 });
@@ -180,57 +189,57 @@ describe("settings (FR-R2 AC7)", () => {
   const stats = { valueType: "integer", min: 5, max: 100 } as const;
 
   it("check the value against the type and range of the rule, as the database does", () => {
-    expect(settingValueError(stats, "4")).toBe("Enter a whole number from 5 to 100");
-    expect(settingValueError(stats, "5")).toBeNull();
-    expect(settingValueError(stats, "20")).toBeNull();
-    expect(settingValueError({ valueType: "integer", min: 1, max: 20 }, "three")).toBe("Enter a whole number from 1 to 20");
-    expect(settingValueError({ valueType: "boolean", min: null, max: null }, "yes")).toBe("Choose on or off.");
-    expect(settingValueError({ valueType: "boolean", min: null, max: null }, "true")).toBeNull();
-    expect(settingValueError({ valueType: "email", min: null, max: null }, "legal@chara.example")).toBeNull();
-    expect(settingValueError({ valueType: "email", min: null, max: null }, "not-an-address")).toBe("Enter an email address.");
-    expect(settingValueError({ valueType: "text", min: 1, max: 5 }, "abcdef")).toBe("Enter 1 to 5 characters");
-    expect(settingFormSchema(stats).safeParse({ value: "4", reason }).success).toBe(false);
+    expect(settingValueError(stats, "4", "en")).toBe("Enter a whole number from 5 to 100");
+    expect(settingValueError(stats, "5", "en")).toBeNull();
+    expect(settingValueError(stats, "20", "en")).toBeNull();
+    expect(settingValueError({ valueType: "integer", min: 1, max: 20 }, "three", "en")).toBe("Enter a whole number from 1 to 20");
+    expect(settingValueError({ valueType: "boolean", min: null, max: null }, "yes", "en")).toBe("Choose on or off.");
+    expect(settingValueError({ valueType: "boolean", min: null, max: null }, "true", "en")).toBeNull();
+    expect(settingValueError({ valueType: "email", min: null, max: null }, "legal@chara.example", "en")).toBeNull();
+    expect(settingValueError({ valueType: "email", min: null, max: null }, "not-an-address", "en")).toBe("Enter an email address.");
+    expect(settingValueError({ valueType: "text", min: 1, max: 5 }, "abcdef", "en")).toBe("Enter 1 to 5 characters");
+    expect(settingFormSchema(stats, "en").safeParse({ value: "4", reason }).success).toBe(false);
   });
 
   it("say the value and the rule in words", () => {
-    expect(settingValueText({ valueType: "boolean" }, "true")).toBe("On");
-    expect(settingValueText({ valueType: "text" }, "")).toBe("Not set");
-    expect(ruleText(stats)).toBe("A whole number from 5 to 100.");
-    expect(ruleText({ valueType: "email", min: null, max: null })).toBe("An email address.");
+    expect(settingValueText({ valueType: "boolean" }, "true", "en")).toBe("On");
+    expect(settingValueText({ valueType: "text" }, "", "en")).toBe("Not set");
+    expect(ruleText(stats, "en")).toBe("A whole number from 5 to 100.");
+    expect(ruleText({ valueType: "email", min: null, max: null }, "en")).toBe("An email address.");
   });
 
   it("name the documents that stop a release going live, and only when it is switched on", () => {
-    expect(gapLines(["partner-terms:draft", "partner-dpa:missing"])).toEqual(["partner-terms: still a draft", "partner-dpa: not published"]);
+    expect(gapLines(["partner-terms:draft", "partner-dpa:missing"], "en")).toEqual(["partner-terms: still a draft", "partner-dpa: not published"]);
   });
 
   it("warn before a release goes live while its legal documents are not approved, and only then", () => {
     const rule = { releaseFeature: "partner_accounts", releaseGaps: ["partner-terms:draft", "partner-dpa:missing"] };
-    expect(releaseWarning(rule, "true")).toEqual(["partner-terms: still a draft", "partner-dpa: not published"]);
-    expect(releaseWarning(rule, "false")).toEqual([]);
-    expect(releaseWarning({ releaseFeature: null, releaseGaps: null }, "true")).toEqual([]);
-    expect(releaseWarning({ ...rule, releaseGaps: [] }, "true")).toEqual([]);
+    expect(releaseWarning(rule, "true", "en")).toEqual(["partner-terms: still a draft", "partner-dpa: not published"]);
+    expect(releaseWarning(rule, "false", "en")).toEqual([]);
+    expect(releaseWarning({ releaseFeature: null, releaseGaps: null }, "true", "en")).toEqual([]);
+    expect(releaseWarning({ ...rule, releaseGaps: [] }, "true", "en")).toEqual([]);
   });
 });
 
 describe("the plan history values (FR-R2 AC11)", () => {
   it("show limits as numbers or Unlimited, features as On or Off and plan columns by value", () => {
-    expect(historyValues({ table: "plan_limits", operation: "update", before: { limit_value: 10 }, after: { limit_value: 12 } })).toEqual({ from: "10", to: "12" });
-    expect(historyValues({ table: "plan_limits", operation: "update", before: { limit_value: 10 }, after: { limit_value: null } })).toEqual({
+    expect(historyValues({ table: "plan_limits", operation: "update", before: { limit_value: 10 }, after: { limit_value: 12 } }, "en")).toEqual({ from: "10", to: "12" });
+    expect(historyValues({ table: "plan_limits", operation: "update", before: { limit_value: 10 }, after: { limit_value: null } }, "en")).toEqual({
       from: "10",
       to: "Unlimited",
     });
-    expect(historyValues({ table: "plan_limits", operation: "insert", before: null, after: { plan_code: "x", limit_key: "markets", limit_value: 3 } })).toEqual({
+    expect(historyValues({ table: "plan_limits", operation: "insert", before: null, after: { plan_code: "x", limit_key: "markets", limit_value: 3 } }, "en")).toEqual({
       from: "Not set",
       to: "3",
     });
-    expect(historyValues({ table: "plan_features", operation: "insert", before: null, after: {} })).toEqual({ from: "Off", to: "On" });
-    expect(historyValues({ table: "plan_features", operation: "delete", before: {}, after: null })).toEqual({ from: "On", to: "Off" });
-    expect(historyValues({ table: "plans", operation: "update", before: { name: "Basic" }, after: { name: "Basic Plus" } })).toEqual({ from: "Basic", to: "Basic Plus" });
-    expect(historyValues({ table: "plans", operation: "update", before: { is_public: true, trial_days: 30 }, after: { is_public: false, trial_days: 14 } })).toEqual({
+    expect(historyValues({ table: "plan_features", operation: "insert", before: null, after: {} }, "en")).toEqual({ from: "Off", to: "On" });
+    expect(historyValues({ table: "plan_features", operation: "delete", before: {}, after: null }, "en")).toEqual({ from: "On", to: "Off" });
+    expect(historyValues({ table: "plans", operation: "update", before: { name: "Basic" }, after: { name: "Basic Plus" } }, "en")).toEqual({ from: "Basic", to: "Basic Plus" });
+    expect(historyValues({ table: "plans", operation: "update", before: { is_public: true, trial_days: 30 }, after: { is_public: false, trial_days: 14 } }, "en")).toEqual({
       from: "is_public: Public, trial_days: 30",
       to: "is_public: Not public, trial_days: 14",
     });
-    expect(historyValues({ table: "plans", operation: "insert", before: null, after: { code: "x" } })).toEqual({ from: "None", to: "Created" });
+    expect(historyValues({ table: "plans", operation: "insert", before: null, after: { code: "x" } }, "en")).toEqual({ from: "None", to: "Created" });
   });
 });
 
@@ -247,7 +256,7 @@ describe("the price change form (FR-R2 AC8)", () => {
   });
 
   it("refuses the current price, an amount out of range and a short reason", () => {
-    const schema = priceFormSchema(4900);
+    const schema = priceFormSchema(4900, "en");
     expect(schema.safeParse({ amount: "54.00", reason: "Price review after the first quarter" }).success).toBe(true);
     const errors = (amount: string, reasonText: string) =>
       schema.safeParse({ amount, reason: reasonText }).error?.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
@@ -257,7 +266,7 @@ describe("the price change form (FR-R2 AC8)", () => {
   });
 
   it("is checked again by the action input", () => {
-    expect(priceChangeInputSchema.safeParse({ code: "recruitment_partner", priceMinor: 5400, reason: "Price review 2026" }).success).toBe(true);
-    expect(priceChangeInputSchema.safeParse({ code: "recruitment_partner", priceMinor: 99, reason: "Price review 2026" }).success).toBe(false);
+    expect(priceChangeInputSchema("en").safeParse({ code: "recruitment_partner", priceMinor: 5400, reason: "Price review 2026" }).success).toBe(true);
+    expect(priceChangeInputSchema("en").safeParse({ code: "recruitment_partner", priceMinor: 99, reason: "Price review 2026" }).success).toBe(false);
   });
 });

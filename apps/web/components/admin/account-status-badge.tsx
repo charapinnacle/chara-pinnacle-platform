@@ -1,6 +1,7 @@
 import { StatusBadge } from "@/components/feedback/status-badge";
-import { accountStatusLabels, accountStatusTones, type AccountStatus } from "@/lib/admin/status";
+import { accountStatusTones, type AccountStatus } from "@/lib/admin/status";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
 
-export function AccountStatusBadge({ status }: { status: AccountStatus }) {
-  return <StatusBadge status={accountStatusTones[status]}>{accountStatusLabels[status]}</StatusBadge>;
+export function AccountStatusBadge({ status, lang }: { status: AccountStatus; lang: string }) {
+  return <StatusBadge status={accountStatusTones[status]}>{adminMessages(lang).accountStatuses[status]}</StatusBadge>;
 }

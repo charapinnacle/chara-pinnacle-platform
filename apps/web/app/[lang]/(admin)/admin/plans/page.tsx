@@ -5,8 +5,13 @@ import { PlanList } from "@/components/admin/plan-list";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { planPageMessages } from "@/lib/i18n/messages/admin/plan-pages";
 
-export const metadata: Metadata = { title: "Plans and limits", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/plans">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: adminMessages(lang).nav.plans, robots: { index: false } };
+}
 
 // The plan editor (FR-R2 AC1, AC10): a Platform Administrator at aal2 changes names, visibility, trial length, limits and
 // features with a reason. The pages are rendered per request, so pricing and billing pages show a change at the next
@@ -17,11 +22,8 @@ export default async function PlansPage({ params }: PageProps<"/[lang]/admin/pla
 
   return (
     <div className="grid gap-page">
-      <PageHeader title="Plans and limits">
-        <p className="text-body text-muted-foreground">
-          Changes apply at once to every organisation on the plan and are recorded with the old and new values and your reason.
-          A new price applies to new subscriptions; existing subscribers keep their price until they are moved at the payment provider.
-        </p>
+      <PageHeader title={adminMessages(lang).nav.plans}>
+        <p className="text-body text-muted-foreground">{planPageMessages(lang).plansIntro}</p>
       </PageHeader>
       <PlanEditorTabs lang={lang} />
       <Suspense fallback={<LoadingSkeleton rows={6} />}>

@@ -9,28 +9,27 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { changeStanding } from "@/lib/actions/admin-moderation";
-import { moderationFormSchema, type ModerationForm as ModerationValues } from "@/lib/validation/admin";
+import { suspensionsMessages } from "@/lib/i18n/messages/admin/suspensions";
+import { useLang } from "@/lib/i18n/use-lang";
+import { moderationFormSchemaIn, type ModerationForm as ModerationValues } from "@/lib/validation/admin";
 
 type ModerationFormProps = { target: "user" | "organization"; id: string; standing: "active" | "suspended" };
-
-const words = {
-  user: { subject: "account", suspend: "Suspend user", reinstate: "Reinstate user" },
-  organization: { subject: "organisation", suspend: "Suspend organisation", reinstate: "Reinstate organisation" },
-} as const;
 
 const REASON_ID = "moderation-reason";
 
 export function ModerationForm({ target, id, standing }: ModerationFormProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = suspensionsMessages(lang);
   const form = useForm<ModerationValues>({
-    resolver: zodResolver(moderationFormSchema),
+    resolver: zodResolver(moderationFormSchemaIn(lang)),
     defaultValues: { reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, reset } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The change was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.notSaved });
   const suspending = standing === "active";
-  const label = suspending ? words[target].suspend : words[target].reinstate;
+  const label = suspending ? t.buttons[target].suspend : t.buttons[target].reinstate;
 
   function onSubmit(values: ModerationValues) {
     return submit(
@@ -38,7 +37,7 @@ export function ModerationForm({ target, id, standing }: ModerationFormProps) {
       (result) => {
         if (!result.done) return;
         reset();
-        toast({ title: suspending ? `The ${words[target].subject} is suspended` : `The ${words[target].subject} is reinstated` });
+        toast({ title: suspending ? t.done[target].suspended : t.done[target].reinstated });
         router.refresh();
       },
     );
@@ -51,8 +50,8 @@ export function ModerationForm({ target, id, standing }: ModerationFormProps) {
         control={control}
         name="reason"
         id={REASON_ID}
-        label="Statement of reasons"
-        description={`Required, 10 to 2000 characters. ${suspending ? "The person is told the reasons by email." : "The reasons are sent by email."}`}
+        label={t.statement}
+        description={suspending ? t.suspendHint : t.reinstateHint}
       />
       <div>
         <FormButton type="submit" variant={suspending ? "destructive" : "primary"} busy={formState.isSubmitting} className="w-full sm:w-auto">

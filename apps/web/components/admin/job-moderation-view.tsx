@@ -8,47 +8,48 @@ import { TextLink } from "@/components/forms/text-link";
 import { Section } from "@/components/layout/section";
 import { getModerationJob } from "@/lib/dal/admin-jobs";
 import { formatDateTime } from "@/lib/i18n/format";
-import { statusLabels } from "@/lib/jobs/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { vacancyModerationMessages } from "@/lib/i18n/messages/admin/vacancy-moderation";
 import { adminPath } from "@/lib/routes";
-
-const actionLabels = { job_hidden: "Hidden", job_unhidden: "Unhidden" } as const;
 
 export async function JobModerationView({ lang, id }: { lang: string; id: string }) {
   const job = await getModerationJob(id);
   if (!job) notFound();
+  const t = vacancyModerationMessages(lang);
+  const locale = asLocale(lang);
 
   return (
     <div className="grid gap-page">
       <PageHeader title={job.title}>
         <TextLink standalone href={adminPath(lang, "moderation")}>
-          Back to the vacancy search
+          {t.backToSearch}
         </TextLink>
       </PageHeader>
-      <Section id="vacancy" title="Vacancy" description="As the employer wrote it. Applicants are not shown here.">
+      <Section id="vacancy" title={t.vacancy} description={t.vacancyNote}>
         <DetailList
           items={[
             {
-              label: "Organisation",
+              label: t.details.organisation,
               value: <TextLink href={adminPath(lang, `organizations/${job.organizationId}`)}>{job.organizationName}</TextLink>,
             },
-            { label: "Vacancy id", value: job.id },
-            { label: "Status", value: statusLabels[job.status] },
-            { label: "Visibility", value: <JobModerationBadge state={job.moderationState} /> },
-            { label: "Place", value: `${job.city}, ${job.countryCode}` },
-            { label: "Created", value: formatDateTime(job.createdAt) },
-            { label: "Description", value: <p className="whitespace-pre-line">{job.description}</p> },
+            { label: t.details.vacancyId, value: <span dir="ltr">{job.id}</span> },
+            { label: t.details.status, value: t.statuses[job.status] },
+            { label: t.details.visibility, value: <JobModerationBadge state={job.moderationState} lang={lang} /> },
+            { label: t.details.place, value: `${job.city}, ${job.countryCode}` },
+            { label: t.details.created, value: formatDateTime(job.createdAt, locale) },
+            { label: t.details.description, value: <p className="whitespace-pre-line">{job.description}</p> },
           ]}
         />
       </Section>
-      <Section id="history" title="Moderation history" description="The latest 20 decisions, newest first.">
+      <Section id="history" title={t.history} description={t.historyNote}>
         {job.history.length === 0 ? (
-          <p className="text-body">This vacancy was never hidden.</p>
+          <p className="text-body">{t.neverHidden}</p>
         ) : (
-          <ResultsTable caption="Moderation history, newest first" columns={["Time", "Action", "Reasons"]}>
+          <ResultsTable caption={t.historyCaption} columns={t.historyColumns}>
             {job.history.map((entry) => (
               <tr key={`${entry.at}-${entry.action}`}>
-                <td className={cell}>{formatDateTime(entry.at)}</td>
-                <td className={cell}>{actionLabels[entry.action]}</td>
+                <td className={cell}>{formatDateTime(entry.at, locale)}</td>
+                <td className={cell}>{t.historyActions[entry.action]}</td>
                 <td className={`${cell} break-words`}>{entry.reasons}</td>
               </tr>
             ))}
@@ -56,20 +57,14 @@ export async function JobModerationView({ lang, id }: { lang: string; id: string
         )}
       </Section>
       {job.moderationState === "org_suspended" ? (
-        <Section id="decision" title="Hidden with the suspension">
-          <p className="text-body">
-            The organisation is suspended, so this vacancy is not public. It becomes visible again when the organisation is reinstated.
-          </p>
+        <Section id="decision" title={t.hiddenWithSuspension}>
+          <p className="text-body">{t.suspendedNote}</p>
         </Section>
       ) : (
         <Section
           id="decision"
-          title={job.moderationState === "hidden" ? "Unhide this vacancy" : "Hide this vacancy"}
-          description={
-            job.moderationState === "hidden"
-              ? "It becomes public again if it is open. Its organisation is not emailed."
-              : "It leaves the public at once and takes no new applications. The owner and administrators of the organisation are emailed the reasons and how to appeal."
-          }
+          title={job.moderationState === "hidden" ? t.dialog.unhide.open : t.dialog.hide.open}
+          description={job.moderationState === "hidden" ? t.unhideNote : t.hideNote}
         >
           <ModerateJobDialog
             id={job.id}

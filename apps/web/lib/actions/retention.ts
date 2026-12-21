@@ -4,30 +4,32 @@ import { revalidatePath } from "next/cache";
 import { adminRefusal, type AdminResult } from "@/lib/actions/admin-errors";
 import { adminClient } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { retentionMessages } from "@/lib/i18n/messages/admin/retention";
+import { requestLang } from "@/lib/i18n/server";
 import { adminPath } from "@/lib/routes";
 import { retentionInputSchema, type RetentionInput } from "@/lib/validation/retention";
 import { fieldErrors } from "@/lib/validation/sign-up";
 
-const DAYS = { errors: { days: "Enter a whole number of days from 1 to 3,650." } };
-
 // One retention period with a reason (FR-S3 AC1, AC10). The daily retention run reads the new period the next time.
 export async function saveRetentionPolicy(input: RetentionInput): Promise<AdminResult> {
-  const parsed = retentionInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = retentionInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  await requirePlatformRole(defaultLocale, ["admin"]);
-  const path = adminPath(defaultLocale, "retention");
+  await requirePlatformRole(lang, ["admin"]);
+  const path = adminPath(lang, "retention");
   const { error } = await (await adminClient()).rpc("admin_set_retention_policy", {
     p_entity: parsed.data.entity,
     p_days: parsed.data.days,
     p_reason: parsed.data.reason,
   });
   if (error) {
-    if (error.code === "23514") return DAYS;
+    const t = retentionMessages(lang).errors;
+    const days = { errors: { days: t.days } };
+    if (error.code === "23514") return days;
     return adminRefusal(error, path, {
-      "CHARA_INVALID_INPUT:reason": { errors: { reason: "Give a reason of 10 to 500 characters." } },
-      "CHARA_INVALID_INPUT:days": DAYS,
-      "CHARA_FORBIDDEN:retention_not_editable": { message: "This period cannot be changed here." },
+      "CHARA_INVALID_INPUT:reason": { errors: { reason: t.reason } },
+      "CHARA_INVALID_INPUT:days": days,
+      "CHARA_FORBIDDEN:retention_not_editable": { message: t.notEditable },
     });
   }
   revalidatePath(path);
