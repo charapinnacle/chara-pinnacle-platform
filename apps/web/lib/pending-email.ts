@@ -6,7 +6,6 @@ import * as z from "zod";
 import { isAddressThrottle, isRateLimit, logAuthFailure } from "@/lib/auth-errors";
 import { throttleWait } from "@/lib/dal/rate-limit";
 import { env } from "@/lib/env";
-import { locales } from "@/lib/i18n/locale";
 import { errorMessages } from "@/lib/i18n/messages/common/errors";
 import { requestLang } from "@/lib/i18n/server";
 import { emailSchemaIn } from "@/lib/validation/sign-up";
@@ -32,12 +31,12 @@ type PendingEmail = z.infer<typeof pendingSchema>;
 
 export type ResendAnswer = { cooldown: number; sent?: true; message?: string };
 
-function cookieOptions(path: string, maxAge: number) {
+function cookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     sameSite: "lax",
     secure: env.NEXT_PUBLIC_SITE_URL.startsWith("https:"),
-    path,
+    path: "/",
     maxAge,
   } as const;
 }
@@ -54,16 +53,15 @@ async function readCookie(name: string, purpose: PendingPurpose): Promise<Pendin
 }
 
 // The address a confirmation or reset link was sent to is kept here, not in the address of a page: the check-your-email page
-// shows it masked and resends to it. The cookie is not readable by scripts, is sent only to the pages of the site's own
-// language (the pages that read it have no longer path in common), lives 30 minutes and is removed when the link is used.
+// shows it masked and resends to it. The cookie is not readable by scripts, is sent to every page (one
+// cookie for the pages of every language, so a single delete removes it), lives 30 minutes and is removed when the link is used.
 // It is not signed: a person who edits their own copy changes only their own cooldown display and its pre-check, and the real
 // limits stay with the throttle (rate_limit_attempt) and the minimum interval of Auth.
 export async function rememberPendingEmail(purpose: PendingPurpose, email: string): Promise<void> {
   const value: PendingEmail = { purpose, email, sentAt: Date.now() };
-  const path = `/${await requestLang()}`;
   const store = await cookies();
-  store.set(NAME, JSON.stringify(value), cookieOptions(path, LIFETIME_SECONDS));
-  store.delete({ name: PREFILL_NAME, path });
+  store.set(NAME, JSON.stringify(value), cookieOptions(LIFETIME_SECONDS));
+  store.delete({ name: PREFILL_NAME, path: "/" });
 }
 
 export function pendingEmail(purpose: PendingPurpose): Promise<PendingEmail | null> {
@@ -74,20 +72,17 @@ export function pendingEmail(purpose: PendingPurpose): Promise<PendingEmail | nu
 // the next visitor of a shared computer does not find it there.
 export async function offerPendingEmailAgain(purpose: PendingPurpose): Promise<void> {
   const pending = await pendingEmail(purpose);
-  if (pending) (await cookies()).set(PREFILL_NAME, JSON.stringify(pending), cookieOptions(`/${await requestLang()}`, PREFILL_LIFETIME_SECONDS));
+  if (pending) (await cookies()).set(PREFILL_NAME, JSON.stringify(pending), cookieOptions(PREFILL_LIFETIME_SECONDS));
 }
 
 export async function prefilledEmail(purpose: PendingPurpose): Promise<string | undefined> {
   return (await readCookie(PREFILL_NAME, purpose))?.email;
 }
 
-// The link that ends the wait is English, so the cookie is removed from the pages of every language.
 export async function forgetPendingEmail(): Promise<void> {
   const store = await cookies();
-  for (const lang of locales) {
-    store.delete({ name: NAME, path: `/${lang}` });
-    store.delete({ name: PREFILL_NAME, path: `/${lang}` });
-  }
+  store.delete({ name: NAME, path: "/" });
+  store.delete({ name: PREFILL_NAME, path: "/" });
 }
 
 export function cooldownLeft(sentAt: number, now = Date.now()): number {
