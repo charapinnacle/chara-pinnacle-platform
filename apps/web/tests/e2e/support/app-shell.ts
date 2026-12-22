@@ -11,7 +11,7 @@ export const mainNavigation = (page: Page): Locator => page.getByRole("navigatio
 
 export const breadcrumbs = (page: Page): Locator => page.getByRole("navigation", { name: "Breadcrumb" });
 
-// The account menu of the header; below 768 px the same items are in the mobile menu, which this does not open.
+// The account menu of the header; below 1024 px the same items are in the phone menu, which this does not open.
 export async function openAccountMenu(page: Page): Promise<void> {
   const button = accountButton(page);
   await waitForHydration(button);

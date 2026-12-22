@@ -16,13 +16,14 @@ const SITE_MENU_ID = "site-menu";
 const controlClassName =
   "-me-3 inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors duration-150 hover:bg-secondary";
 
-// The menu of the public header below 1280 px (wider, the header shows its links): a modal dialog, so the rest of the page is inert while it is open, focus
+// The menu of the public header below 1280 px (wider, the header shows its links), and of the signed-in area below 1024 px
+// (className hides the button from there): a modal dialog, so the rest of the page is inert while it is open, focus
 // stays inside it and Escape closes it; closed, it is not displayed, so neither the keyboard nor assistive technology
 // reaches it. It covers the screen with a copy of the header's bar, logo and close button where the logo and the menu
 // button are, so the header seems to stay while its icon turns into a cross and the links fade in below. Without
 // JavaScript the button and the close control are links to the panel and away from it, which shows the panel through
 // :target (the server render and the hydration pass see the links).
-export function SiteMenu({ homeHref, children }: { homeHref: string; children: React.ReactNode }) {
+export function SiteMenu({ homeHref, className = "xl:hidden", children }: { homeHref: string; className?: string; children: React.ReactNode }) {
   const interactive = useSyncExternalStore(subscribe, () => true, () => false);
   const t = navigationMessages(useLang());
   const [open, setOpen] = useState(false);
@@ -44,9 +45,10 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
     button.current?.focus();
   }
 
-  // A link of the panel opens its page.
+  // A link of the panel opens its page. Log out of the signed-in area says that it failed in a toast, which the open
+  // dialog would cover.
   function onClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.close();
+    if (event.target instanceof Element && event.target.closest("a, button[type='button']")) event.currentTarget.close();
   }
 
   const label = (
@@ -66,12 +68,12 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
           aria-controls={SITE_MENU_ID}
           aria-haspopup="dialog"
           onClick={show}
-          className={cn(controlClassName, "xl:hidden")}
+          className={cn(controlClassName, className)}
         >
           {label}
         </button>
       ) : (
-        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, "xl:hidden")}>
+        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, className)}>
           {label}
         </a>
       )}
