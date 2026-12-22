@@ -155,7 +155,8 @@ export async function PublicNav({ lang }: { lang: string }) {
           </nav>
         ) : null}
         <MenuActions lang={lang} area={area} postJobHref={postJobHref} delay={audiences.length} />
-        <LanguageSwitcher placement="below" className="mt-6 self-start" />
+        {/* Above: the list below the button starts at its end and would run off the screen. */}
+        <LanguageSwitcher className="mt-6 self-start" />
       </SiteMenu>
     </div>
   );

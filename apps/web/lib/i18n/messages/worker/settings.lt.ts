@@ -7,6 +7,7 @@ export default {
   notSetYet: "Dar nenurodytas",
   nameDescription: "Rodomas jūsų paskyros meniu ir jūsų komandai.",
   emailAddress: "El. pašto adresas",
+  languageDescription: "Puslapių kalba šioje naršyklėje.",
   none: "Nėra",
   security: "Prisijungimas ir saugumas",
   password: "Slaptažodis",

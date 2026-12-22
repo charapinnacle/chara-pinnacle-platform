@@ -141,7 +141,8 @@ test("on a phone the languages are in the menu, which stays open while one is ch
     await button.click();
     const menu = page.getByRole("dialog", { name: "Menu" });
     await menu.getByRole("button", { name: `${siteMessages("en").language}: ${localeNames.en}` }).click();
-    await expect(menu.getByRole("link", { name: localeNames.ar, exact: true })).toBeVisible();
+    const box = await menu.getByRole("link", { name: localeNames.ar, exact: true }).boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 360, "the list is on the screen").toBe(true);
     await expectNoAxeViolations(page);
     await menu.getByRole("link", { name: localeNames.ar, exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -155,6 +156,20 @@ test("on a phone the languages are in the menu, which stays open while one is ch
   await chooseArabic();
   await expect(page).toHaveURL("/ar/saved");
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("the settings show the language and change it, and stay on the organisation worked in", async ({ page }) => {
+  await signInBrowser(page.context(), await createCommittedUser("worker"));
+  await page.goto("/en/settings?org=acme");
+  const languages = page.getByRole("navigation", { name: siteMessages("en").language, exact: true });
+  await expect(languages.getByRole("link")).toHaveText(locales.map((lang) => localeNames[lang]));
+  await expect(languages.locator('[aria-current="true"]')).toHaveText(localeNames.en);
+  await languages.getByRole("link", { name: localeNames.de, exact: true }).click();
+  await expect(page).toHaveURL("/de/settings?org=acme");
+  await expect(page.getByRole("navigation", { name: siteMessages("de").language, exact: true }).locator('[aria-current="true"]')).toHaveText(localeNames.de);
+  await expectNoAxeViolations(page);
+  await page.goto("/");
+  await expect(page).toHaveURL("/de/dashboard/worker");
 });
 
 test.describe("the file of the language", () => {
