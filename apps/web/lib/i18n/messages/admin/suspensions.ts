@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/suspensions.lt";
+import ar from "#translations/admin/suspensions.ar";
+import pl from "#translations/admin/suspensions.pl";
+import cs from "#translations/admin/suspensions.cs";
+import de from "#translations/admin/suspensions.de";
 
 // Suspending and reinstating an account or an organisation: the form, its refusals and the record of decisions.
 export const en = {
@@ -34,7 +39,7 @@ export const en = {
   staffAccount: "This account holds a platform role. A Platform Administrator revokes the role first.",
 };
 
-export const suspensionsMessages = await defineMessages(en, {
+export const suspensionsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./suspensions.lt"),
   ar: () => import("./suspensions.ar"),
   pl: () => import("./suspensions.pl"),

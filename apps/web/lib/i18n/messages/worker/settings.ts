@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/worker/settings.lt";
+import ar from "#translations/worker/settings.ar";
+import pl from "#translations/worker/settings.pl";
+import cs from "#translations/worker/settings.cs";
+import de from "#translations/worker/settings.de";
 
 // The Settings page of every account: the account, sign-in and security, the email choices and the person's data.
 export const en = {
@@ -30,7 +35,7 @@ export const en = {
   deleteDescription: "Ask us to erase your profile and documents. You have time to change your mind.",
 };
 
-export const settingsMessages = await defineMessages(en, {
+export const settingsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./settings.lt"),
   ar: () => import("./settings.ar"),
   pl: () => import("./settings.pl"),

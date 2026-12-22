@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-directory.lt";
+import ar from "#translations/public/partners-directory.ar";
+import pl from "#translations/public/partners-directory.pl";
+import cs from "#translations/public/partners-directory.cs";
+import de from "#translations/public/partners-directory.de";
 
 // The two partner directories: their headings, the result cards, the refusals of a search and the empty results. The
 // names of the matched filters are lower case in English, as a result card lists them after "Matches:".
@@ -76,7 +81,7 @@ export const en = {
   backToFirst: "Back to the first page",
 };
 
-export const partnersDirectoryMessages = await defineMessages(en, {
+export const partnersDirectoryMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-directory.lt"),
   ar: () => import("./partners-directory.ar"),
   pl: () => import("./partners-directory.pl"),

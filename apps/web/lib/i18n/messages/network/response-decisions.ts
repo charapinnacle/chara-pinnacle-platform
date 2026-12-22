@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-decisions.lt";
+import ar from "#translations/network/response-decisions.ar";
+import pl from "#translations/network/response-decisions.pl";
+import cs from "#translations/network/response-decisions.cs";
+import de from "#translations/network/response-decisions.de";
 
 // The controls around a response: the employer's decisions and candidate submissions, the partner's withdrawal, the
 // capacity tolerance of a requirement and the eligibility panel when it could not be read.
@@ -56,7 +61,7 @@ export const en = {
   eligibilityNotChecked: "Whether your company can respond could not be checked",
 };
 
-export const responseDecisionMessages = await defineMessages(en, {
+export const responseDecisionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-decisions.lt"),
   ar: () => import("./response-decisions.ar"),
   pl: () => import("./response-decisions.pl"),

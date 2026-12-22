@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/worker/documents-labels.lt";
+import ar from "#translations/worker/documents-labels.ar";
+import pl from "#translations/worker/documents-labels.pl";
+import cs from "#translations/worker/documents-labels.cs";
+import de from "#translations/worker/documents-labels.de";
 
 // What a document's row says of it: its type, how soon it expires, the state of its virus check and, before a deletion, in
 // how many applications it is shared. The passport, the dashboard and the employer's view of shared documents use them.
@@ -20,7 +25,7 @@ export const en = {
     }),
 };
 
-export const documentLabelMessages = await defineMessages(en, {
+export const documentLabelMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./documents-labels.lt"),
   ar: () => import("./documents-labels.ar"),
   pl: () => import("./documents-labels.pl"),

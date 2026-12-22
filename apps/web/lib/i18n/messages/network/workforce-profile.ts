@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-profile.lt";
+import ar from "#translations/network/workforce-profile.ar";
+import pl from "#translations/network/workforce-profile.pl";
+import cs from "#translations/network/workforce-profile.cs";
+import de from "#translations/network/workforce-profile.de";
 
 // The workforce profile page of a recruitment or staffing company and its public profile preview: the header, the
 // sections and their descriptions, and what a member reads instead of the forms.
@@ -51,7 +56,7 @@ export const en = {
   backToProfile: "Back to the workforce profile",
 };
 
-export const workforceProfileMessages = await defineMessages(en, {
+export const workforceProfileMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-profile.lt"),
   ar: () => import("./workforce-profile.ar"),
   pl: () => import("./workforce-profile.pl"),

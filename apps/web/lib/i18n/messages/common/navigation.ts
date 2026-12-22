@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/common/navigation.lt";
+import ar from "#translations/common/navigation.ar";
+import pl from "#translations/common/navigation.pl";
+import cs from "#translations/common/navigation.cs";
+import de from "#translations/common/navigation.de";
 
 // The menus, the footers and the index of legal documents. The names of the legal documents keep the capitals of their
 // English titles in English only; the documents themselves are in English (their translated pages say so).
@@ -102,7 +107,7 @@ export const en = {
   },
 };
 
-export const navigationMessages = await defineMessages(en, {
+export const navigationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./navigation.lt"),
   ar: () => import("./navigation.ar"),
   pl: () => import("./navigation.pl"),

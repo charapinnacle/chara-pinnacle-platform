@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/reports/report.lt";
+import ar from "#translations/reports/report.ar";
+import pl from "#translations/reports/report.pl";
+import cs from "#translations/reports/report.cs";
+import de from "#translations/reports/report.de";
 
 // The report form (/report), My reports, the closed-report notice of the dashboard, the report checks and the refusals of
 // the report action.
@@ -108,7 +113,7 @@ export const en = {
   },
 };
 
-export const reportMessages = await defineMessages(en, {
+export const reportMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./report.lt"),
   ar: () => import("./report.ar"),
   pl: () => import("./report.pl"),

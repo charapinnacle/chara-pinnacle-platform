@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-skills.lt";
+import ar from "#translations/network/workforce-skills.ar";
+import pl from "#translations/network/workforce-skills.pl";
+import cs from "#translations/network/workforce-skills.cs";
+import de from "#translations/network/workforce-skills.de";
 
 // The skills of the workers of a listing: the field errors of the form and the minimum experience in the one-line summary.
 export const en = {
@@ -11,7 +16,7 @@ export const en = {
   atLeastYears: (years: number) => `at least ${formatCount(years, "en")} ${plural("en", years, { one: "year", other: "years" })}`,
 };
 
-export const workforceSkillsMessages = await defineMessages(en, {
+export const workforceSkillsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-skills.lt"),
   ar: () => import("./workforce-skills.ar"),
   pl: () => import("./workforce-skills.pl"),

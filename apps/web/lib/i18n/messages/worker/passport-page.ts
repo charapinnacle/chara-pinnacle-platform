@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-page.lt";
+import ar from "#translations/worker/passport-page.ar";
+import pl from "#translations/worker/passport-page.pl";
+import cs from "#translations/worker/passport-page.cs";
+import de from "#translations/worker/passport-page.de";
 
 // The passport page: its title, the card with the worker's name, the index of sections and the title and description of
 // each section.
@@ -51,7 +56,7 @@ export const en = {
   },
 };
 
-export const passportPageMessages = await defineMessages(en, {
+export const passportPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-page.lt"),
   ar: () => import("./passport-page.ar"),
   pl: () => import("./passport-page.pl"),

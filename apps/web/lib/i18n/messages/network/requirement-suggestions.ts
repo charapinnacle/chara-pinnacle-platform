@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-suggestions.lt";
+import ar from "#translations/network/requirement-suggestions.ar";
+import pl from "#translations/network/requirement-suggestions.pl";
+import cs from "#translations/network/requirement-suggestions.cs";
+import de from "#translations/network/requirement-suggestions.de";
 
 // The suggested partners of a workforce requirement (FR-M3): the criteria in words, the facts of a card, the count and
 // the empty state. Outside English the countries and occupations follow a colon, because their nouns change with the case.
@@ -54,7 +59,7 @@ export const en = {
   suggestedPartners: "Suggested partners",
 };
 
-export const requirementSuggestionTexts = await defineMessages(en, {
+export const requirementSuggestionTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-suggestions.lt"),
   ar: () => import("./requirement-suggestions.ar"),
   pl: () => import("./requirement-suggestions.pl"),

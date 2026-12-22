@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/setting-labels.lt";
+import ar from "#translations/admin/setting-labels.ar";
+import pl from "#translations/admin/setting-labels.pl";
+import cs from "#translations/admin/setting-labels.cs";
+import de from "#translations/admin/setting-labels.de";
 
 // The names of the platform settings and release switches of private.setting_rules, by key. English pages read the rule
 // itself; the English here is the text the translations follow. A setting a later migration adds without a translation
@@ -79,7 +84,7 @@ export const en = {
   release_languages: "Languages: Lithuanian, Arabic, Polish, Czech and German pages",
 };
 
-export const settingLabelMessages = await defineMessages(en, {
+export const settingLabelMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./setting-labels.lt"),
   ar: () => import("./setting-labels.ar"),
   pl: () => import("./setting-labels.pl"),

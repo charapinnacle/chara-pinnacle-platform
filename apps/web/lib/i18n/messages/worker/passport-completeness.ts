@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-completeness.lt";
+import ar from "#translations/worker/passport-completeness.ar";
+import pl from "#translations/worker/passport-completeness.pl";
+import cs from "#translations/worker/passport-completeness.cs";
+import de from "#translations/worker/passport-completeness.de";
 
 // The completeness of the passport: the meter, the next item, and the label and rule of each item as the candidate reads
 // them (the weights are numbers in lib/passport/completeness.ts).
@@ -29,7 +34,7 @@ export const en = {
   },
 };
 
-export const passportCompletenessMessages = await defineMessages(en, {
+export const passportCompletenessMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-completeness.lt"),
   ar: () => import("./passport-completeness.ar"),
   pl: () => import("./passport-completeness.pl"),

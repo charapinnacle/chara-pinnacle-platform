@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/partner-network.lt";
+import ar from "#translations/public/partner-network.ar";
+import pl from "#translations/public/partner-network.pl";
+import cs from "#translations/public/partner-network.cs";
+import de from "#translations/public/partner-network.de";
 
 // What the home, How it works, For partners and For employers pages say about the partner network while release 2a is on
 // (FR-L5): plain statements of what the release delivers, until the owner approves texts of their own. No text holds a
@@ -39,7 +44,7 @@ export const en = {
   ],
 };
 
-export const partnerNetworkMessages = await defineMessages(en, {
+export const partnerNetworkMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partner-network.lt"),
   ar: () => import("./partner-network.ar"),
   pl: () => import("./partner-network.pl"),

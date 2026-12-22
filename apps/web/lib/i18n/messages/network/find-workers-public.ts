@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-workers-public.lt";
+import ar from "#translations/network/find-workers-public.ar";
+import pl from "#translations/network/find-workers-public.pl";
+import cs from "#translations/network/find-workers-public.cs";
+import de from "#translations/network/find-workers-public.de";
 
 // The public Find Workers page: what the search is, who may use it, what a card shows and how the search stays fair.
 export const en = {
@@ -23,7 +28,7 @@ export const en = {
     "Where the rules of a worker’s country do not allow direct hiring for your destination, or ask for a licensed partner, the card says so and points to recruitment partners.",
 };
 
-export const findWorkersPublicMessages = await defineMessages(en, {
+export const findWorkersPublicMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-workers-public.lt"),
   ar: () => import("./find-workers-public.ar"),
   pl: () => import("./find-workers-public.pl"),

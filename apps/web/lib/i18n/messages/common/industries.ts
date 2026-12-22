@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/common/industries.lt";
+import ar from "#translations/common/industries.ar";
+import pl from "#translations/common/industries.pl";
+import cs from "#translations/common/industries.cs";
+import de from "#translations/common/industries.de";
 
 // The names of the ISIC Rev.4 sections A to U and of Other (Z), by code. A section the admin console adds (V to Y) has
 // no translation and keeps its English name.
@@ -27,7 +32,7 @@ export const en = {
   Z: "Other",
 };
 
-export const industryMessages = await defineMessages(en, {
+export const industryMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./industries.lt"),
   ar: () => import("./industries.ar"),
   pl: () => import("./industries.pl"),

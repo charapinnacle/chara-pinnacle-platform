@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-pages.lt";
+import ar from "#translations/company/jobs-pages.ar";
+import pl from "#translations/company/jobs-pages.pl";
+import cs from "#translations/company/jobs-pages.cs";
+import de from "#translations/company/jobs-pages.de";
 
 // The employer's vacancy pages: the list, a vacancy, its edit page, its preview and the new-vacancy page.
 export const en = {
@@ -42,7 +47,7 @@ export const en = {
   newDescription: (name: string) => `${name}. The vacancy is saved as a draft and is not public.`,
 };
 
-export const jobPagesMessages = await defineMessages(en, {
+export const jobPagesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-pages.lt"),
   ar: () => import("./jobs-pages.ar"),
   pl: () => import("./jobs-pages.pl"),

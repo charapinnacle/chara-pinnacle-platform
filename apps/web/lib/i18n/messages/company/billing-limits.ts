@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-limits.lt";
+import ar from "#translations/company/billing-limits.ar";
+import pl from "#translations/company/billing-limits.pl";
+import cs from "#translations/company/billing-limits.cs";
+import de from "#translations/company/billing-limits.de";
 
 // The texts of one plan limit: its label, the counted noun, the usage, the refusal at the limit, the line of a limit of 0,
 // and the comparison with the higher plans.
@@ -79,7 +84,7 @@ export const en = {
   upgradeToAddMore: "<link>Upgrade your plan</link> to add more.",
 };
 
-export const billingLimitsMessages = await defineMessages(en, {
+export const billingLimitsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-limits.lt"),
   ar: () => import("./billing-limits.ar"),
   pl: () => import("./billing-limits.pl"),

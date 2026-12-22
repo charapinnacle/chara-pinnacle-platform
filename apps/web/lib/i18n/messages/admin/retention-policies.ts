@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/retention-policies.lt";
+import ar from "#translations/admin/retention-policies.ar";
+import pl from "#translations/admin/retention-policies.pl";
+import cs from "#translations/admin/retention-policies.cs";
+import de from "#translations/admin/retention-policies.de";
 
 // The name and the description of each retention period of private.retention_policies, by entity. English pages read the
 // row itself; the English here is the text the translations follow. A period a later migration adds without a translation
@@ -126,7 +131,7 @@ export const en = {
   },
 };
 
-export const retentionPolicyMessages = await defineMessages(en, {
+export const retentionPolicyMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./retention-policies.lt"),
   ar: () => import("./retention-policies.ar"),
   pl: () => import("./retention-policies.pl"),

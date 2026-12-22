@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/documents.lt";
+import ar from "#translations/worker/documents.ar";
+import pl from "#translations/worker/documents.pl";
+import cs from "#translations/worker/documents.cs";
+import de from "#translations/worker/documents.de";
 
 // The documents of the CHARA Passport: the list, uploading, renaming and deleting a document, the dashboard's reminders
 // and the refusals of the document actions.
@@ -49,7 +54,7 @@ export const en = {
   cannotDownload: "This file cannot be downloaded.",
 };
 
-export const documentMessages = await defineMessages(en, {
+export const documentMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./documents.lt"),
   ar: () => import("./documents.ar"),
   pl: () => import("./documents.pl"),

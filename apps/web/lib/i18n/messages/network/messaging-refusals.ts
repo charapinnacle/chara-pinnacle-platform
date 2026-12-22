@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-refusals.lt";
+import ar from "#translations/network/messaging-refusals.ar";
+import pl from "#translations/network/messaging-refusals.pl";
+import cs from "#translations/network/messaging-refusals.cs";
+import de from "#translations/network/messaging-refusals.de";
 
 // The refusals of the messaging server actions: sending, opening a conversation, blocking and unblocking one.
 export const en = {
@@ -24,7 +29,7 @@ export const en = {
   },
 };
 
-export const messagingRefusalMessages = await defineMessages(en, {
+export const messagingRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./messaging-refusals.lt"),
   ar: () => import("./messaging-refusals.ar"),
   pl: () => import("./messaging-refusals.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/connections-typed-messages.lt";
+import ar from "#translations/network/connections-typed-messages.ar";
+import pl from "#translations/network/connections-typed-messages.pl";
+import cs from "#translations/network/connections-typed-messages.cs";
+import de from "#translations/network/connections-typed-messages.de";
 
 // The card of a typed message in a conversation: the kind, the status chip, what it is about and the reader's next
 // action (Apply, or Decline confirmed first).
@@ -42,7 +47,7 @@ export const en = {
   declineFailure: "The answer was not saved",
 };
 
-export const typedMessageMessages = await defineMessages(en, {
+export const typedMessageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./connections-typed-messages.lt"),
   ar: () => import("./connections-typed-messages.ar"),
   pl: () => import("./connections-typed-messages.pl"),

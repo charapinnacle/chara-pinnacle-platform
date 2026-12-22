@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants-board.lt";
+import ar from "#translations/company/applicants-board.ar";
+import pl from "#translations/company/applicants-board.pl";
+import cs from "#translations/company/applicants-board.cs";
+import de from "#translations/company/applicants-board.de";
 
 // The applicant controls that load with the page: the board and its cards, the selection boxes, the New badge, the
 // export and the document buttons, the Change stage button and the error of the list.
@@ -25,7 +30,7 @@ export const en = {
   open: "Open",
 };
 
-export const applicantsBoardMessages = await defineMessages(en, {
+export const applicantsBoardMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applicants-board.lt"),
   ar: () => import("./applicants-board.ar"),
   pl: () => import("./applicants-board.pl"),

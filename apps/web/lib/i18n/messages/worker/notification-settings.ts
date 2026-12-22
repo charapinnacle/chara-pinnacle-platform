@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/notification-settings.lt";
+import ar from "#translations/worker/notification-settings.ar";
+import pl from "#translations/worker/notification-settings.pl";
+import cs from "#translations/worker/notification-settings.cs";
+import de from "#translations/worker/notification-settings.de";
 
 // The notification settings page, its form for new-application emails, and the refusals of the form and its actions. English
 // daily_summary must keep DAILY_SUMMARY_TIME_TEXT of lib/validation/notifications.ts, which the e2e spec reads.
@@ -37,7 +42,7 @@ export const en = {
   },
 };
 
-export const notificationSettingsMessages = await defineMessages(en, {
+export const notificationSettingsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./notification-settings.lt"),
   ar: () => import("./notification-settings.ar"),
   pl: () => import("./notification-settings.pl"),

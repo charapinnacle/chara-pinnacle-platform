@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/i18n/format";
 import { type Translation } from "@/lib/i18n/messages";
-import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import requirementLabels from "@/lib/i18n/messages/network/requirement-labels.ar";
 import type { en } from "./invitation-inbox";
 
 export default {
@@ -35,7 +35,7 @@ export default {
   },
   yourReason: (reason: string) => `سببك: ${reason}`,
   requirementNotOpen: (status: string) => `حالة طلب الاحتياج حاليًا: ${status}، لذا لا يمكن للشركاء تقديم عروض عليه الآن.`,
-  requirementStatusInSentence: requirementLabels("ar").status,
+  requirementStatusInSentence: requirementLabels.status,
   changesTitle: "التغييرات منذ دعوتك",
   changesIntro: "التغييرات التي حفظها صاحب العمل على طلب الاحتياج هذا منذ دعوة شركتك، مع القيم قبلها وبعدها.",
   changesEmpty: "لم يغيّر صاحب العمل طلب الاحتياج منذ دعوة شركتك.",

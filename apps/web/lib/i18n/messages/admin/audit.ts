@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/audit.lt";
+import ar from "#translations/admin/audit.ar";
+import pl from "#translations/admin/audit.pl";
+import cs from "#translations/admin/audit.cs";
+import de from "#translations/admin/audit.de";
 
 // The audit log of the admin console: its filter and its results. Actions, entity types and ids are codes and stay as
 // the database writes them.
@@ -23,7 +28,7 @@ export const en = {
   backgroundJob: (jobId: string) => `job ${jobId}`,
 };
 
-export const auditMessages = await defineMessages(en, {
+export const auditMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./audit.lt"),
   ar: () => import("./audit.ar"),
   pl: () => import("./audit.pl"),

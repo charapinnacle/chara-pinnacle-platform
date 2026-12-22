@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/auth/account.lt";
+import ar from "#translations/auth/account.ar";
+import pl from "#translations/auth/account.pl";
+import cs from "#translations/auth/account.cs";
+import de from "#translations/auth/account.de";
 
 // The pages and forms of sign-up, log-in, email confirmation and password reset.
 export const en = {
@@ -101,7 +106,7 @@ export const en = {
   },
 };
 
-export const accountMessages = await defineMessages(en, {
+export const accountMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./account.lt"),
   ar: () => import("./account.ar"),
   pl: () => import("./account.pl"),

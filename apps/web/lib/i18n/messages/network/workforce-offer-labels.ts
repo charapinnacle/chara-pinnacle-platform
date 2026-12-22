@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-offer-labels.lt";
+import ar from "#translations/network/workforce-offer-labels.ar";
+import pl from "#translations/network/workforce-offer-labels.pl";
+import cs from "#translations/network/workforce-offer-labels.cs";
+import de from "#translations/network/workforce-offer-labels.de";
 
 type Forms = { zero?: string; one: string; two?: string; few?: string; many?: string; other: string };
 
@@ -31,7 +36,7 @@ export const en = {
   countryNoun: noun({ one: "country", other: "countries" }),
 };
 
-export const workforceOfferLabels = await defineMessages(en, {
+export const workforceOfferLabels = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-offer-labels.lt"),
   ar: () => import("./workforce-offer-labels.ar"),
   pl: () => import("./workforce-offer-labels.pl"),

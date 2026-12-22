@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-invite.lt";
+import ar from "#translations/network/invitation-invite.ar";
+import pl from "#translations/network/invitation-invite.pl";
+import cs from "#translations/network/invitation-invite.cs";
+import de from "#translations/network/invitation-invite.de";
 
 // Inviting partners to a requirement (FR-O1 AC12, FR-M3 AC7): from the suggestions, a partner profile or the saved
 // partners, with the plan's allowance of the requirement, the confirmation and the form's errors.
@@ -38,7 +43,7 @@ export const en = {
   },
 };
 
-export const inviteMessages = await defineMessages(en, {
+export const inviteMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-invite.lt"),
   ar: () => import("./invitation-invite.ar"),
   pl: () => import("./invitation-invite.pl"),

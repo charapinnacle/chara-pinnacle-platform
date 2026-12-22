@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants-stage.lt";
+import ar from "#translations/company/applicants-stage.ar";
+import pl from "#translations/company/applicants-stage.pl";
+import cs from "#translations/company/applicants-stage.cs";
+import de from "#translations/company/applicants-stage.de";
 
 // The forms that change applicants: the stage change of one applicant, the bulk change with its review and result, and the
 // internal note.
@@ -49,7 +54,7 @@ export const en = {
   },
 };
 
-export const applicantsStageMessages = await defineMessages(en, {
+export const applicantsStageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applicants-stage.lt"),
   ar: () => import("./applicants-stage.ar"),
   pl: () => import("./applicants-stage.pl"),

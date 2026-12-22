@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/report-decision.lt";
+import ar from "#translations/admin/report-decision.ar";
+import pl from "#translations/admin/report-decision.pl";
+import cs from "#translations/admin/report-decision.cs";
+import de from "#translations/admin/report-decision.de";
 
 // The client side of a report's page: the decision dialog, the audited opening of a reported message and the files of a
 // complaint.
@@ -62,7 +67,7 @@ export const en = {
   open: "Open",
 };
 
-export const reportDecisionMessages = await defineMessages(en, {
+export const reportDecisionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./report-decision.lt"),
   ar: () => import("./report-decision.ar"),
   pl: () => import("./report-decision.pl"),

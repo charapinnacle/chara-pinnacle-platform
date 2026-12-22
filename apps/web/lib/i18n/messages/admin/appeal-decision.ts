@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/appeal-decision.lt";
+import ar from "#translations/admin/appeal-decision.ar";
+import pl from "#translations/admin/appeal-decision.pl";
+import cs from "#translations/admin/appeal-decision.cs";
+import de from "#translations/admin/appeal-decision.de";
 
 // The dialog in which a second Trust & Safety administrator upholds or reverses a decision (FR-S1 AC9).
 export const en = {
@@ -12,7 +17,7 @@ export const en = {
   failure: "The decision on the appeal was not saved",
 };
 
-export const appealDecisionMessages = await defineMessages(en, {
+export const appealDecisionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./appeal-decision.lt"),
   ar: () => import("./appeal-decision.ar"),
   pl: () => import("./appeal-decision.pl"),

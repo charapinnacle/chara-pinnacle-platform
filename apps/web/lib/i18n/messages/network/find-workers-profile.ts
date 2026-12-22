@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-workers-profile.lt";
+import ar from "#translations/network/find-workers-profile.ar";
+import pl from "#translations/network/find-workers-profile.pl";
+import cs from "#translations/network/find-workers-profile.cs";
+import de from "#translations/network/find-workers-profile.de";
 
 // The full profile of a worker that a company opens from Find Workers, and the refusals of downloading one of its documents.
 export const en = {
@@ -40,7 +45,7 @@ export const en = {
   },
 };
 
-export const findWorkersProfileMessages = await defineMessages(en, {
+export const findWorkersProfileMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-workers-profile.lt"),
   ar: () => import("./find-workers-profile.ar"),
   pl: () => import("./find-workers-profile.pl"),

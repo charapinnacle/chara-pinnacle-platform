@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/saved.lt";
+import ar from "#translations/worker/saved.ar";
+import pl from "#translations/worker/saved.pl";
+import cs from "#translations/worker/saved.cs";
+import de from "#translations/worker/saved.de";
 
 // The candidate's saved vacancies: the page and its list. The <sr> part of a button names its vacancy for a screen reader.
 export const en = {
@@ -24,7 +29,7 @@ export const en = {
   nextPage: "Next page",
 };
 
-export const savedMessages = await defineMessages(en, {
+export const savedMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./saved.lt"),
   ar: () => import("./saved.ar"),
   pl: () => import("./saved.pl"),

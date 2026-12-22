@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import invitationStatus from "@/lib/i18n/messages/network/invitation-status.lt";
 import type { en } from "./invitation-refusals";
 
 export default {
@@ -16,5 +16,5 @@ export default {
   limitReached: "Pasiektas jūsų plano kvietimų į šį poreikį limitas.",
   cannotWithdraw: (status: string) => `Šio kvietimo nebegalima atsiimti. Būsena: ${status}. Iš naujo įkelkite puslapį.`,
   cannotAnswer: (status: string) => `Į šį kvietimą nebegalima atsakyti. Būsena: ${status}. Iš naujo įkelkite puslapį.`,
-  statusInSentence: { employer: invitationStatusMessages("lt").employer, partner: invitationStatusMessages("lt").partner },
+  statusInSentence: { employer: invitationStatus.employer, partner: invitationStatus.partner },
 } satisfies Translation<typeof en>;

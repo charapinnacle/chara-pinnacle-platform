@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-candidate.lt";
+import ar from "#translations/network/submission-candidate.ar";
+import pl from "#translations/network/submission-candidate.pl";
+import cs from "#translations/network/submission-candidate.cs";
+import de from "#translations/network/submission-candidate.de";
 
 // The candidate's pages of submission requests and submissions: the list, one request or submission with what it means,
 // the way to report a fee demand, and the submissions in the journey tracker.
@@ -55,7 +60,7 @@ export const en = {
   trackerHeading: "Proposed by recruitment and staffing companies",
 };
 
-export const submissionCandidateMessages = await defineMessages(en, {
+export const submissionCandidateMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-candidate.lt"),
   ar: () => import("./submission-candidate.ar"),
   pl: () => import("./submission-candidate.pl"),

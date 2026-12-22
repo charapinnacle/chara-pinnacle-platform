@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/job-orders.lt";
+import ar from "#translations/network/job-orders.ar";
+import pl from "#translations/network/job-orders.pl";
+import cs from "#translations/network/job-orders.cs";
+import de from "#translations/network/job-orders.de";
 
 // The job order marketplace of a recruitment or staffing company: the list, one job order, the response page's frame and
 // why a company sees nothing.
@@ -70,7 +75,7 @@ export const en = {
   },
 };
 
-export const jobOrderMessages = await defineMessages(en, {
+export const jobOrderMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./job-orders.lt"),
   ar: () => import("./job-orders.ar"),
   pl: () => import("./job-orders.pl"),

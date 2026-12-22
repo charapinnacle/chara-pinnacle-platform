@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-labels.lt";
+import ar from "#translations/network/requirement-labels.ar";
+import pl from "#translations/network/requirement-labels.pl";
+import cs from "#translations/network/requirement-labels.cs";
+import de from "#translations/network/requirement-labels.de";
 
 // The words of a requirement that every page of the partner pipeline shows: its status, what the status means for partners,
 // how it ended (a sentence with the date in a <time> tag), whether it asks for partners, and its counts of workers, months
@@ -29,7 +34,7 @@ export const en = {
   years: (count: number) => `${formatCount(count, "en")} ${plural("en", count, { one: "year", other: "years" })}`,
 };
 
-export const requirementLabels = await defineMessages(en, {
+export const requirementLabels = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-labels.lt"),
   ar: () => import("./requirement-labels.ar"),
   pl: () => import("./requirement-labels.pl"),

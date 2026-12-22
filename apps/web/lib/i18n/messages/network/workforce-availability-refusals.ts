@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-availability-refusals.lt";
+import ar from "#translations/network/workforce-availability-refusals.ar";
+import pl from "#translations/network/workforce-availability-refusals.pl";
+import cs from "#translations/network/workforce-availability-refusals.cs";
+import de from "#translations/network/workforce-availability-refusals.de";
 
 // What the availability Server Actions answer when they refuse a change or a search of the available workforce.
 export const en = {
@@ -11,7 +16,7 @@ export const en = {
   searchUnavailable: "The available workforce cannot be searched at the moment.",
 };
 
-export const workforceAvailabilityRefusalMessages = await defineMessages(en, {
+export const workforceAvailabilityRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-availability-refusals.lt"),
   ar: () => import("./workforce-availability-refusals.ar"),
   pl: () => import("./workforce-availability-refusals.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/common.lt";
+import ar from "#translations/admin/common.ar";
+import pl from "#translations/admin/common.pl";
+import cs from "#translations/admin/common.cs";
+import de from "#translations/admin/common.de";
 
 // The frame of the admin console: its navigation, the staff roles, the standing of an account and of a vacancy, the pages
 // of a search, the reason every change asks for and the refusals any console action can give.
@@ -47,7 +52,7 @@ export const en = {
   noLongerExists: "This record no longer exists.",
 };
 
-export const adminMessages = await defineMessages(en, {
+export const adminMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./common.lt"),
   ar: () => import("./common.ar"),
   pl: () => import("./common.pl"),

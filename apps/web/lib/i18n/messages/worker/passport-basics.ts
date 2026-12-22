@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-basics.lt";
+import ar from "#translations/worker/passport-basics.ar";
+import pl from "#translations/worker/passport-basics.pl";
+import cs from "#translations/worker/passport-basics.cs";
+import de from "#translations/worker/passport-basics.de";
 
 // The worker's details: the form that creates the passport during onboarding and the details section of the passport.
 export const en = {
@@ -21,7 +26,7 @@ export const en = {
   create: "Create CHARA Passport",
 };
 
-export const passportBasicsMessages = await defineMessages(en, {
+export const passportBasicsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-basics.lt"),
   ar: () => import("./passport-basics.ar"),
   pl: () => import("./passport-basics.pl"),

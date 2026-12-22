@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-common.lt";
+import ar from "#translations/worker/passport-common.ar";
+import pl from "#translations/worker/passport-common.pl";
+import cs from "#translations/worker/passport-common.cs";
+import de from "#translations/worker/passport-common.de";
 
 // The controls every section of the passport shares: the country placeholder, the busy label, and editing and removing an
 // entry.
@@ -14,7 +19,7 @@ export const en = {
   optional: "Optional.",
 };
 
-export const passportCommonMessages = await defineMessages(en, {
+export const passportCommonMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-common.lt"),
   ar: () => import("./passport-common.ar"),
   pl: () => import("./passport-common.pl"),

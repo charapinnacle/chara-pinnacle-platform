@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/notifications.lt";
+import ar from "#translations/worker/notifications.ar";
+import pl from "#translations/worker/notifications.pl";
+import cs from "#translations/worker/notifications.cs";
+import de from "#translations/worker/notifications.de";
 
 // The notifications page and its list: the heading, the undeliverable email notice, the empty states and the read controls.
 export const en = {
@@ -23,7 +28,7 @@ export const en = {
   markRead: "Mark as read",
 };
 
-export const notificationsMessages = await defineMessages(en, {
+export const notificationsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./notifications.lt"),
   ar: () => import("./notifications.ar"),
   pl: () => import("./notifications.pl"),

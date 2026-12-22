@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/dashboard-connections.lt";
+import ar from "#translations/company/dashboard-connections.ar";
+import pl from "#translations/company/dashboard-connections.pl";
+import cs from "#translations/company/dashboard-connections.cs";
+import de from "#translations/company/dashboard-connections.de";
 
 // The connection blocks of the employer and partner dashboards: the matching workers of Find Workers, the unread
 // messages, and the employer's inquiries and workforce requests.
@@ -52,7 +57,7 @@ export const en = {
   seeConversations: "See your conversations",
 };
 
-export const dashboardConnectionMessages = await defineMessages(en, {
+export const dashboardConnectionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard-connections.lt"),
   ar: () => import("./dashboard-connections.ar"),
   pl: () => import("./dashboard-connections.pl"),

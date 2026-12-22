@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-hiring-rules.lt";
+import ar from "#translations/network/workforce-hiring-rules.ar";
+import pl from "#translations/network/workforce-hiring-rules.pl";
+import cs from "#translations/network/workforce-hiring-rules.cs";
+import de from "#translations/network/workforce-hiring-rules.de";
 
 // The field errors of the direct-hiring rules editor and of its server actions (FR-Q5 AC3, AC10), and the answer to a save
 // that changed nothing. The rest of the editor is in admin/direct-hiring-rules.ts.
@@ -23,7 +28,7 @@ export const en = {
   unchanged: "Nothing changed. To record a review, update the legal opinion reference.",
 };
 
-export const workforceHiringRulesMessages = await defineMessages(en, {
+export const workforceHiringRulesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-hiring-rules.lt"),
   ar: () => import("./workforce-hiring-rules.ar"),
   pl: () => import("./workforce-hiring-rules.pl"),

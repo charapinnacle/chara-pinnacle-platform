@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/documents-files.lt";
+import ar from "#translations/worker/documents-files.ar";
+import pl from "#translations/worker/documents-files.pl";
+import cs from "#translations/worker/documents-files.cs";
+import de from "#translations/worker/documents-files.de";
 
 // The units of a file size and the refusals of a document's title, date, type and file: the passport's documents and every
 // other form that takes a file (complaints, licences) check a file the same way.
@@ -19,7 +24,7 @@ export const en = {
   rateLimited: "Too many documents were opened in a short time. Wait a minute and try again.",
 };
 
-export const documentFileMessages = await defineMessages(en, {
+export const documentFileMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./documents-files.lt"),
   ar: () => import("./documents-files.ar"),
   pl: () => import("./documents-files.pl"),

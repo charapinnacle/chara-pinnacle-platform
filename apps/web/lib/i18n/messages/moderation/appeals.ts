@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/moderation/appeals.lt";
+import ar from "#translations/moderation/appeals.ar";
+import pl from "#translations/moderation/appeals.pl";
+import cs from "#translations/moderation/appeals.cs";
+import de from "#translations/moderation/appeals.de";
 
 // The moderation decisions on a member's organisations and their appeals (/appeals), the appeal dialog, its checks and
 // the refusals of the appeal action.
@@ -77,7 +82,7 @@ export const en = {
   decisionGone: "This decision no longer exists.",
 };
 
-export const appealMessages = await defineMessages(en, {
+export const appealMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./appeals.lt"),
   ar: () => import("./appeals.ar"),
   pl: () => import("./appeals.pl"),

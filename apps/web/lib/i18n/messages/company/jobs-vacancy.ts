@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-vacancy.lt";
+import ar from "#translations/company/jobs-vacancy.ar";
+import pl from "#translations/company/jobs-vacancy.pl";
+import cs from "#translations/company/jobs-vacancy.cs";
+import de from "#translations/company/jobs-vacancy.de";
 
 // The page of a vacancy as candidates see it, on the public page and in the employer's preview: its details, the employer
 // card and the apply and save actions.
@@ -28,7 +33,7 @@ export const en = {
   visitorNote: "You log in as a candidate to apply or save, and come back to this vacancy.",
 };
 
-export const vacancyMessages = await defineMessages(en, {
+export const vacancyMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-vacancy.lt"),
   ar: () => import("./jobs-vacancy.ar"),
   pl: () => import("./jobs-vacancy.pl"),

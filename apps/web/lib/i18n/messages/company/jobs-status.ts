@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-status.lt";
+import ar from "#translations/company/jobs-status.ar";
+import pl from "#translations/company/jobs-status.pl";
+import cs from "#translations/company/jobs-status.cs";
+import de from "#translations/company/jobs-status.de";
 
 // The status buttons of a vacancy: the limit prompt of a refused publish or reopen and the dialog that confirms a close or
 // a fill. Also the error of the vacancy list, which the same part of the site loads.
@@ -14,7 +19,7 @@ export const en = {
   listNotLoaded: "The vacancies could not be loaded",
 };
 
-export const jobStatusMessages = await defineMessages(en, {
+export const jobStatusMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-status.lt"),
   ar: () => import("./jobs-status.ar"),
   pl: () => import("./jobs-status.pl"),

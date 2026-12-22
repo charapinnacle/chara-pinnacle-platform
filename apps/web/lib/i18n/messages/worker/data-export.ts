@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/worker/data-export.lt";
+import ar from "#translations/worker/data-export.ar";
+import pl from "#translations/worker/data-export.pl";
+import cs from "#translations/worker/data-export.cs";
+import de from "#translations/worker/data-export.de";
 
 // A copy of the person's own data: the page, its exports and their states, and the refusals of the export actions. The
 // file itself (JSON and README.txt) stays as the database writes it.
@@ -41,7 +46,7 @@ export const en = {
   tooManyFiles: "Too many files were opened in a short time. Wait a minute and try again.",
 };
 
-export const dataExportMessages = await defineMessages(en, {
+export const dataExportMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./data-export.lt"),
   ar: () => import("./data-export.ar"),
   pl: () => import("./data-export.pl"),

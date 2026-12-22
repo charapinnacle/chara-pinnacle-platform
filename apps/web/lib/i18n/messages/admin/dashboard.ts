@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/dashboard.lt";
+import ar from "#translations/admin/dashboard.ar";
+import pl from "#translations/admin/dashboard.pl";
+import cs from "#translations/admin/dashboard.cs";
+import de from "#translations/admin/dashboard.de";
 
 // The console's home: the administrator's figures of the whole platform, the Trust & Safety counts and the partner reviews.
 export const en = {
@@ -65,7 +70,7 @@ export const en = {
   },
 };
 
-export const adminDashboardMessages = await defineMessages(en, {
+export const adminDashboardMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard.lt"),
   ar: () => import("./dashboard.ar"),
   pl: () => import("./dashboard.pl"),

@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/i18n/format";
 import { plural, type Translation } from "@/lib/i18n/messages";
-import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import requirementLabels from "@/lib/i18n/messages/network/requirement-labels.de";
 import type { en } from "./invitation-inbox";
 
 export default {
@@ -37,7 +37,7 @@ export default {
   },
   yourReason: (reason: string) => `Ihr Grund: ${reason}`,
   requirementNotOpen: (status: string) => `Status des Bedarfs: ${status}. Partner können derzeit kein Angebot dazu abgeben.`,
-  requirementStatusInSentence: requirementLabels("de").status,
+  requirementStatusInSentence: requirementLabels.status,
   changesTitle: "Änderungen seit Ihrer Einladung",
   changesIntro: "Die gespeicherten Änderungen des Arbeitgebers an diesem Bedarf seit der Einladung Ihres Unternehmens, mit den Werten vorher und nachher.",
   changesEmpty: "Der Arbeitgeber hat den Bedarf seit der Einladung Ihres Unternehmens nicht geändert.",

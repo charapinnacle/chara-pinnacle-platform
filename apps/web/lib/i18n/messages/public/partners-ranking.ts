@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-ranking.lt";
+import ar from "#translations/public/partners-ranking.ar";
+import pl from "#translations/public/partners-ranking.pl";
+import cs from "#translations/public/partners-ranking.cs";
+import de from "#translations/public/partners-ranking.de";
 
 // The sentences of the ranking page that the pages of the job orders, Find Employers and Find Workers repeat under "How
 // results are ordered". The English texts are those of lib/partners/ranking.ts, which the ranking page and its test read.
@@ -22,7 +27,7 @@ export const en = {
   },
 };
 
-export const partnersRankingMessages = await defineMessages(en, {
+export const partnersRankingMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-ranking.lt"),
   ar: () => import("./partners-ranking.ar"),
   pl: () => import("./partners-ranking.pl"),

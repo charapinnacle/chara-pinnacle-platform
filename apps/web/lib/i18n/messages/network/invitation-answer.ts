@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-answer.lt";
+import ar from "#translations/network/invitation-answer.ar";
+import pl from "#translations/network/invitation-answer.pl";
+import cs from "#translations/network/invitation-answer.cs";
+import de from "#translations/network/invitation-answer.de";
 
 // The partner's answer to an invitation (FR-O1 step Answer, AC8): accept, or decline with an optional reason the employer
 // reads, each confirmed in a dialog, and the errors of the reason.
@@ -28,7 +33,7 @@ export const en = {
   },
 };
 
-export const invitationAnswerMessages = await defineMessages(en, {
+export const invitationAnswerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-answer.lt"),
   ar: () => import("./invitation-answer.ar"),
   pl: () => import("./invitation-answer.pl"),

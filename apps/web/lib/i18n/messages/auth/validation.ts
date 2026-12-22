@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/auth/validation.lt";
+import ar from "#translations/auth/validation.ar";
+import pl from "#translations/auth/validation.pl";
+import cs from "#translations/auth/validation.cs";
+import de from "#translations/auth/validation.de";
 
 // The field errors and refusals of sign-up, log-in, password reset and two-step verification.
 export const en = {
@@ -29,7 +34,7 @@ export const en = {
   emailNotSent: "We could not send the confirmation email. Your account was not created. Try again in a few minutes.",
 };
 
-export const authErrorMessages = await defineMessages(en, {
+export const authErrorMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./validation.lt"),
   ar: () => import("./validation.ar"),
   pl: () => import("./validation.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/jobs-search-form.lt";
+import ar from "#translations/public/jobs-search-form.ar";
+import pl from "#translations/public/jobs-search-form.pl";
+import cs from "#translations/public/jobs-search-form.cs";
+import de from "#translations/public/jobs-search-form.de";
 
 // The fields of the vacancy search form on Find jobs.
 export const en = {
@@ -37,7 +42,7 @@ export const en = {
   showResults: "Show results",
 };
 
-export const jobSearchFormMessages = await defineMessages(en, {
+export const jobSearchFormMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-search-form.lt"),
   ar: () => import("./jobs-search-form.ar"),
   pl: () => import("./jobs-search-form.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/applications.lt";
+import ar from "#translations/worker/applications.ar";
+import pl from "#translations/worker/applications.pl";
+import cs from "#translations/worker/applications.cs";
+import de from "#translations/worker/applications.de";
 
 // The candidate's applications: the list, the page of one application with what usually happens next at its stage (at
 // most 200 characters each; a decline says "not selected", never "rejected"), the timeline, and the heading of the apply
@@ -50,7 +55,7 @@ export const en = {
   },
 };
 
-export const applicationsMessages = await defineMessages(en, {
+export const applicationsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applications.lt"),
   ar: () => import("./applications.ar"),
   pl: () => import("./applications.pl"),

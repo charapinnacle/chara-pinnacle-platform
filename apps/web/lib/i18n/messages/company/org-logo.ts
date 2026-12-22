@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-logo.lt";
+import ar from "#translations/company/org-logo.ar";
+import pl from "#translations/company/org-logo.pl";
+import cs from "#translations/company/org-logo.cs";
+import de from "#translations/company/org-logo.de";
 
 // The company logo on the company profile: the file rule, its refusals and the upload controls.
 export const en = {
@@ -18,7 +23,7 @@ export const en = {
   remove: "Remove logo",
 };
 
-export const orgLogoMessages = await defineMessages(en, {
+export const orgLogoMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-logo.lt"),
   ar: () => import("./org-logo.ar"),
   pl: () => import("./org-logo.pl"),

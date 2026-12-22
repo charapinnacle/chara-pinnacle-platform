@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/admin/network-statistics.lt";
+import ar from "#translations/admin/network-statistics.ar";
+import pl from "#translations/admin/network-statistics.pl";
+import cs from "#translations/admin/network-statistics.cs";
+import de from "#translations/admin/network-statistics.de";
 
 // The partner network section of the statistics page (lib/admin/network-statistics.ts): its form, the words of every
 // metric and key figure of the database, and the way a count, a share, a change and a period read.
@@ -106,7 +111,7 @@ export const en = {
   quarter: (quarter: number, year: number) => `Q${quarter} ${year}`,
 };
 
-export const networkStatisticsMessages = await defineMessages(en, {
+export const networkStatisticsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./network-statistics.lt"),
   ar: () => import("./network-statistics.ar"),
   pl: () => import("./network-statistics.pl"),

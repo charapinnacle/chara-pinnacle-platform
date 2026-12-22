@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/legal.lt";
+import ar from "#translations/admin/legal.ar";
+import pl from "#translations/admin/legal.pl";
+import cs from "#translations/admin/legal.cs";
+import de from "#translations/admin/legal.de";
 
 // The legal documents page of the admin console, its export and publishing form, and the dashboard card. The titles and
 // texts of the documents are data in English; only the console's words around them are translated.
@@ -54,7 +59,7 @@ export const en = {
   },
 };
 
-export const legalAdminMessages = await defineMessages(en, {
+export const legalAdminMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./legal.lt"),
   ar: () => import("./legal.ar"),
   pl: () => import("./legal.pl"),

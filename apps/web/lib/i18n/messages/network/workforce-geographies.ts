@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-geographies.lt";
+import ar from "#translations/network/workforce-geographies.ar";
+import pl from "#translations/network/workforce-geographies.pl";
+import cs from "#translations/network/workforce-geographies.cs";
+import de from "#translations/network/workforce-geographies.de";
 
 // Where you serve (FR-K1): the questions, worded after the partner type (AC9), the form of the onboarding step and the
 // workforce profile, its field errors, the licence prompt after a save (AC8) and the refusals of its server action. The
@@ -45,7 +50,7 @@ export const en = {
   suspended: "This organisation is suspended, so its countries cannot be changed.",
 };
 
-export const workforceGeographiesMessages = await defineMessages(en, {
+export const workforceGeographiesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-geographies.lt"),
   ar: () => import("./workforce-geographies.ar"),
   pl: () => import("./workforce-geographies.pl"),

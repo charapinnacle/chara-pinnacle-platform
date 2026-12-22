@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/admin/partner-review.lt";
+import ar from "#translations/admin/partner-review.ar";
+import pl from "#translations/admin/partner-review.pl";
+import cs from "#translations/admin/partner-review.cs";
+import de from "#translations/admin/partner-review.de";
 
 // The texts of the partner review that the partner reads as well as staff (lib/validation/partner-review.ts,
 // lib/actions/partner-review.ts): the steps staff may reopen, the review time, what staff check, the confirmation before a
@@ -30,7 +35,7 @@ export const en = {
   },
 };
 
-export const partnerReviewMessages = await defineMessages(en, {
+export const partnerReviewMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partner-review.lt"),
   ar: () => import("./partner-review.ar"),
   pl: () => import("./partner-review.pl"),

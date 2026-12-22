@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-licences-refusals.lt";
+import ar from "#translations/network/workforce-licences-refusals.ar";
+import pl from "#translations/network/workforce-licences-refusals.pl";
+import cs from "#translations/network/workforce-licences-refusals.cs";
+import de from "#translations/network/workforce-licences-refusals.de";
 
 // What the licence Server Actions answer when they refuse a change, an upload or a download of the evidence.
 export const en = {
@@ -13,7 +18,7 @@ export const en = {
   rateLimited: "Too many files were opened in a short time. Wait a minute and try again.",
 };
 
-export const workforceLicencesRefusalMessages = await defineMessages(en, {
+export const workforceLicencesRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-licences-refusals.lt"),
   ar: () => import("./workforce-licences-refusals.ar"),
   pl: () => import("./workforce-licences-refusals.pl"),

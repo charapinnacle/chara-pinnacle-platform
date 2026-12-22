@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-page.lt";
+import ar from "#translations/company/billing-page.ar";
+import pl from "#translations/company/billing-page.pl";
+import cs from "#translations/company/billing-page.cs";
+import de from "#translations/company/billing-page.de";
 
 // The billing page and the checkout page of an organisation: the current plan, the usage, the plans to choose, the
 // portal actions, the warning after a failed payment and the company identifier that decides the free trial.
@@ -77,7 +82,7 @@ export const en = {
   },
 };
 
-export const billingPageMessages = await defineMessages(en, {
+export const billingPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-page.lt"),
   ar: () => import("./billing-page.ar"),
   pl: () => import("./billing-page.pl"),

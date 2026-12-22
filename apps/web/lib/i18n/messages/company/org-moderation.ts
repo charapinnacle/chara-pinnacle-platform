@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-moderation.lt";
+import ar from "#translations/company/org-moderation.ar";
+import pl from "#translations/company/org-moderation.pl";
+import cs from "#translations/company/org-moderation.cs";
+import de from "#translations/company/org-moderation.de";
 
 // What a partner reads when moderation hid its profile, a response or a requirement, with the statement of reasons.
 export const en = {
@@ -12,7 +17,7 @@ export const en = {
   itemHidden: { response: "This response is hidden", requirement: "This requirement is hidden" },
 };
 
-export const orgModerationMessages = await defineMessages(en, {
+export const orgModerationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-moderation.lt"),
   ar: () => import("./org-moderation.ar"),
   pl: () => import("./org-moderation.pl"),

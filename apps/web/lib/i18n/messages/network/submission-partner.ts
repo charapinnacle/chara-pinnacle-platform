@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-partner.lt";
+import ar from "#translations/network/submission-partner.ar";
+import pl from "#translations/network/submission-partner.pl";
+import cs from "#translations/network/submission-partner.cs";
+import de from "#translations/network/submission-partner.de";
 
 // The recruitment or staffing company's pages of candidate submissions: every candidate it asked to submit, one
 // requirement's candidates, the request form's page, and what each status means for the partner.
@@ -49,7 +54,7 @@ export const en = {
     "Candidate submissions are closed for your company on this requirement, so this request ended before the candidate answered. Nothing was shared with the employer.",
 };
 
-export const submissionPartnerMessages = await defineMessages(en, {
+export const submissionPartnerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-partner.lt"),
   ar: () => import("./submission-partner.ar"),
   pl: () => import("./submission-partner.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/admin/plans.lt";
+import ar from "#translations/admin/plans.ar";
+import pl from "#translations/admin/plans.pl";
+import cs from "#translations/admin/plans.cs";
+import de from "#translations/admin/plans.de";
 
 // The dialogs of the plan editor (FR-R2): editing a plan, changing its price, setting and removing a limit override, with
 // the field errors of their forms. The words of the values (Unlimited, Public, On) are shared with the pages.
@@ -80,7 +85,7 @@ export const en = {
   },
 };
 
-export const planMessages = await defineMessages(en, {
+export const planMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./plans.lt"),
   ar: () => import("./plans.ar"),
   pl: () => import("./plans.pl"),

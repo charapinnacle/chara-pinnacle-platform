@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/common/forms.lt";
+import ar from "#translations/common/forms.ar";
+import pl from "#translations/common/forms.pl";
+import cs from "#translations/common/forms.cs";
+import de from "#translations/common/forms.de";
 
 // The parts of every form: the controls, the error summary and the counter of a text field, and the names of the account
 // kinds, the organisation types and the team roles, which many forms and pages show.
@@ -37,7 +42,7 @@ export const en = {
   memberRoles: { owner: "Owner", admin: "Administrator", member: "Member" },
 };
 
-export const formsMessages = await defineMessages(en, {
+export const formsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./forms.lt"),
   ar: () => import("./forms.ar"),
   pl: () => import("./forms.pl"),

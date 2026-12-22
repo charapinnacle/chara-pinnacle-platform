@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-workforce.lt";
+import ar from "#translations/public/partners-workforce.ar";
+import pl from "#translations/public/partners-workforce.pl";
+import cs from "#translations/public/partners-workforce.cs";
+import de from "#translations/public/partners-workforce.de";
 
 // The Available workforce search of an employer on the partner directories, with the refusals of its fields.
 export const en = {
@@ -38,7 +43,7 @@ export const en = {
   },
 };
 
-export const partnersWorkforceMessages = await defineMessages(en, {
+export const partnersWorkforceMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-workforce.lt"),
   ar: () => import("./partners-workforce.ar"),
   pl: () => import("./partners-workforce.pl"),

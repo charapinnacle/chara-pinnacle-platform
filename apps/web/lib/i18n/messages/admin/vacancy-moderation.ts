@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/vacancy-moderation.lt";
+import ar from "#translations/admin/vacancy-moderation.ar";
+import pl from "#translations/admin/vacancy-moderation.pl";
+import cs from "#translations/admin/vacancy-moderation.cs";
+import de from "#translations/admin/vacancy-moderation.de";
 
 // Hiding and unhiding a vacancy in the admin console: the search, the page of one vacancy, the dialog and its refusals,
 // and the names of the vacancy statuses the console shows.
@@ -60,7 +65,7 @@ export const en = {
   reasonLength: "Give a reason of 10 to 2000 characters.",
 };
 
-export const vacancyModerationMessages = await defineMessages(en, {
+export const vacancyModerationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./vacancy-moderation.lt"),
   ar: () => import("./vacancy-moderation.ar"),
   pl: () => import("./vacancy-moderation.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-workers.lt";
+import ar from "#translations/network/find-workers.ar";
+import pl from "#translations/network/find-workers.pl";
+import cs from "#translations/network/find-workers.cs";
+import de from "#translations/network/find-workers.de";
 
 // Find Workers of an organisation: the page, its results, why a search is refused, the line that says what a card matched,
 // the saved cards, and the refusals of saving a card.
@@ -78,7 +83,7 @@ export const en = {
   },
 };
 
-export const findWorkersMessages = await defineMessages(en, {
+export const findWorkersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-workers.lt"),
   ar: () => import("./find-workers.ar"),
   pl: () => import("./find-workers.pl"),

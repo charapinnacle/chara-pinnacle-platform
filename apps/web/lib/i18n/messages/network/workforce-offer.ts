@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-offer.lt";
+import ar from "#translations/network/workforce-offer.ar";
+import pl from "#translations/network/workforce-offer.pl";
+import cs from "#translations/network/workforce-offer.cs";
+import de from "#translations/network/workforce-offer.de";
 
 // What you offer (FR-K2): the form of the onboarding step and the workforce profile, its field errors and the refusals of
 // its server action.
@@ -54,7 +59,7 @@ export const en = {
   },
 };
 
-export const workforceOfferMessages = await defineMessages(en, {
+export const workforceOfferMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-offer.lt"),
   ar: () => import("./workforce-offer.ar"),
   pl: () => import("./workforce-offer.pl"),

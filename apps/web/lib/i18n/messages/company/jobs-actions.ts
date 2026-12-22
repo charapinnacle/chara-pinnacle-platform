@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-actions.lt";
+import ar from "#translations/company/jobs-actions.ar";
+import pl from "#translations/company/jobs-actions.pl";
+import cs from "#translations/company/jobs-actions.cs";
+import de from "#translations/company/jobs-actions.de";
 
 // The refusals of the vacancy actions: saving a vacancy and changing its status.
 export const en = {
@@ -15,7 +20,7 @@ export const en = {
   statusNotAllowed: "You are not allowed to change the status of this vacancy.",
 };
 
-export const jobRefusalMessages = await defineMessages(en, {
+export const jobRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-actions.lt"),
   ar: () => import("./jobs-actions.ar"),
   pl: () => import("./jobs-actions.pl"),

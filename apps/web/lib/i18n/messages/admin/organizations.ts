@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/organizations.lt";
+import ar from "#translations/admin/organizations.ar";
+import pl from "#translations/admin/organizations.pl";
+import cs from "#translations/admin/organizations.cs";
+import de from "#translations/admin/organizations.de";
 
 // The organisations of the admin console: the search and the page of one organisation with its members, vacancies,
 // partner profile and standing.
@@ -32,7 +37,7 @@ export const en = {
     "Its visible vacancies and partner profile leave the public, its members are signed out and its owner and administrators are emailed the reasons. The subscription is left as it is.",
 };
 
-export const organizationsMessages = await defineMessages(en, {
+export const organizationsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./organizations.lt"),
   ar: () => import("./organizations.ar"),
   pl: () => import("./organizations.pl"),

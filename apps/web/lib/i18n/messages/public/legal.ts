@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/legal.lt";
+import ar from "#translations/public/legal.ar";
+import pl from "#translations/public/legal.pl";
+import cs from "#translations/public/legal.cs";
+import de from "#translations/public/legal.de";
 
 // The frame of the legal pages: the index, a document and the ranking page. The documents themselves, their titles and
 // their change summaries stay English; in another language each page says so.
@@ -16,7 +21,7 @@ export const en = {
   olderVersions: "Older versions are available on request.",
 };
 
-export const legalMessages = await defineMessages(en, {
+export const legalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./legal.lt"),
   ar: () => import("./legal.ar"),
   pl: () => import("./legal.pl"),

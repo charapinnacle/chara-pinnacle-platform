@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-availability.lt";
+import ar from "#translations/network/workforce-availability.ar";
+import pl from "#translations/network/workforce-availability.pl";
+import cs from "#translations/network/workforce-availability.cs";
+import de from "#translations/network/workforce-availability.de";
 
 // The availability listings of the workforce profile: the list, the listing form and its field errors. A recruitment
 // company lists candidates, a staffing company workers on its payroll; a date parameter is already formatted.
@@ -80,7 +85,7 @@ export const en = {
   },
 };
 
-export const workforceAvailabilityMessages = await defineMessages(en, {
+export const workforceAvailabilityMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-availability.lt"),
   ar: () => import("./workforce-availability.ar"),
   pl: () => import("./workforce-availability.pl"),

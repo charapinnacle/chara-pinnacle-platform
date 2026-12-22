@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-sections.lt";
+import ar from "#translations/worker/passport-sections.ar";
+import pl from "#translations/worker/passport-sections.pl";
+import cs from "#translations/worker/passport-sections.cs";
+import de from "#translations/worker/passport-sections.de";
 
 // The one-form sections of the passport: occupation, skills, languages, experience and availability, preferred countries,
 // work authorisation, preferred industries and preferred employment types.
@@ -88,7 +93,7 @@ export const en = {
   },
 };
 
-export const passportSectionsMessages = await defineMessages(en, {
+export const passportSectionsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-sections.lt"),
   ar: () => import("./passport-sections.ar"),
   pl: () => import("./passport-sections.pl"),

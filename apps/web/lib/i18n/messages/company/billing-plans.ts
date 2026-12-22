@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-plans.lt";
+import ar from "#translations/company/billing-plans.ar";
+import pl from "#translations/company/billing-plans.pl";
+import cs from "#translations/company/billing-plans.cs";
+import de from "#translations/company/billing-plans.de";
 
 // The plans as the billing pages state them: the status of a subscription, a price per billing interval, the dates that
 // go with a live subscription and the six disclosures before the payment page (FR-G2, FR-R1 AC6). Plan names are product
@@ -52,7 +57,7 @@ export const en = {
   },
 };
 
-export const billingPlansMessages = await defineMessages(en, {
+export const billingPlansMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-plans.lt"),
   ar: () => import("./billing-plans.ar"),
   pl: () => import("./billing-plans.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-validation.lt";
+import ar from "#translations/worker/passport-validation.ar";
+import pl from "#translations/worker/passport-validation.pl";
+import cs from "#translations/worker/passport-validation.cs";
+import de from "#translations/worker/passport-validation.de";
 
 // The refusals of the passport forms (names, headline, skills, languages, dates, training, education, employment history,
 // preferences), the CEFR levels and the availability choices.
@@ -69,7 +74,7 @@ export const en = {
   chooseEmploymentType: "Choose an employment type.",
 };
 
-export const passportValidationMessages = await defineMessages(en, {
+export const passportValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-validation.lt"),
   ar: () => import("./passport-validation.ar"),
   pl: () => import("./passport-validation.pl"),

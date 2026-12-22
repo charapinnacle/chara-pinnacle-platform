@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-history.lt";
+import ar from "#translations/worker/passport-history.ar";
+import pl from "#translations/worker/passport-history.pl";
+import cs from "#translations/worker/passport-history.cs";
+import de from "#translations/worker/passport-history.de";
 
 // The passport sections whose entries open in a dialog: education, training and employment history, and the years and
 // months an entry shows.
@@ -57,7 +62,7 @@ export const en = {
   },
 };
 
-export const passportHistoryMessages = await defineMessages(en, {
+export const passportHistoryMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-history.lt"),
   ar: () => import("./passport-history.ar"),
   pl: () => import("./passport-history.pl"),

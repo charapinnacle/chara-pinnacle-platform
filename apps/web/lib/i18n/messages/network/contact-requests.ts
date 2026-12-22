@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/contact-requests.lt";
+import ar from "#translations/network/contact-requests.ar";
+import pl from "#translations/network/contact-requests.pl";
+import cs from "#translations/network/contact-requests.cs";
+import de from "#translations/network/contact-requests.de";
 
 // The pages of contact requests: the worker's received requests and the organisation's sent ones.
 export const en = {
@@ -42,7 +47,7 @@ export const en = {
   newest: "Back to the newest",
 };
 
-export const contactRequestsMessages = await defineMessages(en, {
+export const contactRequestsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./contact-requests.lt"),
   ar: () => import("./contact-requests.ar"),
   pl: () => import("./contact-requests.pl"),

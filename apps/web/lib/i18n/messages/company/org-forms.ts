@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-forms.lt";
+import ar from "#translations/company/org-forms.ar";
+import pl from "#translations/company/org-forms.pl";
+import cs from "#translations/company/org-forms.cs";
+import de from "#translations/company/org-forms.de";
 
 // The company details: the Company step of onboarding and the form of the company profile, which share their labels.
 export const en = {
@@ -54,7 +59,7 @@ export const en = {
   saveProfile: "Save profile",
 };
 
-export const orgFormsMessages = await defineMessages(en, {
+export const orgFormsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-forms.lt"),
   ar: () => import("./org-forms.ar"),
   pl: () => import("./org-forms.pl"),

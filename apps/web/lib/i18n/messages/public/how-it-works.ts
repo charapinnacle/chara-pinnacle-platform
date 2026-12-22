@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/how-it-works.lt";
+import ar from "#translations/public/how-it-works.ar";
+import pl from "#translations/public/how-it-works.pl";
+import cs from "#translations/public/how-it-works.cs";
+import de from "#translations/public/how-it-works.de";
 
 const B = BRAND_NAME;
 
@@ -32,7 +37,7 @@ export const en = {
   ],
 };
 
-export const howItWorksMessages = await defineMessages(en, {
+export const howItWorksMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./how-it-works.lt"),
   ar: () => import("./how-it-works.ar"),
   pl: () => import("./how-it-works.pl"),

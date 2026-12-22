@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-company-page.lt";
+import ar from "#translations/company/org-company-page.ar";
+import pl from "#translations/company/org-company-page.pl";
+import cs from "#translations/company/org-company-page.cs";
+import de from "#translations/company/org-company-page.de";
 
 // The switch of the public company page on the company profile.
 export const en = {
@@ -14,7 +19,7 @@ export const en = {
   turnOn: "Turn on",
 };
 
-export const orgCompanyPageMessages = await defineMessages(en, {
+export const orgCompanyPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-company-page.lt"),
   ar: () => import("./org-company-page.ar"),
   pl: () => import("./org-company-page.pl"),

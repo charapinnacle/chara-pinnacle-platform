@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/plan-pages.lt";
+import ar from "#translations/admin/plan-pages.ar";
+import pl from "#translations/admin/plan-pages.pl";
+import cs from "#translations/admin/plan-pages.cs";
+import de from "#translations/admin/plan-pages.de";
 
 // The pages of the plan editor (FR-R2) as the server renders them: the plan list, the history of a plan, the limit
 // overrides, and the refusals of the saves. The dialogs are in plans.ts, the names of limits and features in
@@ -86,7 +91,7 @@ export const en = {
   },
 };
 
-export const planPageMessages = await defineMessages(en, {
+export const planPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./plan-pages.lt"),
   ar: () => import("./plan-pages.ar"),
   pl: () => import("./plan-pages.pl"),

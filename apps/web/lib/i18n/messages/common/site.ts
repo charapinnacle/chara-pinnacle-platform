@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/common/site.lt";
+import ar from "#translations/common/site.ar";
+import pl from "#translations/common/site.pl";
+import cs from "#translations/common/site.cs";
+import de from "#translations/common/site.de";
 
 // The frame of every page: the description of the site, the skip link, the credits of the footer, the language switcher
 // and the pages that replace a page that failed or does not exist.
@@ -21,7 +26,7 @@ export const en = {
   loading: "Loading",
 };
 
-export const siteMessages = await defineMessages(en, {
+export const siteMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./site.lt"),
   ar: () => import("./site.ar"),
   pl: () => import("./site.pl"),

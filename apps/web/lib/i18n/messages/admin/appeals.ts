@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/appeals.lt";
+import ar from "#translations/admin/appeals.ar";
+import pl from "#translations/admin/appeals.pl";
+import cs from "#translations/admin/appeals.cs";
+import de from "#translations/admin/appeals.de";
 
 // The appeals of the console (FR-S1 AC9, AC11): the queue with its figures, the page of an appeal and the refusals of the
 // decision. The names of the decisions and of what they are about are the console's own; the stored values stay.
@@ -95,7 +100,7 @@ export const en = {
   },
 };
 
-export const appealsMessages = await defineMessages(en, {
+export const appealsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./appeals.lt"),
   ar: () => import("./appeals.ar"),
   pl: () => import("./appeals.pl"),

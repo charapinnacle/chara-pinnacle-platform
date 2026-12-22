@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-validation.lt";
+import ar from "#translations/network/submission-validation.ar";
+import pl from "#translations/network/submission-validation.pl";
+import cs from "#translations/network/submission-validation.cs";
+import de from "#translations/network/submission-validation.de";
 
 // The field errors of a submitted candidate's stage change and internal note.
 export const en = {
@@ -8,7 +13,7 @@ export const en = {
   noteAtMost: (max: number) => `Note must be at most ${max} characters`,
 };
 
-export const submissionValidationMessages = await defineMessages(en, {
+export const submissionValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-validation.lt"),
   ar: () => import("./submission-validation.ar"),
   pl: () => import("./submission-validation.pl"),

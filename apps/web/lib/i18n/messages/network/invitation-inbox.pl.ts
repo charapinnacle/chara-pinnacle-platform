@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/i18n/format";
 import { type Translation } from "@/lib/i18n/messages";
-import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import requirementLabels from "@/lib/i18n/messages/network/requirement-labels.pl";
 import type { en } from "./invitation-inbox";
 
 export default {
@@ -37,7 +37,7 @@ export default {
   },
   yourReason: (reason: string) => `Twój powód: ${reason}`,
   requirementNotOpen: (status: string) => `Status zapotrzebowania: ${status}, więc partnerzy nie mogą teraz na nie odpowiadać.`,
-  requirementStatusInSentence: requirementLabels("pl").status,
+  requirementStatusInSentence: requirementLabels.status,
   changesTitle: "Zmiany od zaproszenia",
   changesIntro: "Zmiany zapisane przez pracodawcę w tym zapotrzebowaniu od zaproszenia twojej firmy, z wartościami przed i po.",
   changesEmpty: "Pracodawca nie zmienił zapotrzebowania od zaproszenia twojej firmy.",

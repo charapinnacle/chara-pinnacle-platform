@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-tracking.lt";
+import ar from "#translations/network/invitation-tracking.ar";
+import pl from "#translations/network/invitation-tracking.pl";
+import cs from "#translations/network/invitation-tracking.cs";
+import de from "#translations/network/invitation-tracking.de";
 
 // The employer's side of the invitations (FR-O1 step Track, AC9; FR-M3 AC9): the partners invited to one requirement with
 // their status and dates (in a <time> tag), where each was chosen and the criteria it met then, the block of the
@@ -50,7 +55,7 @@ export const en = {
   makeRoom: "Withdrawing an invitation before a response makes room.",
 };
 
-export const invitationTrackingMessages = await defineMessages(en, {
+export const invitationTrackingMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-tracking.lt"),
   ar: () => import("./invitation-tracking.ar"),
   pl: () => import("./invitation-tracking.pl"),

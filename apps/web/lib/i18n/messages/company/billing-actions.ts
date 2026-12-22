@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-actions.lt";
+import ar from "#translations/company/billing-actions.ar";
+import pl from "#translations/company/billing-actions.pl";
+import cs from "#translations/company/billing-actions.cs";
+import de from "#translations/company/billing-actions.de";
 
 // What the billing actions answer when the checkout, the portal or the identifier is refused, by the reason the billing
 // function or the database gives; paymentsUnavailable also heads the notice where a plan or a boost cannot be paid yet.
@@ -28,7 +33,7 @@ export const en = {
   paymentsUnavailable: "Online payment is not available yet.",
 };
 
-export const billingActionsMessages = await defineMessages(en, {
+export const billingActionsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-actions.lt"),
   ar: () => import("./billing-actions.ar"),
   pl: () => import("./billing-actions.pl"),

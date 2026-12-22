@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/insights-boosts.lt";
+import ar from "#translations/company/insights-boosts.ar";
+import pl from "#translations/company/insights-boosts.pl";
+import cs from "#translations/company/insights-boosts.cs";
+import de from "#translations/company/insights-boosts.de";
 
 // The boost page of a partner, the boosted rail of the directories and the refusals of a boost payment. The rail and the
 // ranking page say the same thing about paid placement (DSA article 26), so both read railNote and rankingBoostCopy here.
@@ -38,7 +43,7 @@ export const en = {
   },
 };
 
-export const insightsBoostMessages = await defineMessages(en, {
+export const insightsBoostMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./insights-boosts.lt"),
   ar: () => import("./insights-boosts.ar"),
   pl: () => import("./insights-boosts.pl"),

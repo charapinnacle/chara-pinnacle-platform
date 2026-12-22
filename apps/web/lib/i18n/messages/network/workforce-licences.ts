@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-licences.lt";
+import ar from "#translations/network/workforce-licences.ar";
+import pl from "#translations/network/workforce-licences.pl";
+import cs from "#translations/network/workforce-licences.cs";
+import de from "#translations/network/workforce-licences.de";
 
 // The licences of the workforce profile: the list, the licence form with its evidence file and its field errors. A country
 // parameter is the country's name, already in the page language.
@@ -73,7 +78,7 @@ export const en = {
   },
 };
 
-export const workforceLicencesMessages = await defineMessages(en, {
+export const workforceLicencesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-licences.lt"),
   ar: () => import("./workforce-licences.ar"),
   pl: () => import("./workforce-licences.pl"),

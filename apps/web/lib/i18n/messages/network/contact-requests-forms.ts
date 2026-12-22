@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/contact-requests-forms.lt";
+import ar from "#translations/network/contact-requests-forms.ar";
+import pl from "#translations/network/contact-requests-forms.pl";
+import cs from "#translations/network/contact-requests-forms.cs";
+import de from "#translations/network/contact-requests-forms.de";
 
 // The dialogs of a contact request: Send contact request (an organisation), Accept or Decline (the worker), Withdraw
 // request (the organisation); the errors of its message field, and the pages that replace the lists when they fail.
@@ -53,7 +58,7 @@ export const en = {
   },
 };
 
-export const contactRequestFormsMessages = await defineMessages(en, {
+export const contactRequestFormsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./contact-requests-forms.lt"),
   ar: () => import("./contact-requests-forms.ar"),
   pl: () => import("./contact-requests-forms.pl"),

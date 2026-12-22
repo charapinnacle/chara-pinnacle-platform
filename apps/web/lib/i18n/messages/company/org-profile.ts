@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-profile.lt";
+import ar from "#translations/company/org-profile.ar";
+import pl from "#translations/company/org-profile.pl";
+import cs from "#translations/company/org-profile.cs";
+import de from "#translations/company/org-profile.de";
 
 // The company profile page: its sections, the review notice of a listed partner and who records the identifier where.
 export const en = {
@@ -27,7 +32,7 @@ export const en = {
   goToBilling: "Go to billing",
 };
 
-export const orgProfileMessages = await defineMessages(en, {
+export const orgProfileMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-profile.lt"),
   ar: () => import("./org-profile.ar"),
   pl: () => import("./org-profile.pl"),

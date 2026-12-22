@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/reports.lt";
+import ar from "#translations/admin/reports.ar";
+import pl from "#translations/admin/reports.pl";
+import cs from "#translations/admin/reports.cs";
+import de from "#translations/admin/reports.de";
 
 // The reports of the console (FR-S1): the queue, the page of a report with what it is about, and the refusals of its
 // actions. The names of the categories, statuses and targets are the console's own; the stored values stay as they are.
@@ -160,7 +165,7 @@ export const en = {
   },
 };
 
-export const reportsMessages = await defineMessages(en, {
+export const reportsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./reports.lt"),
   ar: () => import("./reports.ar"),
   pl: () => import("./reports.pl"),

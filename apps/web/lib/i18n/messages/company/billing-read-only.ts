@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-read-only.lt";
+import ar from "#translations/company/billing-read-only.ar";
+import pl from "#translations/company/billing-read-only.pl";
+import cs from "#translations/company/billing-read-only.cs";
+import de from "#translations/company/billing-read-only.de";
 
 // The notice above the applicants and the vacancies once a subscription has ended. A module of its own because client
 // components import READ_ONLY_REASON_ID from the notice's file, which would otherwise carry the billing page's texts.
@@ -7,7 +12,7 @@ export const en = {
   choosePlan: "Choose a plan",
 };
 
-export const billingReadOnlyMessages = await defineMessages(en, {
+export const billingReadOnlyMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-read-only.lt"),
   ar: () => import("./billing-read-only.ar"),
   pl: () => import("./billing-read-only.pl"),

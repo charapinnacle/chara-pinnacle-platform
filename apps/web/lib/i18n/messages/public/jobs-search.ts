@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/jobs-search.lt";
+import ar from "#translations/public/jobs-search.ar";
+import pl from "#translations/public/jobs-search.pl";
+import cs from "#translations/public/jobs-search.cs";
+import de from "#translations/public/jobs-search.de";
 
 const B = BRAND_NAME;
 
@@ -61,7 +66,7 @@ export const en = {
   },
 };
 
-export const jobSearchMessages = await defineMessages(en, {
+export const jobSearchMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-search.lt"),
   ar: () => import("./jobs-search.ar"),
   pl: () => import("./jobs-search.pl"),

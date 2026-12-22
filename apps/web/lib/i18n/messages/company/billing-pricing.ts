@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-pricing.lt";
+import ar from "#translations/company/billing-pricing.ar";
+import pl from "#translations/company/billing-pricing.pl";
+import cs from "#translations/company/billing-pricing.cs";
+import de from "#translations/company/billing-pricing.de";
 
 // The plan cards of the pricing pages: the limits and features a plan lists, its price from and after the trial, the
 // link of a card and the note for a person who cannot buy. Lithuanian, Arabic, Polish and Czech list a limit as a label
@@ -49,7 +54,7 @@ export const en = {
   continueSetup: "Continue setting up",
 };
 
-export const billingPricingMessages = await defineMessages(en, {
+export const billingPricingMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-pricing.lt"),
   ar: () => import("./billing-pricing.ar"),
   pl: () => import("./billing-pricing.pl"),

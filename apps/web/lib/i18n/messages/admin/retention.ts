@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/admin/retention.lt";
+import ar from "#translations/admin/retention.ar";
+import pl from "#translations/admin/retention.pl";
+import cs from "#translations/admin/retention.cs";
+import de from "#translations/admin/retention.de";
 
 // The retention periods of the console (FR-S3 AC10): the page, the list, the change dialog, the period in days and months,
 // the field error and the refusals of the save. The names and descriptions of the periods are in retention-policies.ts.
@@ -32,7 +37,7 @@ export const en = {
   },
 };
 
-export const retentionMessages = await defineMessages(en, {
+export const retentionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./retention.lt"),
   ar: () => import("./retention.ar"),
   pl: () => import("./retention.pl"),

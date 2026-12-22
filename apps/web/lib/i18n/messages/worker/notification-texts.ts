@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/worker/notification-texts.lt";
+import ar from "#translations/worker/notification-texts.ar";
+import pl from "#translations/worker/notification-texts.pl";
+import cs from "#translations/worker/notification-texts.cs";
+import de from "#translations/worker/notification-texts.de";
 
 // The sentences of the in-app notification list, one per kind and case (lib/notifications/present.ts), and the short
 // names of the kinds. Titles of vacancies and requirements are quoted, and countries and occupations stand as labels in
@@ -247,7 +252,7 @@ export const en = {
   },
 };
 
-export const notificationTextMessages = await defineMessages(en, {
+export const notificationTextMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./notification-texts.lt"),
   ar: () => import("./notification-texts.ar"),
   pl: () => import("./notification-texts.pl"),

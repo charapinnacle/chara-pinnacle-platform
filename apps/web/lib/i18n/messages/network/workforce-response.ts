@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-response.lt";
+import ar from "#translations/network/workforce-response.ar";
+import pl from "#translations/network/workforce-response.pl";
+import cs from "#translations/network/workforce-response.cs";
+import de from "#translations/network/workforce-response.de";
 
 // The field errors of a partner's response to a job order (lib/validation/response.ts): the proposal, the terms beside it,
 // the withdrawal, the documents and the note of a decision. The errors the server refusals share are in
@@ -38,7 +43,7 @@ export const en = {
   documentName: "Rename the file to between 5 and 120 characters ending in .pdf, without slashes.",
 };
 
-export const workforceResponseMessages = await defineMessages(en, {
+export const workforceResponseMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-response.lt"),
   ar: () => import("./workforce-response.ar"),
   pl: () => import("./workforce-response.pl"),

@@ -1,5 +1,10 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
 import { formatCount } from "@/lib/i18n/format";
+import lt from "#translations/public/companies.lt";
+import ar from "#translations/public/companies.ar";
+import pl from "#translations/public/companies.pl";
+import cs from "#translations/public/companies.cs";
+import de from "#translations/public/companies.de";
 
 // The Find companies page and the public company page of an employer (FR-K5). The names of countries and industries are
 // given in the page's language by the page; in Lithuanian, Polish, Czech and German a country stands alone after a label.
@@ -48,7 +53,7 @@ export const en = {
   },
 };
 
-export const companyMessages = await defineMessages(en, {
+export const companyMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./companies.lt"),
   ar: () => import("./companies.ar"),
   pl: () => import("./companies.pl"),

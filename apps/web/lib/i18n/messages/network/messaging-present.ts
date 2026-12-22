@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-present.lt";
+import ar from "#translations/network/messaging-present.ar";
+import pl from "#translations/network/messaging-present.pl";
+import cs from "#translations/network/messaging-present.cs";
+import de from "#translations/network/messaging-present.de";
 
 // How a conversation is named in the inbox and its header: its context, the link to the context's page, why nobody can
 // send in it, and how the thread names a sender.
@@ -37,7 +42,7 @@ export const en = {
   formerMember: "Former member",
 };
 
-export const messagingPresentMessages = await defineMessages(en, {
+export const messagingPresentMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./messaging-present.lt"),
   ar: () => import("./messaging-present.ar"),
   pl: () => import("./messaging-present.pl"),

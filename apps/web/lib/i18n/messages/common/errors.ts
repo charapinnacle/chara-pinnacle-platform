@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/common/errors.lt";
+import ar from "#translations/common/errors.ar";
+import pl from "#translations/common/errors.pl";
+import cs from "#translations/common/errors.cs";
+import de from "#translations/common/errors.de";
 
 // The refusals every server action can give: a failure, a rate limit, a suspended account, an invalid email address.
 export const en = {
@@ -13,7 +18,7 @@ export const en = {
   emailTooLong: "Email address must be 254 characters or fewer.",
 };
 
-export const errorMessages = await defineMessages(en, {
+export const errorMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./errors.lt"),
   ar: () => import("./errors.ar"),
   pl: () => import("./errors.pl"),

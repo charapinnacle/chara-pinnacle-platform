@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-employers.lt";
+import ar from "#translations/network/find-employers.ar";
+import pl from "#translations/network/find-employers.pl";
+import cs from "#translations/network/find-employers.cs";
+import de from "#translations/network/find-employers.de";
 
 // Find Employers of a recruitment or staffing company: the page, its results, why a search is refused, the saved searches,
 // and the refusals of saving or deleting one.
@@ -62,7 +67,7 @@ export const en = {
   },
 };
 
-export const findEmployersMessages = await defineMessages(en, {
+export const findEmployersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-employers.lt"),
   ar: () => import("./find-employers.ar"),
   pl: () => import("./find-employers.pl"),

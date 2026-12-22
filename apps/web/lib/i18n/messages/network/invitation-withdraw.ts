@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-withdraw.lt";
+import ar from "#translations/network/invitation-withdraw.ar";
+import pl from "#translations/network/invitation-withdraw.pl";
+import cs from "#translations/network/invitation-withdraw.cs";
+import de from "#translations/network/invitation-withdraw.de";
 
 // Withdrawing an invitation before a response (FR-O1 step Withdraw, AC10), after a confirmation.
 export const en = {
@@ -13,7 +18,7 @@ export const en = {
   withdrawInvitation: "Withdraw invitation",
 };
 
-export const withdrawInvitationMessages = await defineMessages(en, {
+export const withdrawInvitationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-withdraw.lt"),
   ar: () => import("./invitation-withdraw.ar"),
   pl: () => import("./invitation-withdraw.pl"),

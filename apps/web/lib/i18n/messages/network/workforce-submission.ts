@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-submission.lt";
+import ar from "#translations/network/workforce-submission.ar";
+import pl from "#translations/network/workforce-submission.pl";
+import cs from "#translations/network/workforce-submission.cs";
+import de from "#translations/network/workforce-submission.de";
 
 // The field errors of a candidate submission (lib/validation/submission.ts): the partner's request to a candidate and the
 // candidate's answer with the documents to share.
@@ -12,7 +17,7 @@ export const en = {
   documentsAtMost: (max: number) => `Select at most ${max} documents`,
 };
 
-export const workforceSubmissionMessages = await defineMessages(en, {
+export const workforceSubmissionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-submission.lt"),
   ar: () => import("./workforce-submission.ar"),
   pl: () => import("./workforce-submission.pl"),

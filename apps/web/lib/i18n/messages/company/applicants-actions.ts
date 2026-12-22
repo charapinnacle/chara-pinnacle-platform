@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants-actions.lt";
+import ar from "#translations/company/applicants-actions.ar";
+import pl from "#translations/company/applicants-actions.pl";
+import cs from "#translations/company/applicants-actions.cs";
+import de from "#translations/company/applicants-actions.de";
 
 // What the applicant actions and the export answer when they refuse, and the header row of the exported CSV file.
 export const en = {
@@ -30,7 +35,7 @@ export const en = {
   csvHeader: ["Candidate", "Stage", "Applied", "Completeness (%)", "Documents"],
 };
 
-export const applicantsActionMessages = await defineMessages(en, {
+export const applicantsActionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applicants-actions.lt"),
   ar: () => import("./applicants-actions.ar"),
   pl: () => import("./applicants-actions.pl"),

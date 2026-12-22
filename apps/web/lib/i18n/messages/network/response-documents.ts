@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-documents.lt";
+import ar from "#translations/network/response-documents.ar";
+import pl from "#translations/network/response-documents.pl";
+import cs from "#translations/network/response-documents.cs";
+import de from "#translations/network/response-documents.de";
 
 // The supporting PDFs of a response: attaching them in the form, following their scan, and opening them from a response.
 export const en = {
@@ -27,7 +32,7 @@ export const en = {
   open: "Open",
 };
 
-export const responseDocumentMessages = await defineMessages(en, {
+export const responseDocumentMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-documents.lt"),
   ar: () => import("./response-documents.ar"),
   pl: () => import("./response-documents.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-thread.lt";
+import ar from "#translations/network/messaging-thread.ar";
+import pl from "#translations/network/messaging-thread.pl";
+import cs from "#translations/network/messaging-thread.cs";
+import de from "#translations/network/messaging-thread.de";
 
 // The parts of a conversation the browser draws: the thread, the composer, the block control, the Message button of a
 // context page and the list of the inbox.
@@ -49,7 +54,7 @@ export const en = {
   },
 };
 
-export const messagingThreadMessages = await defineMessages(en, {
+export const messagingThreadMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./messaging-thread.lt"),
   ar: () => import("./messaging-thread.ar"),
   pl: () => import("./messaging-thread.pl"),

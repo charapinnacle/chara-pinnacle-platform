@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/job-order-labels.lt";
+import ar from "#translations/network/job-order-labels.ar";
+import pl from "#translations/network/job-order-labels.pl";
+import cs from "#translations/network/job-order-labels.cs";
+import de from "#translations/network/job-order-labels.de";
 
 // The words of a job order that the job order pages, the eligibility panel and the partner's lists share: the employer that
 // withholds its name, the number of responses, why a partner sees only the title, and the count of the list.
@@ -20,7 +25,7 @@ export const en = {
     `${formatCount(count, "en")} ${plural("en", count, { one: "job order", other: "job orders" })} shown, more on the next page`,
 };
 
-export const jobOrderLabels = await defineMessages(en, {
+export const jobOrderLabels = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./job-order-labels.lt"),
   ar: () => import("./job-order-labels.ar"),
   pl: () => import("./job-order-labels.pl"),

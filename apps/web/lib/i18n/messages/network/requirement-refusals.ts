@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-refusals.lt";
+import ar from "#translations/network/requirement-refusals.ar";
+import pl from "#translations/network/requirement-refusals.pl";
+import cs from "#translations/network/requirement-refusals.cs";
+import de from "#translations/network/requirement-refusals.de";
 
 // What the actions of a workforce requirement say when the database refuses: who may act, a stale or final requirement,
 // a field save_requirement names, a status change that is not possible, and the copy into vacancies.
@@ -41,7 +46,7 @@ export const en = {
   },
 };
 
-export const requirementRefusalTexts = await defineMessages(en, {
+export const requirementRefusalTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-refusals.lt"),
   ar: () => import("./requirement-refusals.ar"),
   pl: () => import("./requirement-refusals.pl"),

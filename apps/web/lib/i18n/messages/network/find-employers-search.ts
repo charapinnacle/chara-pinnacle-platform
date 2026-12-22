@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-employers-search.lt";
+import ar from "#translations/network/find-employers-search.ar";
+import pl from "#translations/network/find-employers-search.pl";
+import cs from "#translations/network/find-employers-search.cs";
+import de from "#translations/network/find-employers-search.de";
 
 // The filters of Find Employers, in the form and in the address, Save search and Delete of a saved search.
 export const en = {
@@ -32,7 +37,7 @@ export const en = {
   },
 };
 
-export const findEmployersSearchMessages = await defineMessages(en, {
+export const findEmployersSearchMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-employers-search.lt"),
   ar: () => import("./find-employers-search.ar"),
   pl: () => import("./find-employers-search.pl"),

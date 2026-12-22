@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/dashboard-employer.lt";
+import ar from "#translations/company/dashboard-employer.ar";
+import pl from "#translations/company/dashboard-employer.pl";
+import cs from "#translations/company/dashboard-employer.cs";
+import de from "#translations/company/dashboard-employer.de";
 
 // The employer dashboard: the entry before the two-step check, the hiring figures, and the partner network part with its
 // workforce requirements, responses, invited partners and submitted candidates.
@@ -91,7 +96,7 @@ export const en = {
   followHint: "Follow partners and companies from their page to hear when they publish.",
 };
 
-export const dashboardEmployerMessages = await defineMessages(en, {
+export const dashboardEmployerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard-employer.lt"),
   ar: () => import("./dashboard-employer.ar"),
   pl: () => import("./dashboard-employer.pl"),

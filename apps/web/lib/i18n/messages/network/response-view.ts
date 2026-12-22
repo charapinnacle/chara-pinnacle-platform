@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-view.lt";
+import ar from "#translations/network/response-view.ar";
+import pl from "#translations/network/response-view.pl";
+import cs from "#translations/network/response-view.cs";
+import de from "#translations/network/response-view.de";
 
 // A response as each side reads it: the proposal, its versions, the side-by-side comparison, the employer's list of the
 // responses to a requirement, the way to them from the requirement, and the partner's list of its responses.
@@ -65,7 +70,7 @@ export const en = {
   firstPage: "Back to the first page",
 };
 
-export const responseViewMessages = await defineMessages(en, {
+export const responseViewMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-view.lt"),
   ar: () => import("./response-view.ar"),
   pl: () => import("./response-view.pl"),

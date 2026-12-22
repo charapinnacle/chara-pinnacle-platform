@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/pricing-page.lt";
+import ar from "#translations/public/pricing-page.ar";
+import pl from "#translations/public/pricing-page.pl";
+import cs from "#translations/public/pricing-page.cs";
+import de from "#translations/public/pricing-page.de";
 
 const B = BRAND_NAME;
 
@@ -34,7 +39,7 @@ export const en = {
   subscriptionTerms: (document: string) => `The terms of a subscription are in the <link>${document}</link>.`,
 };
 
-export const pricingPageMessages = await defineMessages(en, {
+export const pricingPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./pricing-page.lt"),
   ar: () => import("./pricing-page.ar"),
   pl: () => import("./pricing-page.pl"),

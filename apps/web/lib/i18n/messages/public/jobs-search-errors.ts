@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/jobs-search-errors.lt";
+import ar from "#translations/public/jobs-search-errors.ar";
+import pl from "#translations/public/jobs-search-errors.pl";
+import cs from "#translations/public/jobs-search-errors.cs";
+import de from "#translations/public/jobs-search-errors.de";
 
 // Why a value of the vacancy search, typed in its form or found in its address, is refused. The amounts keep the point as
 // the decimal separator: the field accepts no other.
@@ -20,7 +25,7 @@ export const en = {
   invalidCursor: "The page link is not valid, so the first page is shown.",
 };
 
-export const jobSearchErrorMessages = await defineMessages(en, {
+export const jobSearchErrorMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-search-errors.lt"),
   ar: () => import("./jobs-search-errors.ar"),
   pl: () => import("./jobs-search-errors.pl"),

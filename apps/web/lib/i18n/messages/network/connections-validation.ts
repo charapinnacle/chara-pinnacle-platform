@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/connections-validation.lt";
+import ar from "#translations/network/connections-validation.ar";
+import pl from "#translations/network/connections-validation.pl";
+import cs from "#translations/network/connections-validation.cs";
+import de from "#translations/network/connections-validation.de";
 
 // The field errors of Send inquiry, Request workforce and Invite to job, which the dialogs and the server actions give.
 export const en = {
@@ -18,7 +23,7 @@ export const en = {
   selectVacancy: "Select a vacancy.",
 };
 
-export const connectionValidationMessages = await defineMessages(en, {
+export const connectionValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./connections-validation.lt"),
   ar: () => import("./connections-validation.ar"),
   pl: () => import("./connections-validation.pl"),

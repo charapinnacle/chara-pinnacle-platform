@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-profile.lt";
+import ar from "#translations/public/partners-profile.ar";
+import pl from "#translations/public/partners-profile.pl";
+import cs from "#translations/public/partners-profile.cs";
+import de from "#translations/public/partners-profile.de";
 
 // The public workforce profile of a partner and its page: the sections of the profile, the viewer's actions and the page
 // that replaces a profile that is not available. English counts the platform hires without a singular, as it always did.
@@ -57,7 +62,7 @@ export const en = {
   },
 };
 
-export const partnersProfileMessages = await defineMessages(en, {
+export const partnersProfileMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-profile.lt"),
   ar: () => import("./partners-profile.ar"),
   pl: () => import("./partners-profile.pl"),

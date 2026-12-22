@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/application-refusals.lt";
+import ar from "#translations/worker/application-refusals.ar";
+import pl from "#translations/worker/application-refusals.pl";
+import cs from "#translations/worker/application-refusals.cs";
+import de from "#translations/worker/application-refusals.de";
 
 // What the apply, withdraw and save actions answer when they refuse, in terms the candidate can act on (D89), and the
 // passport fields an application needs. fieldsInSentence are the fields as the sentence of addFields lists them.
@@ -31,7 +36,7 @@ export const en = {
   onlyCandidatesSave: "Only candidates can save vacancies.",
 };
 
-export const applicationRefusalMessages = await defineMessages(en, {
+export const applicationRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./application-refusals.lt"),
   ar: () => import("./application-refusals.ar"),
   pl: () => import("./application-refusals.pl"),

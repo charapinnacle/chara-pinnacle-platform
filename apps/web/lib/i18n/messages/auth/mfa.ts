@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/auth/mfa.lt";
+import ar from "#translations/auth/mfa.ar";
+import pl from "#translations/auth/mfa.pl";
+import cs from "#translations/auth/mfa.cs";
+import de from "#translations/auth/mfa.de";
 
 // Two-step verification: setting it up, the code asked at log-in and the backup device.
 export const en = {
@@ -41,7 +46,7 @@ export const en = {
   addBackup: "Add a backup device",
 };
 
-export const mfaMessages = await defineMessages(en, {
+export const mfaMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./mfa.lt"),
   ar: () => import("./mfa.ar"),
   pl: () => import("./mfa.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-actions.lt";
+import ar from "#translations/company/org-actions.ar";
+import pl from "#translations/company/org-actions.pl";
+import cs from "#translations/company/org-actions.cs";
+import de from "#translations/company/org-actions.de";
 
 // The refusals of the server actions of the organisation, its logo, its company page and its team.
 export const en = {
@@ -26,7 +31,7 @@ export const en = {
     "This invitation is not valid for your account. It may have expired, been replaced, or been sent to another email address.",
 };
 
-export const orgActionMessages = await defineMessages(en, {
+export const orgActionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-actions.lt"),
   ar: () => import("./org-actions.ar"),
   pl: () => import("./org-actions.pl"),

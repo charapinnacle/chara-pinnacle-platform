@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/plan-catalogue.lt";
+import ar from "#translations/admin/plan-catalogue.ar";
+import pl from "#translations/admin/plan-catalogue.pl";
+import cs from "#translations/admin/plan-catalogue.cs";
+import de from "#translations/admin/plan-catalogue.de";
 
 // The names of the plan limits and features of billing.limit_keys and billing.feature_keys, by key. English pages read the
 // catalogue row itself; the English here is the text the translations follow. A key a later migration adds without a
@@ -34,7 +39,7 @@ export const en = {
   },
 };
 
-export const planCatalogueMessages = await defineMessages(en, {
+export const planCatalogueMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./plan-catalogue.lt"),
   ar: () => import("./plan-catalogue.ar"),
   pl: () => import("./plan-catalogue.pl"),

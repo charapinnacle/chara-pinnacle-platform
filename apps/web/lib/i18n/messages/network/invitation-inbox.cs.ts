@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/i18n/format";
 import { type Translation } from "@/lib/i18n/messages";
-import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import requirementLabels from "@/lib/i18n/messages/network/requirement-labels.cs";
 import type { en } from "./invitation-inbox";
 
 export default {
@@ -37,7 +37,7 @@ export default {
   },
   yourReason: (reason: string) => `Váš důvod: ${reason}`,
   requirementNotOpen: (status: string) => `Stav požadavku: ${status}, takže partneři na něj teď nemohou podávat nabídky.`,
-  requirementStatusInSentence: requirementLabels("cs").status,
+  requirementStatusInSentence: requirementLabels.status,
   changesTitle: "Změny od pozvání",
   changesIntro: "Změny, které zaměstnavatel v tomto požadavku uložil od pozvání vaší společnosti, s hodnotami před a po.",
   changesEmpty: "Zaměstnavatel požadavek od pozvání vaší společnosti nezměnil.",

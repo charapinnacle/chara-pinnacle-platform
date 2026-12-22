@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/users.lt";
+import ar from "#translations/admin/users.ar";
+import pl from "#translations/admin/users.pl";
+import cs from "#translations/admin/users.cs";
+import de from "#translations/admin/users.de";
 
 // The users of the admin console: the list of every account, the search and the page of one user.
 export const en = {
@@ -42,7 +47,7 @@ export const en = {
   resetMfa: "Reset two-step verification of this user",
 };
 
-export const usersMessages = await defineMessages(en, {
+export const usersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./users.lt"),
   ar: () => import("./users.ar"),
   pl: () => import("./users.pl"),

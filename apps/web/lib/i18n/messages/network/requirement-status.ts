@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-status.lt";
+import ar from "#translations/network/requirement-status.ar";
+import pl from "#translations/network/requirement-status.pl";
+import cs from "#translations/network/requirement-status.cs";
+import de from "#translations/network/requirement-status.de";
 
 // The status actions of a workforce requirement (FR-M2 AC12): the buttons, the dialogs to publish, close and mark as
 // filled, their confirmations, and who can see a published requirement.
@@ -47,7 +52,7 @@ export const en = {
   chooseCloseReason: "Choose why you close this requirement.",
 };
 
-export const requirementStatusTexts = await defineMessages(en, {
+export const requirementStatusTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-status.lt"),
   ar: () => import("./requirement-status.ar"),
   pl: () => import("./requirement-status.pl"),

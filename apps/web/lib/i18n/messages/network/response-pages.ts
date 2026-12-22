@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-pages.lt";
+import ar from "#translations/network/response-pages.ar";
+import pl from "#translations/network/response-pages.pl";
+import cs from "#translations/network/response-pages.cs";
+import de from "#translations/network/response-pages.de";
 
 // The pages of responses: the partner's list, one response and its edit; the employer's responses to a requirement, one
 // of them and the comparison.
@@ -78,7 +83,7 @@ export const en = {
   report: "Report this response",
 };
 
-export const responsePageMessages = await defineMessages(en, {
+export const responsePageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-pages.lt"),
   ar: () => import("./response-pages.ar"),
   pl: () => import("./response-pages.pl"),

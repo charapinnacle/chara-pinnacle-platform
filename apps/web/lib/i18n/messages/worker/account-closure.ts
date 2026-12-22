@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/account-closure.lt";
+import ar from "#translations/worker/account-closure.ar";
+import pl from "#translations/worker/account-closure.pl";
+import cs from "#translations/worker/account-closure.cs";
+import de from "#translations/worker/account-closure.de";
 
 // A candidate's request to delete their account, its cooling-off period and the refusals of the database.
 export const en = {
@@ -20,7 +25,7 @@ export const en = {
   platformStaff: "Your account holds a platform role. Ask an administrator to remove it first.",
 };
 
-export const accountClosureMessages = await defineMessages(en, {
+export const accountClosureMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./account-closure.lt"),
   ar: () => import("./account-closure.ar"),
   pl: () => import("./account-closure.pl"),

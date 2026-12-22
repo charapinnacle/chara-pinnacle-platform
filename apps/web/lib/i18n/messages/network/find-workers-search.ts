@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/find-workers-search.lt";
+import ar from "#translations/network/find-workers-search.ar";
+import pl from "#translations/network/find-workers-search.pl";
+import cs from "#translations/network/find-workers-search.cs";
+import de from "#translations/network/find-workers-search.de";
 
 // The filters of Find Workers, in the form and in the address: their labels and the errors of a value that does not parse.
 export const en = {
@@ -53,7 +58,7 @@ export const en = {
   },
 };
 
-export const findWorkersSearchMessages = await defineMessages(en, {
+export const findWorkersSearchMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./find-workers-search.lt"),
   ar: () => import("./find-workers-search.ar"),
   pl: () => import("./find-workers-search.pl"),

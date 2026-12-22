@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-search.lt";
+import ar from "#translations/public/partners-search.ar";
+import pl from "#translations/public/partners-search.pl";
+import cs from "#translations/public/partners-search.cs";
+import de from "#translations/public/partners-search.de";
 
 // The search form of the two partner directories and the refusals of its fields, which the address of a search gives too.
 export const en = {
@@ -53,7 +58,7 @@ export const en = {
   },
 };
 
-export const partnersSearchMessages = await defineMessages(en, {
+export const partnersSearchMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-search.lt"),
   ar: () => import("./partners-search.ar"),
   pl: () => import("./partners-search.pl"),

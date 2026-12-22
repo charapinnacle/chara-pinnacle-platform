@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-members.lt";
+import ar from "#translations/company/org-members.ar";
+import pl from "#translations/company/org-members.pl";
+import cs from "#translations/company/org-members.cs";
+import de from "#translations/company/org-members.de";
 
 // The team page and the invitations shown to a person who already has a company account.
 export const en = {
@@ -34,7 +39,7 @@ export const en = {
   },
 };
 
-export const orgMembersMessages = await defineMessages(en, {
+export const orgMembersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-members.lt"),
   ar: () => import("./org-members.ar"),
   pl: () => import("./org-members.pl"),

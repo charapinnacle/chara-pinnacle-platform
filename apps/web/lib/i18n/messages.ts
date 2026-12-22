@@ -13,28 +13,32 @@ export type Translation<T> = T extends string
 
 export type Catalog<T> = { readonly en: T } & { readonly [L in Exclude<Locale, "en">]?: Translation<T> };
 
-type Loaders<T> = { readonly [L in Exclude<Locale, "en">]: () => Promise<{ default: Translation<T> }> };
+type Other = Exclude<Locale, "en">;
+type Loaders<T> = { readonly [L in Other]: () => Promise<{ default: Translation<T> }> };
 
 export type Messages<T> = ((lang: string) => Translation<T>) & { readonly catalog: Catalog<T> };
 
 // The texts of one part of the site, read as messages(lang); a language the site does not have reads English. English is
-// in the module, every other language in its own file (x.lt.ts), so a browser downloads only the language of its page:
-// the module awaits that language before it is evaluated, the server awaits all of them. TypeScript refuses a language
-// that misses a key of the English text, and tests/unit/messages.test.ts checks the rest (empty texts, tags, parameters).
-export async function defineMessages<T>(en: T, loaders: Loaders<T>): Promise<Messages<T>> {
-  const catalog: { en: T } & { [L in Exclude<Locale, "en">]?: Translation<T> } = { en };
-  const pending = new Map<Locale, Promise<unknown>>();
-  const load = (lang: Exclude<Locale, "en">) => {
+// in the module, every other language in its own file (x.lt.ts), imported through "#translations/*": the server and the
+// tests get every language, a browser an empty module (package.json "imports"), so it fetches only its page's language,
+// as soon as the module loads. TypeScript refuses a language that misses a key of the English text, and
+// tests/unit/messages.test.ts checks the rest (empty texts, tags, parameters).
+export function defineMessages<T>(en: T, languages: { readonly [L in Other]: Translation<T> | undefined }, loaders: Loaders<T>): Messages<T> {
+  const catalog: { en: T } & { [L in Other]?: Translation<T> } = { en };
+  for (const lang of locales) if (lang !== "en" && languages[lang]) catalog[lang] = languages[lang];
+  const pending = new Map<Other, Promise<unknown>>();
+  const load = (lang: Other) => {
     if (!pending.has(lang)) pending.set(lang, loaders[lang]().then((module) => (catalog[lang] = module.default)));
     return pending.get(lang)!;
   };
-  const languages = typeof document === "undefined" ? locales : [asLocale(document.documentElement.lang)];
-  await Promise.all(languages.map((lang) => lang !== "en" && load(lang)));
+  const page = typeof document === "undefined" ? "en" : asLocale(document.documentElement.lang);
+  if (page !== "en" && !catalog[page]) void load(page);
   return Object.assign(
     (lang: string) => {
       const key = asLocale(lang);
       if (key === "en") return en as Translation<T>;
-      // ponytail: a browser asks only for its page's language, which is loaded; another one suspends the render once.
+      // ponytail: until its file has arrived a language suspends the render that asks for it; called outside a render
+      // (an event handler) before then, use throws. The page's language is fetched when the module loads, so it is there.
       return catalog[key] ?? (use(load(key)), catalog[key]!);
     },
     { catalog },

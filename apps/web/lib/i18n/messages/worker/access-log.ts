@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/access-log.lt";
+import ar from "#translations/worker/access-log.ar";
+import pl from "#translations/worker/access-log.pl";
+import cs from "#translations/worker/access-log.cs";
+import de from "#translations/worker/access-log.de";
 
 // The access log of the CHARA Passport: which organisation opened which document, when and why.
 export const en = {
@@ -26,7 +31,7 @@ export const en = {
   reportTarget: (document: string, organisation: string) => `to ${document} by ${organisation}`,
 };
 
-export const accessLogMessages = await defineMessages(en, {
+export const accessLogMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./access-log.lt"),
   ar: () => import("./access-log.ar"),
   pl: () => import("./access-log.pl"),

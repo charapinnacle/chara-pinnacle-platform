@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants.lt";
+import ar from "#translations/company/applicants.ar";
+import pl from "#translations/company/applicants.pl";
+import cs from "#translations/company/applicants.cs";
+import de from "#translations/company/applicants.de";
 
 // The applicant pages as the server renders them: the list, one applicant, a submitted candidate and the report page, with
 // the table, the profile as submitted, the shared documents, the internal notes and the shortlisting prompt.
@@ -113,7 +118,7 @@ export const en = {
   },
 };
 
-export const applicantsMessages = await defineMessages(en, {
+export const applicantsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applicants.lt"),
   ar: () => import("./applicants.ar"),
   pl: () => import("./applicants.pl"),

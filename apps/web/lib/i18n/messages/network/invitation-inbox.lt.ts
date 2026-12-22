@@ -1,6 +1,6 @@
 import { formatCount } from "@/lib/i18n/format";
 import { type Translation } from "@/lib/i18n/messages";
-import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import requirementLabels from "@/lib/i18n/messages/network/requirement-labels.lt";
 import type { en } from "./invitation-inbox";
 
 export default {
@@ -36,7 +36,7 @@ export default {
   },
   yourReason: (reason: string) => `Jūsų priežastis: ${reason}`,
   requirementNotOpen: (status: string) => `Poreikio būsena šiuo metu: ${status}, todėl partneriai dabar negali į jį atsakyti.`,
-  requirementStatusInSentence: requirementLabels("lt").status,
+  requirementStatusInSentence: requirementLabels.status,
   changesTitle: "Pakeitimai nuo pakvietimo",
   changesIntro: "Darbdavio išsaugoti šio poreikio pakeitimai nuo tada, kai jūsų įmonė buvo pakviesta, su ankstesnėmis ir naujomis reikšmėmis.",
   changesEmpty: "Darbdavys nepakeitė poreikio nuo tada, kai jūsų įmonė buvo pakviesta.",

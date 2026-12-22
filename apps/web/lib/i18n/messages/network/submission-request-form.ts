@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-request-form.lt";
+import ar from "#translations/network/submission-request-form.ar";
+import pl from "#translations/network/submission-request-form.pl";
+import cs from "#translations/network/submission-request-form.cs";
+import de from "#translations/network/submission-request-form.de";
 
 // The partner's form that asks a candidate's permission to be submitted for a requirement.
 export const en = {
@@ -15,7 +20,7 @@ export const en = {
   send: "Send request",
 };
 
-export const submissionRequestFormMessages = await defineMessages(en, {
+export const submissionRequestFormMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-request-form.lt"),
   ar: () => import("./submission-request-form.ar"),
   pl: () => import("./submission-request-form.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/job-orders-info.lt";
+import ar from "#translations/network/job-orders-info.ar";
+import pl from "#translations/network/job-orders-info.pl";
+import cs from "#translations/network/job-orders-info.cs";
+import de from "#translations/network/job-orders-info.de";
 
 // The public page about job orders: what they are, who sees them, and the way in for each visitor. jobOrdersFor holds an
 // empty <name></name> where the page puts the company's name; employerName takes the label of an unnamed employer and
@@ -25,7 +30,7 @@ export const en = {
     `Owners and administrators of a listed company can switch on “${setting}” in their notification settings: one email for each new job order their company sees in full, up to a daily limit.`,
 };
 
-export const jobOrdersInfoMessages = await defineMessages(en, {
+export const jobOrdersInfoMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./job-orders-info.lt"),
   ar: () => import("./job-orders-info.ar"),
   pl: () => import("./job-orders-info.pl"),

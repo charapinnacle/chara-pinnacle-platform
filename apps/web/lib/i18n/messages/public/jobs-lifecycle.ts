@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/jobs-lifecycle.lt";
+import ar from "#translations/public/jobs-lifecycle.ar";
+import pl from "#translations/public/jobs-lifecycle.pl";
+import cs from "#translations/public/jobs-lifecycle.cs";
+import de from "#translations/public/jobs-lifecycle.de";
 
 // The changes of status an employer can make to a vacancy, with their confirmations, and the notes about a vacancy open
 // for long, applications still in progress and the city a vacancy needs before it is published.
@@ -31,7 +36,7 @@ export const en = {
   cityOfVacancy: "Enter the city of the vacancy.",
 };
 
-export const jobLifecycleMessages = await defineMessages(en, {
+export const jobLifecycleMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-lifecycle.lt"),
   ar: () => import("./jobs-lifecycle.ar"),
   pl: () => import("./jobs-lifecycle.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-pages.lt";
+import ar from "#translations/network/requirement-pages.ar";
+import pl from "#translations/network/requirement-pages.pl";
+import cs from "#translations/network/requirement-pages.cs";
+import de from "#translations/network/requirement-pages.de";
 
 // The pages of an employer's workforce requirements (FR-M1 to FR-M3): the list, posting and editing one, one requirement
 // and its suggested partners. Outside English the countries follow a colon, because their nouns change with the case.
@@ -41,7 +46,7 @@ export const en = {
   draftPreview: "This requirement is a draft. These suggestions are a preview; publish the requirement to work with partners.",
 };
 
-export const requirementPageTexts = await defineMessages(en, {
+export const requirementPageTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-pages.lt"),
   ar: () => import("./requirement-pages.ar"),
   pl: () => import("./requirement-pages.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/notification-kinds.lt";
+import ar from "#translations/worker/notification-kinds.ar";
+import pl from "#translations/worker/notification-kinds.pl";
+import cs from "#translations/worker/notification-kinds.cs";
+import de from "#translations/worker/notification-kinds.de";
 
 // The names of the notification kinds on the settings page. English is the label of private.notification_kinds, which
 // stays the source: the page shows the database's label in English and for a kind not listed here.
@@ -49,7 +54,7 @@ export const en = {
   job_invitation: "Invitations to apply",
 };
 
-export const notificationKindMessages = await defineMessages(en, {
+export const notificationKindMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./notification-kinds.lt"),
   ar: () => import("./notification-kinds.ar"),
   pl: () => import("./notification-kinds.pl"),

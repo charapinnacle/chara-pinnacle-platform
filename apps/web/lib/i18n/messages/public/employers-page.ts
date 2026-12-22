@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/employers-page.lt";
+import ar from "#translations/public/employers-page.ar";
+import pl from "#translations/public/employers-page.pl";
+import cs from "#translations/public/employers-page.cs";
+import de from "#translations/public/employers-page.de";
 
 // The For employers page. The facts say only what the code enforces: invitations by role within the team size of the plan
 // (FR-A5, FR-G1), two-step verification for owners and administrators before applicants, the team, the company profile and
@@ -48,7 +53,7 @@ export const en = {
   readyToHire: "Ready to hire?",
 };
 
-export const employersPageMessages = await defineMessages(en, {
+export const employersPageMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./employers-page.lt"),
   ar: () => import("./employers-page.ar"),
   pl: () => import("./employers-page.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/statistics.lt";
+import ar from "#translations/admin/statistics.ar";
+import pl from "#translations/admin/statistics.pl";
+import cs from "#translations/admin/statistics.cs";
+import de from "#translations/admin/statistics.de";
 
 // The statistics page of the console: its range form, the applications by stage and the partner searches.
 export const en = {
@@ -39,7 +44,7 @@ export const en = {
   },
 };
 
-export const statisticsMessages = await defineMessages(en, {
+export const statisticsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./statistics.lt"),
   ar: () => import("./statistics.ar"),
   pl: () => import("./statistics.pl"),

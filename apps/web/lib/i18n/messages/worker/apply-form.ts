@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/apply-form.lt";
+import ar from "#translations/worker/apply-form.ar";
+import pl from "#translations/worker/apply-form.pl";
+import cs from "#translations/worker/apply-form.cs";
+import de from "#translations/worker/apply-form.de";
 
 // The apply form, its errors, the cross-border notice, the direct-hiring rule of the candidate's country and the notice of a
 // vacancy that no longer takes applications. The limits of the errors are the settings of the database.
@@ -29,7 +34,7 @@ export const en = {
   findVacancies: "Find vacancies",
 };
 
-export const applyFormMessages = await defineMessages(en, {
+export const applyFormMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./apply-form.lt"),
   ar: () => import("./apply-form.ar"),
   pl: () => import("./apply-form.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-inbox.lt";
+import ar from "#translations/network/messaging-inbox.ar";
+import pl from "#translations/network/messaging-inbox.pl";
+import cs from "#translations/network/messaging-inbox.cs";
+import de from "#translations/network/messaging-inbox.de";
 
 // The inbox of the candidate or of an organisation and the header of a conversation: titles, filters, empty states and
 // the actions beside the conversation.
@@ -44,7 +49,7 @@ export const en = {
   reportFee: "Report a fee request",
 };
 
-export const messagingInboxMessages = await defineMessages(en, {
+export const messagingInboxMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./messaging-inbox.lt"),
   ar: () => import("./messaging-inbox.ar"),
   pl: () => import("./messaging-inbox.pl"),

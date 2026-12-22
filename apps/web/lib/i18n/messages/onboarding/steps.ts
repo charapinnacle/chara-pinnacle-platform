@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/onboarding/steps.lt";
+import ar from "#translations/onboarding/steps.ar";
+import pl from "#translations/onboarding/steps.pl";
+import cs from "#translations/onboarding/steps.cs";
+import de from "#translations/onboarding/steps.de";
 
 // The step indicator of onboarding: the steps of each journey, what each partner step asks for, and the words screen
 // readers hear for the state of a step.
@@ -24,7 +29,7 @@ export const en = {
   eachStepSaved: "Each step is saved when you continue. Our team reviews your company before it is listed.",
 };
 
-export const onboardingStepsMessages = await defineMessages(en, {
+export const onboardingStepsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./steps.lt"),
   ar: () => import("./steps.ar"),
   pl: () => import("./steps.pl"),

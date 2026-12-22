@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/connections-forms.lt";
+import ar from "#translations/network/connections-forms.ar";
+import pl from "#translations/network/connections-forms.pl";
+import cs from "#translations/network/connections-forms.cs";
+import de from "#translations/network/connections-forms.de";
 
 // The dialogs of the connection actions: Invite to job (to a worker), Send inquiry and Request workforce (to a partner).
 export const en = {
@@ -53,7 +58,7 @@ export const en = {
   },
 };
 
-export const connectionFormsMessages = await defineMessages(en, {
+export const connectionFormsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./connections-forms.lt"),
   ar: () => import("./connections-forms.ar"),
   pl: () => import("./connections-forms.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-form.lt";
+import ar from "#translations/network/requirement-form.ar";
+import pl from "#translations/network/requirement-form.pl";
+import cs from "#translations/network/requirement-form.cs";
+import de from "#translations/network/requirement-form.de";
 
 // The form of a workforce requirement (FR-M1): its fields, hints, lists of destinations and occupations, and what it says
 // after saving. Outside English an occupation or a country follows a colon, because their nouns change with the case.
@@ -77,7 +82,7 @@ export const en = {
   clearForm: "Clear the form",
 };
 
-export const requirementFormTexts = await defineMessages(en, {
+export const requirementFormTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-form.lt"),
   ar: () => import("./requirement-form.ar"),
   pl: () => import("./requirement-form.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-validation.lt";
+import ar from "#translations/network/requirement-validation.ar";
+import pl from "#translations/network/requirement-validation.pl";
+import cs from "#translations/network/requirement-validation.cs";
+import de from "#translations/network/requirement-validation.de";
 
 // The errors of the workforce requirement form, which the browser and save_requirement's action both check.
 export const en = {
@@ -31,7 +36,7 @@ export const en = {
   prohibitedCriterion: "Requirements may not ask for gender, age, nationality or other personal characteristics.",
 };
 
-export const requirementValidation = await defineMessages(en, {
+export const requirementValidation = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-validation.lt"),
   ar: () => import("./requirement-validation.ar"),
   pl: () => import("./requirement-validation.pl"),

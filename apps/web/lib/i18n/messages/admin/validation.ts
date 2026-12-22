@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/validation.lt";
+import ar from "#translations/admin/validation.ar";
+import pl from "#translations/admin/validation.pl";
+import cs from "#translations/admin/validation.cs";
+import de from "#translations/admin/validation.de";
 
 // The field errors of the console's own forms (lib/validation/admin.ts): the searches, the statements of reasons, the audit
 // filter, the date ranges of the statistics, the legal documents, the staff roles and the MFA reset.
@@ -24,7 +29,7 @@ export const en = {
   confirmIdentity: "Confirm that you verified this person's identity.",
 };
 
-export const adminValidationMessages = await defineMessages(en, {
+export const adminValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./validation.lt"),
   ar: () => import("./validation.ar"),
   pl: () => import("./validation.pl"),

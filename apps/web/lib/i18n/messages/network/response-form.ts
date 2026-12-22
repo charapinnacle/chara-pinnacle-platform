@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-form.lt";
+import ar from "#translations/network/response-form.ar";
+import pl from "#translations/network/response-form.pl";
+import cs from "#translations/network/response-form.cs";
+import de from "#translations/network/response-form.de";
 
 // The partner's response form: the workers offered, the timeline and experience, the workers' skills, the proposal with
 // its fee and terms, and what the form says when it is sent or refused.
@@ -62,7 +67,7 @@ export const en = {
   send: "Send response",
 };
 
-export const responseFormMessages = await defineMessages(en, {
+export const responseFormMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-form.lt"),
   ar: () => import("./response-form.ar"),
   pl: () => import("./response-form.pl"),

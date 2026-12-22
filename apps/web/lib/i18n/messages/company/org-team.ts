@@ -1,5 +1,10 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-team.lt";
+import ar from "#translations/company/org-team.ar";
+import pl from "#translations/company/org-team.pl";
+import cs from "#translations/company/org-team.cs";
+import de from "#translations/company/org-team.de";
 
 // The controls of the team page: invitations and their link, the role and removal of a member, and the ownership transfer.
 export const en = {
@@ -59,7 +64,7 @@ export const en = {
   resendTo: (email: string) => ` invitation to ${email}`,
 };
 
-export const orgTeamMessages = await defineMessages(en, {
+export const orgTeamMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-team.lt"),
   ar: () => import("./org-team.ar"),
   pl: () => import("./org-team.pl"),

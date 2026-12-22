@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-home.lt";
+import ar from "#translations/company/org-home.ar";
+import pl from "#translations/company/org-home.pl";
+import cs from "#translations/company/org-home.cs";
+import de from "#translations/company/org-home.de";
 
 // The address of an organisation, which says when it is suspended, and the first steps on its dashboard.
 export const en = {
@@ -18,7 +23,7 @@ export const en = {
   choosePlan: "Choose a plan",
 };
 
-export const orgHomeMessages = await defineMessages(en, {
+export const orgHomeMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-home.lt"),
   ar: () => import("./org-home.ar"),
   pl: () => import("./org-home.pl"),

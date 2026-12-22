@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import forms from "@/lib/i18n/messages/common/forms.lt";
 import type { en } from "./invitation-team";
 
 export default {
@@ -14,7 +14,7 @@ export default {
   noLongerValid: "Šis kvietimas nebegalioja. Paprašykite jus pakvietusio asmens naujos nuorodos.",
   join: (organization: string) => `Prisijunkite prie organizacijos ${organization}`,
   invitedAs: (role: string, email: string, date: string) => `Jūsų vaidmuo: ${role}. Kvietimas išsiųstas adresu ${email} ir galioja iki ${date}.`,
-  roleInSentence: formsMessages("lt").memberRoles,
+  roleInSentence: forms.memberRoles,
   createAccount: (account: string) => `Sukurti ${account}`,
   haveAccount: "Jau turiu paskyrą",
 } satisfies Translation<typeof en>;

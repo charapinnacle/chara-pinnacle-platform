@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/reference-data.lt";
+import ar from "#translations/admin/reference-data.ar";
+import pl from "#translations/admin/reference-data.pl";
+import cs from "#translations/admin/reference-data.cs";
+import de from "#translations/admin/reference-data.de";
 
 // The industries and occupations editors of the admin console, which share their form: a name and its search words. The
 // names themselves are data and keep the words the administrator gave them.
@@ -55,7 +60,7 @@ export const en = {
   },
 };
 
-export const referenceDataMessages = await defineMessages(en, {
+export const referenceDataMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./reference-data.lt"),
   ar: () => import("./reference-data.ar"),
   pl: () => import("./reference-data.pl"),

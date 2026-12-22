@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/dashboard-worker.lt";
+import ar from "#translations/company/dashboard-worker.ar";
+import pl from "#translations/company/dashboard-worker.pl";
+import cs from "#translations/company/dashboard-worker.cs";
+import de from "#translations/company/dashboard-worker.de";
 
 // The worker's dashboard: availability, the Find Workers card and its contact requests, the figures and the latest
 // applications. The <hidden> tag holds words only a screen reader reads.
@@ -58,7 +63,7 @@ export const en = {
   applicationsByStage: "Applications by stage",
 };
 
-export const dashboardWorkerMessages = await defineMessages(en, {
+export const dashboardWorkerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard-worker.lt"),
   ar: () => import("./dashboard-worker.ar"),
   pl: () => import("./dashboard-worker.pl"),

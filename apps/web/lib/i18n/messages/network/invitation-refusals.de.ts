@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import invitationStatus from "@/lib/i18n/messages/network/invitation-status.de";
 import type { en } from "./invitation-refusals";
 
 export default {
@@ -16,5 +16,5 @@ export default {
   limitReached: "Das Limit Ihres Tarifs für Einladungen zu diesem Bedarf ist erreicht.",
   cannotWithdraw: (status: string) => `Diese Einladung kann nicht mehr zurückgezogen werden. Status: ${status}. Laden Sie die Seite neu.`,
   cannotAnswer: (status: string) => `Diese Einladung kann nicht mehr beantwortet werden. Status: ${status}. Laden Sie die Seite neu.`,
-  statusInSentence: { employer: invitationStatusMessages("de").employer, partner: invitationStatusMessages("de").partner },
+  statusInSentence: { employer: invitationStatus.employer, partner: invitationStatus.partner },
 } satisfies Translation<typeof en>;

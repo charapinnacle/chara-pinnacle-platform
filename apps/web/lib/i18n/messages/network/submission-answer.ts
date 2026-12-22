@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-answer.lt";
+import ar from "#translations/network/submission-answer.ar";
+import pl from "#translations/network/submission-answer.pl";
+import cs from "#translations/network/submission-answer.cs";
+import de from "#translations/network/submission-answer.de";
 
 // The candidate's answers to a submission request: the approval form with what is shared and the consent (its link to the
 // sharing notice in a <link> tag), declining the request and withdrawing an approved submission.
@@ -38,7 +43,7 @@ export const en = {
   withdraw: "Withdraw",
 };
 
-export const submissionAnswerMessages = await defineMessages(en, {
+export const submissionAnswerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-answer.lt"),
   ar: () => import("./submission-answer.ar"),
   pl: () => import("./submission-answer.pl"),

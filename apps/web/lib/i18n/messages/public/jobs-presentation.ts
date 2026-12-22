@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/jobs-presentation.lt";
+import ar from "#translations/public/jobs-presentation.ar";
+import pl from "#translations/public/jobs-presentation.pl";
+import cs from "#translations/public/jobs-presentation.cs";
+import de from "#translations/public/jobs-presentation.de";
 
 // The status of a vacancy, its moderation, its dates, its salary and the experience it asks for, as the public pages, the
 // employer's pages and the console show them.
@@ -18,7 +23,7 @@ export const en = {
   atLeastExperience: (years: number) => `At least ${years} ${plural("en", years, { one: "year", other: "years" })} of experience`,
 };
 
-export const jobPresentationMessages = await defineMessages(en, {
+export const jobPresentationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-presentation.lt"),
   ar: () => import("./jobs-presentation.ar"),
   pl: () => import("./jobs-presentation.pl"),

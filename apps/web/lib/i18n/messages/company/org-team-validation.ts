@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-team-validation.lt";
+import ar from "#translations/company/org-team-validation.ar";
+import pl from "#translations/company/org-team-validation.pl";
+import cs from "#translations/company/org-team-validation.cs";
+import de from "#translations/company/org-team-validation.de";
 
 // The refusals of the team forms and of the invitations: who may join which team, and the plan's team size. An invitation
 // account is named as the object of "create" ("Create an employer account"), in the case that verb takes.
@@ -17,7 +22,7 @@ export const en = {
   memberLimitReached: "Your plan's team-member limit is reached. Upgrade to invite more.",
 };
 
-export const orgTeamValidationMessages = await defineMessages(en, {
+export const orgTeamValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-team-validation.lt"),
   ar: () => import("./org-team-validation.ar"),
   pl: () => import("./org-team-validation.pl"),

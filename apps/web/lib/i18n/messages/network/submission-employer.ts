@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-employer.lt";
+import ar from "#translations/network/submission-employer.ar";
+import pl from "#translations/network/submission-employer.pl";
+import cs from "#translations/network/submission-employer.cs";
+import de from "#translations/network/submission-employer.de";
 
 // The employer's way to the submitted candidates: the filter and the pages of the pipeline on the applicants page, and the
 // section of a requirement that counts its submitted candidates by partner.
@@ -20,7 +25,7 @@ export const en = {
   seeSubmitted: "See submitted candidates",
 };
 
-export const submissionEmployerMessages = await defineMessages(en, {
+export const submissionEmployerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-employer.lt"),
   ar: () => import("./submission-employer.ar"),
   pl: () => import("./submission-employer.pl"),

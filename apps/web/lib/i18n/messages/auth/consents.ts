@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/auth/consents.lt";
+import ar from "#translations/auth/consents.ar";
+import pl from "#translations/auth/consents.pl";
+import cs from "#translations/auth/consents.cs";
+import de from "#translations/auth/consents.de";
 
 // The boxes that accept the legal documents. The documents and their titles stay English, so outside English a title
 // follows a colon or quotation marks and never takes a grammatical case.
@@ -40,7 +45,7 @@ export const en = {
   acceptAndContinue: "Accept and continue",
 };
 
-export const consentMessages = await defineMessages(en, {
+export const consentMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./consents.lt"),
   ar: () => import("./consents.ar"),
   pl: () => import("./consents.pl"),

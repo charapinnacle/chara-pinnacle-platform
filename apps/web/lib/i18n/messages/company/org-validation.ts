@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-validation.lt";
+import ar from "#translations/company/org-validation.ar";
+import pl from "#translations/company/org-validation.pl";
+import cs from "#translations/company/org-validation.cs";
+import de from "#translations/company/org-validation.de";
 
 // The names of the company identifiers and the refusals of the company details, as the registration form, the profile
 // page and their server actions give them.
@@ -29,7 +34,7 @@ export const en = {
   cityControl: "City cannot contain control characters.",
 };
 
-export const orgValidationMessages = await defineMessages(en, {
+export const orgValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./org-validation.lt"),
   ar: () => import("./org-validation.ar"),
   pl: () => import("./org-validation.pl"),

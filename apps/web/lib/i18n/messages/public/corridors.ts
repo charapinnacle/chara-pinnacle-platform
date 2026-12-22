@@ -1,5 +1,10 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
 import { formatCount } from "@/lib/i18n/format";
+import lt from "#translations/public/corridors.lt";
+import ar from "#translations/public/corridors.ar";
+import pl from "#translations/public/corridors.pl";
+import cs from "#translations/public/corridors.cs";
+import de from "#translations/public/corridors.de";
 
 // The workforce corridors, a corridor and the network of a destination (brief sections 18 and 19). The threshold is a
 // count the database gives (at least 5). In Lithuanian, Polish, Czech and German a country stands alone after a label or
@@ -62,7 +67,7 @@ export const en = {
   },
 };
 
-export const corridorMessages = await defineMessages(en, {
+export const corridorMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./corridors.lt"),
   ar: () => import("./corridors.ar"),
   pl: () => import("./corridors.pl"),

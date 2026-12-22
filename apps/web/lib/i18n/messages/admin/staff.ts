@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/staff.lt";
+import ar from "#translations/admin/staff.ar";
+import pl from "#translations/admin/staff.pl";
+import cs from "#translations/admin/staff.cs";
+import de from "#translations/admin/staff.de";
 
 // The staff page of the console: the list of platform roles, granting and revoking a role, and the refusals of those
 // actions and of publishing a legal document (lib/actions/admin-staff.ts).
@@ -61,7 +66,7 @@ export const en = {
   },
 };
 
-export const staffMessages = await defineMessages(en, {
+export const staffMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./staff.lt"),
   ar: () => import("./staff.ar"),
   pl: () => import("./staff.pl"),

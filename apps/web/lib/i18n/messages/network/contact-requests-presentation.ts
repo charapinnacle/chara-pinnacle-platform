@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/contact-requests-presentation.lt";
+import ar from "#translations/network/contact-requests-presentation.ar";
+import pl from "#translations/network/contact-requests-presentation.pl";
+import cs from "#translations/network/contact-requests-presentation.cs";
+import de from "#translations/network/contact-requests-presentation.de";
 
 // A contact request as either side reads it: its status, the next step, the text of Withdraw request, and why sending,
 // answering or withdrawing one was refused.
@@ -42,7 +47,7 @@ export const en = {
   },
 };
 
-export const contactRequestPresentationMessages = await defineMessages(en, {
+export const contactRequestPresentationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./contact-requests-presentation.lt"),
   ar: () => import("./contact-requests-presentation.ar"),
   pl: () => import("./contact-requests-presentation.pl"),

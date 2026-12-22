@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/mfa-reset.lt";
+import ar from "#translations/admin/mfa-reset.ar";
+import pl from "#translations/admin/mfa-reset.pl";
+import cs from "#translations/admin/mfa-reset.cs";
+import de from "#translations/admin/mfa-reset.de";
 
 // The MFA reset page of the console: the form, its outcome and the refusals of the reset.
 export const en = {
@@ -15,7 +20,7 @@ export const en = {
   noUser: "No account has this user id",
 };
 
-export const mfaResetMessages = await defineMessages(en, {
+export const mfaResetMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./mfa-reset.lt"),
   ar: () => import("./mfa-reset.ar"),
   pl: () => import("./mfa-reset.pl"),

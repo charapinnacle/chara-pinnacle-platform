@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-forms.lt";
+import ar from "#translations/company/billing-forms.ar";
+import pl from "#translations/company/billing-forms.pl";
+import cs from "#translations/company/billing-forms.cs";
+import de from "#translations/company/billing-forms.de";
 
 // The billing forms in the browser: the checkout form, the identifier form, the button that opens the payment provider's
 // portal and their validation, the trial rule they state, and the error page of the billing pages.
@@ -37,7 +42,7 @@ export const en = {
   },
 };
 
-export const billingFormsMessages = await defineMessages(en, {
+export const billingFormsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./billing-forms.lt"),
   ar: () => import("./billing-forms.ar"),
   pl: () => import("./billing-forms.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-refusals.lt";
+import ar from "#translations/network/submission-refusals.ar";
+import pl from "#translations/network/submission-refusals.pl";
+import cs from "#translations/network/submission-refusals.cs";
+import de from "#translations/network/submission-refusals.de";
 
 // What the server actions of candidate submissions answer when they refuse: the partner's request, the candidate's answer
 // and withdrawal, and the employer's stage changes, notes and documents of a submitted candidate.
@@ -44,7 +49,7 @@ export const en = {
   },
 };
 
-export const submissionRefusalMessages = await defineMessages(en, {
+export const submissionRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-refusals.lt"),
   ar: () => import("./submission-refusals.ar"),
   pl: () => import("./submission-refusals.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-refusals.lt";
+import ar from "#translations/network/invitation-refusals.ar";
+import pl from "#translations/network/invitation-refusals.pl";
+import cs from "#translations/network/invitation-refusals.cs";
+import de from "#translations/network/invitation-refusals.de";
 
 // The refusals of the invitation actions (FR-O1): who may act, the release, the plan and the daily cap, and an invitation
 // that moved on meanwhile, named with its status. statusInSentence is the status as cannotWithdraw and cannotAnswer put it:
@@ -39,7 +44,7 @@ export const en = {
   },
 };
 
-export const invitationRefusalMessages = await defineMessages(en, {
+export const invitationRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-refusals.lt"),
   ar: () => import("./invitation-refusals.ar"),
   pl: () => import("./invitation-refusals.pl"),

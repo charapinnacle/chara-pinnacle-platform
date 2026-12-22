@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants-validation.lt";
+import ar from "#translations/company/applicants-validation.ar";
+import pl from "#translations/company/applicants-validation.pl";
+import cs from "#translations/company/applicants-validation.cs";
+import de from "#translations/company/applicants-validation.de";
 
 // The errors of the stage change, the bulk selection and the internal note, and the names of the decline reasons the
 // employer chooses from. The note sent for a reason stays the English text of lib/validation/applicant.ts.
@@ -17,7 +22,7 @@ export const en = {
   },
 };
 
-export const applicantsValidationMessages = await defineMessages(en, {
+export const applicantsValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./applicants-validation.lt"),
   ar: () => import("./applicants-validation.ar"),
   pl: () => import("./applicants-validation.pl"),

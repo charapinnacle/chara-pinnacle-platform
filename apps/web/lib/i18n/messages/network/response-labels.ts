@@ -1,6 +1,11 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-labels.lt";
+import ar from "#translations/network/response-labels.ar";
+import pl from "#translations/network/response-labels.pl";
+import cs from "#translations/network/response-labels.cs";
+import de from "#translations/network/response-labels.de";
 
 // The words of a partner's response that its pages, the form and the comparison share: the status as each side reads it,
 // the fee models and the fee in words, the terms beside the fee, the fields of a version, and the documents allowance.
@@ -75,7 +80,7 @@ export const en = {
     plural("en", count, { one: `You can attach up to ${spelled} document`, other: `You can attach up to ${spelled} documents` }),
 };
 
-export const responseLabels = await defineMessages(en, {
+export const responseLabels = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-labels.lt"),
   ar: () => import("./response-labels.ar"),
   pl: () => import("./response-labels.pl"),

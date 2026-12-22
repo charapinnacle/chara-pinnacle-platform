@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/moderation/suspended.lt";
+import ar from "#translations/moderation/suspended.ar";
+import pl from "#translations/moderation/suspended.pl";
+import cs from "#translations/moderation/suspended.cs";
+import de from "#translations/moderation/suspended.de";
 
 // The notice on the pages of a suspended organisation, one whole sentence per page subject, and the pages of a signed-in
 // account without access (/forbidden) or a suspended one (/suspended).
@@ -31,7 +36,7 @@ export const en = {
   suspendedDescription: "See the email we sent you for the reasons and how to respond.",
 };
 
-export const suspendedMessages = await defineMessages(en, {
+export const suspendedMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./suspended.lt"),
   ar: () => import("./suspended.ar"),
   pl: () => import("./suspended.pl"),

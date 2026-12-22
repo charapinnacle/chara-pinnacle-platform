@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-inbox.lt";
+import ar from "#translations/network/invitation-inbox.ar";
+import pl from "#translations/network/invitation-inbox.pl";
+import cs from "#translations/network/invitation-inbox.cs";
+import de from "#translations/network/invitation-inbox.de";
 
 // The partner's side of the invitations (FR-O1 AC8): the inbox, one invitation with its next step, and the response form
 // reached from it. Dates sit in a <time> tag, the employer's name in an <employer> tag. requirementStatusInSentence is the
@@ -49,7 +54,7 @@ export const en = {
   respondCrumb: "Respond",
 };
 
-export const invitationInboxMessages = await defineMessages(en, {
+export const invitationInboxMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-inbox.lt"),
   ar: () => import("./invitation-inbox.ar"),
   pl: () => import("./invitation-inbox.pl"),

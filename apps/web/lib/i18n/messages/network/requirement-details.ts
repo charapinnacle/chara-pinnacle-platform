@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-details.lt";
+import ar from "#translations/network/requirement-details.ar";
+import pl from "#translations/network/requirement-details.pl";
+import cs from "#translations/network/requirement-details.cs";
+import de from "#translations/network/requirement-details.de";
 
 // A workforce requirement as its employer reads it (FR-M1, FR-M2): the fields, the change history and its values, the
 // status notice, and the ways on to partners, workers, CHARA Match and vacancies. Outside English the countries follow a
@@ -77,7 +82,7 @@ export const en = {
   },
 };
 
-export const requirementDetailTexts = await defineMessages(en, {
+export const requirementDetailTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-details.lt"),
   ar: () => import("./requirement-details.ar"),
   pl: () => import("./requirement-details.pl"),

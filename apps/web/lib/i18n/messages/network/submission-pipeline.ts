@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-pipeline.lt";
+import ar from "#translations/network/submission-pipeline.ar";
+import pl from "#translations/network/submission-pipeline.pl";
+import cs from "#translations/network/submission-pipeline.cs";
+import de from "#translations/network/submission-pipeline.de";
 
 // The employer's list and board of submitted candidates, with the bulk change of their stage, its review and its result.
 export const en = {
@@ -40,7 +45,7 @@ export const en = {
   },
 };
 
-export const submissionPipelineMessages = await defineMessages(en, {
+export const submissionPipelineMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-pipeline.lt"),
   ar: () => import("./submission-pipeline.ar"),
   pl: () => import("./submission-pipeline.pl"),

@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-actions.lt";
+import ar from "#translations/worker/passport-actions.ar";
+import pl from "#translations/worker/passport-actions.pl";
+import cs from "#translations/worker/passport-actions.cs";
+import de from "#translations/worker/passport-actions.de";
 
 // The refusals of the passport actions and of the Find Workers switches, as the database gives them.
 export const en = {
@@ -21,7 +26,7 @@ export const en = {
   showCardFirst: "Show your card in Find Workers first.",
 };
 
-export const passportActionMessages = await defineMessages(en, {
+export const passportActionMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-actions.lt"),
   ar: () => import("./passport-actions.ar"),
   pl: () => import("./passport-actions.pl"),

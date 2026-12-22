@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import invitationStatus from "@/lib/i18n/messages/network/invitation-status.cs";
 import type { en } from "./invitation-refusals";
 
 export default {
@@ -16,5 +16,5 @@ export default {
   limitReached: "Byl dosažen limit pozvánek k tomuto požadavku ve vašem tarifu.",
   cannotWithdraw: (status: string) => `Tuto pozvánku už nelze stáhnout. Stav: ${status}. Načtěte stránku znovu.`,
   cannotAnswer: (status: string) => `Na tuto pozvánku už nelze odpovědět. Stav: ${status}. Načtěte stránku znovu.`,
-  statusInSentence: { employer: invitationStatusMessages("cs").employer, partner: invitationStatusMessages("cs").partner },
+  statusInSentence: { employer: invitationStatus.employer, partner: invitationStatus.partner },
 } satisfies Translation<typeof en>;

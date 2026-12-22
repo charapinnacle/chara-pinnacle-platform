@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/partner-review-controls.lt";
+import ar from "#translations/admin/partner-review-controls.ar";
+import pl from "#translations/admin/partner-review-controls.pl";
+import cs from "#translations/admin/partner-review-controls.cs";
+import de from "#translations/admin/partner-review-controls.de";
 
 // The controls of a partner review in the browser: the staff checklist, the three decisions with their dialogs and the
 // button that opens the evidence of a licence.
@@ -41,7 +46,7 @@ export const en = {
   openEvidenceFor: (country: string) => `Open evidence for ${country}`,
 };
 
-export const partnerReviewControlMessages = await defineMessages(en, {
+export const partnerReviewControlMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partner-review-controls.lt"),
   ar: () => import("./partner-review-controls.ar"),
   pl: () => import("./partner-review-controls.pl"),

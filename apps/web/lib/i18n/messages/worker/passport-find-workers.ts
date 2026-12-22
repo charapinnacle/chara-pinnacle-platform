@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-find-workers.lt";
+import ar from "#translations/worker/passport-find-workers.ar";
+import pl from "#translations/worker/passport-find-workers.pl";
+import cs from "#translations/worker/passport-find-workers.cs";
+import de from "#translations/worker/passport-find-workers.de";
 
 // The Find Workers part of the passport: the preview of the card, the switches, the consent dialog and the toasts.
 export const en = {
@@ -51,7 +56,7 @@ export const en = {
   confirm: "Confirm",
 };
 
-export const passportFindWorkersMessages = await defineMessages(en, {
+export const passportFindWorkersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./passport-find-workers.lt"),
   ar: () => import("./passport-find-workers.ar"),
   pl: () => import("./passport-find-workers.pl"),

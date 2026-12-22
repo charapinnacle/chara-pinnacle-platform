@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/settings.lt";
+import ar from "#translations/admin/settings.ar";
+import pl from "#translations/admin/settings.pl";
+import cs from "#translations/admin/settings.cs";
+import de from "#translations/admin/settings.de";
 
 // The platform settings and release switches of the console (FR-R2 AC7): the page, the lists, the change dialog, the rule
 // of each setting in words, its field errors and the refusals of the save. The names of the settings are in
@@ -56,7 +61,7 @@ export const en = {
   reviewChange: "Review change",
 };
 
-export const settingMessages = await defineMessages(en, {
+export const settingMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./settings.lt"),
   ar: () => import("./settings.ar"),
   pl: () => import("./settings.pl"),

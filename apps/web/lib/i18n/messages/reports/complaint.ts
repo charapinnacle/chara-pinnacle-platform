@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/reports/complaint.lt";
+import ar from "#translations/reports/complaint.ar";
+import pl from "#translations/reports/complaint.pl";
+import cs from "#translations/reports/complaint.cs";
+import de from "#translations/reports/complaint.de";
 
 // The complaint page (/complaints), its form, its checks and the refusals of its Server Action.
 export const en = {
@@ -53,7 +58,7 @@ export const en = {
   checkValue: "Check this value.",
 };
 
-export const complaintMessages = await defineMessages(en, {
+export const complaintMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./complaint.lt"),
   ar: () => import("./complaint.ar"),
   pl: () => import("./complaint.pl"),

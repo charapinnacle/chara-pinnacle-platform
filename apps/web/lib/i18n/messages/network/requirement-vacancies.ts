@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/requirement-vacancies.lt";
+import ar from "#translations/network/requirement-vacancies.ar";
+import pl from "#translations/network/requirement-vacancies.pl";
+import cs from "#translations/network/requirement-vacancies.cs";
+import de from "#translations/network/requirement-vacancies.de";
 
 // The copy of an open workforce requirement into draft vacancies (FR-M1 AC10): the button, its question and its toast.
 export const en = {
@@ -14,7 +19,7 @@ export const en = {
   create: "Create vacancies",
 };
 
-export const requirementVacancyTexts = await defineMessages(en, {
+export const requirementVacancyTexts = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./requirement-vacancies.lt"),
   ar: () => import("./requirement-vacancies.ar"),
   pl: () => import("./requirement-vacancies.pl"),

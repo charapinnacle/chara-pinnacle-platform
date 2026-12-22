@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/common/auth-brand.lt";
+import ar from "#translations/common/auth-brand.ar";
+import pl from "#translations/common/auth-brand.pl";
+import cs from "#translations/common/auth-brand.cs";
+import de from "#translations/common/auth-brand.de";
 
 // The dark panel beside the sign-in and sign-up forms.
 export const en = {
@@ -11,7 +16,7 @@ export const en = {
   footnote: "Workers never pay. Every time an employer opens one of your documents, you can see it.",
 };
 
-export const authBrandMessages = await defineMessages(en, {
+export const authBrandMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./auth-brand.lt"),
   ar: () => import("./auth-brand.ar"),
   pl: () => import("./auth-brand.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-refusals.lt";
+import ar from "#translations/network/response-refusals.ar";
+import pl from "#translations/network/response-refusals.pl";
+import cs from "#translations/network/response-refusals.cs";
+import de from "#translations/network/response-refusals.de";
 
 // What the server says when a response, its documents, a decision on it or the capacity tolerance is refused: the shared
 // refusals, the field a refusal of the database names, a response whose status no longer allows the move, the documents
@@ -73,7 +78,7 @@ export const en = {
   },
 };
 
-export const responseRefusalMessages = await defineMessages(en, {
+export const responseRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-refusals.lt"),
   ar: () => import("./response-refusals.ar"),
   pl: () => import("./response-refusals.pl"),

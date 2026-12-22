@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/response-eligibility.lt";
+import ar from "#translations/network/response-eligibility.ar";
+import pl from "#translations/network/response-eligibility.pl";
+import cs from "#translations/network/response-eligibility.cs";
+import de from "#translations/network/response-eligibility.de";
 
 // Whether a partner can respond to a job order now, and the missing condition by name when it cannot.
 export const en = {
@@ -24,7 +29,7 @@ export const en = {
   notOpen: "This job order is not open to responses at the moment.",
 };
 
-export const responseEligibilityMessages = await defineMessages(en, {
+export const responseEligibilityMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./response-eligibility.lt"),
   ar: () => import("./response-eligibility.ar"),
   pl: () => import("./response-eligibility.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/public/partners-terms.lt";
+import ar from "#translations/public/partners-terms.ar";
+import pl from "#translations/public/partners-terms.pl";
+import cs from "#translations/public/partners-terms.cs";
+import de from "#translations/public/partners-terms.de";
 
 // A partner's standard terms and track record: the refusals of their form and the lines of the public profile.
 export const en = {
@@ -22,7 +27,7 @@ export const en = {
   },
 };
 
-export const partnersTermsMessages = await defineMessages(en, {
+export const partnersTermsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partners-terms.lt"),
   ar: () => import("./partners-terms.ar"),
   pl: () => import("./partners-terms.pl"),

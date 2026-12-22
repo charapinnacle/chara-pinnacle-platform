@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-form.lt";
+import ar from "#translations/company/jobs-form.ar";
+import pl from "#translations/company/jobs-form.pl";
+import cs from "#translations/company/jobs-form.cs";
+import de from "#translations/company/jobs-form.de";
 
 // The vacancy form: its fields, hints and buttons, and what it says after saving. The occupations stay English for now, so
 // the example of a search is the English name.
@@ -42,7 +47,7 @@ export const en = {
   saved: "Vacancy saved",
 };
 
-export const jobFormMessages = await defineMessages(en, {
+export const jobFormMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-form.lt"),
   ar: () => import("./jobs-form.ar"),
   pl: () => import("./jobs-form.pl"),

@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/dashboard-partner.lt";
+import ar from "#translations/company/dashboard-partner.ar";
+import pl from "#translations/company/dashboard-partner.pl";
+import cs from "#translations/company/dashboard-partner.cs";
+import de from "#translations/company/dashboard-partner.de";
 
 // The dashboard of a recruitment or staffing company: the question it answers, the next actions, the plan line, the row
 // of activity figures and the state of the review. A <date></date> tag stands for the date element the page puts there.
@@ -125,7 +130,7 @@ export const en = {
   seeProfile: "See your workforce profile",
 };
 
-export const dashboardPartnerMessages = await defineMessages(en, {
+export const dashboardPartnerMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard-partner.lt"),
   ar: () => import("./dashboard-partner.ar"),
   pl: () => import("./dashboard-partner.pl"),

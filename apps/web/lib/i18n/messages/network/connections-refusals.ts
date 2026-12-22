@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/connections-refusals.lt";
+import ar from "#translations/network/connections-refusals.ar";
+import pl from "#translations/network/connections-refusals.pl";
+import cs from "#translations/network/connections-refusals.cs";
+import de from "#translations/network/connections-refusals.de";
 
 // Why a connection action was refused: Send inquiry, Request workforce, Invite to job, Decline, Save partner and Follow.
 export const en = {
@@ -40,7 +45,7 @@ export const en = {
   accountKindRequired: "Finish setting up your account to follow companies.",
 };
 
-export const connectionRefusalMessages = await defineMessages(en, {
+export const connectionRefusalMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./connections-refusals.lt"),
   ar: () => import("./connections-refusals.ar"),
   pl: () => import("./connections-refusals.pl"),

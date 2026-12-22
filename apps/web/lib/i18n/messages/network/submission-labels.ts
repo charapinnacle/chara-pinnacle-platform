@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/submission-labels.lt";
+import ar from "#translations/network/submission-labels.ar";
+import pl from "#translations/network/submission-labels.pl";
+import cs from "#translations/network/submission-labels.cs";
+import de from "#translations/network/submission-labels.de";
 
 // The words of a candidate submission that the partner's, the candidate's and the employer's pages share: the status as
 // each reads it, who moved a stage, the partner that proposed a candidate, and the dated events, whose date sits in a
@@ -59,7 +64,7 @@ export const en = {
   },
 };
 
-export const submissionLabels = await defineMessages(en, {
+export const submissionLabels = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./submission-labels.lt"),
   ar: () => import("./submission-labels.ar"),
   pl: () => import("./submission-labels.pl"),

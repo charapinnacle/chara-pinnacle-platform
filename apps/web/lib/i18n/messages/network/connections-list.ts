@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/connections-list.lt";
+import ar from "#translations/network/connections-list.ar";
+import pl from "#translations/network/connections-list.pl";
+import cs from "#translations/network/connections-list.cs";
+import de from "#translations/network/connections-list.de";
 
 // Save partner and Follow: the toggle buttons on a card, profile or page, and the rows of the saved partners and followed
 // companies with their Remove (Unfollow).
@@ -40,7 +45,7 @@ export const en = {
   nextPage: "Next page",
 };
 
-export const connectionListMessages = await defineMessages(en, {
+export const connectionListMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./connections-list.lt"),
   ar: () => import("./connections-list.ar"),
   pl: () => import("./connections-list.pl"),

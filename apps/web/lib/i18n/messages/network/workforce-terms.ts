@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-terms.lt";
+import ar from "#translations/network/workforce-terms.ar";
+import pl from "#translations/network/workforce-terms.pl";
+import cs from "#translations/network/workforce-terms.cs";
+import de from "#translations/network/workforce-terms.de";
 
 // The standard terms and the stated track record of the workforce profile: their two forms and the refusals of their
 // server actions.
@@ -44,7 +49,7 @@ export const en = {
   },
 };
 
-export const workforceTermsMessages = await defineMessages(en, {
+export const workforceTermsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-terms.lt"),
   ar: () => import("./workforce-terms.ar"),
   pl: () => import("./workforce-terms.pl"),

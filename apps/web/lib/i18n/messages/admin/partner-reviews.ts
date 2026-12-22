@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/partner-reviews.lt";
+import ar from "#translations/admin/partner-reviews.ar";
+import pl from "#translations/admin/partner-reviews.pl";
+import cs from "#translations/admin/partner-reviews.cs";
+import de from "#translations/admin/partner-reviews.de";
 
 // The partner reviews of the admin console (FR-J4): the queue, the review page of one partner and the refusals of the
 // decision and of the evidence broker. A review is never called a verification (decision 2.6).
@@ -137,7 +142,7 @@ export const en = {
   decisionWithStep: (decision: string, step: string) => `${decision}: ${step}`,
 };
 
-export const partnerReviewsMessages = await defineMessages(en, {
+export const partnerReviewsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./partner-reviews.lt"),
   ar: () => import("./partner-reviews.ar"),
   pl: () => import("./partner-reviews.pl"),

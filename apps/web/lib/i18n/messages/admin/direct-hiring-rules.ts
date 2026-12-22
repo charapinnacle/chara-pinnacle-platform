@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/admin/direct-hiring-rules.lt";
+import ar from "#translations/admin/direct-hiring-rules.ar";
+import pl from "#translations/admin/direct-hiring-rules.pl";
+import cs from "#translations/admin/direct-hiring-rules.cs";
+import de from "#translations/admin/direct-hiring-rules.de";
 
 // The direct-hiring rules editor of the admin console (FR-Q5 AC10): the page, the list with each rule's age, the add,
 // edit and delete dialogs and the history of changes. A country stands alone after a label in Lithuanian, Polish, Czech
@@ -82,7 +87,7 @@ export const en = {
   },
 };
 
-export const directHiringRulesMessages = await defineMessages(en, {
+export const directHiringRulesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./direct-hiring-rules.lt"),
   ar: () => import("./direct-hiring-rules.ar"),
   pl: () => import("./direct-hiring-rules.pl"),

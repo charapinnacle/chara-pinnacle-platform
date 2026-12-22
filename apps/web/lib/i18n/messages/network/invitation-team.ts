@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/invitation-team.lt";
+import ar from "#translations/network/invitation-team.ar";
+import pl from "#translations/network/invitation-team.pl";
+import cs from "#translations/network/invitation-team.cs";
+import de from "#translations/network/invitation-team.de";
 
 // The page of a link that invites a person to join a team (FR-J1): who it is for, the account it needs, and the way to
 // accept it. Email addresses sit in a <strong> or <email> tag. roleInSentence is the role inside the English sentence,
@@ -22,7 +27,7 @@ export const en = {
   haveAccount: "I already have an account",
 };
 
-export const teamInvitationMessages = await defineMessages(en, {
+export const teamInvitationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./invitation-team.lt"),
   ar: () => import("./invitation-team.ar"),
   pl: () => import("./invitation-team.pl"),

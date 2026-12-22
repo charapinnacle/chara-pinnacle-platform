@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import invitationStatus from "@/lib/i18n/messages/network/invitation-status.ar";
 import type { en } from "./invitation-refusals";
 
 export default {
@@ -16,5 +16,5 @@ export default {
   limitReached: "بلغت باقتك الحد الأقصى للدعوات إلى طلب الاحتياج هذا.",
   cannotWithdraw: (status: string) => `لم يعد من الممكن سحب هذه الدعوة. الحالة: ${status}. أعد تحميل الصفحة.`,
   cannotAnswer: (status: string) => `لم يعد من الممكن الرد على هذه الدعوة. الحالة: ${status}. أعد تحميل الصفحة.`,
-  statusInSentence: { employer: invitationStatusMessages("ar").employer, partner: invitationStatusMessages("ar").partner },
+  statusInSentence: { employer: invitationStatus.employer, partner: invitationStatus.partner },
 } satisfies Translation<typeof en>;

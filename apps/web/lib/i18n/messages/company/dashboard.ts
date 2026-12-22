@@ -1,4 +1,9 @@
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/dashboard.lt";
+import ar from "#translations/company/dashboard.ar";
+import pl from "#translations/company/dashboard.pl";
+import cs from "#translations/company/dashboard.cs";
+import de from "#translations/company/dashboard.de";
 
 // What every dashboard shares: the title, the plan card and its alerts, the table of stages and the figure cards. A
 // <date></date> tag stands for the date element the page puts there.
@@ -24,7 +29,7 @@ export const en = {
   completeTwoStepCheck: "Complete the two-step check",
 };
 
-export const dashboardMessages = await defineMessages(en, {
+export const dashboardMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./dashboard.lt"),
   ar: () => import("./dashboard.ar"),
   pl: () => import("./dashboard.pl"),

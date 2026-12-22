@@ -1,5 +1,5 @@
 import { type Translation } from "@/lib/i18n/messages";
-import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import forms from "@/lib/i18n/messages/common/forms.pl";
 import type { en } from "./invitation-team";
 
 export default {
@@ -15,7 +15,7 @@ export default {
   join: (organization: string) => `Dołącz do organizacji ${organization}`,
   invitedAs: (role: string, email: string, date: string) =>
     `Twoja rola: ${role}. Zaproszenie wysłano na adres ${email} i jest ważne do ${date}.`,
-  roleInSentence: formsMessages("pl").memberRoles,
+  roleInSentence: forms.memberRoles,
   createAccount: (account: string) => `Załóż ${account}`,
   haveAccount: "Mam już konto",
 } satisfies Translation<typeof en>;

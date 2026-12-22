@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/request-workers.lt";
+import ar from "#translations/network/request-workers.ar";
+import pl from "#translations/network/request-workers.pl";
+import cs from "#translations/network/request-workers.cs";
+import de from "#translations/network/request-workers.de";
 
 // The public Request Workers page: how an employer asks a staffing company for workers, and the fair recruitment it keeps to.
 export const en = {
@@ -17,7 +22,7 @@ export const en = {
   fair: "Workers never pay recruitment fees or related costs. Staffing companies on the platform committed to this, and requests never ask for gender, age, nationality or other personal characteristics.",
 };
 
-export const requestWorkersMessages = await defineMessages(en, {
+export const requestWorkersMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./request-workers.lt"),
   ar: () => import("./request-workers.ar"),
   pl: () => import("./request-workers.pl"),

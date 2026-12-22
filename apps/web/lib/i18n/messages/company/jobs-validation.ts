@@ -1,4 +1,9 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-validation.lt";
+import ar from "#translations/company/jobs-validation.ar";
+import pl from "#translations/company/jobs-validation.pl";
+import cs from "#translations/company/jobs-validation.cs";
+import de from "#translations/company/jobs-validation.de";
 
 // The refusals of the vacancy form (FR-C1), shared by the browser and the server action. An amount's errors name the field
 // by its label in the language: inside the sentence in English, as a label before the rule in the others.
@@ -30,7 +35,7 @@ export const en = {
   payPeriodWithSalary: "Select a pay period when you enter a salary.",
 };
 
-export const jobValidationMessages = await defineMessages(en, {
+export const jobValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./jobs-validation.lt"),
   ar: () => import("./jobs-validation.ar"),
   pl: () => import("./jobs-validation.pl"),

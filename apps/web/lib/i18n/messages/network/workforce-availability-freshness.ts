@@ -1,5 +1,10 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-availability-freshness.lt";
+import ar from "#translations/network/workforce-availability-freshness.ar";
+import pl from "#translations/network/workforce-availability-freshness.pl";
+import cs from "#translations/network/workforce-availability-freshness.cs";
+import de from "#translations/network/workforce-availability-freshness.de";
 
 // The lines other pages share about an availability listing: when it was last confirmed and what to do, how many workers
 // it offers, and the warning before a profile change deletes listings. A date parameter is already formatted.
@@ -17,7 +22,7 @@ export const en = {
     `Removing ${names} also deletes ${formatCount(total, "en")} availability ${plural("en", total, { one: "listing", other: "listings" })}.`,
 };
 
-export const workforceAvailabilityFreshnessMessages = await defineMessages(en, {
+export const workforceAvailabilityFreshnessMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
   lt: () => import("./workforce-availability-freshness.lt"),
   ar: () => import("./workforce-availability-freshness.ar"),
   pl: () => import("./workforce-availability-freshness.pl"),
