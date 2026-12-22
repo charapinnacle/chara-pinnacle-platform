@@ -3,7 +3,8 @@
 import { Archive, BarChart3, Briefcase, Building2, Factory, FileText, Flag, Globe, Handshake, KeyRound, Layers, LayoutDashboard, type LucideIcon, Scale, ScrollText, Settings2, ShieldAlert, UserCog, Users, EyeOff } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SidebarIdentity } from "@/components/layout/sidebar-identity";
-import { SidebarLink } from "@/components/layout/sidebar-link";
+import { PhoneMenu } from "@/components/layout/phone-menu";
+import { SidebarLinks, type SidebarItem } from "@/components/layout/sidebar-link";
 import type { adminEntries } from "@/lib/admin/navigation";
 import { isCurrent } from "@/lib/app/navigation";
 import { adminMessages } from "@/lib/i18n/messages/admin/common";
@@ -33,32 +34,38 @@ const icons: Record<Segment, LucideIcon> = {
   appeals: Scale,
 };
 
+type Entry = { label: string; href: string; segment: Segment };
+
 type AdminSidebarProps = {
-  entries: readonly { label: string; href: string; segment: Segment }[];
+  entries: readonly Entry[];
   email: string | null;
   roleLabel: string | undefined;
 };
 
-// The console navigation from 1024 px (below it AdminNav, a grid under the header), and the staff member at its foot.
-export function AdminSidebar({ entries, email, roleLabel }: AdminSidebarProps) {
+// The console's home is current only on its own address.
+const adminItems = (pathname: string, entries: readonly Entry[]): SidebarItem[] =>
+  entries.map(({ label, href, segment }) => ({
+    label,
+    href,
+    icon: icons[segment],
+    current: isCurrent(pathname, { match: href, exact: segment === "" || undefined }),
+  }));
+
+// The console navigation below 1024 px, behind the Menu button of the header.
+export function AdminMenu({ homeHref, entries, name, roleLabel }: { homeHref: string; entries: readonly Entry[]; name: string | null; roleLabel?: string }) {
   const pathname = usePathname();
+  return <PhoneMenu homeHref={homeHref} label={adminMessages(useLang()).administration} items={adminItems(pathname, entries)} name={name} roleLabel={roleLabel} />;
+}
+
+// The console navigation from 1024 px (below it AdminMenu), and the staff member at its foot.
+export function AdminSidebar({ entries, email, roleLabel }: AdminSidebarProps) {
+  const items = adminItems(usePathname(), entries);
   const lang = useLang();
   return (
     <>
-      {entries.length > 0 ? (
+      {items.length > 0 ? (
         <nav aria-label={adminMessages(lang).administration} className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
-          <ul className="grid gap-1">
-            {entries.map(({ label, href, segment }) => (
-              <li key={href}>
-                <SidebarLink
-                  href={href}
-                  label={label}
-                  icon={icons[segment]}
-                  current={isCurrent(pathname, { match: href, exact: segment === "" || undefined })}
-                />
-              </li>
-            ))}
-          </ul>
+          <SidebarLinks items={items} />
         </nav>
       ) : (
         <div className="flex-1" />

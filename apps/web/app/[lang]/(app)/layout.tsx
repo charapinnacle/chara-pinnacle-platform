@@ -125,7 +125,7 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
   return (
     <AppShell
       homeHref={homeHref}
-      headerActions={navigation ? <AppNav {...navigation} /> : null}
+      headerActions={navigation ? <AppNav homeHref={homeHref} {...navigation} /> : null}
       sidebar={navigation ? <AppSidebar {...navigation} /> : null}
       footerLinks={<FooterLinks lang={lang} links={appFooterLinks(lang)} />}
       languages={<LanguageSwitcher />}

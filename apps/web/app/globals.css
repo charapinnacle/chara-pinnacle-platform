@@ -285,6 +285,11 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* The bar of the signed-in area stays at the top: what the page scrolls to, or a field in focus, stops below it
+     (WCAG 2.4.11). */
+  html:has([data-app-header]) {
+    scroll-padding-top: 5rem;
+  }
   /* A word longer than the line (German "Arbeitskräftenetzwerk" at hero size on a phone) breaks instead of widening the
      page, with a hyphen in the languages that build long compounds. */
   :is(h1, h2, h3) {

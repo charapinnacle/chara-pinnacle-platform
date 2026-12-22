@@ -1,5 +1,4 @@
-import { AdminNav } from "@/components/admin/admin-nav";
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { AdminMenu, AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AccountMenu } from "@/components/layout/account-panel";
 import { AppShell } from "@/components/layout/app-shell";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
@@ -24,8 +23,6 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
     label,
     segment,
     href: adminPath(lang, segment),
-    // The dashboard is the console's home, so it is current only on its own address.
-    ...(segment === "" ? { exact: true as const } : {}),
   }));
   const roleNames = adminMessages(locale).roles;
   const roleLabel = roles.map((role) => roleNames[role]).join(", ") || undefined;
@@ -35,13 +32,17 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
     <AppShell
       homeHref={adminPath(lang)}
       languages={<LanguageSwitcher />}
-      headerActions={user ? <AccountMenu lang={lang} name={name} roleLabel={roleLabel} links={[]} /> : null}
+      headerActions={
+        user ? (
+          <>
+            <AdminMenu homeHref={adminPath(lang)} entries={entries} name={name} roleLabel={roleLabel} />
+            <AccountMenu lang={lang} name={name} roleLabel={roleLabel} links={[]} className="hidden lg:block" />
+          </>
+        ) : null
+      }
       sidebar={user ? <AdminSidebar entries={entries} email={name} roleLabel={roleLabel} /> : null}
     >
-      <div className="grid min-w-0 gap-page">
-        {entries.length > 0 ? <AdminNav entries={entries} className="lg:hidden" /> : null}
-        {children}
-      </div>
+      <div className="grid min-w-0 gap-page">{children}</div>
     </AppShell>
   );
 }
