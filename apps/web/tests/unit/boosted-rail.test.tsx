@@ -11,7 +11,8 @@ vi.mock("@/lib/dal/boosts", () => ({ getBoostedPartners: boostedMock }));
 vi.mock("@/lib/dal/reference", () => ({ getCountries: countriesMock }));
 
 const { BoostedRail } = await import("@/components/boosts/boosted-rail");
-const { railNote } = await import("@/lib/boosts/presentation");
+const { insightsBoostMessages } = await import("@/lib/i18n/messages/company/insights-boosts");
+const { railNote } = insightsBoostMessages("en");
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 

@@ -12,12 +12,14 @@ import { Notice } from "@/components/forms/notice";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { submitCandidate } from "@/lib/actions/submissions";
 import type { OrganizationType, UsagePrompt } from "@/lib/billing/limits";
-import { characterCount, formatCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { submissionRequestFormMessages } from "@/lib/i18n/messages/network/submission-request-form";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
 import {
   CANDIDATE_EMAIL_MAX,
   SUBMISSION_NOTE_MAX,
-  submitCandidateFormSchema,
+  submitCandidateFormSchemaIn,
   type SubmitCandidateFormInput,
   type SubmitCandidateFormOutput,
 } from "@/lib/validation/submission";
@@ -39,13 +41,15 @@ type SubmitCandidateFormProps = {
 // emptied for the next candidate. A double press sends one request: the second waits for the first, and the database
 // answers the same address with the request already sent.
 export function SubmitCandidateForm({ slug, requirementId, organization, billingHref, blockedBy }: SubmitCandidateFormProps) {
+  const lang = useLang();
+  const t = submissionRequestFormMessages(lang);
   const form = useForm<SubmitCandidateFormInput, undefined, SubmitCandidateFormOutput>({
-    resolver: zodResolver(submitCandidateFormSchema),
+    resolver: zodResolver(submitCandidateFormSchemaIn(lang)),
     defaultValues: { email: "", note: "" },
   });
   const [limitReached, setLimitReached] = useState<UsagePrompt | null>(null);
   const { control, formState, handleSubmit, reset } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The request was not sent" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.notSent });
   const noteLength = characters(useWatch({ control, name: "note" }));
 
   function onValid(values: SubmitCandidateFormOutput) {
@@ -59,8 +63,8 @@ export function SubmitCandidateForm({ slug, requirementId, organization, billing
         if (!result.sent) return;
         reset();
         toast({
-          title: "Request sent",
-          description: result.sent.existing ? "A request to this address was already waiting for the candidate's answer." : undefined,
+          title: t.sent,
+          description: result.sent.existing ? t.alreadyWaiting : undefined,
         });
       },
     );
@@ -75,15 +79,15 @@ export function SubmitCandidateForm({ slug, requirementId, organization, billing
         id={ids.email}
         type="email"
         autoComplete="off"
-        label="Candidate's email address"
-        description={`The candidate receives the request at this address and answers it in their worker account. Up to ${formatCount(CANDIDATE_EMAIL_MAX)} characters.`}
+        label={t.emailLabel}
+        description={t.emailHelp(CANDIDATE_EMAIL_MAX)}
       />
       <TextareaField
         control={control}
         name="note"
         id={ids.note}
-        label="Note to the candidate (optional)"
-        description={`The candidate reads the note, and the employer too once the candidate approves. ${characterCount(noteLength, SUBMISSION_NOTE_MAX)}.`}
+        label={t.noteLabel}
+        description={t.noteHelp(characterCount(noteLength, SUBMISSION_NOTE_MAX, lang))}
       />
       {limitReached ? (
         <Notice tone="warning" role="status">
@@ -104,7 +108,7 @@ export function SubmitCandidateForm({ slug, requirementId, organization, billing
         disabled={blockedBy !== undefined}
         aria-describedby={blockedBy}
       >
-        {formState.isSubmitting ? "Sending" : "Send request"}
+        {formState.isSubmitting ? t.sending : t.send}
       </FormButton>
     </form>
   );

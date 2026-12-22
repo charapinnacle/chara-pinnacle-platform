@@ -4,6 +4,8 @@ import type { FieldPath, FieldValues } from "react-hook-form";
 import { Combobox } from "@/components/forms/combobox";
 import { FormField } from "@/components/forms/form-field";
 import type { ComboboxOption } from "@/lib/combobox";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type ComboboxFieldProps<T extends FieldValues, N extends FieldPath<T>> = Omit<
   React.ComponentProps<typeof FormField<T, N>>,
@@ -19,7 +21,7 @@ type ComboboxFieldProps<T extends FieldValues, N extends FieldPath<T>> = Omit<
 export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
   placeholder,
   options,
-  emptyText = "No match",
+  emptyText,
   freeText = false,
   noScriptSelect = false,
   inputName,
@@ -27,6 +29,7 @@ export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
   prefiltered,
   ...fieldProps
 }: ComboboxFieldProps<T, N>) {
+  const t = formsMessages(useLang());
   return (
     <FormField {...fieldProps}>
       {({ ref, value, ...controlProps }) => (
@@ -37,7 +40,7 @@ export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
           inputRef={ref}
           value={String(value ?? "")}
           options={options}
-          emptyText={emptyText}
+          emptyText={emptyText ?? t.noMatch}
           freeText={freeText}
           noScriptSelect={noScriptSelect}
           inputName={inputName}

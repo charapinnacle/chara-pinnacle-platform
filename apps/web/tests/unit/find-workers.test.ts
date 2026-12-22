@@ -49,19 +49,19 @@ beforeEach(() => {
 // FR-Q2 AC7: the card says why it matched, in a fixed order.
 describe("matchedOnText (FR-Q2 AC7)", () => {
   it("names occupation, destination by its country name and the language with the card's level, in the fixed order", () => {
-    expect(matchedOnText(["occupation", "destination", "language:de:B2"], context)).toBe(
+    expect(matchedOnText(["occupation", "destination", "language:de:B2"], context, "en")).toBe(
       "Matched on: occupation, destination Germany, German (B2)",
     );
-    expect(matchedOnText(["language:de:B2", "destination", "occupation"], context)).toBe(
+    expect(matchedOnText(["language:de:B2", "destination", "occupation"], context, "en")).toBe(
       "Matched on: occupation, destination Germany, German (B2)",
     );
-    expect(matchedOnText(["destination"], { ...context, countries: {} })).toBe("Matched on: destination DE");
+    expect(matchedOnText(["destination"], { ...context, countries: {} }, "en")).toBe("Matched on: destination DE");
   });
 
   it("has no line for a card found without a filter and ignores an unknown key", () => {
-    expect(matchedOnText([], context)).toBeNull();
-    expect(matchedOnText(["nationality"], context)).toBeNull();
-    expect(matchedOnText(["nationality", "occupation", "language:de"], context)).toBe("Matched on: occupation");
+    expect(matchedOnText([], context, "en")).toBeNull();
+    expect(matchedOnText(["nationality"], context, "en")).toBeNull();
+    expect(matchedOnText(["nationality", "occupation", "language:de"], context, "en")).toBe("Matched on: occupation");
   });
 
   it("names every filter", () => {
@@ -69,6 +69,7 @@ describe("matchedOnText (FR-Q2 AC7)", () => {
       matchedOnText(
         ["work_authorization", "employment_type", "industry", "experience", "availability", "current_country", "skills", "headline"],
         context,
+        "en",
       ),
     ).toBe(
       "Matched on: headline, skills, current country Nigeria, availability, experience, industry, employment type, work authorisation Poland",
@@ -89,7 +90,7 @@ describe("the Find Workers address", () => {
       min_experience: "99",
       current_country: "Germany",
       limit: "500",
-    });
+    }, "en");
     expect(errors).toEqual({ min_experience: "Enter a number of years from 0 to 60.", current_country: "Select a country from the list." });
     expect(filters).toMatchObject({ q: "welder", occupation: "7212", destination: "DE", skills: ["Welding", "TIG"], language_level: "B1", limit: 50 });
     expect(findWorkersQuery(filters)).toBe(
@@ -99,14 +100,14 @@ describe("the Find Workers address", () => {
   });
 
   it("reads available_by as availability by a date, and a malformed cursor as an error", () => {
-    const { filters, errors } = parseFindWorkersParams({ available_by: "2027-03-01", cursor: "not hex" });
+    const { filters, errors } = parseFindWorkersParams({ available_by: "2027-03-01", cursor: "not hex" }, "en");
     expect(filters).toMatchObject({ available_by: "2027-03-01" });
     expect(filters.availability).toBeUndefined();
     expect(errors.cursor).toBe("The page link is not valid, so the first page is shown.");
   });
 
   it("builds the filters object of search_workers with known keys only", () => {
-    const { filters } = parseFindWorkersParams({ q: "cook", availability: "now", language: "de", min_experience: "0", industry: "c" });
+    const { filters } = parseFindWorkersParams({ q: "cook", availability: "now", language: "de", min_experience: "0", industry: "c" }, "en");
     expect(workerSearchFilters(filters)).toEqual({
       q: "cook",
       availability: "now",
@@ -124,7 +125,7 @@ describe("the Find Workers reads", () => {
       data: [{ ...card, direct_contact: "partner_required", notice: "Use a licensed partner.", matched_on: ["occupation"], next_cursor: "ab12" }],
       error: null,
     });
-    const { filters } = parseFindWorkersParams({ occupation: "7212" });
+    const { filters } = parseFindWorkersParams({ occupation: "7212" }, "en");
     const search = await searchWorkers(ORG, filters);
     expect(rpcMock).toHaveBeenCalledWith("search_workers", { p_org: ORG, p_filters: { occupation: "7212" }, p_cursor: undefined, p_limit: 20 });
     expect(search).toMatchObject({ state: "found", nextCursor: "ab12", results: [{ directContact: "partner_required", matchedOn: ["occupation"] }] });
@@ -133,7 +134,7 @@ describe("the Find Workers reads", () => {
   });
 
   it("answers the refusals as states", async () => {
-    const { filters } = parseFindWorkersParams({});
+    const { filters } = parseFindWorkersParams({}, "en");
     rpcMock.mockResolvedValue({ data: null, error: { message: "CHARA_FEATURE_NOT_IN_PLAN", details: "worker_search" } });
     expect(await searchWorkers(ORG, filters)).toEqual({ state: "refused", reason: "plan_required" });
     rpcMock.mockResolvedValue({ data: null, error: { message: "CHARA_FEATURE_NOT_IN_PLAN", details: "advanced_worker_search" } });
@@ -150,7 +151,7 @@ describe("the Find Workers reads", () => {
     rpcMock
       .mockResolvedValueOnce({ data: null, error: { message: "CHARA_INVALID_INPUT", details: "p_cursor" } })
       .mockResolvedValueOnce({ data: [], error: null });
-    const { filters } = parseFindWorkersParams({ cursor: "ab12" });
+    const { filters } = parseFindWorkersParams({ cursor: "ab12" }, "en");
     expect(await searchWorkers(ORG, filters)).toEqual({ state: "found", results: [], nextCursor: null, cursorIgnored: true });
   });
 

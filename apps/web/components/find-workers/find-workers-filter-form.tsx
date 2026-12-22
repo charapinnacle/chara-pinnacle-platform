@@ -19,13 +19,15 @@ import {
   withoutAdvancedFilters,
   type FindWorkersFormInput,
 } from "@/lib/find-workers/search-params";
+import type { Locale } from "@/lib/i18n/locale";
+import { findWorkersSearchMessages } from "@/lib/i18n/messages/network/find-workers-search";
 import { toOptions } from "@/lib/reference-options";
 import { findWorkersPath } from "@/lib/routes";
-import { employmentTypeOptions } from "@/lib/validation/job";
-import { cefrOptions } from "@/lib/validation/passport";
+import { employmentTypeOptionsIn } from "@/lib/validation/job";
+import { cefrLevelOptions } from "@/lib/validation/passport";
 
 type FindWorkersFilterFormProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   query: string;
   // The requirement the search was opened from, kept in the address so that cards are saved for it.
@@ -39,22 +41,16 @@ type FindWorkersFilterFormProps = {
   languages: ReferenceItem[];
 };
 
-const availabilityOptions = [
-  { value: "now", label: "Available now" },
-  { value: "by", label: "Available by a date" },
-];
-
-const advancedLabels = ["Skills", "Language", "Years of experience, at least", "Preferred industry", "Employment type", "May work in"];
-
 // The address is the state of the search (FR-Q2 AC10): submitting writes the filters to it and shows the first page.
 // Keyword, occupation, countries and availability are for every plan that may search; the others need advanced worker
 // search and are shown locked otherwise. Every filter has a visible label.
 export function FindWorkersFilterForm(props: FindWorkersFilterFormProps) {
   const { lang, slug, query, requirementId, advanced, plansHref, occupations, industries, countries, languages } = props;
+  const t = findWorkersSearchMessages(lang);
   const router = useRouter();
   const [searching, startSearch] = useTransition();
   const form = useForm<FindWorkersFormInput>({
-    resolver: zodResolver(findWorkersFormSchema),
+    resolver: zodResolver(findWorkersFormSchema(lang)),
     defaultValues: findWorkersFormDefaults(query),
   });
   const { control, handleSubmit, reset } = form;
@@ -65,95 +61,100 @@ export function FindWorkersFilterForm(props: FindWorkersFilterFormProps) {
   }, [query, reset]);
 
   function search(values: FindWorkersFormInput) {
-    const parsed = formFindWorkersFilters(findWorkersFormSchema.parse(values));
+    const parsed = formFindWorkersFilters(findWorkersFormSchema(lang).parse(values));
     const filters = advanced ? parsed : withoutAdvancedFilters(parsed);
     startSearch(() => router.push(findWorkersPath(lang, slug, findWorkersQuery({ ...filters, requirement: requirementId ?? undefined }))));
   }
 
   const countryOptions = toOptions(countries);
+  const availabilityOptions = [
+    { value: "now", label: t.availableNow },
+    { value: "by", label: t.availableByDate },
+  ];
+  const advancedLabels = [t.skills, t.language, t.minExperience, t.industry, t.employmentType, t.mayWorkIn];
 
   return (
-    <form noValidate role="search" aria-label="Filter workers" className="grid gap-5" onSubmit={handleSubmit(search)}>
+    <form noValidate role="search" aria-label={t.filterWorkers} className="grid gap-5" onSubmit={handleSubmit(search)}>
       <InputField
         control={control}
         name="q"
         id="find-workers-q"
-        label="Search workers"
+        label={t.searchWorkers}
         type="search"
         maxLength={100}
-        placeholder="Welders, truck drivers, electricians, cooks"
+        placeholder={t.searchPlaceholder}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <ComboboxField
           control={control}
           name="occupation"
           id="find-workers-occupation"
-          label="Occupation"
-          placeholder="Any occupation"
-          emptyText="No matching occupation"
+          label={t.occupation}
+          placeholder={t.anyOccupation}
+          emptyText={t.noOccupation}
           options={occupations.map(({ code, label, synonyms }) => ({ value: code, label, keywords: [code, ...synonyms].join(" ") }))}
         />
         <ComboboxField
           control={control}
           name="current_country"
           id="find-workers-current-country"
-          label="Lives in"
-          placeholder="Any country"
-          emptyText="No matching country"
+          label={t.livesIn}
+          placeholder={t.anyCountry}
+          emptyText={t.noCountry}
           options={countryOptions}
         />
         <ComboboxField
           control={control}
           name="destination"
           id="find-workers-destination"
-          label="Destination country"
-          placeholder="Any destination"
-          emptyText="No matching country"
+          label={t.destination}
+          placeholder={t.anyDestination}
+          emptyText={t.noCountry}
           options={countryOptions}
         />
-        <SelectField control={control} name="availability" id="find-workers-availability" label="Availability" placeholder="Any time" options={availabilityOptions} />
+        <SelectField control={control} name="availability" id="find-workers-availability" label={t.availability} placeholder={t.anyTime} options={availabilityOptions} />
         {availability === "by" ? (
-          <InputField control={control} name="available_by" id="find-workers-available-by" label="Available by" type="date" />
+          <InputField control={control} name="available_by" id="find-workers-available-by" label={t.availableBy} type="date" />
         ) : null}
       </div>
       {advanced ? (
         <fieldset className="grid gap-4">
-          <legend className="mb-2 text-body font-medium">More filters</legend>
+          <legend className="mb-2 text-body font-medium">{t.moreFilters}</legend>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <InputField
               control={control}
               name="skills"
               id="find-workers-skills"
-              label="Skills"
-              description="Separate skills with commas."
+              label={t.skills}
+              description={t.skillsHint}
               maxLength={600}
             />
             <SelectField
               control={control}
               name="language"
               id="find-workers-language"
-              label="Language"
-              placeholder="Any language"
+              label={t.language}
+              placeholder={t.anyLanguage}
               options={languages.map(({ code, name }) => ({ value: code, label: name }))}
             />
-            <SelectField control={control} name="language_level" id="find-workers-language-level" label="Language level, at least" placeholder="Any level" options={cefrOptions} />
-            <InputField control={control} name="min_experience" id="find-workers-min-experience" label="Years of experience, at least" inputMode="numeric" />
+            <SelectField control={control} name="language_level" id="find-workers-language-level" label={t.languageLevel} placeholder={t.anyLevel} options={cefrLevelOptions(lang)} />
+            <InputField control={control} name="min_experience" id="find-workers-min-experience" label={t.minExperience} inputMode="numeric" />
             <ComboboxField
               control={control}
               name="industry"
               id="find-workers-industry"
-              label="Preferred industry"
-              placeholder="Any industry"
+              label={t.industry}
+              placeholder={t.anyIndustry}
               options={toOptions(industries)}
             />
-            <SelectField control={control} name="employment_type" id="find-workers-employment-type" label="Employment type" placeholder="Any type" options={employmentTypeOptions} />
+            <SelectField control={control} name="employment_type" id="find-workers-employment-type" label={t.employmentType} placeholder={t.anyType} options={employmentTypeOptionsIn(lang)} />
             <ComboboxField
               control={control}
               name="work_authorization"
               id="find-workers-work-authorization"
-              label="May work in"
-              placeholder="Any country"
-              emptyText="No matching country"
+              label={t.mayWorkIn}
+              placeholder={t.anyCountry}
+              emptyText={t.noCountry}
               options={countryOptions}
             />
           </div>
@@ -161,18 +162,18 @@ export function FindWorkersFilterForm(props: FindWorkersFilterFormProps) {
       ) : (
         <div className="grid gap-2" role="group" aria-labelledby="find-workers-locked">
           <p id="find-workers-locked" className="text-small font-medium">
-            More filters
+            {t.moreFilters}
           </p>
           <p className="flex flex-wrap items-center gap-x-2 text-small text-muted-foreground">
             <Lock aria-hidden className="size-4" />
-            {advancedLabels.join(", ")}: available on Professional and Enterprise.
-            <TextLink href={plansHref}>See plans</TextLink>
+            {t.lockedFilters(advancedLabels.join(", "))}
+            <TextLink href={plansHref}>{t.seePlans}</TextLink>
           </p>
         </div>
       )}
       <div className="flex flex-wrap gap-3">
         <FormButton type="submit" busy={searching} className="w-auto sm:px-8">
-          {searching ? "Searching..." : "Show workers"}
+          {searching ? t.searching : t.showWorkers}
         </FormButton>
       </div>
     </form>

@@ -1,4 +1,7 @@
 import * as z from "zod";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { findEmployersSearchMessages } from "@/lib/i18n/messages/network/find-employers-search";
 
 // The limits below repeat those of public.search_employers, which stays the authority and refuses again: 20 and 50 its
 // page size, 1 to 100,000 workers.
@@ -8,26 +11,26 @@ const MAX_WORKERS = 100_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const WORKERS_ERROR = "Enter a number of workers from 1 to 100,000.";
-export const findEmployersCursorError = "The page link is not valid, so the first page is shown.";
-
 function optional<Output extends string>(schema: z.ZodType<Output, string>) {
   return z.string().trim().pipe(z.union([z.literal(""), schema]));
 }
 
-const filterFields = {
-  destination: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a destination country from the list." })),
-  industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: "Select an industry from the list." })),
-  occupation: optional(z.string().regex(/^\d{4}$/, { error: "Select an occupation from the list." })),
-  min_workers: optional(
-    z
-      .string()
-      .regex(/^\d+$/, { error: WORKERS_ERROR })
-      .refine((value) => Number(value) >= 1 && Number(value) <= MAX_WORKERS, { error: WORKERS_ERROR }),
-  ),
-};
+const filterFields = byLang((lang) => {
+  const t = findEmployersSearchMessages(lang).errors;
+  return {
+    destination: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.destination })),
+    industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: t.industry })),
+    occupation: optional(z.string().regex(/^\d{4}$/, { error: t.occupation })),
+    min_workers: optional(
+      z
+        .string()
+        .regex(/^\d+$/, { error: t.workers })
+        .refine((value) => Number(value) >= 1 && Number(value) <= MAX_WORKERS, { error: t.workers }),
+    ),
+  };
+});
 
-type FilterName = keyof typeof filterFields;
+type FilterName = keyof ReturnType<typeof filterFields>;
 
 export type FindEmployersFilters = {
   destination?: string;
@@ -40,9 +43,9 @@ export type FindEmployersFilters = {
 
 export type FindEmployersFilterErrors = Partial<Record<FilterName | "cursor", string>>;
 
-export const findEmployersFormSchema = z.object(filterFields);
-export type FindEmployersFormInput = z.input<typeof findEmployersFormSchema>;
-type FindEmployersFormValues = z.output<typeof findEmployersFormSchema>;
+export const findEmployersFormSchema = byLang((lang) => z.object(filterFields(lang)));
+export type FindEmployersFormInput = z.input<ReturnType<typeof findEmployersFormSchema>>;
+type FindEmployersFormValues = z.output<ReturnType<typeof findEmployersFormSchema>>;
 
 export function formFindEmployersFilters(values: Partial<FindEmployersFormValues>): FindEmployersFilters {
   return {
@@ -63,19 +66,22 @@ function parseLimit(value: string | undefined): number {
   return Math.min(Math.max(Number(value), 1), FIND_EMPLOYERS_MAX_LIMIT);
 }
 
-const urlFields = z.object(filterFields).partial();
-const fieldNames = Object.keys(filterFields) as FilterName[];
+const urlFields = byLang((lang) => z.object(filterFields(lang)).partial());
+const fieldNames = Object.keys(filterFields(defaultLocale)) as FilterName[];
 
 // An address is shared and typed by hand, so a value that does not parse is dropped and reported under the name of its
 // parameter, the others are kept; unknown parameters are ignored and the limit is clamped to 1..50.
-export function parseFindEmployersParams(raw: RawParams): { filters: FindEmployersFilters; errors: FindEmployersFilterErrors } {
+export function parseFindEmployersParams(
+  raw: RawParams,
+  lang: Locale,
+): { filters: FindEmployersFilters; errors: FindEmployersFilterErrors } {
   const errors: FindEmployersFilterErrors = {};
   const given: Record<string, string> = {};
   for (const name of fieldNames) {
     const value = first(raw[name]);
     if (value !== undefined) given[name] = value;
   }
-  const attempt = urlFields.safeParse(given);
+  const attempt = urlFields(lang).safeParse(given);
   if (!attempt.success) {
     for (const issue of attempt.error.issues) {
       const name = String(issue.path[0]) as FilterName;
@@ -83,11 +89,11 @@ export function parseFindEmployersParams(raw: RawParams): { filters: FindEmploye
       delete given[name];
     }
   }
-  const filters: FindEmployersFilters = { ...formFindEmployersFilters(urlFields.parse(given)), limit: parseLimit(first(raw.limit)) };
+  const filters: FindEmployersFilters = { ...formFindEmployersFilters(urlFields(lang).parse(given)), limit: parseLimit(first(raw.limit)) };
   const cursor = first(raw.cursor);
   if (cursor !== undefined) {
     if (UUID.test(cursor)) filters.cursor = cursor;
-    else errors.cursor = findEmployersCursorError;
+    else errors.cursor = findEmployersSearchMessages(lang).errors.cursor;
   }
   return { filters, errors };
 }
@@ -111,7 +117,7 @@ export function hasFindEmployersFilters(filters: FindEmployersFilters): boolean 
 
 // The values the form shows for the filters in an address (without the page cursor).
 export function findEmployersFormDefaults(query: string): FindEmployersFormInput {
-  const { filters } = parseFindEmployersParams(Object.fromEntries(new URLSearchParams(query)));
+  const { filters } = parseFindEmployersParams(Object.fromEntries(new URLSearchParams(query)), defaultLocale);
   return {
     destination: filters.destination ?? "",
     industry: filters.industry ?? "",

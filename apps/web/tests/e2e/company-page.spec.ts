@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { COMPANY_PAGE_DESCRIPTION } from "@/lib/companies/page";
+import { companyVisibilityMessages } from "@/lib/i18n/messages/public/companies-visibility";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { execute, literal, query } from "./support/db";
 import { seedJob } from "./support/jobs";
@@ -70,7 +70,7 @@ test.describe("Public company page (FR-K5)", () => {
     await signInAtAal2(page, company.owner, company.ownerSecret, profileUrl(company.slug));
     const toggle = page.getByRole("switch", { name: "Public company page" });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
-    await expect(toggle).toHaveAccessibleDescription(COMPANY_PAGE_DESCRIPTION);
+    await expect(toggle).toHaveAccessibleDescription(companyVisibilityMessages("en").description);
     const section = page.getByRole("region", { name: "Company page" });
     const pageLink = section.getByRole("link", { name: "View your company page" });
     await expect(pageLink).toHaveCount(0);

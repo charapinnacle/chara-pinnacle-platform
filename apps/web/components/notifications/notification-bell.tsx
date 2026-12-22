@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchUnreadNotificationCount } from "@/lib/actions/notifications";
+import { asLocale } from "@/lib/i18n/locale";
 import { badgeText, bellLabel, UNREAD_POLL_MS } from "@/lib/notifications/bell";
 import { subscribeUnreadCount, UNREAD_CHANGED_EVENT } from "@/lib/notifications/unread-channel";
 import { notificationsPath } from "@/lib/routes";
@@ -47,7 +48,7 @@ export function NotificationBell({ lang, userId, initialUnread }: NotificationBe
   return (
     <Link
       href={notificationsPath(lang)}
-      aria-label={bellLabel(unread)}
+      aria-label={bellLabel(unread, asLocale(lang))}
       className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-accent"
     >
       <Bell aria-hidden className="size-5" />

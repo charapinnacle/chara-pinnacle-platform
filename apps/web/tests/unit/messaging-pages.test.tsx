@@ -20,6 +20,7 @@ const threadMessages = vi.hoisted(() => ({ current: [] as unknown[] }));
 const unreadCounts = vi.hoisted(() => ({ current: [] as unknown[] }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/settings", () => ({ getPublicSettings: settingsMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: async () => ({ id: "user-1", accountKind: "company" }) }));
@@ -100,7 +101,7 @@ beforeEach(() => {
 });
 
 describe("the message rules of the composer (FR-P1 AC3, AC10)", () => {
-  const schema = messageSchema(4000);
+  const schema = messageSchema(4000, "en");
 
   it("trims, takes CR LF as a line feed and keeps line breaks and tabs", () => {
     expect(schema.parse({ body: " Hello " }).body).toBe("Hello");
@@ -189,22 +190,22 @@ describe("the addresses and labels of the pages (FR-P1 AC11)", () => {
   });
 
   it("names the other party and the sender, never more than the database answered (NFR-S11)", () => {
-    expect(counterpartLabel({ counterpartKind: "worker", counterpartName: null })).toBe("Former candidate");
-    expect(counterpartLabel({ counterpartKind: "organization", counterpartName: null })).toBe("Company not named");
-    expect(counterpartLabel({ counterpartKind: "organization", counterpartName: "Acme Bau" })).toBe("Acme Bau");
-    expect(senderLabel(message({ mine: true }))).toBe("You");
-    expect(senderLabel(message())).toBe("Amina Okafor");
-    expect(senderLabel(message({ senderErased: true, senderName: null }))).toBe("Deleted user");
+    expect(counterpartLabel({ counterpartKind: "worker", counterpartName: null }, "en")).toBe("Former candidate");
+    expect(counterpartLabel({ counterpartKind: "organization", counterpartName: null }, "en")).toBe("Company not named");
+    expect(counterpartLabel({ counterpartKind: "organization", counterpartName: "Acme Bau" }, "en")).toBe("Acme Bau");
+    expect(senderLabel(message({ mine: true }), "en")).toBe("You");
+    expect(senderLabel(message(), "en")).toBe("Amina Okafor");
+    expect(senderLabel(message({ senderErased: true, senderName: null }), "en")).toBe("Deleted user");
     const member = { senderKind: "organization", senderName: "Mia Member", senderOrganizationName: "Acme Bau" };
-    expect(senderLabel(message(member))).toBe("Mia Member, Acme Bau");
-    expect(senderLabel(message({ ...member, senderErased: true, senderName: null }))).toBe("Former member, Acme Bau");
-    expect(senderLabel(message({ ...member, senderName: null, senderOrganizationName: null }))).toBe("Company not named");
+    expect(senderLabel(message(member), "en")).toBe("Mia Member, Acme Bau");
+    expect(senderLabel(message({ ...member, senderErased: true, senderName: null }), "en")).toBe("Former member, Acme Bau");
+    expect(senderLabel(message({ ...member, senderName: null, senderOrganizationName: null }), "en")).toBe("Company not named");
   });
 
   it("says why a conversation is closed and what comes next (NFR-U4)", () => {
-    expect(readOnlyText({ kind: "worker" }, "context_closed").next).toContain("Apply again");
-    expect(readOnlyText({ kind: "employer", slug: "a" }, "context_closed").next).toContain("read the history");
-    expect(readOnlyText({ kind: "employer", slug: "a" }, "org_suspended").next).toContain("reinstated");
+    expect(readOnlyText({ kind: "worker" }, "context_closed", "en").next).toContain("Apply again");
+    expect(readOnlyText({ kind: "employer", slug: "a" }, "context_closed", "en").next).toContain("read the history");
+    expect(readOnlyText({ kind: "employer", slug: "a" }, "org_suspended", "en").next).toContain("reinstated");
   });
 });
 

@@ -17,6 +17,7 @@ vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/billing", () => ({ requestHostedSession: requestMock, paymentsAvailable: paymentsMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const { openPortal, saveLegalEntityIdentifier, startCheckout } = await import("@/lib/actions/billing");
 

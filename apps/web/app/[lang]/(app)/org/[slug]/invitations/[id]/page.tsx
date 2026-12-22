@@ -22,14 +22,18 @@ import { isReleased } from "@/lib/dal/release";
 import { getResponseEligibility } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
-import { canAnswer, partnerNextSteps } from "@/lib/invitations/presentation";
-import { requirementStatusLabels } from "@/lib/requirements/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { invitationInboxMessages } from "@/lib/i18n/messages/network/invitation-inbox";
+import { rich } from "@/lib/i18n/rich";
+import { canAnswer } from "@/lib/invitations/presentation";
 import { companyPagePath, invitationRespondPath, invitationsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
 // The title of the tab says only "Invitation": nothing of the requirement or the employer leaves the page in its
 // metadata.
-export const metadata: Metadata = { title: "Invitation", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/invitations/[id]">): Promise<Metadata> {
+  return { title: invitationInboxMessages(asLocale((await params).lang)).metaTitle, robots: { index: false } };
+}
 
 // One invitation of a recruitment or staffing company (FR-O1 AC8), for every member while release 2b is on: the
 // requirement in full, even private, and the employer's name (the invitation reveals it) while it is pending, accepted
@@ -38,17 +42,19 @@ export const metadata: Metadata = { title: "Invitation", robots: { index: false 
 // response form, FR-O1 AC8) or names the missing condition; once responded, it links the response (V46).
 // An invitation of another company and an unknown id end in the same notFound(), so a competing partner learns nothing.
 export default async function InvitationPage({ params }: PageProps<"/[lang]/org/[slug]/invitations/[id]">) {
-  const { lang, slug, id } = await params;
+  const { lang: rawLang, slug, id } = await params;
+  const lang = asLocale(rawLang);
+  const t = invitationInboxMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Invitation" subject="invitations" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.metaTitle} subject="invitations" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const invitation = await getInvitation(organization.id, parsedId.data);
   if (!invitation) notFound();
   const { requirement } = invitation;
   const [countries, industries, changes] = requirement
-    ? await Promise.all([getCountries(), getIndustries(), listInvitationChanges(organization.id, invitation.id).catch(() => null)])
+    ? await Promise.all([getCountries(lang), getIndustries(lang), listInvitationChanges(organization.id, invitation.id).catch(() => null)])
     : [[], [], []];
   const names = {
     countries: new Map(countries.map(({ code, name }) => [code, name])),
@@ -56,7 +62,7 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/org/
   };
   const responding = requirement && (invitation.status === "accepted" || invitation.status === "responded");
   const eligibility = responding ? await getResponseEligibility(organization.id, requirement.id).catch(() => "failed" as const) : null;
-  const limitPrompt = eligibility && eligibility !== "failed" ? await limitPromptFor(organization, eligibility) : null;
+  const limitPrompt = eligibility && eligibility !== "failed" ? await limitPromptFor(organization, eligibility, lang) : null;
   const commitment = eligibility && eligibility !== "failed" ? await commitmentBlockFor(organization.id, eligibility) : null;
   const messaging = responding && (await isReleased("release_messaging"));
 
@@ -71,41 +77,41 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/org/
         }
         breadcrumb={
           <Breadcrumbs
-            items={[organizationCrumb(lang, organization), { label: "Invitations", href: invitationsPath(lang, slug) }, { label: invitation.title }]}
+            items={[organizationCrumb(lang, organization), { label: t.title, href: invitationsPath(lang, slug) }, { label: invitation.title }]}
           />
         }
       >
         <p className="text-body text-muted-foreground">
-          {invitation.employerCompanySlug ? (
-            <TextLink href={companyPagePath(lang, invitation.employerCompanySlug)}>{invitation.employerName}</TextLink>
-          ) : (
-            invitation.employerName
-          )}{" "}
-          invited your company on <time dateTime={invitation.invitedAt}>{formatDate(invitation.invitedAt)}</time>.
+          {rich(t.invitedYourCompany(invitation.employerName, formatDate(invitation.invitedAt, lang)), {
+            employer: (chunk) =>
+              invitation.employerCompanySlug ? <TextLink href={companyPagePath(lang, invitation.employerCompanySlug)}>{chunk}</TextLink> : chunk,
+            time: (chunk) => <time dateTime={invitation.invitedAt}>{chunk}</time>,
+          })}
         </p>
       </PageHeader>
 
       <section aria-labelledby="invitation-status-heading" className="grid gap-3">
         <h2 id="invitation-status-heading" tabIndex={-1} className="text-h2">
-          Status
+          {t.status}
         </h2>
         <FocusOnChange targetId="invitation-status-heading" value={invitation.status} />
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <InvitationStatusBadge status={invitation.status} view="partner" />
+          <InvitationStatusBadge status={invitation.status} view="partner" lang={lang} />
           {invitation.answeredAt ? (
             <span className="text-small text-muted-foreground">
-              Answered <time dateTime={invitation.answeredAt}>{formatDate(invitation.answeredAt)}</time>
+              {rich(t.answered(formatDate(invitation.answeredAt, lang)), {
+                time: (chunk) => <time dateTime={invitation.answeredAt ?? undefined}>{chunk}</time>,
+              })}
             </span>
           ) : null}
         </p>
-        <p className="max-w-[65ch] text-body leading-relaxed">{partnerNextSteps[invitation.status]}</p>
+        <p className="max-w-[65ch] text-body leading-relaxed">{t.nextSteps[invitation.status]}</p>
         {invitation.status === "declined" && invitation.declineReason ? (
-          <p className="max-w-[65ch] text-body break-words whitespace-pre-line text-muted-foreground">Your reason: {invitation.declineReason}</p>
+          <p className="max-w-[65ch] text-body break-words whitespace-pre-line text-muted-foreground">{t.yourReason(invitation.declineReason)}</p>
         ) : null}
         {requirement && invitation.requirementStatus && invitation.requirementStatus !== "open" ? (
           <Notice tone="info" role="status">
-            The requirement is {requirementStatusLabels[invitation.requirementStatus].toLowerCase()} at the moment, so partners cannot
-            respond to it now.
+            {t.requirementNotOpen(t.requirementStatusInSentence[invitation.requirementStatus])}
           </Notice>
         ) : null}
       </section>
@@ -131,10 +137,11 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/org/
       {requirement ? <FocusOnHash targetId="changes" /> : null}
       {requirement ? (
         <RequirementHistory
+          lang={lang}
           id="changes"
-          title="Changes since you were invited"
-          intro="The employer's saved changes to this requirement since your company was invited, with the values before and after."
-          empty="The employer has not changed the requirement since your company was invited."
+          title={t.changesTitle}
+          intro={t.changesIntro}
+          empty={t.changesEmpty}
           versions={changes}
           names={names}
         />
@@ -143,19 +150,19 @@ export default async function InvitationPage({ params }: PageProps<"/[lang]/org/
       {requirement ? (
         <section aria-labelledby="invitation-requirement-heading" className="grid gap-4">
           <h2 id="invitation-requirement-heading" className="text-h2">
-            The requirement
+            {t.theRequirement}
           </h2>
           <JobOrderView order={requirement} names={names} context={{ lang, slug, canManage: organization.role !== "member" }} />
         </section>
       ) : (
         <Notice tone="info" role="status">
-          This invitation is closed, so only its title and the employer are shown.
+          {t.closedNotice}
         </Notice>
       )}
 
       <p>
         <TextLink standalone href={invitationsPath(lang, slug)}>
-          Back to the invitations
+          {t.backToInvitations}
         </TextLink>
       </p>
     </div>

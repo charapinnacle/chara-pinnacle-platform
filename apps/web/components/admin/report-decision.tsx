@@ -11,13 +11,17 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { decideReport, moveReport } from "@/lib/actions/admin-reports";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { reportDecisionMessages } from "@/lib/i18n/messages/admin/report-decision";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
-import { moderationFormSchema, type ModerationForm } from "@/lib/validation/admin";
+import { moderationFormSchemaIn, type ModerationForm } from "@/lib/validation/admin";
 import { decisionOfOption, type ReportDecisionOption } from "@/lib/validation/report";
 
-// What the decision is about, as the dialog names it (FR-S1 AC10): the kind and title of the target and its organisation.
-export type DecisionTarget = { kind: string; title: string; organization: string | null };
+// What the decision is about, as the dialog names it (FR-S1 AC10): the kind and title of the target and its organisation,
+// and the title of the dialog that hides it.
+export type DecisionTarget = { kind: string; title: string; organization: string | null; hideTitle: string };
 
 type ReportDecisionProps = {
   id: number;
@@ -42,33 +46,6 @@ type Move = "in_review" | "actioned" | "dismissed";
 type Choice = Move | ReportDecisionOption;
 
 const REASONS_MAX = 2000;
-const REASONS_MIN = 10;
-
-const words: Record<Choice, { open: string; title: string; confirm: string; done: string }> = {
-  in_review: { open: "Mark in review", title: "Put the report in review", confirm: "Mark in review", done: "The report is in review" },
-  actioned: { open: "Mark actioned", title: "Mark the report actioned", confirm: "Mark actioned", done: "The report is marked actioned" },
-  dismissed: { open: "Dismiss", title: "Dismiss the report", confirm: "Dismiss report", done: "The report is dismissed" },
-  hide: { open: "Hide", title: "Hide", confirm: "Hide", done: "Hidden. The report is actioned" },
-  hide_in_effect: {
-    open: "Hide (already hidden)",
-    title: "Close the report: already hidden",
-    confirm: "Close as actioned",
-    done: "The report is actioned. The item was already hidden",
-  },
-  suspend_organization: {
-    open: "Suspend organisation",
-    title: "Suspend the organisation",
-    confirm: "Suspend organisation",
-    done: "The organisation is suspended. The report is actioned",
-  },
-  suspend_in_effect: {
-    open: "Suspend organisation (already suspended)",
-    title: "Close the report: already suspended",
-    confirm: "Close as actioned",
-    done: "The report is actioned. The organisation was already suspended",
-  },
-  dismiss: { open: "Dismiss", title: "Dismiss the report", confirm: "Dismiss report", done: "The report is dismissed" },
-};
 
 function isMove(choice: Choice): choice is Move {
   return choice === "in_review" || choice === "actioned" || choice === "dismissed";
@@ -81,21 +58,15 @@ function acts(choice: Choice): boolean {
 
 const NOTE_ID = "report-note";
 
-function audience(choice: Choice, signedIn: boolean, reference: string): string {
-  if (choice === "in_review") return "It is kept in the audit record; the reporter does not read it.";
-  const affected = acts(choice) ? "The owner and administrators of the organisation are sent it with the appeal route. " : "";
-  const reporter = signedIn
-    ? `The reporter reads it with the outcome under My reports (${reference}).`
-    : "The reporter is not an account, so it is kept in the record.";
-  return `${affected}${reporter}`;
-}
-
-function dialogTitle(choice: Choice, target: DecisionTarget): string {
-  return choice === "hide" ? `Hide the ${target.kind.toLowerCase()}` : words[choice].title;
+function audience(t: ReturnType<typeof reportDecisionMessages>, choice: Choice, signedIn: boolean, reference: string): string {
+  if (choice === "in_review") return t.inReviewAudience;
+  const reporter = signedIn ? t.reporterReads(reference) : t.reporterVisitor;
+  return acts(choice) ? `${t.affectedAudience} ${reporter}` : reporter;
 }
 
 export function ReportDecision({ id, status, takeOver = false, reference, signedIn, target, decisions, closeWithNote, dismissWithNote }: ReportDecisionProps) {
   const [choice, setChoice] = useState<Choice | null>(null);
+  const t = reportDecisionMessages(useLang());
   const buttons: Choice[] = [
     ...(status === "new" || takeOver ? (["in_review"] as const) : []),
     ...decisions,
@@ -113,10 +84,10 @@ export function ReportDecision({ id, status, takeOver = false, reference, signed
           className="w-full sm:w-auto"
           onClick={() => setChoice(button)}
         >
-          {words[button].open}
+          {t.words[button].open}
         </FormButton>
       ))}
-      <ModalDialog open={choice !== null} onClose={() => setChoice(null)} title={choice ? dialogTitle(choice, target) : ""}>
+      <ModalDialog open={choice !== null} onClose={() => setChoice(null)} title={choice === "hide" ? target.hideTitle : choice ? t.words[choice].title : ""}>
         {choice ? (
           <DecisionForm id={id} choice={choice} reference={reference} signedIn={signedIn} target={target} onClose={() => setChoice(null)} />
         ) : null}
@@ -141,13 +112,15 @@ function DecisionForm({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = reportDecisionMessages(lang);
   const form = useForm<ModerationForm>({
-    resolver: zodResolver(moderationFormSchema),
+    resolver: zodResolver(moderationFormSchemaIn(lang)),
     defaultValues: { reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The decision was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const reason = useWatch({ control, name: "reason" });
   const count = characters((reason ?? "").trim());
   const decision = !isMove(choice);
@@ -158,7 +131,7 @@ function DecisionForm({
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: words[choice].done });
+        toast({ title: t.words[choice].done });
         router.refresh();
       },
     );
@@ -174,7 +147,7 @@ function DecisionForm({
           </div>
           {target.organization ? (
             <div className="flex flex-wrap gap-x-2">
-              <dt className="font-semibold">Organisation:</dt>
+              <dt className="font-semibold">{t.organisation}:</dt>
               <dd className="wrap-anywhere">{target.organization}</dd>
             </div>
           ) : null}
@@ -185,15 +158,15 @@ function DecisionForm({
         control={control}
         name="reason"
         id={NOTE_ID}
-        label={choice === "in_review" ? "Reason" : decision ? "Statement of reasons" : "Note"}
-        description={`Required, ${REASONS_MIN} to ${REASONS_MAX} characters. ${characterCount(count, REASONS_MAX)} used. ${audience(choice, signedIn, reference)}`}
+        label={choice === "in_review" ? t.reason : decision ? t.statementOfReasons : t.note}
+        description={`${t.reasonHint(characterCount(count, REASONS_MAX, lang))} ${audience(t, choice, signedIn, reference)}`}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {adminMessages(lang).cancel}
         </FormButton>
         <FormButton type="submit" variant={acts(choice) ? "destructive" : "primary"} busy={formState.isSubmitting}>
-          {words[choice].confirm}
+          {t.words[choice].confirm}
         </FormButton>
       </div>
     </form>

@@ -4,6 +4,8 @@ import { useFormStatus } from "react-dom";
 import { FormButton } from "@/components/forms/form-button";
 import { Separator } from "@/components/ui/separator";
 import { continueWithGoogle } from "@/lib/actions/google";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { useLang } from "@/lib/i18n/use-lang";
 
 function GoogleMark() {
   return (
@@ -30,15 +32,17 @@ function GoogleMark() {
 
 function GoogleButton() {
   const { pending } = useFormStatus();
+  const t = accountMessages(useLang()).google;
   return (
     <FormButton type="submit" variant="secondary" busy={pending} className="w-full">
       {pending ? null : <GoogleMark />}
-      {pending ? "Opening Google..." : "Continue with Google"}
+      {pending ? t.opening : t.continue}
     </FormButton>
   );
 }
 
 export function GoogleSignIn({ note }: { note: string }) {
+  const t = accountMessages(useLang()).google;
   return (
     <div className="grid gap-3">
       <form action={continueWithGoogle} className="grid">
@@ -47,7 +51,7 @@ export function GoogleSignIn({ note }: { note: string }) {
       <p className="text-small leading-relaxed text-muted-foreground">{note}</p>
       <div aria-hidden className="mt-3 flex items-center gap-3 text-small text-muted-foreground">
         <Separator className="flex-1" />
-        or
+        {t.or}
         <Separator className="flex-1" />
       </div>
     </div>

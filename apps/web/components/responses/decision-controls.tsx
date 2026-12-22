@@ -11,15 +11,10 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { decideResponse, setResponseSubmissions } from "@/lib/actions/responses";
-import {
-  decisionDone,
-  decisionsFor,
-  decisionVerbs,
-  NOT_A_PARTY_AGREEMENT,
-  type ResponseDecision,
-  type ResponseStatus,
-} from "@/lib/responses/presentation";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { responseDecisionMessages } from "@/lib/i18n/messages/network/response-decisions";
+import { useLang } from "@/lib/i18n/use-lang";
+import { decisionsFor, type ResponseDecision, type ResponseStatus } from "@/lib/responses/presentation";
 import { DECISION_NOTE_MAX, decisionFormSchema, type DecisionFormInput, type DecisionFormOutput } from "@/lib/validation/response";
 
 type Target = { slug: string; requirementId: string; responseId: string; partnerName: string };
@@ -29,19 +24,14 @@ type DecisionControlsProps = Target & { status: ResponseStatus; submissionsAllow
 
 const ids = ({ requirementId, responseId }: Target) => ({ requirementId, responseId });
 
-const titles: Record<ResponseDecision, (partner: string) => string> = {
-  shortlisted: (partner) => `Shortlist ${partner}?`,
-  selected: (partner) => `Select ${partner}?`,
-  declined: (partner) => `Decline the response of ${partner}?`,
-};
-
 // The decisions an owner or admin may take on one response now (FR-O3 steps Decide, Open submissions; AC2, AC10): each
 // control is named with the partner ("Select Manila Recruit") and opens a confirmation with an optional note to the
 // partner; a shortlisted partner may also be allowed to submit candidates. Selected, declined and withdrawn responses
 // offer nothing.
 export function DecisionControls({ status, submissionsAllowed, focusTargetId, ...target }: DecisionControlsProps) {
+  const t = responseDecisionMessages(useLang());
   const [decision, setDecision] = useState<ResponseDecision | null>(null);
-  const permission = useActionCall("The candidate submissions were not changed");
+  const permission = useActionCall(t.submissionsNotChanged);
   const decisions = decisionsFor(status);
   const close = () => setDecision(null);
   // The timer runs after the dialog has closed and handed the focus back to its trigger, and also when the refreshed page
@@ -61,10 +51,10 @@ export function DecisionControls({ status, submissionsAllowed, focusTargetId, ..
             type="button"
             variant={value === "selected" ? "primary" : "secondary"}
             className="w-auto"
-            aria-label={`${decisionVerbs[value]} ${target.partnerName}`}
+            aria-label={t.verbWithPartner[value](target.partnerName)}
             onClick={() => setDecision(value)}
           >
-            {decisionVerbs[value]}
+            {t.verbs[value]}
           </FormButton>
         ))}
       </div>
@@ -75,18 +65,18 @@ export function DecisionControls({ status, submissionsAllowed, focusTargetId, ..
           className="w-auto"
           busy={permission.pending}
           disabled={permission.pending}
-          aria-label={`${submissionsAllowed ? "Close candidate submissions for" : "Allow candidate submissions from"} ${target.partnerName}`}
+          aria-label={submissionsAllowed ? t.closeSubmissionsFor(target.partnerName) : t.allowSubmissionsFrom(target.partnerName)}
           onClick={() =>
             permission.run(
               () => setResponseSubmissions(target.slug, ids(target), !submissionsAllowed),
-              submissionsAllowed ? "Candidate submissions closed" : "Candidate submissions allowed",
+              submissionsAllowed ? t.submissionsClosed : t.submissionsAllowed,
             )
           }
         >
-          {submissionsAllowed ? "Close candidate submissions" : "Allow candidate submissions"}
+          {submissionsAllowed ? t.closeSubmissions : t.allowSubmissions}
         </FormButton>
       ) : null}
-      <ModalDialog open={decision !== null} onClose={close} title={decision ? titles[decision](target.partnerName) : ""}>
+      <ModalDialog open={decision !== null} onClose={close} title={decision ? t.titles[decision](target.partnerName) : ""}>
         {decision ? <DecisionForm {...target} decision={decision} onClose={close} onDecided={decided} /> : null}
       </ModalDialog>
     </div>
@@ -99,13 +89,15 @@ function DecisionForm({
   onDecided,
   ...target
 }: Target & { decision: ResponseDecision; onClose: () => void; onDecided: () => void }) {
+  const lang = useLang();
+  const t = responseDecisionMessages(lang);
   const form = useForm<DecisionFormInput, undefined, DecisionFormOutput>({
     resolver: zodResolver(decisionFormSchema),
     defaultValues: { note: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The decision was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.decisionNotSaved });
   const length = useWatch({ control, name: "note" }).length;
   const noteId = `decision-note-${target.responseId}`;
 
@@ -115,7 +107,7 @@ function DecisionForm({
       (result) => {
         if (!result.done) return;
         onDecided();
-        toast({ title: decisionDone[decision] });
+        toast({ title: t.done[decision] });
       },
     );
   }
@@ -123,36 +115,21 @@ function DecisionForm({
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ note: noteId }} />
-      {decision === "selected" ? (
-        <>
-          <p className="text-body leading-relaxed">
-            {target.partnerName} is told that you selected it and can then submit candidates for this requirement. A selection is
-            final.
-          </p>
-          <p className="text-body leading-relaxed font-medium">{NOT_A_PARTY_AGREEMENT}.</p>
-        </>
-      ) : decision === "shortlisted" ? (
-        <p className="text-body leading-relaxed">
-          {target.partnerName} is told that you shortlisted it and sees your company&apos;s name. You can select or decline it later.
-        </p>
-      ) : (
-        <p className="text-body leading-relaxed">
-          {target.partnerName} is told that you declined its response. A decline is final.
-        </p>
-      )}
+      <p className="text-body leading-relaxed">{t.confirm[decision](target.partnerName)}</p>
+      {decision === "selected" ? <p className="text-body leading-relaxed font-medium">{t.notAPartyAgreement}</p> : null}
       <TextareaField
         control={control}
         name="note"
         id={noteId}
-        label="Note to the partner"
-        description={`Optional. The partner will see this note, no one else. ${characterCount(length, DECISION_NOTE_MAX)}.`}
+        label={t.noteLabel}
+        description={t.noteDescription(characterCount(length, DECISION_NOTE_MAX, lang))}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" variant={decision === "declined" ? "destructive" : "primary"} busy={formState.isSubmitting}>
-          {decisionVerbs[decision]} {target.partnerName}
+          {t.verbWithPartner[decision](target.partnerName)}
         </FormButton>
       </div>
     </form>

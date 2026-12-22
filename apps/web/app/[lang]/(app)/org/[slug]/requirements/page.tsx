@@ -11,52 +11,62 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SuspendedOrganization } from "@/components/layout/suspended-organization";
 import { RequirementUsage } from "@/components/requirements/requirement-usage";
 import { organizationCrumb } from "@/lib/app/navigation";
+import { countryName } from "@/lib/corridors/presentation";
 import { isReleased } from "@/lib/dal/release";
 import { listRequirements } from "@/lib/dal/requirements";
 import { getUsagePrompts } from "@/lib/dal/usage";
 import { requireOrgRole } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
-import { isRequirementEditable, requirementStatusLabels, requirementStatusTones, workersText } from "@/lib/requirements/presentation";
+import { asLocale } from "@/lib/i18n/locale";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { requirementPageTexts } from "@/lib/i18n/messages/network/requirement-pages";
+import { rich } from "@/lib/i18n/rich";
+import { isRequirementEditable, requirementStatusTones, workersText } from "@/lib/requirements/presentation";
 import { ACTIVE_REQUIREMENTS } from "@/lib/requirements/limits";
 import { billingPath, requirementPath, requirementsPath } from "@/lib/routes";
 import { parseJobCursor } from "@/lib/validation/job";
 
-export const metadata: Metadata = { title: "Workforce requirements", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements">): Promise<Metadata> {
+  return { title: requirementPageTexts(asLocale((await params).lang)).requirements, robots: { index: false } };
+}
 
 // The workforce requirements of an employer (FR-M1), newest first; members read them, owners and admins at aal2 create
 // and edit. A recruitment or staffing company gets the same answer as an outsider. Nothing is shown while release 2b is
 // off.
 export default async function RequirementsPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/requirements">) {
-  const [{ lang, slug }, { after }] = await Promise.all([params, searchParams]);
+  const [{ lang: pageLang, slug }, { after }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(pageLang);
+  const t = requirementPageTexts(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer") notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Workforce requirements" subject="workforce requirements" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.requirements} subject="workforce requirements" />;
 
   const cursor = parseJobCursor(after);
   const [{ requirements, nextCursor }, prompts] = await Promise.all([
     listRequirements(organization.id, cursor),
     // The usage is a hint: a failed read leaves the list without it.
-    getUsagePrompts(organization.id, "employer", [ACTIVE_REQUIREMENTS]).catch(() => null),
+    getUsagePrompts(organization.id, "employer", [ACTIVE_REQUIREMENTS], asLocale(lang)).catch(() => null),
   ]);
   const canCreate = organization.role !== "member";
   const newRequirement = canCreate ? (
     <LinkButton href={`${requirementsPath(lang, slug)}/new`} size="default" className="gap-2">
       <Plus aria-hidden className="size-4" />
-      Post workforce requirement
+      {t.postRequirement}
     </LinkButton>
   ) : null;
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Workforce requirements"
-        description={`${organization.displayName}. Describe a need for a group of workers once; candidates do not apply to it.`}
+        title={t.requirements}
+        description={t.listDescription(organization.displayName)}
         actions={requirements.length > 0 ? newRequirement : null}
-        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Workforce requirements" }]} />}
+        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.requirements }]} />}
       />
 
       <RequirementUsage
+        lang={lang}
         organizationId={organization.id}
         prompt={prompts?.[ACTIVE_REQUIREMENTS] ?? null}
         billingHref={billingPath(lang, slug)}
@@ -66,12 +76,8 @@ export default async function RequirementsPage({ params, searchParams }: PagePro
       {requirements.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No workforce requirements yet"
-          description={
-            canCreate
-              ? "Post a requirement for a group of workers. It is saved as a draft and is not visible to partners."
-              : "An owner or admin posts the workforce requirements of your company."
-          }
+          title={t.emptyTitle}
+          description={canCreate ? t.emptyCreate : t.emptyMember}
         >
           {newRequirement}
         </EmptyState>
@@ -83,14 +89,14 @@ export default async function RequirementsPage({ params, searchParams }: PagePro
                 {requirement.title}
               </TextLink>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
-                <StatusBadge status={requirementStatusTones[requirement.status]}>{requirementStatusLabels[requirement.status]}</StatusBadge>
+                <StatusBadge status={requirementStatusTones[requirement.status]}>{requirementLabels(lang).status[requirement.status]}</StatusBadge>
                 <span>
-                  {workersText(requirement.workersNeeded)} · {requirement.cityRegion}, {requirement.country} · Created{" "}
-                  {formatDate(requirement.createdAt)}
+                  {workersText(requirement.workersNeeded, lang)} · {requirement.cityRegion},{" "}
+                  {countryName(requirement.countryCode, requirement.country, lang)} · {t.created(formatDate(requirement.createdAt, lang))}
                 </span>
                 {canCreate && isRequirementEditable(requirement.status) ? (
                   <TextLink href={`${requirementPath(lang, slug, requirement.id)}/edit`}>
-                    Edit<span className="sr-only"> {requirement.title}</span>
+                    {rich(t.editTitle(requirement.title), { sr: (chunk) => <span className="sr-only">{chunk}</span> })}
                   </TextLink>
                 ) : null}
               </p>
@@ -101,12 +107,12 @@ export default async function RequirementsPage({ params, searchParams }: PagePro
 
       {nextCursor ? (
         <TextLink standalone href={requirementsPath(lang, slug, nextCursor)}>
-          Show more workforce requirements
+          {t.showMore}
         </TextLink>
       ) : null}
       {cursor ? (
         <TextLink standalone href={requirementsPath(lang, slug)}>
-          Back to the newest workforce requirements
+          {t.backToNewest}
         </TextLink>
       ) : null}
     </div>

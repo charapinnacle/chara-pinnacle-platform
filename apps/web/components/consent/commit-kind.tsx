@@ -5,9 +5,12 @@ import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { toastError, toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { commitAccountKind } from "@/lib/actions/consents";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { useLang } from "@/lib/i18n/use-lang";
 import { isRedirectError } from "@/lib/redirect-error";
 
 export function CommitKind() {
+  const t = consentMessages(useLang());
   const [, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
@@ -23,11 +26,11 @@ export function CommitKind() {
         }
       } catch (error) {
         if (isRedirectError(error)) return;
-        toastNetworkError("Could not set up your account");
+        toastNetworkError(t.couldNotSetUp);
         setFailed(true);
       }
     });
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (started.current) return;
@@ -38,8 +41,8 @@ export function CommitKind() {
   if (!failed) return <LoadingSkeleton rows={2} />;
   return (
     <div className="grid gap-4">
-      <p className="text-body leading-relaxed">Your account could not be set up yet.</p>
-      <FormButton onClick={commit}>Try again</FormButton>
+      <p className="text-body leading-relaxed">{t.notSetUpYet}</p>
+      <FormButton onClick={commit}>{t.tryAgain}</FormButton>
     </div>
   );
 }

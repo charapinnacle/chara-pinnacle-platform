@@ -8,6 +8,8 @@ import { InputField } from "@/components/forms/form-field";
 import { Notice } from "@/components/forms/notice";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
+import { mfaMessages } from "@/lib/i18n/messages/auth/mfa";
+import { useLang } from "@/lib/i18n/use-lang";
 import { codeFormSchema, type CodeFormInput } from "@/lib/validation/mfa";
 
 type ServerResult = { errors?: Record<string, string>; message?: string };
@@ -36,8 +38,10 @@ export function CodeForm<TResult extends ServerResult>({
   onSubmit,
   onResult,
 }: CodeFormProps<TResult>) {
+  const lang = useLang();
+  const t = mfaMessages(lang);
   const form = useForm<CodeFormInput>({
-    resolver: zodResolver(codeFormSchema),
+    resolver: zodResolver(codeFormSchema(lang)),
     defaultValues: { code: "", factorId: devices[0].id },
   });
   const { control, formState, handleSubmit, setFocus } = form;
@@ -65,8 +69,8 @@ export function CodeForm<TResult extends ServerResult>({
         <RadioGroupField
           control={control}
           name="factorId"
-          legend="Device"
-          description="Choose the authenticator app that shows the code."
+          legend={t.device}
+          description={t.deviceDescription}
           options={devices.map((device) => ({ value: device.id, label: device.name, icon: Smartphone }))}
         />
       ) : null}
@@ -74,7 +78,7 @@ export function CodeForm<TResult extends ServerResult>({
         control={control}
         name="code"
         id={id}
-        label="Authentication code"
+        label={t.code}
         description={description}
         inputMode="numeric"
         autoComplete="one-time-code"

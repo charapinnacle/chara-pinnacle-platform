@@ -1,6 +1,7 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
-import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { insightsMatchFormMessages } from "@/lib/i18n/messages/company/insights-match-form";
 import { recruitmentPreferences } from "@/lib/validation/job";
 import { dateWithin, parseDate, todayUtc } from "@/lib/validation/passport";
 import { WORKERS_MAX } from "@/lib/validation/requirement";
@@ -18,41 +19,40 @@ function code(pattern: RegExp, message: string) {
 
 // The form's own schema (ARCHITECTURE.md section 9.3): numbers and dates stay strings so the form can use it as its resolver;
 // toCharaMatchArgs converts them. The same bounds as chara_match, which stays the authority. today is the UTC date the
-// start is compared with, as chara_match compares it.
-export function charaMatchFormSchema(today: string = todayUtc()) {
+// start is compared with, as chara_match compares it, so the schema is made per call rather than once per language.
+export function charaMatchFormSchema(lang: Locale, today: string = todayUtc()) {
+  const t = insightsMatchFormMessages(lang).errors;
   return z.object({
-    destination: code(/^[A-Z]{2}$/, "Select a country from the list."),
-    industry: code(/^[A-Z]$/, "Select an industry from the list."),
+    destination: code(/^[A-Z]{2}$/, t.selectCountry),
+    industry: code(/^[A-Z]$/, t.selectIndustry),
     occupation: z
-      .string({ error: "Select an occupation from the list." })
+      .string({ error: t.selectOccupation })
       .trim()
-      .regex(/^\d{4}$/, { error: "Select an occupation from the list." }),
+      .regex(/^\d{4}$/, { error: t.selectOccupation }),
     workers: z
-      .string({ error: "Enter the number of workers." })
+      .string({ error: t.enterWorkers })
       .trim()
-      .min(1, { error: "Enter the number of workers.", abort: true })
+      .min(1, { error: t.enterWorkers, abort: true })
       .refine((value) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= WORKERS_MAX, {
-        error: `Enter a whole number from 1 to ${formatCount(WORKERS_MAX)}.`,
+        error: t.workersRange(WORKERS_MAX),
       }),
     start: z
-      .string({ error: "Enter the start date." })
+      .string({ error: t.enterStart })
       .trim()
       .superRefine((value, context) => {
         const message =
           value === ""
-            ? "Enter the start date."
+            ? t.enterStart
             : parseDate(value) === null
-              ? "Choose a valid date."
+              ? t.validDate
               : value < today
-                ? "The start date cannot be in the past."
+                ? t.startInPast
                 : !dateWithin(value, today, START_MONTHS_AHEAD)
-                  ? "Choose a start date within the next 3 years."
+                  ? t.startTooLate
                   : null;
         if (message) context.addIssue({ code: "custom", message });
       }),
-    recruitment: z
-      .string({ error: "Select a recruitment type." })
-      .pipe(z.enum(recruitmentPreferences, { error: "Select a recruitment type." })),
+    recruitment: z.string({ error: t.selectRecruitment }).pipe(z.enum(recruitmentPreferences, { error: t.selectRecruitment })),
   });
 }
 

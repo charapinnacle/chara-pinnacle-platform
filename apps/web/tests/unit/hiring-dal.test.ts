@@ -169,7 +169,7 @@ describe("toJobFormInput", () => {
       recruitmentPreference: "both",
       requiredExperience: "3",
     });
-    expect(toJobUpdate(jobFormSchema.parse(values))).toMatchObject({
+    expect(toJobUpdate(jobFormSchema("en").parse(values))).toMatchObject({
       occupation_id: "7212",
       industry_code: "C",
       country_code: "DE",
@@ -181,7 +181,7 @@ describe("toJobFormInput", () => {
   it("gives empty strings for a vacancy without a salary", () => {
     const values = toJobFormInput({ ...saved, salaryMin: null, salaryMax: null, salaryCurrency: null, salaryPeriod: null });
     expect(values).toMatchObject({ salaryMin: "", salaryMax: "", salaryCurrency: "", salaryPeriod: "" });
-    expect(jobFormSchema.safeParse(values).success).toBe(true);
+    expect(jobFormSchema("en").safeParse(values).success).toBe(true);
   });
 });
 

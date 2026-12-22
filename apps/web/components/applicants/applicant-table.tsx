@@ -3,20 +3,26 @@ import Link from "next/link";
 import { SelectApplicant } from "@/components/applicants/bulk-selection";
 import { NewBadge } from "@/components/applicants/new-badge";
 import { TextLink } from "@/components/forms/text-link";
-import { applicationStatusLabels, FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { applicationStatusLabel, formerCandidate } from "@/lib/applications/presentation";
 import type { ApplicantRow } from "@/lib/dal/applicant-list";
 import { formatShortDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsMessages } from "@/lib/i18n/messages/company/applicants";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
 import { applicantPath, applicantsPath, jobPath } from "@/lib/routes";
 import type { ApplicantListParams, ApplicantSort } from "@/lib/validation/applicant-list";
 
-type ApplicantTableProps = { lang: string; slug: string; rows: ApplicantRow[]; params: ApplicantListParams; selectable: boolean };
+type ApplicantTableProps = { lang: Locale; slug: string; rows: ApplicantRow[]; params: ApplicantListParams; selectable: boolean };
 
-const sortable: { key: ApplicantSort; label: string; sortLabel: string; vacancyOnly?: true }[] = [
-  { key: "stage", label: "Stage", sortLabel: "Sort by Stage" },
-  { key: "applied", label: "Applied", sortLabel: "Sort by Applied date" },
-  { key: "completeness", label: "Completeness (%)", sortLabel: "Sort by Completeness (%)", vacancyOnly: true },
-  { key: "documents", label: "Documents", sortLabel: "Sort by Documents", vacancyOnly: true },
-];
+function sortable(lang: Locale): { key: ApplicantSort; label: string; sortLabel: string; vacancyOnly?: true }[] {
+  const t = applicantsMessages(lang);
+  return [
+    { key: "stage", label: t.stage, sortLabel: t.table.sortBy.stage },
+    { key: "applied", label: t.applied, sortLabel: t.table.sortBy.applied },
+    { key: "completeness", label: t.table.completeness, sortLabel: t.table.sortBy.completeness, vacancyOnly: true },
+    { key: "documents", label: t.table.documents, sortLabel: t.table.sortBy.documents, vacancyOnly: true },
+  ];
+}
 
 const cell = "max-sm:flex max-sm:gap-2 max-sm:before:font-medium max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)] sm:px-3 sm:py-3";
 const headCell = "text-start font-medium sm:px-3 sm:py-2";
@@ -26,26 +32,28 @@ const headCell = "text-start font-medium sm:px-3 sm:py-2";
 // of sort links; the explicit roles keep the table, row and cell semantics when the display of the elements changes.
 export function ApplicantTable({ lang, slug, rows, params, selectable }: ApplicantTableProps) {
   const showVacancy = params.job === null;
+  const t = applicantsMessages(lang);
+  const newBadge = applicantsBoardMessages(lang).newBadge;
 
   return (
     <table role="table" className="w-full text-body max-sm:block">
-      <caption className="sr-only">Applicants</caption>
+      <caption className="sr-only">{t.title}</caption>
       <thead role="rowgroup" className="max-sm:block">
         <tr role="row" className="max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 sm:border-b">
           {selectable ? (
             <th role="columnheader" scope="col" className={`${headCell} w-10 max-sm:sr-only`}>
-              <span className="sr-only">Select</span>
+              <span className="sr-only">{t.table.select}</span>
             </th>
           ) : null}
           <th role="columnheader" scope="col" className={`${headCell} max-sm:sr-only`}>
-            Candidate
+            {t.table.candidate}
           </th>
           {showVacancy ? (
             <th role="columnheader" scope="col" className={`${headCell} max-sm:sr-only`}>
-              Vacancy
+              {t.table.vacancy}
             </th>
           ) : null}
-          {sortable.map(({ key, label, sortLabel, vacancyOnly }) => {
+          {sortable(lang).map(({ key, label, sortLabel, vacancyOnly }) => {
             if (vacancyOnly && showVacancy) {
               return (
                 <th key={key} role="columnheader" scope="col" className={`${headCell} max-sm:sr-only`}>
@@ -81,28 +89,28 @@ export function ApplicantTable({ lang, slug, rows, params, selectable }: Applica
           <tr key={row.id} role="row" className="max-sm:grid max-sm:gap-1 max-sm:rounded-xl max-sm:border max-sm:bg-card max-sm:p-4 sm:border-b">
             {selectable ? (
               <td role="cell" className={`${cell} max-sm:items-center`}>
-                <SelectApplicant id={row.id} name={row.candidateName ?? FORMER_CANDIDATE} />
+                <SelectApplicant id={row.id} name={row.candidateName ?? formerCandidate(lang)} />
               </td>
             ) : null}
             <td role="cell" className={`${cell} wrap-anywhere max-sm:flex-wrap max-sm:items-center`}>
-              <TextLink href={applicantPath(lang, slug, row.id)}>{row.candidateName ?? FORMER_CANDIDATE}</TextLink>{" "}
-              {row.status === "applied" ? <NewBadge /> : null}
+              <TextLink href={applicantPath(lang, slug, row.id)}>{row.candidateName ?? formerCandidate(lang)}</TextLink>{" "}
+              {row.status === "applied" ? <NewBadge label={newBadge} /> : null}
             </td>
             {showVacancy ? (
-              <td role="cell" data-label="Vacancy" className={`${cell} wrap-anywhere`}>
+              <td role="cell" data-label={t.table.vacancy} className={`${cell} wrap-anywhere`}>
                 <TextLink href={jobPath(lang, slug, row.jobId)}>{row.jobTitle}</TextLink>
               </td>
             ) : null}
-            <td role="cell" data-label="Stage" className={cell}>
-              {applicationStatusLabels[row.status]}
+            <td role="cell" data-label={t.stage} className={cell}>
+              {applicationStatusLabel(row.status, lang)}
             </td>
-            <td role="cell" data-label="Applied" className={cell}>
-              <time dateTime={row.appliedAt}>{formatShortDate(row.appliedAt)}</time>
+            <td role="cell" data-label={t.applied} className={cell}>
+              <time dateTime={row.appliedAt}>{formatShortDate(row.appliedAt, lang)}</time>
             </td>
-            <td role="cell" data-label="Completeness" className={cell}>
+            <td role="cell" data-label={t.table.completenessShort} className={cell}>
               {row.completeness} %
             </td>
-            <td role="cell" data-label="Documents" className={cell}>
+            <td role="cell" data-label={t.table.documents} className={cell}>
               {row.documents}
             </td>
           </tr>

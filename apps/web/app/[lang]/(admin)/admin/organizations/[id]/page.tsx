@@ -6,8 +6,11 @@ import { OrganizationView } from "@/components/admin/organization-view";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { getOrganization } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { organizationsMessages } from "@/lib/i18n/messages/admin/organizations";
 
-export const metadata: Metadata = { title: "Organisation", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/organizations/[id]">): Promise<Metadata> {
+  return { title: organizationsMessages((await params).lang).organisation, robots: { index: false } };
+}
 
 export default async function OrganizationPage({ params }: PageProps<"/[lang]/admin/organizations/[id]">) {
   const { lang, id } = await params;

@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
+import { requestLang } from "@/lib/i18n/server";
 import { TextLink } from "@/components/forms/text-link";
 import { AuthCard } from "@/components/layout/auth-card";
 
-export const metadata: Metadata = { title: "Page not found" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: siteMessages(await requestLang()).pageNotFound };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const lang = await requestLang();
+  const t = siteMessages(lang);
   return (
-    <AuthCard title="Page not found">
-      <TextLink standalone="flush" href="/">
-        Back to the home page
+    <AuthCard title={t.pageNotFound}>
+      <TextLink standalone="flush" href={`/${lang}`}>
+        {t.backToHome}
       </TextLink>
     </AuthCard>
   );

@@ -9,23 +9,22 @@ import { getOrganizationSlug } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { getAllowance } from "@/lib/dal/team";
 import { requireOrgRole, requireUser } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { orgActionMessages } from "@/lib/i18n/messages/company/org-actions";
+import { orgTeamValidationMessages } from "@/lib/i18n/messages/company/org-team-validation";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { requestLang } from "@/lib/i18n/server";
 import { forgetInvitation } from "@/lib/invitation-cookie";
 import { homePath, mfaPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 import {
-  ALREADY_MEMBER,
-  INVITATION_INVALID,
   inviteInputSchema,
   invitationTokenSchema,
   memberSchema,
   roleChangeSchema,
   slugSchema,
-  TEAM_FAILURE,
-  TEAM_RATE_LIMITED,
-  COMPANY_TYPE_CANNOT_JOIN,
-  WORKER_CANNOT_JOIN,
+  workerCannotJoin,
   type InviteFormInput,
   type MemberRole,
 } from "@/lib/validation/team";
@@ -38,33 +37,24 @@ export type InviteResult = TeamResult & {
   invitation?: { path: string; expiresAt: string };
 };
 
-const REFUSALS: Record<string, string> = {
-  use_transfer_ownership: "The owner cannot be changed here. Transfer ownership instead.",
-  cannot_remove_owner: "The owner cannot be removed. Transfer ownership first.",
-  not_a_member: "This person is no longer a member of the team.",
-  new_owner: "Choose another member of the team as the new owner.",
-  no_pending_transfer: "No ownership transfer is waiting. It may have expired or been cancelled.",
-  organization_suspended: "This organisation is suspended, so its team cannot be changed.",
-};
-
-function membersPath(slug: string): string {
-  return `/${defaultLocale}/org/${slug}/members`;
+function membersPath(lang: Locale, slug: string): string {
+  return `/${lang}/org/${slug}/members`;
 }
 
 // Two-step verification can lapse between loading the page and acting on it; the person is sent to confirm it again.
-function refusal(error: PostgrestError, slug: string): TeamResult {
+function refusal(error: PostgrestError, slug: string, lang: Locale): TeamResult {
   if (error.message === "CHARA_FORBIDDEN" && error.details === "aal2_required") {
-    redirect(mfaPath(defaultLocale, membersPath(slug)));
+    redirect(mfaPath(lang, membersPath(lang, slug)));
   }
-  const known = error.details ? REFUSALS[error.details] : undefined;
+  const known = error.details ? orgActionMessages(lang).teamRefusals[error.details] : undefined;
   if (known) return { message: known };
   console.error("Team action failed", { code: error.code, message: error.message });
-  return { message: TEAM_FAILURE };
+  return { message: errorMessages(lang).genericFailure };
 }
 
 // The team of an employer, or of a recruitment or staffing company while release 2a is on (FR-J1), as the team page.
-async function teamOrganization(slug: string, minRole: MemberRole) {
-  const { organization } = await requireOrgRole(defaultLocale, slug, minRole, { partner: "either" });
+async function teamOrganization(slug: string, minRole: MemberRole, lang: Locale) {
+  const { organization } = await requireOrgRole(lang, slug, minRole, { partner: "either" });
   if (organization.type !== "employer" && !(await isReleased("release_partner_directories"))) notFound();
   return organization;
 }
@@ -72,37 +62,40 @@ async function teamOrganization(slug: string, minRole: MemberRole) {
 async function runTeamAction(
   slug: string,
   minRole: MemberRole,
+  lang: Locale,
   call: (supabase: Supabase, organizationId: string) => PromiseLike<{ error: PostgrestError | null }>,
 ): Promise<TeamResult> {
-  const organization = await teamOrganization(slug, minRole);
+  const organization = await teamOrganization(slug, minRole, lang);
   const { error } = await call(await createClient(), organization.id);
-  if (error) return refusal(error, slug);
-  revalidatePath(membersPath(slug));
+  if (error) return refusal(error, slug, lang);
+  revalidatePath(membersPath(lang, slug));
   refreshAppShell();
   return {};
 }
 
-async function inviteRefusal(error: PostgrestError, slug: string, organizationId: string): Promise<InviteResult> {
+async function inviteRefusal(error: PostgrestError, slug: string, organizationId: string, lang: Locale): Promise<InviteResult> {
   if (error.message === "CHARA_LIMIT_REACHED") {
     const allowance = await getAllowance(organizationId).catch(() => null);
     return { limitReached: { limit: allowance?.limit ?? null } };
   }
-  if (error.message === "CHARA_RATE_LIMITED") return { message: TEAM_RATE_LIMITED };
-  if (error.message === "CHARA_CONFLICT") return { errors: { email: ALREADY_MEMBER } };
+  const t = orgActionMessages(lang);
+  if (error.message === "CHARA_RATE_LIMITED") return { message: t.teamRateLimited };
+  if (error.message === "CHARA_CONFLICT") return { errors: { email: t.alreadyMember } };
   if (error.message === "CHARA_INVALID_INPUT" && error.details === "email") {
-    return { errors: { email: "Enter a valid email address." } };
+    return { errors: { email: errorMessages(lang).invalidEmail } };
   }
-  return refusal(error, slug);
+  return refusal(error, slug, lang);
 }
 
 // The token reaches the browser once, in the path of the link; the database keeps only its hash. The page is not
 // revalidated here: the dialog showing the link lives in a part of the page that the new invitation changes, and it
 // refreshes the page when it is closed.
 export async function inviteMember(input: InviteFormInput & { slug: string }): Promise<InviteResult> {
-  const parsed = inviteInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = inviteInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { slug, email, role } = parsed.data;
-  const organization = await teamOrganization(slug, "admin");
+  const organization = await teamOrganization(slug, "admin", lang);
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("invite_member", {
@@ -110,42 +103,46 @@ export async function inviteMember(input: InviteFormInput & { slug: string }): P
     p_email: email,
     p_role: role,
   });
-  if (error) return inviteRefusal(error, slug, organization.id);
+  if (error) return inviteRefusal(error, slug, organization.id, lang);
   const [{ token, expires_at }] = data;
-  return { invitation: { path: `/${defaultLocale}/invitations/${token}`, expiresAt: expires_at } };
+  return { invitation: { path: `/${lang}/invitations/${token}`, expiresAt: expires_at } };
 }
 
 export async function changeMemberRole(input: { slug: string; userId: string; role: string }): Promise<TeamResult> {
+  const lang = await requestLang();
   const parsed = roleChangeSchema.safeParse(input);
-  if (!parsed.success) return { message: TEAM_FAILURE };
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
   const { slug, userId, role } = parsed.data;
-  return runTeamAction(slug, "admin", (supabase, organizationId) =>
+  return runTeamAction(slug, "admin", lang, (supabase, organizationId) =>
     supabase.rpc("change_member_role", { p_org: organizationId, p_user: userId, p_role: role }),
   );
 }
 
 export async function removeMember(input: { slug: string; userId: string }): Promise<TeamResult> {
+  const lang = await requestLang();
   const parsed = memberSchema.safeParse(input);
-  if (!parsed.success) return { message: TEAM_FAILURE };
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
   const { slug, userId } = parsed.data;
-  return runTeamAction(slug, "admin", (supabase, organizationId) =>
+  return runTeamAction(slug, "admin", lang, (supabase, organizationId) =>
     supabase.rpc("remove_member", { p_org: organizationId, p_user: userId }),
   );
 }
 
 export async function transferOwnership(input: { slug: string; userId: string }): Promise<TeamResult> {
+  const lang = await requestLang();
   const parsed = memberSchema.safeParse(input);
-  if (!parsed.success) return { message: TEAM_FAILURE };
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
   const { slug, userId } = parsed.data;
-  return runTeamAction(slug, "owner", (supabase, organizationId) =>
+  return runTeamAction(slug, "owner", lang, (supabase, organizationId) =>
     supabase.rpc("transfer_ownership", { p_org: organizationId, p_new_owner: userId }),
   );
 }
 
 export async function cancelOwnershipTransfer(slug: string): Promise<TeamResult> {
+  const lang = await requestLang();
   const parsed = slugSchema.safeParse(slug);
-  if (!parsed.success) return { message: TEAM_FAILURE };
-  return runTeamAction(parsed.data, "owner", (supabase, organizationId) =>
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
+  return runTeamAction(parsed.data, "owner", lang, (supabase, organizationId) =>
     supabase.rpc("cancel_ownership_transfer", { p_org: organizationId }),
   );
 }
@@ -153,55 +150,59 @@ export async function cancelOwnershipTransfer(slug: string): Promise<TeamResult>
 // The designated person may be a plain member, who is not held at the two-step page by the page guard; the database
 // asks for aal2 and refusal() then sends them there.
 export async function acceptOwnershipTransfer(slug: string): Promise<TeamResult> {
+  const lang = await requestLang();
   const parsed = slugSchema.safeParse(slug);
-  if (!parsed.success) return { message: TEAM_FAILURE };
-  return runTeamAction(parsed.data, "member", (supabase, organizationId) =>
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
+  return runTeamAction(parsed.data, "member", lang, (supabase, organizationId) =>
     supabase.rpc("accept_ownership_transfer", { p_org: organizationId }),
   );
 }
 
-function invitationRefusal(error: PostgrestError): string {
+function invitationRefusal(error: PostgrestError, lang: Locale): string {
+  const t = orgActionMessages(lang);
   if (error.message === "CHARA_FORBIDDEN" && error.details === "workers_cannot_join_organizations") {
-    return WORKER_CANNOT_JOIN;
+    return workerCannotJoin("employer", lang);
   }
-  if (error.message === "CHARA_FORBIDDEN" && error.details === "email_unconfirmed") {
-    return "Confirm your email address first, then open the invitation link again.";
+  if (error.message === "CHARA_FORBIDDEN" && error.details === "email_unconfirmed") return t.emailUnconfirmed;
+  if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_type_mismatch") {
+    return orgTeamValidationMessages(lang).companyTypeCannotJoin;
   }
-  if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_type_mismatch") return COMPANY_TYPE_CANNOT_JOIN;
   // An invitation to a recruitment or staffing company while release 2a is off is answered as the page shows it.
-  if (error.message === "CHARA_FORBIDDEN" && error.details === "release_off") return INVITATION_INVALID;
-  if (error.message === "CHARA_CONFLICT") return "You are already a member of this team.";
-  if (error.message === "CHARA_INVITATION_INVALID") return INVITATION_INVALID;
+  if (error.message === "CHARA_FORBIDDEN" && error.details === "release_off") return t.invitationInvalid;
+  if (error.message === "CHARA_CONFLICT") return t.alreadyInTeam;
+  if (error.message === "CHARA_INVITATION_INVALID") return t.invitationInvalid;
   console.error("Accept invitation failed", { code: error.code, message: error.message });
-  return TEAM_FAILURE;
+  return errorMessages(lang).genericFailure;
 }
 
 export async function acceptInvitation(token: string): Promise<{ message: string } | undefined> {
-  await requireUser(defaultLocale);
+  const lang = await requestLang();
+  await requireUser(lang);
   const parsed = invitationTokenSchema.safeParse(token);
-  if (!parsed.success) return { message: INVITATION_INVALID };
+  if (!parsed.success) return { message: orgActionMessages(lang).invitationInvalid };
 
   const supabase = await createClient();
   const { data: organizationId, error } = await supabase.rpc("accept_invitation", { p_token: parsed.data });
-  if (error) return { message: invitationRefusal(error) };
-  return joined(organizationId);
+  if (error) return { message: invitationRefusal(error, lang) };
+  return joined(organizationId, lang);
 }
 
 // An invitation listed in the app to a person who already has an account; the database checks it is to their address.
 export async function acceptInvitationById(id: string): Promise<{ message: string } | undefined> {
-  await requireUser(defaultLocale);
+  const lang = await requestLang();
+  await requireUser(lang);
   const parsed = z.uuid().safeParse(id);
-  if (!parsed.success) return { message: INVITATION_INVALID };
+  if (!parsed.success) return { message: orgActionMessages(lang).invitationInvalid };
 
   const supabase = await createClient();
   const { data: organizationId, error } = await supabase.rpc("accept_invitation_by_id", { p_invitation: parsed.data });
-  if (error) return { message: invitationRefusal(error) };
-  return joined(organizationId);
+  if (error) return { message: invitationRefusal(error, lang) };
+  return joined(organizationId, lang);
 }
 
-async function joined(organizationId: string): Promise<never> {
+async function joined(organizationId: string, lang: Locale): Promise<never> {
   await forgetInvitation();
   refreshAppShell();
   const slug = await getOrganizationSlug(organizationId).catch(() => null);
-  redirect(slug ? `/${defaultLocale}/org/${slug}` : homePath(defaultLocale, "company"));
+  redirect(slug ? `/${lang}/org/${slug}` : homePath(lang, "company"));
 }

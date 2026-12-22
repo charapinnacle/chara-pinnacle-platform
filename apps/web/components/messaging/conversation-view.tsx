@@ -11,16 +11,18 @@ import { listConversationConnections, listInvitableVacancies } from "@/lib/dal/c
 import { getConversation, listMessages } from "@/lib/dal/messaging";
 import { getPublicSettings } from "@/lib/dal/settings";
 import { getSubmissionTarget, submissionsReleased } from "@/lib/dal/submissions";
+import { asLocale } from "@/lib/i18n/locale";
+import { messagingInboxMessages } from "@/lib/i18n/messages/network/messaging-inbox";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
 import {
   contextHref,
-  contextLabels,
+  contextLabel,
   contextLinkLabel,
   counterpartLabel,
   readOnlyText,
   type MessagingViewer,
 } from "@/lib/messaging/present";
 import { newSubmissionPath, reportPath } from "@/lib/routes";
-import { WORKERS_NEVER_PAY } from "@/lib/validation/commitment";
 import { parseMessageMaxChars } from "@/lib/validation/messaging";
 
 type ConversationViewProps = {
@@ -40,16 +42,18 @@ type ConversationViewProps = {
 // address, or another organisation's) is not found here. Either side may block it (FR-P3 AC8), and a conversation with a
 // candidate shows the "Workers never pay" notice with a way to report a fee request (FR-P3 AC11, FR-J3).
 export async function ConversationView({ lang, viewer, conversationId, organizationId, organization, breadcrumb }: ConversationViewProps) {
+  const locale = asLocale(lang);
+  const t = messagingInboxMessages(locale);
   const conversation = await getConversation(conversationId);
   if (!conversation || conversation.organizationId !== organizationId) notFound();
   const [messages, settings, connections] = await Promise.all([
     listMessages(conversation.id),
     getPublicSettings(),
-    listConversationConnections(conversation.id),
+    listConversationConnections(conversation.id, locale),
   ]);
-  const counterpart = counterpartLabel(conversation);
+  const counterpart = counterpartLabel(conversation, locale);
   const href = contextHref(lang, viewer, conversation);
-  const closed = conversation.readOnlyReason ? readOnlyText(viewer, conversation.readOnlyReason, conversation.blockedByMe) : null;
+  const closed = conversation.readOnlyReason ? readOnlyText(viewer, conversation.readOnlyReason, locale, conversation.blockedByMe) : null;
   const withWorker = viewer.kind === "worker" || conversation.counterpartKind === "worker";
   // The company's last message on the first page that the reader did not write: what a fee request is reported on.
   const feeRequest = withWorker ? messages.find((message) => message.senderKind === "organization" && !message.mine) : undefined;
@@ -59,13 +63,13 @@ export async function ConversationView({ lang, viewer, conversationId, organizat
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader title={counterpart} breadcrumb={breadcrumb(counterpart)}>
         <p className="text-body text-muted-foreground wrap-anywhere">
-          {contextLabels[conversation.contextType]}
+          {contextLabel(conversation.contextType, locale)}
           {conversation.contextTitle ? `: ${conversation.contextTitle}` : null}
         </p>
         {href ? (
           <p>
             <TextLink standalone href={href}>
-              {contextLinkLabel(viewer, conversation.contextType)}
+              {contextLinkLabel(viewer, conversation.contextType, locale)}
             </TextLink>
           </p>
         ) : null}
@@ -77,7 +81,7 @@ export async function ConversationView({ lang, viewer, conversationId, organizat
             vacancies={actions.vacancies}
           />
         ) : null}
-        {actions.submitHref ? <LinkButton href={actions.submitHref}>Submit candidate</LinkButton> : null}
+        {actions.submitHref ? <LinkButton href={actions.submitHref}>{t.submitCandidate}</LinkButton> : null}
         {conversation.readOnlyReason === null || conversation.blockedByMe ? (
           <BlockControl conversationId={conversation.id} counterpart={counterpart} blockedByMe={conversation.blockedByMe} />
         ) : null}
@@ -94,10 +98,10 @@ export async function ConversationView({ lang, viewer, conversationId, organizat
         notice={
           withWorker ? (
             <Notice tone="info" className="grid gap-1">
-              <p>{WORKERS_NEVER_PAY}.</p>
+              <p>{workforceCommitmentMessages(locale).workersNeverPay}.</p>
               {feeRequest ? (
                 <p>
-                  <TextLink href={reportPath(lang, "message", feeRequest.id, "fee_demanded_from_worker")}>Report a fee request</TextLink>
+                  <TextLink href={reportPath(lang, "message", feeRequest.id, "fee_demanded_from_worker")}>{t.reportFee}</TextLink>
                 </p>
               ) : null}
             </Notice>

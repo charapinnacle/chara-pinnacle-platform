@@ -16,15 +16,14 @@ import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { ListingRemovalNotice } from "@/components/organization/listing-removal-notice";
 import { saveOrganizationGeographies } from "@/lib/actions/geographies";
-import { usageText, type PlanAllowance, type UsagePrompt } from "@/lib/billing/limits";
+import type { PlanAllowance, UsagePrompt } from "@/lib/billing/limits";
 import type { ReferenceItem } from "@/lib/dal/reference";
+import { workforceGeographiesMessages } from "@/lib/i18n/messages/network/workforce-geographies";
+import { workforceOfferLabels } from "@/lib/i18n/messages/network/workforce-offer-labels";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
-import {
-  countryNoun,
-  geographiesSchema,
-  servedQuestion,
-  type GeographiesInput,
-} from "@/lib/validation/geographies";
+import { geographiesSchema, type GeographiesInput } from "@/lib/validation/geographies";
 import type { PartnerType } from "@/lib/validation/sign-up";
 
 type WhereYouServeFormProps = {
@@ -49,7 +48,6 @@ type WhereYouServeFormProps = {
   profilePath?: string;
 };
 
-const FAILURE_TITLE = "Could not save your countries";
 const ids = { sourcesFrom: "geo-sources-from", servesMarket: "geo-serves-market" } as const;
 
 // Where you serve (FR-K1): the country the company is based in comes from the Company step and is only shown; the
@@ -70,37 +68,40 @@ export function WhereYouServeForm({
   profilePath,
 }: WhereYouServeFormProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = workforceGeographiesMessages(lang);
   const [licencePrompts, setLicencePrompts] = useState<string[]>([]);
   const nameOf = (code: string) => countries.find((country) => country.code === code)?.name ?? code;
   const form = useForm<GeographiesInput>({
-    resolver: zodResolver(geographiesSchema(partnerType)),
+    resolver: zodResolver(geographiesSchema(partnerType, lang)),
     defaultValues: defaults,
   });
   const { control, formState, handleSubmit } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: FAILURE_TITLE });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.failureTitle });
+  const srOnly = (chunk: string) => <span className="sr-only">{chunk}</span>;
   const sourcesFrom = useWatch({ control, name: "sourcesFrom" });
   const servesMarket = useWatch({ control, name: "servesMarket" });
   const exceeded = marketsAllowance !== null && servesMarket.length > marketsAllowance.limit ? marketsAllowance : null;
   const countryList = {
     options: toOptions(countries),
-    placeholder: "Type a country",
-    emptyText: "No matching country",
-    noneChosen: "No countries chosen yet.",
-    noun: countryNoun,
+    placeholder: t.countryPlaceholder,
+    emptyText: t.noMatchingCountry,
+    noneChosen: t.noCountries,
+    noun: workforceOfferLabels(lang).countryNoun,
   };
 
   function onSubmit() {
     return submit(
       () => saveOrganizationGeographies(slug, form.getValues(), { onboarding }),
       (result) => {
-        if (result.message) toastError(FAILURE_TITLE, result.message);
+        if (result.message) toastError(t.failureTitle, result.message);
         if (result.saved) {
           const before = formState.defaultValues?.servesMarket ?? [];
           if (profilePath) setLicencePrompts((result.licencePrompts ?? []).filter((code) => !before.includes(code)));
           form.reset(form.getValues());
           // A removed code took its availability listings with it: the counts and the listings are read again.
           if (listingCounts) router.refresh();
-          toast({ title: "Countries saved" });
+          toast({ title: t.saved });
         }
       },
     );
@@ -108,9 +109,9 @@ export function WhereYouServeForm({
 
   const basedInField = (
     <dl className="grid gap-1">
-      <dt className="text-small font-semibold">Where are you based?</dt>
+      <dt className="text-small font-semibold">{t.basedIn}</dt>
       <dd className="text-body">{basedIn}</dd>
-      <dd className="text-small text-muted-foreground">From your company details.</dd>
+      <dd className="text-small text-muted-foreground">{t.fromCompanyDetails}</dd>
     </dl>
   );
   const sourcesField = (
@@ -119,8 +120,8 @@ export function WhereYouServeForm({
       control={control}
       name="sourcesFrom"
       id={ids.sourcesFrom}
-      label="Where do you source workers from?"
-      description="The countries your workers come from."
+      label={t.sourcesQuestion}
+      description={t.sourcesDescription}
       limit={null}
     />
   );
@@ -130,12 +131,8 @@ export function WhereYouServeForm({
       control={control}
       name="servesMarket"
       id={ids.servesMarket}
-      label={servedQuestion[partnerType]}
-      description={
-        partnerType === "staffing_company"
-          ? "The countries where you supply workers to employers."
-          : "The countries where you place workers with employers."
-      }
+      label={t.servedQuestion[partnerType]}
+      description={t.servedDescription[partnerType]}
       limit={marketsPrompt?.limit ?? null}
       limitNotice={
         marketsPrompt === null ? null : (
@@ -155,7 +152,7 @@ export function WhereYouServeForm({
     <form noValidate className="grid gap-8" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} ids={ids} />
       {onboarding ? (
-        <StepCard title="Countries" columns>
+        <StepCard title={t.countriesStep} columns>
           <div className="sm:col-span-2">{basedInField}</div>
           {sourcesField}
           {marketsField}
@@ -170,13 +167,11 @@ export function WhereYouServeForm({
       {exceeded ? (
         <Notice tone="warning" role="status">
           <p className="font-medium">
-            {usageText("markets", partnerType, servesMarket.length, exceeded.limit)} on your{" "}
-            {exceeded.planName ? `${exceeded.planName} plan` : "plan"}.
+            {exceeded.planName
+              ? t.overPlan(servesMarket.length, exceeded.limit, exceeded.planName)
+              : t.overUnnamedPlan(servesMarket.length, exceeded.limit)}
           </p>
-          <p>
-            Plan limits are not enforced yet, so you can save these countries. Once they are, you cannot add a country until
-            you are within your plan. <TextLink href={billingHref}>Compare plans</TextLink>
-          </p>
+          <p>{rich(t.notEnforced, { link: (chunk) => <TextLink href={billingHref}>{chunk}</TextLink> })}</p>
         </Notice>
       ) : null}
       {listingCounts ? (
@@ -191,13 +186,13 @@ export function WhereYouServeForm({
       ) : null}
       <StepActions backHref={backHref}>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : onboarding ? "Continue" : "Save countries"}
+          {formState.isSubmitting ? t.saving : onboarding ? t.continue : t.save}
         </FormButton>
       </StepActions>
       <div role="status" className="grid gap-3 empty:hidden">
         {licencePrompts.map((code) => (
           <Notice key={code} tone="info" className="grid gap-3">
-            <p>{nameOf(code)} requires a licence for responses to job orders. Add your licence now?</p>
+            <p>{t.licencePrompt(nameOf(code))}</p>
             <div className="flex flex-wrap gap-2">
               <FormButton
                 type="button"
@@ -206,14 +201,14 @@ export function WhereYouServeForm({
                   router.push(`${profilePath}?licence=${code}`, { scroll: false });
                 }}
               >
-                Add licence<span className="sr-only"> for {nameOf(code)}</span>
+                {rich(t.addLicence(nameOf(code)), { sr: srOnly })}
               </FormButton>
               <FormButton
                 type="button"
                 variant="secondary"
                 onClick={() => setLicencePrompts((codes) => codes.filter((item) => item !== code))}
               >
-                Later<span className="sr-only">, the licence for {nameOf(code)}</span>
+                {rich(t.later(nameOf(code)), { sr: srOnly })}
               </FormButton>
             </div>
           </Notice>

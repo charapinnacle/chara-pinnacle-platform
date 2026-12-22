@@ -5,6 +5,7 @@ const signMock = vi.fn();
 const fromMock = vi.fn(() => ({ createSignedUploadUrl: signMock }));
 const requireUserMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal/session", () => ({ requireUser: requireUserMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock, storage: { from: fromMock } }) }));

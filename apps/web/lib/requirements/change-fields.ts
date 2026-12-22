@@ -39,10 +39,12 @@ export function changeFields(value: unknown): RequirementChangeField[] {
 }
 
 // "Number of workers", "Number of workers and Occupations", "Title, Number of workers and Occupations"; undefined when
-// no known field is named.
-export function changedFieldsText(value: unknown): string | undefined {
-  const labels = changeFields(value).map((field) => requirementChangeFieldLabels[field]);
-  if (labels.length === 0) return undefined;
-  if (labels.length === 1) return labels[0];
-  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+// no known field is named. Another language passes its names and its Intl locale (changedFieldsIn in versions.ts).
+export function changedFieldsText(
+  value: unknown,
+  labels: Readonly<Record<RequirementChangeField, string>> = requirementChangeFieldLabels,
+  locale = "en-GB",
+): string | undefined {
+  const names = changeFields(value).map((field) => labels[field]);
+  return names.length === 0 ? undefined : new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
 }

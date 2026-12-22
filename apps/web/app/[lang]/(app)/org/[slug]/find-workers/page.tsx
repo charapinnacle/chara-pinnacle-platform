@@ -19,12 +19,17 @@ import { isReleased } from "@/lib/dal/release";
 import { getRequirement } from "@/lib/dal/requirements";
 import { getCurrentUser, requireOrgRole } from "@/lib/dal/session";
 import { findWorkersQuery, parseFindWorkersParams } from "@/lib/find-workers/search-params";
-import { findWorkersCopy } from "@/lib/partners/ranking";
+import { asLocale } from "@/lib/i18n/locale";
+import { findWorkersMessages } from "@/lib/i18n/messages/network/find-workers";
+import { partnersRankingMessages } from "@/lib/i18n/messages/public/partners-ranking";
+import { rich } from "@/lib/i18n/rich";
 import { billingPath, requirementPath } from "@/lib/routes";
 import { WorkerTabs } from "@/components/layout/section-tabs";
 
 // No worker is named in the title or anywhere in the metadata (NFR-S9).
-export const metadata: Metadata = { title: "Find workers", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/find-workers">): Promise<Metadata> {
+  return { title: findWorkersMessages((await params).lang).title, robots: { index: false } };
+}
 
 const toRecord = (items: readonly { code: string; name: string }[]) => Object.fromEntries(items.map(({ code, name }) => [code, name]));
 
@@ -33,20 +38,22 @@ const toRecord = (items: readonly { code: string; name: string }[]) => Object.fr
 // of an organisation on a paid plan searches; what each card shows is decided by search_workers alone (the pseudonymous
 // card, never a name, photo, contact detail or document, NFR-S9), and the plan decides the filters, never the order.
 export default async function FindWorkersPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/find-workers">) {
-  const [{ lang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = findWorkersMessages(lang);
   const [released, directories] = await Promise.all([isReleased("release_find_workers"), isReleased("release_partner_directories")]);
   // A visitor is not sent to sign in: the page does not exist for anyone outside the organisation (FR-Q2 AC11).
   if (!released || !(await getCurrentUser())) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: "either" });
-  if (organization.suspended) return <SuspendedOrganization title="Find workers" subject="Find Workers" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.title} subject="worker search" />;
   const canManage = organization.role !== "member";
-  const { filters, errors } = parseFindWorkersParams(rawParams);
+  const { filters, errors } = parseFindWorkersParams(rawParams, lang);
   const [access, occupations, industries, countries, languages, requirement, vacancies] = await Promise.all([
     getWorkerSearchAccess(organization.id),
     getOccupations(),
-    getIndustries(),
-    getCountries(),
-    getLanguages(),
+    getIndustries(lang),
+    getCountries(lang),
+    getLanguages(lang),
     filters.requirement && organization.type === "employer" ? getRequirement(organization.id, filters.requirement) : null,
     organization.type === "employer" ? listOpenVacancies(organization.id) : [],
   ]);
@@ -72,13 +79,10 @@ export default async function FindWorkersPage({ params, searchParams }: PageProp
 
   return (
     <div className="grid w-full gap-section">
-      <PageHeader title="Find workers" breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Find workers" }]} />}>
-        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Workers who chose to be found by companies. Cards show what a worker does, where they live and want to work, and when
-          they are available, never their name, photo or contact details.
-        </p>
+      <PageHeader title={t.title} breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.title }]} />}>
+        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.intro}</p>
         {directories ? (
-          <HowOrdered title="How results are ordered" paragraphs={[findWorkersCopy.score, findWorkersCopy.updated, findWorkersCopy.never]} />
+          <HowOrdered title={t.howOrdered} paragraphs={[partnersRankingMessages(lang).findWorkers.score, partnersRankingMessages(lang).findWorkers.updated, partnersRankingMessages(lang).findWorkers.never]} />
         ) : null}
       </PageHeader>
       <WorkerTabs lang={lang} slug={slug} current="find-workers" />
@@ -90,15 +94,15 @@ export default async function FindWorkersPage({ params, searchParams }: PageProp
           {forRequirement ? (
             <Notice tone="info">
               <p>
-                Searching for the requirement{" "}
-                <TextLink href={requirementPath(lang, slug, forRequirement.id)}>{forRequirement.title}</TextLink>. Cards you save are kept
-                with it.
+                {rich(t.searchingForRequirement(forRequirement.title), {
+                  link: (chunk) => <TextLink href={requirementPath(lang, slug, forRequirement.id)}>{chunk}</TextLink>,
+                })}
               </p>
             </Notice>
           ) : null}
           {ignored.length > 0 ? (
             <Notice tone="warning" role="alert">
-              <p className="font-semibold">Some filters were ignored</p>
+              <p className="font-semibold">{t.someFiltersIgnored}</p>
               <ul className="list-disc ps-5">
                 {ignored.map((message) => (
                   <li key={message}>{message}</li>

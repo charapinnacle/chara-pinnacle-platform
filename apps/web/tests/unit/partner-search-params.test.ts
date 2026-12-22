@@ -12,7 +12,7 @@ import {
 
 const CURSOR = "2|2026-10-07T10:00:00.123456Z|6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11";
 
-const parse = (params: Record<string, string | string[]>) => parsePartnerSearchParams(params);
+const parse = (params: Record<string, string | string[]>) => parsePartnerSearchParams(params, "recruitment", "en");
 
 // FR-L1 AC7: the pure function that turns URL parameters into partner filters and back.
 describe("parsePartnerSearchParams", () => {
@@ -100,7 +100,7 @@ describe("parsePartnerSearchParams", () => {
 
 describe("the partner search form", () => {
   it("turns its values into the filters of the address, empty values left out", () => {
-    const values = partnerSearchFormSchema.parse({
+    const values = partnerSearchFormSchema("en").parse({
       destination: "de",
       occupation: "7212",
       based_in: "",
@@ -140,7 +140,7 @@ describe("the partner search form", () => {
   });
 });
 
-const parseStaffing = (params: Record<string, string>) => parsePartnerSearchParams(params, "staffing");
+const parseStaffing = (params: Record<string, string>) => parsePartnerSearchParams(params, "staffing", "en");
 
 // FR-L2 AC9: the staffing filters of the same parser.
 describe("the staffing directory parameters", () => {

@@ -1,4 +1,8 @@
+"use client";
+
 import { Skeleton } from "@/components/ui/skeleton";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 // A light band passes over the grey block instead of the pulse; it stops under prefers-reduced-motion.
@@ -7,7 +11,7 @@ export const shimmerClassName =
 
 export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading" className="grid gap-3">
+    <div role="status" aria-busy="true" aria-label={siteMessages(useLang()).loading} className="grid gap-3">
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} aria-hidden className={cn("h-16 w-full rounded-xl", shimmerClassName)} />
       ))}

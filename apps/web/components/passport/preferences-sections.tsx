@@ -13,20 +13,21 @@ import {
 } from "@/lib/actions/passport";
 import type { Passport } from "@/lib/dal/passport";
 import type { ReferenceItem } from "@/lib/dal/reference";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
+import { passportSectionsMessages } from "@/lib/i18n/messages/worker/passport-sections";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
-import { employmentTypeLabels } from "@/lib/validation/job";
-import {
-  employmentTypeOptions,
-  preferredEmploymentTypeFormSchema,
-  preferredIndustrySchema,
-} from "@/lib/validation/passport-extensions";
+import { employmentTypeOptionsIn } from "@/lib/validation/job";
+import { preferredEmploymentTypeFormSchema, preferredIndustrySchema } from "@/lib/validation/passport-extensions";
 
 type PreferredIndustriesSectionProps = { selected: string[]; industries: ReferenceItem[]; max: number };
 
 export function PreferredIndustriesSection({ selected, industries, max }: PreferredIndustriesSectionProps) {
-  const { form, onSubmit } = usePassportForm(preferredIndustrySchema, { industry: "" }, addPreferredIndustry, {
-    failureTitle: "Could not add the industry",
-    saved: "Industry added",
+  const lang = useLang();
+  const t = passportSectionsMessages(lang).industries;
+  const { form, onSubmit } = usePassportForm(preferredIndustrySchema(lang), { industry: "" }, addPreferredIndustry, {
+    failureTitle: t.failed,
+    saved: t.added,
     resetOnSuccess: true,
   });
   const nameOf = (code: string) => industries.find((industry) => industry.code === code)?.name ?? code;
@@ -34,11 +35,11 @@ export function PreferredIndustriesSection({ selected, industries, max }: Prefer
   return (
     <div className="grid gap-5">
       {selected.length === 0 ? (
-        <p className="text-body text-muted-foreground">No preferred industries yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
-        <ul className="grid gap-2" aria-label="Preferred industries">
+        <ul className="grid gap-2" aria-label={t.list}>
           {selected.map((code) => (
-            <ListRow key={code} name={nameOf(code)} removed="Industry removed" remove={() => removePreferredIndustry(code)}>
+            <ListRow key={code} name={nameOf(code)} removed={t.removed} remove={() => removePreferredIndustry(code)}>
               {nameOf(code)}
             </ListRow>
           ))}
@@ -48,13 +49,13 @@ export function PreferredIndustriesSection({ selected, industries, max }: Prefer
         <ComboboxField
           control={form.control}
           name="industry"
-          label="Preferred industry"
-          description={`Add the industries you would like to work in, one at a time, up to ${max}.`}
-          placeholder="Choose an industry"
+          label={t.label}
+          description={t.hint(max)}
+          placeholder={t.placeholder}
           options={toOptions(industries.filter(({ code }) => !selected.includes(code)))}
         />
         <FormButton type="submit" variant="secondary" busy={form.formState.isSubmitting}>
-          Add industry
+          {t.add}
         </FormButton>
       </form>
     </div>
@@ -64,27 +65,30 @@ export function PreferredIndustriesSection({ selected, industries, max }: Prefer
 type PreferredEmploymentTypesSectionProps = { selected: Passport["preferredEmploymentTypes"] };
 
 export function PreferredEmploymentTypesSection({ selected }: PreferredEmploymentTypesSectionProps) {
+  const lang = useLang();
+  const t = passportSectionsMessages(lang).employmentTypes;
+  const labels = jobFieldMessages(lang).employmentTypes;
   const { form, onSubmit } = usePassportForm(
-    preferredEmploymentTypeFormSchema,
+    preferredEmploymentTypeFormSchema(lang),
     { employmentType: "" },
     addPreferredEmploymentType,
-    { failureTitle: "Could not add the employment type", saved: "Employment type added", resetOnSuccess: true },
+    { failureTitle: t.failed, saved: t.added, resetOnSuccess: true },
   );
 
   return (
     <div className="grid gap-5">
       {selected.length === 0 ? (
-        <p className="text-body text-muted-foreground">No preferred employment types yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
-        <ul className="grid gap-2" aria-label="Preferred employment types">
+        <ul className="grid gap-2" aria-label={t.list}>
           {selected.map((type) => (
             <ListRow
               key={type}
-              name={employmentTypeLabels[type]}
-              removed="Employment type removed"
+              name={labels[type]}
+              removed={t.removed}
               remove={() => removePreferredEmploymentType(type)}
             >
-              {employmentTypeLabels[type]}
+              {labels[type]}
             </ListRow>
           ))}
         </ul>
@@ -93,12 +97,12 @@ export function PreferredEmploymentTypesSection({ selected }: PreferredEmploymen
         <SelectField
           control={form.control}
           name="employmentType"
-          label="Preferred employment type"
-          placeholder="Choose an employment type"
-          options={employmentTypeOptions.filter(({ value }) => !selected.includes(value))}
+          label={t.label}
+          placeholder={t.placeholder}
+          options={employmentTypeOptionsIn(lang).filter(({ value }) => !selected.includes(value))}
         />
         <FormButton type="submit" variant="secondary" busy={form.formState.isSubmitting}>
-          Add employment type
+          {t.add}
         </FormButton>
       </form>
     </div>

@@ -69,7 +69,7 @@ describe("the relative time beside a date (UX-03)", () => {
     ["2025-09-10T12:00:00.000Z", "last year"],
     ["2026-10-12T12:00:00.000Z", "in 2 days"],
   ])("%s is %s", (iso, text) => {
-    expect(formatRelative(iso, now)).toBe(text);
+    expect(formatRelative(iso, now, "en")).toBe(text);
   });
 });
 
@@ -80,7 +80,7 @@ describe("a figure of a dashboard", () => {
     [45210, "45,210"],
     [1234567, "1,234,567"],
   ])("%d is shown as %s", (count, text) => {
-    expect(formatCount(count)).toBe(text);
+    expect(formatCount(count, "en")).toBe(text);
   });
 });
 

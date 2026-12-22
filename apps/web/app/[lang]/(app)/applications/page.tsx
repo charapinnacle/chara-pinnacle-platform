@@ -9,22 +9,29 @@ import { Card } from "@/components/layout/card";
 import { LinkButton } from "@/components/layout/link-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { TrackerSubmissions } from "@/components/submissions/tracker-submissions";
-import { applicationStatusLabels, applicationStatusTones } from "@/lib/applications/presentation";
+import { applicationStatusLabel, applicationStatusTones } from "@/lib/applications/presentation";
 import { logTrackerView } from "@/lib/applications/tracker-log";
 import { listMyApplications } from "@/lib/dal/applications";
 import { requireCandidate } from "@/lib/dal/session";
 import { isReleased } from "@/lib/dal/release";
 import { listMySubmissions } from "@/lib/dal/submissions";
 import { formatShortDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { applicationsMessages } from "@/lib/i18n/messages/worker/applications";
+import { rich } from "@/lib/i18n/rich";
 import { applicationPath, applicationsPath } from "@/lib/routes";
 import { parseApplicationListParams } from "@/lib/validation/application";
 
-export const metadata: Metadata = { title: "My applications", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/applications">): Promise<Metadata> {
+  return { title: applicationsMessages((await params).lang).list.title, robots: { index: false } };
+}
 
 // The journey tracker: the candidate's applications and, while candidate submissions are released, the submissions the
 // candidate approved, each named by the partner that proposed it (FR-O5 AC9).
 export default async function ApplicationsPage({ params, searchParams }: PageProps<"/[lang]/applications">) {
-  const { lang } = await params;
+  const { lang: raw } = await params;
+  const lang = asLocale(raw);
+  const t = applicationsMessages(lang).list;
   await requireCandidate(lang);
 
   const { stage, page } = parseApplicationListParams(await searchParams);
@@ -39,28 +46,24 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
 
   return (
     <div className="grid w-full gap-section">
-      <PageHeader title="My applications" description="The vacancies you applied to, with the latest change first." />
+      <PageHeader title={t.title} description={t.description} />
       {firstUse ? null : <StageFilter basePath={applicationsPath(lang)} stage={stage} />}
       {applications.length === 0 ? (
         firstUse ? (
-          <EmptyState
-            icon={FileText}
-            title="You have not applied to any vacancy yet"
-            description="Applications you send appear here with their stage."
-          >
-            <LinkButton href={`/${lang}/jobs`}>Find vacancies</LinkButton>
+          <EmptyState icon={FileText} title={t.emptyTitle} description={t.emptyDescription}>
+            <LinkButton href={`/${lang}/jobs`}>{t.findVacancies}</LinkButton>
           </EmptyState>
         ) : page > 1 ? (
-          <EmptyState icon={FileText} title="No more applications on this page">
+          <EmptyState icon={FileText} title={t.noMoreOnPage}>
             <TextLink standalone href={applicationsPath(lang, { stage })}>
-              Back to the first page
+              {t.backToFirstPage}
             </TextLink>
           </EmptyState>
         ) : (
-          <EmptyState icon={FileText} title="No applications in this stage">
+          <EmptyState icon={FileText} title={t.noneInStage}>
             <form action={applicationsPath(lang)}>
               <FormButton type="submit" variant="secondary" className="w-auto">
-                Clear filter
+                {t.clearFilter}
               </FormButton>
             </form>
           </EmptyState>
@@ -80,27 +83,32 @@ export default async function ApplicationsPage({ params, searchParams }: PagePro
                 </div>
                 <div className="grid gap-1.5 sm:justify-items-end">
                   <p>
-                    <StatusBadge status={applicationStatusTones[application.status]}>{applicationStatusLabels[application.status]}</StatusBadge>
+                    <StatusBadge status={applicationStatusTones[application.status]}>{applicationStatusLabel(application.status, lang)}</StatusBadge>
                   </p>
                   <p className="text-small text-muted-foreground">
-                    Applied <time dateTime={application.appliedAt}>{formatShortDate(application.appliedAt)}</time>
-                    {" · "}Last update <time dateTime={application.lastEventAt}>{formatShortDate(application.lastEventAt)}</time>
+                    {rich(t.appliedOn(formatShortDate(application.appliedAt, lang)), {
+                      time: (chunk) => <time dateTime={application.appliedAt}>{chunk}</time>,
+                    })}
+                    {" · "}
+                    {rich(t.lastUpdate(formatShortDate(application.lastEventAt, lang)), {
+                      time: (chunk) => <time dateTime={application.lastEventAt}>{chunk}</time>,
+                    })}
                   </p>
                 </div>
               </Card>
             ))}
           </ul>
           {page > 1 || hasNext ? (
-            <nav aria-label="Pagination" className="flex flex-wrap items-center gap-x-6">
+            <nav aria-label={t.pagination} className="flex flex-wrap items-center gap-x-6">
               {page > 1 ? (
                 <TextLink standalone rel="prev" href={applicationsPath(lang, { stage, page: page - 1 })}>
-                  Previous page
+                  {t.previousPage}
                 </TextLink>
               ) : null}
-              <span className="text-body text-muted-foreground">Page {page}</span>
+              <span className="text-body text-muted-foreground">{t.page(page)}</span>
               {hasNext ? (
                 <TextLink standalone rel="next" href={applicationsPath(lang, { stage, page: page + 1 })}>
-                  Next page
+                  {t.nextPage}
                 </TextLink>
               ) : null}
             </nav>

@@ -9,10 +9,14 @@ import { listMyAppeals } from "@/lib/dal/appeals";
 import { isReleased } from "@/lib/dal/release";
 import { requireUser } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { appealMessages } from "@/lib/i18n/messages/moderation/appeals";
 import { appealPath, appealsPath, mfaPath } from "@/lib/routes";
-import { appealableDecisionLabel, appealTargetLabels, idParam } from "@/lib/validation/appeal";
+import { appealableDecisionLabel, idParam } from "@/lib/validation/appeal";
 
-export const metadata: Metadata = { title: "Moderation decision", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/appeals/[id]">): Promise<Metadata> {
+  return { title: appealMessages((await params).lang).detailTitle, robots: { index: false } };
+}
 
 // One moderation decision on an organisation of the user, or on a message the user sent as a candidate (V73), with its
 // statement of reasons and its appeal (FR-S1 AC12, DSA Art. 17 and 20): the notices of the decision link here. An owner
@@ -29,26 +33,29 @@ export default async function AppealPage({ params }: PageProps<"/[lang]/appeals/
   if (!decision) notFound();
   if (decision.canAppeal && decision.organizationId && user.aal !== "aal2") redirect(mfaPath(lang, appealPath(lang, decisionId)));
 
-  const label = appealableDecisionLabel(decision.action, decision.targetType);
+  const locale = asLocale(lang);
+  const t = appealMessages(locale);
+  const targets: Record<string, string> = t.targets;
+  const label = appealableDecisionLabel(decision.action, decision.targetType, locale);
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
         title={label}
         description={decision.title}
-        breadcrumb={<Breadcrumbs items={[{ label: "Moderation decisions", href: appealsPath(lang) }, { label }]} />}
+        breadcrumb={<Breadcrumbs items={[{ label: t.listTitle, href: appealsPath(lang) }, { label }]} />}
       />
-      <Section id="decision" title="The decision">
+      <Section id="decision" title={t.theDecision}>
         <DetailList
           items={[
-            { label: appealTargetLabels[decision.targetType] ?? "About", value: decision.title },
-            ...(decision.organizationName ? [{ label: "Organisation", value: decision.organizationName }] : []),
-            { label: "Decided on", value: formatDate(decision.decidedAt) },
-            { label: "Statement of reasons", value: <p className="whitespace-pre-line wrap-anywhere">{decision.reasons}</p> },
+            { label: targets[decision.targetType] ?? t.about, value: decision.title },
+            ...(decision.organizationName ? [{ label: t.organisation, value: decision.organizationName }] : []),
+            { label: t.decidedOnLabel, value: formatDate(decision.decidedAt, locale) },
+            { label: t.statementOfReasons, value: <p className="whitespace-pre-line wrap-anywhere">{decision.reasons}</p> },
           ]}
         />
       </Section>
-      <Section id="appeal" title="Appeal">
-        <AppealState decision={decision} />
+      <Section id="appeal" title={t.appeal}>
+        <AppealState decision={decision} lang={locale} />
       </Section>
     </div>
   );

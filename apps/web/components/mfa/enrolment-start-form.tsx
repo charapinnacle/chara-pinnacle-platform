@@ -10,25 +10,26 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { EnrolmentForm } from "@/components/mfa/enrolment-form";
 import { startFactorEnrolment } from "@/lib/actions/mfa";
 import type { Enrolment } from "@/lib/dal/mfa";
-import {
-  BACKUP_FACTOR_NAME,
-  enrolmentStartSchema,
-  FIRST_FACTOR_NAME,
-  type EnrolmentStartInput,
-} from "@/lib/validation/mfa";
+import { mfaMessages } from "@/lib/i18n/messages/auth/mfa";
+import { authErrorMessages } from "@/lib/i18n/messages/auth/validation";
+import { useLang } from "@/lib/i18n/use-lang";
+import { enrolmentStartSchema, type EnrolmentStartInput } from "@/lib/validation/mfa";
 
 type EnrolmentStartFormProps = { first?: boolean; next?: string };
 
 // Auth creates the factor and its secret when the form is submitted, never when the page renders, so a reload or a
 // crawler cannot replace the secret of a QR code the user has already scanned.
 export function EnrolmentStartForm({ first = false, next }: EnrolmentStartFormProps) {
+  const lang = useLang();
+  const t = mfaMessages(lang);
+  const names = authErrorMessages(lang);
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const form = useForm<EnrolmentStartInput>({
-    resolver: zodResolver(enrolmentStartSchema),
-    defaultValues: { name: first ? FIRST_FACTOR_NAME : BACKUP_FACTOR_NAME },
+    resolver: zodResolver(enrolmentStartSchema(lang)),
+    defaultValues: { name: first ? names.firstFactorName : names.backupFactorName },
   });
   const { control, formState, handleSubmit } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: "Could not start the setup" });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.couldNotStart });
   const serverMessage = formState.errors.root?.server?.message;
 
   if (enrolment) return <EnrolmentForm enrolment={enrolment} next={next} />;
@@ -50,22 +51,19 @@ export function EnrolmentStartForm({ first = false, next }: EnrolmentStartFormPr
         </Notice>
       ) : null}
       {first ? (
-        <p className="text-body leading-relaxed text-pretty">
-          You scan a QR code with a free authenticator app, such as Google Authenticator, Microsoft Authenticator or the
-          Passwords app on iPhone, then enter the code it shows. You never need to pay for one.
-        </p>
+        <p className="text-body leading-relaxed text-pretty">{t.firstIntro}</p>
       ) : (
         <InputField
           control={control}
           name="name"
           id="mfa-backup-name"
-          label="Device name"
-          description="Up to 32 characters, for example the name of your second phone."
+          label={t.deviceName}
+          description={t.deviceNameDescription}
           autoComplete="off"
         />
       )}
       <FormButton fullWidth type="submit" variant={first ? "primary" : "secondary"} busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Starting..." : first ? "Show the QR code" : "Add a backup device"}
+        {formState.isSubmitting ? t.starting : first ? t.showQr : t.addBackup}
       </FormButton>
     </form>
   );

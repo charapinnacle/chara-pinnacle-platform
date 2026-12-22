@@ -9,6 +9,7 @@ const releasedMock = vi.hoisted(() => vi.fn());
 const threadMessages = vi.hoisted(() => ({ current: [] as unknown[] }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/settings", () => ({ getPublicSettings: settingsMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: async () => ({ id: "user-1", accountKind: "company" }) }));
@@ -173,8 +174,8 @@ describe("blocking a conversation (FR-P3 AC8)", () => {
   });
 
   it("names the blocker only to the blocker", () => {
-    expect(readOnlyText({ kind: "worker" }, "blocked", true).title).toBe("You blocked this conversation");
-    const other = readOnlyText({ kind: "employer", slug: "acme" }, "blocked");
+    expect(readOnlyText({ kind: "worker" }, "blocked", "en", true).title).toBe("You blocked this conversation");
+    const other = readOnlyText({ kind: "employer", slug: "acme" }, "blocked", "en");
     expect(other.title).toBe("This conversation is closed for new messages");
     expect(`${other.title} ${other.next}`).not.toMatch(/candidate|employer|blocked by/i);
   });
@@ -216,9 +217,9 @@ describe("reporting a message and the Workers never pay notice (FR-P3 AC6, AC11)
     const html = renderToStaticMarkup(
       <ConversationThread lang="en" organization={null} conversationId={CONVERSATION} counterpart="Acme Bau" initialMessages={[]} maxChars={4000} />,
     );
-    expect(html.match(/>Report<span/g)).toHaveLength(1);
+    expect(html.match(/<span aria-hidden="true">Report<\/span>/g)).toHaveLength(1);
     expect(html).toContain(`href="/en/report?type=message&amp;message=${MESSAGE}&amp;back=%2Fen%2Forg%2Facme%2Fmessages%2Fc"`);
-    expect(html).toContain("the message of Mia Member, Acme Bau");
+    expect(html).toContain("Report the message of Mia Member, Acme Bau");
   });
 
   it("shows the notice and the fee report on the company's last message in a conversation with a candidate", async () => {

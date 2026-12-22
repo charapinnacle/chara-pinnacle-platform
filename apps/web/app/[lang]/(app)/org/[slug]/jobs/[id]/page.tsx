@@ -11,17 +11,26 @@ import { organizationCrumb } from "@/lib/app/navigation";
 import { vacancyDecisionId } from "@/lib/dal/appeals";
 import { countApplicationsInProgress, getJob } from "@/lib/dal/hiring";
 import { requireOrgRole } from "@/lib/dal/session";
-import { CITY_BEFORE_PUBLISHING, CITY_PLACEHOLDER, isEditable, STALE_OPEN_TEXT, statusActions } from "@/lib/jobs/lifecycle";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobPagesMessages } from "@/lib/i18n/messages/company/jobs-pages";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { rich } from "@/lib/i18n/rich";
+import { CITY_PLACEHOLDER, cityBeforePublishing, isEditable, jobStatusActions, staleOpenText } from "@/lib/jobs/lifecycle";
 import { appealPath, applicantsPath, billingPath, jobPath, jobsPath } from "@/lib/routes";
 import { jobDateText, jobStatusText } from "@/lib/jobs/presentation";
 import { jobIdSchema } from "@/lib/validation/job";
 
-export const metadata: Metadata = { title: "Vacancy", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/jobs/[id]">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: jobPagesMessages(lang).vacancy, robots: { index: false } };
+}
 
 export default async function JobPage({ params }: PageProps<"/[lang]/org/[slug]/jobs/[id]">) {
-  const { lang, slug, id } = await params;
+  const { lang: pageLang, slug, id } = await params;
+  const lang = asLocale(pageLang);
+  const t = jobPagesMessages(lang);
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true });
-  if (organization.suspended) return <SuspendedOrganization title="Vacancy" subject="vacancies" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.vacancy} subject="vacancies" />;
   const parsedId = jobIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const job = await getJob(organization.id, parsedId.data);
@@ -29,7 +38,7 @@ export default async function JobPage({ params }: PageProps<"/[lang]/org/[slug]/
   const manager = organization.role !== "member";
   // Only the Close and Mark as filled dialogs show the count, so it is read only when one of them is offered.
   const inProgress =
-    manager && statusActions[job.status].some((action) => action.confirm)
+    manager && jobStatusActions(lang)[job.status].some((action) => action.confirm)
       ? await countApplicationsInProgress(job.id)
       : 0;
   const applicantsHref = applicantsPath(lang, slug, { job: job.id });
@@ -38,33 +47,32 @@ export default async function JobPage({ params }: PageProps<"/[lang]/org/[slug]/
   return (
     <div className="grid w-full max-w-3xl gap-page">
       <Breadcrumbs
-        items={[organizationCrumb(lang, organization), { label: "Vacancies", href: jobsPath(lang, slug) }, { label: job.title }]}
+        items={[organizationCrumb(lang, organization), { label: t.vacancies, href: jobsPath(lang, slug) }, { label: job.title }]}
       />
       <Notice tone="info" role="status">
-        {jobStatusText(job.status, job.moderationState)}
-        {job.staleOpen ? ` · ${STALE_OPEN_TEXT}` : ""}
-        {` · ${jobDateText(job)}`}
+        {jobStatusText(job.status, job.moderationState, lang)}
+        {job.staleOpen ? ` · ${staleOpenText(lang)}` : ""}
+        {` · ${jobDateText(job, lang)}`}
       </Notice>
       {job.moderationState === "hidden" ? (
         <Notice tone="info" role="status">
-          Our moderators hid this vacancy, so it is not public. The owner and the administrators were emailed the reasons.{" "}
+          {t.hidden}{" "}
           {decisionId === null ? (
-            <>
-              To appeal, follow the route on the{" "}
-              <LegalLink slug={COMPLAINTS_SLUG} newTabLabel="(opens in a new tab)">
-                Complaints and Dispute Process
-              </LegalLink>{" "}
-              page.
-            </>
+            rich(t.appealRoute, {
+              link: (chunk) => (
+                <LegalLink lang={lang} slug={COMPLAINTS_SLUG} newTabLabel={formsMessages(lang).opensInNewTab}>
+                  {chunk}
+                </LegalLink>
+              ),
+            })
           ) : (
-            <TextLink href={appealPath(lang, decisionId)}>See the decision and appeal</TextLink>
+            <TextLink href={appealPath(lang, decisionId)}>{t.seeDecision}</TextLink>
           )}
         </Notice>
       ) : null}
       {manager && job.status === "draft" && job.city === CITY_PLACEHOLDER ? (
         <Notice tone="warning" role="status">
-          {CITY_BEFORE_PUBLISHING}{" "}
-          <TextLink href={`${jobPath(lang, slug, job.id)}/edit`}>Edit the vacancy</TextLink>
+          {cityBeforePublishing(lang)} <TextLink href={`${jobPath(lang, slug, job.id)}/edit`}>{t.editTheVacancy}</TextLink>
         </Notice>
       ) : null}
       {manager ? (
@@ -77,18 +85,18 @@ export default async function JobPage({ params }: PageProps<"/[lang]/org/[slug]/
           applicantsHref={applicantsHref}
         />
       ) : null}
-      <VacancyView job={job} />
+      <VacancyView job={job} lang={lang} />
       <div className="flex flex-wrap gap-3">
         {manager && isEditable(job.status) ? (
           <LinkButton href={`${jobPath(lang, slug, job.id)}/edit`} variant="secondary" size="default">
-            Edit vacancy
+            {t.editVacancy}
           </LinkButton>
         ) : null}
         <LinkButton href={applicantsHref} variant="secondary" size="default">
-          Applicants
+          {t.applicants}
         </LinkButton>
         <LinkButton href={`${jobPath(lang, slug, job.id)}/preview`} variant="secondary" size="default">
-          Preview as candidates see it
+          {t.previewAsCandidates}
         </LinkButton>
       </div>
     </div>

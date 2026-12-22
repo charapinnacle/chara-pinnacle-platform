@@ -3,6 +3,8 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import { Checkbox } from "@/components/forms/checkbox";
 import type { ApplicantRow } from "@/lib/dal/applicant-list";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export type SelectableRow = { id: string; name: string; status: ApplicantRow["status"] };
 
@@ -45,11 +47,12 @@ export function useBulkSelection(): Selection | null {
 
 export function SelectApplicant({ id, name }: { id: string; name: string }) {
   const selection = useBulkSelection();
+  const t = applicantsBoardMessages(useLang());
   if (!selection) return null;
   return (
     <label className="-m-2 grid cursor-pointer place-items-center p-2">
       <Checkbox
-        aria-label={`Select ${name}`}
+        aria-label={t.select(name)}
         checked={selection.isSelected(id)}
         onChange={(event) => selection.toggle(id, event.target.checked)}
       />

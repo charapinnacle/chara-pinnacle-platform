@@ -46,11 +46,11 @@ test.describe("team membership: invitations", () => {
     expect(invitation).toMatchObject({ email, role: "member", accepted_at: null, invited_by: team.owner.id });
     await expect(shown.getByText("Member", { exact: true })).toBeVisible();
     await expect(shown.getByText("Expires on")).toBeVisible();
-    await expect(shown.getByText(formatDate(invitation.expires_at))).toBeVisible();
+    await expect(shown.getByText(formatDate(invitation.expires_at, "en"))).toBeVisible();
     await shown.getByRole("button", { name: "Done" }).click();
 
     await page.reload();
-    await expect(page.getByText(`Pending, expires on ${formatDate(invitation.expires_at)}`)).toBeVisible();
+    await expect(page.getByText(`Pending, expires on ${formatDate(invitation.expires_at, "en")}`)).toBeVisible();
     expect(await page.content()).not.toContain(token);
 
     const invitee = await newVisitor(browser);

@@ -84,6 +84,7 @@ const RELEASE_SWITCHES = [
   "release_boosts",
   "release_corridors",
   "release_chara_match",
+  "release_languages",
 ];
 const USAGE = `Usage: node scripts/check-go-live.mjs [${ALLOW_DRAFT_LEGAL}] <settings.json> <plans.json> <release.json>\n`;
 

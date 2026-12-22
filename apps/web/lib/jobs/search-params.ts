@@ -1,4 +1,7 @@
 import * as z from "zod";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { jobSearchErrorMessages } from "@/lib/i18n/messages/public/jobs-search-errors";
 import { characters } from "@/lib/utils";
 import { employmentTypes, MAX_REQUIRED_EXPERIENCE, salaryPeriods } from "@/lib/validation/job";
 
@@ -11,8 +14,6 @@ const SEARCH_MAX_LIMIT = 50;
 const MAX_TEXT = 100;
 const MIN_EMPLOYER = 2;
 const MAX_SALARY = 9_999_999.99;
-const EXPERIENCE_FORMAT = `Enter your experience as a whole number of years from 0 to ${MAX_REQUIRED_EXPERIENCE}.`;
-const SALARY_FORMAT = "Enter an amount above 0 and up to 9,999,999.99, for example 2800 or 2800.50.";
 
 // The exact shape of the next_cursor search_jobs returns: the relevance, the creation time in UTC with microseconds, the id.
 // The function casts the parts and refuses a cursor that does not cast, which would be an error page for a typed address.
@@ -31,65 +32,65 @@ function optional<Output extends string>(schema: z.ZodType<Output, string>) {
   return z.string().trim().pipe(z.union([z.literal(""), schema]));
 }
 
-const filterFields = {
-  q: optional(
-    z.string().refine((value) => characters(value) <= MAX_TEXT, { error: "Use 100 characters or fewer in the keyword." }),
-  ),
-  country: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a country from the list." })),
-  city: optional(
-    z.string().refine((value) => characters(value) <= MAX_TEXT, { error: "Use 100 characters or fewer in the city." }),
-  ),
-  employer: optional(
-    z.string().refine((value) => characters(value) >= MIN_EMPLOYER && characters(value) <= MAX_TEXT, {
-      error: "Use 2 to 100 characters in the employer.",
-    }),
-  ),
-  experience: optional(
-    z
-      .string()
-      .regex(/^\d{1,2}$/, { error: EXPERIENCE_FORMAT })
-      .refine((value) => Number(value) <= MAX_REQUIRED_EXPERIENCE, { error: EXPERIENCE_FORMAT }),
-  ),
-  occupation: optional(z.string().regex(/^\d{4}$/, { error: "Select an occupation from the list." })),
-  industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: "Select an industry from the list." })),
-  employment_type: optional(z.enum(employmentTypes, { error: "Select an employment type from the list." })),
-  salary_min: optional(
-    z
-      .string()
-      .regex(/^\d+(\.\d{1,2})?$/, { error: SALARY_FORMAT })
-      .refine((value) => Number(value) > 0 && Number(value) <= MAX_SALARY, { error: SALARY_FORMAT }),
-  ),
-  salary_currency: optional(z.string().toUpperCase().regex(/^[A-Z]{3}$/, { error: "Select a currency from the list." })),
-  salary_period: optional(z.enum(salaryPeriods, { error: "Select a pay period from the list." })),
-  recruitment: optional(z.enum(["local", "international"], { error: "Select local or international recruitment." })),
-};
+// The filters of the search, each refusing a value with a message in the language of the page.
+function filterFieldsIn(lang: Locale) {
+  const t = jobSearchErrorMessages(lang);
+  const experienceFormat = t.experienceFormat(MAX_REQUIRED_EXPERIENCE);
+  return {
+    q: optional(z.string().refine((value) => characters(value) <= MAX_TEXT, { error: t.keywordTooLong })),
+    country: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.selectCountry })),
+    city: optional(z.string().refine((value) => characters(value) <= MAX_TEXT, { error: t.cityTooLong })),
+    employer: optional(
+      z.string().refine((value) => characters(value) >= MIN_EMPLOYER && characters(value) <= MAX_TEXT, { error: t.employerLength }),
+    ),
+    experience: optional(
+      z
+        .string()
+        .regex(/^\d{1,2}$/, { error: experienceFormat })
+        .refine((value) => Number(value) <= MAX_REQUIRED_EXPERIENCE, { error: experienceFormat }),
+    ),
+    occupation: optional(z.string().regex(/^\d{4}$/, { error: t.selectOccupation })),
+    industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: t.selectIndustry })),
+    employment_type: optional(z.enum(employmentTypes, { error: t.selectEmploymentType })),
+    salary_min: optional(
+      z
+        .string()
+        .regex(/^\d+(\.\d{1,2})?$/, { error: t.salaryFormat })
+        .refine((value) => Number(value) > 0 && Number(value) <= MAX_SALARY, { error: t.salaryFormat }),
+    ),
+    salary_currency: optional(z.string().toUpperCase().regex(/^[A-Z]{3}$/, { error: t.selectCurrency })),
+    salary_period: optional(z.enum(salaryPeriods, { error: t.selectPayPeriod })),
+    recruitment: optional(z.enum(["local", "international"], { error: t.selectRecruitment })),
+  };
+}
 
-type FilterName = keyof typeof filterFields;
-const filterNames = Object.keys(filterFields) as FilterName[];
+type FilterName = keyof ReturnType<typeof filterFieldsIn>;
+const filterNames = Object.keys(filterFieldsIn(defaultLocale)) as FilterName[];
 
 type SalaryTerms = { salary_min?: string; salary_currency?: string; salary_period?: string };
 
 // A minimum salary only means something with its currency and pay period; the missing one is named.
-function salaryIssues({ salary_min, salary_currency, salary_period }: SalaryTerms): [FilterName, string][] {
+function salaryIssues({ salary_min, salary_currency, salary_period }: SalaryTerms, lang: Locale): [FilterName, string][] {
   if (!salary_min) return [];
+  const t = jobSearchErrorMessages(lang);
   const issues: [FilterName, string][] = [];
-  if (!salary_currency) issues.push(["salary_currency", "Select a currency for the minimum salary."]);
-  if (!salary_period) issues.push(["salary_period", "Select a pay period for the minimum salary."]);
+  if (!salary_currency) issues.push(["salary_currency", t.currencyForSalary]);
+  if (!salary_period) issues.push(["salary_period", t.periodForSalary]);
   return issues;
 }
 
 // The form checks the same fields as the address, so a value the form accepts is one the address can carry. Its values
 // stay text (an empty one is "not set") so that what it validates is what it edits.
-export const searchFormSchema = z.object({ ...filterFields, accommodation: z.boolean(), visa_support: z.boolean() }).check(
-  (context) => {
-    for (const [path, message] of salaryIssues(context.value)) {
+export const searchFormSchema = byLang((lang) =>
+  z.object({ ...filterFieldsIn(lang), accommodation: z.boolean(), visa_support: z.boolean() }).check((context) => {
+    for (const [path, message] of salaryIssues(context.value, lang)) {
       context.issues.push({ code: "custom", input: context.value, path: [path], message });
     }
-  },
+  }),
 );
 
-export type SearchFormInput = z.input<typeof searchFormSchema>;
-type SearchFormValues = z.output<typeof searchFormSchema>;
+export type SearchFormInput = z.input<ReturnType<typeof searchFormSchema>>;
+type SearchFormValues = z.output<ReturnType<typeof searchFormSchema>>;
 
 export type JobSearchFilters = {
   q?: string;
@@ -145,11 +146,12 @@ function parseLimit(value: string | undefined): number {
   return Math.min(Math.max(Number(value), 1), SEARCH_MAX_LIMIT);
 }
 
-const urlFields = z.object(filterFields).partial();
+const urlFields = byLang((lang) => z.object(filterFieldsIn(lang)).partial());
 
 // An address is shared and typed by hand, so nothing in it is trusted: a value that does not parse is dropped and
-// reported under the name of its parameter, the others are kept, and parameters that are not filters are ignored.
-export function parseSearchParams(raw: RawParams): { filters: JobSearchFilters; errors: SearchErrors } {
+// reported under the name of its parameter, in the language of the page, the others are kept, and parameters that are not
+// filters are ignored.
+export function parseSearchParams(raw: RawParams, lang: Locale): { filters: JobSearchFilters; errors: SearchErrors } {
   const errors: SearchErrors = {};
   const given: Record<string, string> = {};
   for (const name of filterNames) {
@@ -157,7 +159,7 @@ export function parseSearchParams(raw: RawParams): { filters: JobSearchFilters; 
     if (value !== undefined) given[name] = value;
   }
 
-  const attempt = urlFields.safeParse(given);
+  const attempt = urlFields(lang).safeParse(given);
   if (!attempt.success) {
     for (const issue of attempt.error.issues) {
       const name = String(issue.path[0]) as FilterName;
@@ -165,9 +167,9 @@ export function parseSearchParams(raw: RawParams): { filters: JobSearchFilters; 
       delete given[name];
     }
   }
-  const values = urlFields.parse(given);
+  const values = urlFields(lang).parse(given);
 
-  const issues = salaryIssues(values);
+  const issues = salaryIssues(values, lang);
   for (const [name, message] of issues) errors[name] ??= message;
   const filters: JobSearchFilters = {
     ...formFilters({
@@ -182,7 +184,7 @@ export function parseSearchParams(raw: RawParams): { filters: JobSearchFilters; 
   const cursor = first(raw.cursor);
   if (cursor !== undefined) {
     if (isCursor(cursor)) filters.cursor = cursor;
-    else errors.cursor = "The page link is not valid, so the first page is shown.";
+    else errors.cursor = jobSearchErrorMessages(lang).invalidCursor;
   }
   return { filters, errors };
 }
@@ -239,7 +241,7 @@ export function searchPath(lang: string, filters: JobSearchFilters): string {
 
 // The values the form shows for the filters in an address (without the page cursor).
 export function formDefaults(query: string): SearchFormInput {
-  const { filters } = parseSearchParams(Object.fromEntries(new URLSearchParams(query)));
+  const { filters } = parseSearchParams(Object.fromEntries(new URLSearchParams(query)), defaultLocale);
   return {
     q: filters.q ?? "",
     country: filters.country ?? "",

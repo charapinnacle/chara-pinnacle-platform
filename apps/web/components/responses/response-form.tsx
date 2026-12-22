@@ -20,28 +20,18 @@ import { ResponseDocuments } from "@/components/responses/response-documents";
 import { respondToRequirement, updateMyResponse, type ResponseResult } from "@/lib/actions/responses";
 import type { OrganizationType, UsagePrompt } from "@/lib/billing/limits";
 import type { ResponseDocument } from "@/lib/dal/responses";
-import { characterCount, formatCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import type { Locale } from "@/lib/i18n/locale";
+import { responseFormMessages } from "@/lib/i18n/messages/network/response-form";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
 import { toOptions } from "@/lib/reference-options";
-import {
-  feeModelDescriptions,
-  feeModelLabels,
-  feeModelsByKind,
-  hasAmount,
-  hasCurrency,
-  NOT_A_PARTY,
-  termNeeded,
-  type FeeModel,
-  type PartnerKind,
-} from "@/lib/responses/presentation";
-import { RESPONSE_MESSAGES } from "@/lib/responses/refusal";
+import { feeInclusions, feeModelsByKind, hasAmount, hasCurrency, termNeeded, type FeeModel, type PartnerKind } from "@/lib/responses/presentation";
 import { todayUtc } from "@/lib/validation/passport";
 import { responsePath } from "@/lib/routes";
 import {
   CERTIFICATES_MAX,
   emptyResponseForm,
   EXPERIENCE_MAX,
-  feeInclusionLabels,
-  feeInclusions,
   languageLevels,
   NOTES_MAX,
   responseFormSchema,
@@ -71,7 +61,6 @@ const ids = {
 } as const;
 
 const levelOptions = languageLevels.map((level) => ({ value: level, label: level }));
-const inclusionOptions = feeInclusions.map((value) => ({ value, label: feeInclusionLabels[value] }));
 
 const sendingId = "response-document-sending";
 
@@ -83,15 +72,18 @@ const feeIcons = {
   on_request: MessageSquare,
 } as const;
 
-const feeOptions = (kind: PartnerKind) => feeModelsByKind[kind].map((value) => ({
-  value,
-  label: feeModelLabels[value],
-  description: feeModelDescriptions[value],
-  icon: feeIcons[value],
-}));
+const feeOptions = (kind: PartnerKind, lang: Locale) => {
+  const labels = responseLabels(lang);
+  return feeModelsByKind[kind].map((value) => ({
+    value,
+    label: labels.feeModels[value],
+    description: labels.feeModelDescriptions[value],
+    icon: feeIcons[value],
+  }));
+};
 
 type ResponseFormProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   requirementId: string;
   // A new response, or the edit of a live one from the version the page was loaded with (a save from an older one is
@@ -138,16 +130,17 @@ export function ResponseForm({
   billingHref,
   blockedBy,
 }: ResponseFormProps) {
+  const t = responseFormMessages(lang);
   const today = todayUtc();
   // A kept date from an earlier save may now be past; it stays selectable so that the response can be saved unchanged.
   const earliest = edit?.kept.availableFrom && edit.kept.availableFrom < today ? edit.kept.availableFrom : today;
-  const schema = useMemo(() => responseFormSchema({ maxCapacity, kind, kept: edit?.kept }), [maxCapacity, kind, edit?.kept]);
+  const schema = useMemo(() => responseFormSchema({ maxCapacity, kind, kept: edit?.kept, lang }), [maxCapacity, kind, edit?.kept, lang]);
   const form = useForm<ResponseFormInput, unknown, ResponseFormValues>({
     resolver: zodResolver(schema),
     defaultValues: edit?.values ?? { ...emptyResponseForm, feeCurrency: defaultCurrency ?? "" },
   });
   const { control, formState, handleSubmit } = form;
-  const failureTitle = edit ? "Your changes were not saved" : "Your response was not sent";
+  const failureTitle = edit ? t.notSaved : t.notSent;
   const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle });
   const router = useRouter();
   const [limitReached, setLimitReached] = useState<UsagePrompt | null>(null);
@@ -161,6 +154,10 @@ export function ResponseForm({
   const experience = useWatch({ control, name: "experienceNote" });
   const currencyOptions = useMemo(() => toOptions(currencies), [currencies]);
   const languageOptions = useMemo(() => languages.map(({ code, name }) => ({ value: code, label: name })), [languages]);
+  const inclusionOptions = useMemo(() => {
+    const labels = responseLabels(lang).feeInclusions;
+    return feeInclusions.map((value) => ({ value, label: labels[value] }));
+  }, [lang]);
 
   function onSubmit(values: ResponseFormValues) {
     if (sendingFile) return;
@@ -176,18 +173,18 @@ export function ResponseForm({
         setRefused(Boolean(result.errors || result.message || result.limitReached));
         if (result.limitReached) {
           setLimitReached(result.limitReached);
-          toastError(failureTitle, "Your plan's limit of responses this month is reached.");
+          toastError(failureTitle, t.limitReached);
           return;
         }
         if (result.message) {
-          setStale(result.message === RESPONSE_MESSAGES.stale);
-          if (result.message === RESPONSE_MESSAGES.scanning || result.message === RESPONSE_MESSAGES.uploadMissing) setPollKey((key) => key + 1);
+          setStale(result.retry === "stale");
+          if (result.retry === "documents") setPollKey((key) => key + 1);
           toastError(failureTitle, result.message);
           return;
         }
         if (result.responseId) {
-          if (result.termsMessage) toastError(edit ? "Changes saved, terms missing" : "Response sent, terms missing", result.termsMessage);
-          else toast({ title: edit ? "Changes saved" : "Response sent" });
+          if (result.termsMessage) toastError(edit ? t.savedTermsMissing : t.sentTermsMissing, result.termsMessage);
+          else toast({ title: edit ? t.saved : t.sent });
           router.push(responsePath(lang, slug, result.responseId));
         }
       },
@@ -203,7 +200,7 @@ export function ResponseForm({
         action={
           stale ? (
             <FormButton type="button" variant="secondary" className="mt-2 w-auto" onClick={() => window.location.reload()}>
-              Reload the page
+              {t.reload}
             </FormButton>
           ) : null
         }
@@ -212,51 +209,51 @@ export function ResponseForm({
         control={control}
         name="capacity"
         id={ids.capacity}
-        label="Workers you can supply"
+        label={t.capacity}
         inputMode="numeric"
-        description={`The employer needs ${formatCount(workersNeeded)}. You can offer at most ${formatCount(maxCapacity)}.`}
+        description={t.capacityDescription(workersNeeded, maxCapacity)}
       />
-      <InputField control={control} name="availableFrom" id={ids.availableFrom} label="Available from" type="date" min={earliest} description="Today or later, within the next 3 years." />
+      <InputField control={control} name="availableFrom" id={ids.availableFrom} label={t.availableFrom} type="date" min={earliest} description={t.availableFromDescription} />
       <TextareaField
         control={control}
         name="timelineNote"
         id={ids.timelineNote}
-        label="Timeline (optional)"
-        description={`How and when you would supply the workers. Up to ${formatCount(TIMELINE_MAX)} characters.`}
+        label={t.timeline}
+        description={t.timelineDescription(TIMELINE_MAX)}
       />
       <TextareaField
         control={control}
         name="experienceNote"
         id={ids.experienceNote}
-        label="Relevant experience"
-        description={`Your experience with these occupations and this destination. ${characterCount(experience.length, EXPERIENCE_MAX)}.`}
+        label={t.experience}
+        description={t.experienceDescription(characterCount(experience.length, EXPERIENCE_MAX, lang))}
       />
       <fieldset className="grid gap-5">
-        <legend className="mb-1.5 text-h3">The workers&apos; skills (optional)</legend>
+        <legend className="mb-1.5 text-h3">{t.skills}</legend>
         <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
           <ComboboxField
             control={control}
             name="languageCode"
             id={ids.languageCode}
-            label="Language"
-            placeholder="Choose a language"
+            label={t.language}
+            placeholder={t.chooseLanguage}
             options={languageOptions}
-            emptyText="No matching language"
-            description="Usually the language of the destination country."
+            emptyText={t.noLanguage}
+            description={t.languageDescription}
           />
           <SelectField
             control={control}
             name="languageLevel"
             id={ids.languageLevel}
-            label="Level, at least"
-            placeholder="Choose a level"
+            label={t.level}
+            placeholder={t.chooseLevel}
             options={levelOptions}
           />
           <InputField
             control={control}
             name="minExperienceYears"
             id={ids.minExperienceYears}
-            label="Experience, at least (years)"
+            label={t.minExperience}
             inputMode="numeric"
           />
         </div>
@@ -264,35 +261,35 @@ export function ResponseForm({
           control={control}
           name="certificates"
           id={ids.certificates}
-          label="Certificates and tests"
-          description={`For example "ISO 9606-1 welders, 3G and 6G, trade-tested". Up to ${formatCount(CERTIFICATES_MAX)} characters.`}
+          label={t.certificates}
+          description={t.certificatesDescription(CERTIFICATES_MAX)}
         />
       </fieldset>
       <fieldset className="grid gap-5">
-        <legend className="mb-1.5 text-h3">Your proposal</legend>
+        <legend className="mb-1.5 text-h3">{t.proposal}</legend>
         <Notice tone="info" role="note">
-          {NOT_A_PARTY}. The employer and your company agree the contract and any payment outside the platform.
+          {t.notAParty}
         </Notice>
-        <RadioGroupField control={control} name="feeModel" id={ids.feeModel} legend="Fee model" options={feeOptions(kind)} />
+        <RadioGroupField control={control} name="feeModel" id={ids.feeModel} legend={t.feeModel} options={feeOptions(kind, lang)} />
         {hasAmount(feeModel) ? (
           <div className="grid gap-5 sm:grid-cols-2">
             <InputField
               control={control}
               name="feeAmount"
               id={ids.feeAmount}
-              label={feeModel === "percent_first_year_salary" ? "Percentage" : "Amount"}
+              label={feeModel === "percent_first_year_salary" ? t.percentage : t.amount}
               inputMode="decimal"
-              description={feeModel === "percent_first_year_salary" ? "Above 0 and at most 100, for example 12.5." : "For example 1500 or 1500.50."}
+              description={feeModel === "percent_first_year_salary" ? t.percentageDescription : t.amountDescription}
             />
             {hasCurrency(feeModel) ? (
               <ComboboxField
                 control={control}
                 name="feeCurrency"
                 id={ids.feeCurrency}
-                label="Currency"
-                placeholder="Choose a currency"
+                label={t.currency}
+                placeholder={t.chooseCurrency}
                 options={currencyOptions}
-                emptyText="No matching currency"
+                emptyText={t.noCurrency}
               />
             ) : null}
           </div>
@@ -301,7 +298,7 @@ export function ResponseForm({
           control={control}
           name="feeIncludes"
           id={ids.feeIncludes}
-          legend="The fee includes (optional)"
+          legend={t.feeIncludes}
           options={inclusionOptions}
         />
         <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
@@ -310,9 +307,9 @@ export function ResponseForm({
               control={control}
               name="guaranteeDays"
               id={ids.guaranteeDays}
-              label={needed === "guaranteeDays" ? "Guarantee period (days)" : "Guarantee period (days, optional)"}
+              label={needed === "guaranteeDays" ? t.guarantee : t.guaranteeOptional}
               inputMode="numeric"
-              description="A free replacement if a hire leaves within it; 0 for none."
+              description={t.guaranteeDescription}
             />
           ) : null}
           {kind !== "recruitment" ? (
@@ -320,26 +317,26 @@ export function ResponseForm({
               control={control}
               name="assignmentWeeks"
               id={ids.assignmentWeeks}
-              label={needed === "assignmentWeeks" ? "Assignment length (weeks)" : "Assignment length (weeks, optional)"}
+              label={needed === "assignmentWeeks" ? t.assignment : t.assignmentOptional}
               inputMode="numeric"
-              description="How long the workers stay on your payroll at the employer."
+              description={t.assignmentDescription}
             />
           ) : null}
           <InputField
             control={control}
             name="leadTimeWeeks"
             id={ids.leadTimeWeeks}
-            label="Lead time (weeks, optional)"
+            label={t.leadTime}
             inputMode="numeric"
-            description="From the employer's selection to the workers' arrival."
+            description={t.leadTimeDescription}
           />
         </div>
         <TextareaField
           control={control}
           name="notes"
           id={ids.notes}
-          label="Notes (optional)"
-          description={`Anything else the employer should know about your proposal. Up to ${formatCount(NOTES_MAX)} characters.`}
+          label={t.notes}
+          description={t.notesDescription(NOTES_MAX)}
         />
       </fieldset>
       <ResponseDocuments
@@ -363,7 +360,7 @@ export function ResponseForm({
         </Notice>
       ) : null}
       <p id={sendingId} role="status" className="text-small text-muted-foreground empty:hidden">
-        {sendingFile ? `A document is still being sent. You can ${edit ? "save your changes" : "send your response"} once it has arrived.` : ""}
+        {sendingFile ? (edit ? t.sendingEdit : t.sendingNew) : ""}
       </p>
       <div className="flex flex-wrap gap-3">
         <FormButton
@@ -373,7 +370,7 @@ export function ResponseForm({
           disabled={blockedBy !== undefined || sendingFile}
           aria-describedby={[blockedBy, sendingFile ? sendingId : undefined].filter(Boolean).join(" ") || undefined}
         >
-          {edit ? "Save changes" : "Send response"}
+          {edit ? t.save : t.send}
         </FormButton>
       </div>
     </form>

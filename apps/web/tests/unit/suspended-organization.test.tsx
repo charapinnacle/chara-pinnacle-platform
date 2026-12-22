@@ -5,11 +5,12 @@ const releasedMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const { SuspendedOrganization } = await import("@/components/layout/suspended-organization");
 
 async function html(): Promise<string> {
-  const { prelude } = await prerender(<SuspendedOrganization title="Vacancies" subject="vacancies" />);
+  const { prelude } = await prerender(await SuspendedOrganization({ title: "Vacancies", subject: "vacancies" }));
   return (await new Response(prelude).text()).replaceAll("<!-- -->", "");
 }
 

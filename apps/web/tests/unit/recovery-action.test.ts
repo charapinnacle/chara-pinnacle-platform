@@ -21,6 +21,8 @@ const forgetMock = vi.hoisted(() => vi.fn());
 const offerMock = vi.hoisted(() => vi.fn());
 const resendPendingMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
+vi.mock("@/lib/i18n/lang-cookie", () => ({ rememberLang: async () => undefined, rememberedLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/rate-limit", () => ({ isThrottled: throttledMock }));

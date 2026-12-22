@@ -5,6 +5,8 @@ import { TextLink } from "@/components/forms/text-link";
 import type { AppealableDecision } from "@/lib/dal/appeals";
 import type { PartnerProfileModeration } from "@/lib/dal/partner-profile";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { orgModerationMessages } from "@/lib/i18n/messages/company/org-moderation";
 import { appealsPath } from "@/lib/routes";
 
 type ModerationNoticeProps = { lang: string; moderation: PartnerProfileModeration; appeal: AppealableDecision | null };
@@ -13,28 +15,29 @@ type ModerationNoticeProps = { lang: string; moderation: PartnerProfileModeratio
 // the badge, the statement of reasons and the state of an appeal; the owner and admins get the Appeal button.
 export function ModerationNotice({ lang, moderation, appeal }: ModerationNoticeProps) {
   if (moderation.state !== "hidden") return null;
+  const t = orgModerationMessages(lang);
   return (
     <Notice tone="warning" role="status" aria-labelledby="moderation-heading">
       <div className="grid gap-2">
         <h2 id="moderation-heading" className="flex flex-wrap items-center gap-2 text-body font-semibold">
-          <StatusBadge status="danger">Hidden by moderation</StatusBadge>
-          Your partner profile is not shown to anyone
+          <StatusBadge status="danger">{t.hiddenBadge}</StatusBadge>
+          {t.profileHiddenTitle}
         </h2>
         <p>
-          Our moderators hid it{moderation.decision ? ` on ${formatDate(moderation.decision.decidedAt)}` : ""}. It is not in
-          the partner directories and employers cannot open it. Your team can still edit it.
+          {moderation.decision ? t.hiddenOn(formatDate(moderation.decision.decidedAt, asLocale(lang))) : t.hidden}{" "}
+          {t.profileHiddenEffect}
         </p>
         {moderation.decision ? (
           <div className="grid gap-1">
-            <p className="font-semibold">Statement of reasons</p>
+            <p className="font-semibold">{t.statementOfReasons}</p>
             <blockquote className="border-s-2 border-warning-border ps-3 whitespace-pre-line wrap-anywhere">{moderation.decision.reasons}</blockquote>
           </div>
         ) : null}
         {appeal ? (
-          <AppealState decision={appeal} />
+          <AppealState decision={appeal} lang={asLocale(lang)} />
         ) : (
           <p>
-            <TextLink href={appealsPath(lang)}>See the moderation decisions and their appeals</TextLink>
+            <TextLink href={appealsPath(lang)}>{t.seeDecisions}</TextLink>
           </p>
         )}
       </div>

@@ -3,7 +3,7 @@ import { industryFormSchema, industryInputSchema, searchWords } from "@/lib/vali
 import { fieldErrors } from "@/lib/validation/sign-up";
 
 const errorsFor = (values: { name: string; searchWords: string }) => {
-  const result = industryFormSchema.safeParse(values);
+  const result = industryFormSchema("en").safeParse(values);
   return result.success ? {} : fieldErrors(result.error);
 };
 
@@ -23,10 +23,15 @@ describe("industries editor", () => {
     ]);
   });
 
+  it("words its errors in the page's language", () => {
+    const result = industryFormSchema("de").safeParse({ name: " L ", searchWords: "" });
+    expect(result.success ? {} : fieldErrors(result.error)).toEqual({ name: "Der Name muss mindestens 2 Zeichen haben." });
+  });
+
   it("takes one capital letter as the code of an industry, or none to add one", () => {
     const values = { name: "Logistics", searchWords: "" };
-    expect(industryInputSchema.safeParse({ ...values, code: "H" }).success).toBe(true);
-    expect(industryInputSchema.safeParse({ ...values, code: "" }).success).toBe(true);
-    expect(industryInputSchema.safeParse({ ...values, code: "HH" }).success).toBe(false);
+    expect(industryInputSchema("en").safeParse({ ...values, code: "H" }).success).toBe(true);
+    expect(industryInputSchema("en").safeParse({ ...values, code: "" }).success).toBe(true);
+    expect(industryInputSchema("en").safeParse({ ...values, code: "HH" }).success).toBe(false);
   });
 });

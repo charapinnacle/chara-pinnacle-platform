@@ -23,12 +23,14 @@ import {
   listApplicants,
   listBoard,
 } from "@/lib/dal/applicant-list";
-import { FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { formerCandidate } from "@/lib/applications/presentation";
 import { getJob, isSubscriptionEnded } from "@/lib/dal/hiring";
 import { getRequirement } from "@/lib/dal/requirements";
 import { submissionsReleased } from "@/lib/dal/submissions";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { requireOrgRole, requireUser } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { applicantsMessages } from "@/lib/i18n/messages/company/applicants";
 import {
   applicantsExportPath,
   applicantsPath,
@@ -44,12 +46,9 @@ import { parseApplicantListParams } from "@/lib/validation/applicant-list";
 import { parseSubmissionListParams } from "@/lib/validation/submission-pipeline";
 import { SubmissionPipelineView } from "@/components/submissions/submission-pipeline-view";
 
-export const metadata: Metadata = { title: "Applicants", robots: { index: false } };
-
-const csvNotInPlanText = "Your plan does not include the CSV export.";
-
-const frozenText =
-  "Your organisation has no active paid plan. Applicant changes and the CSV export are disabled until a plan is chosen.";
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/applicants">): Promise<Metadata> {
+  return { title: applicantsMessages((await params).lang).title, robots: { index: false } };
+}
 
 // The list and the board of the applicants of one vacancy, or the list of all the vacancies of the organization. The
 // address holds the whole state (vacancy, view, sort, stage, page), and every value is checked before it is used. A
@@ -57,7 +56,9 @@ const frozenText =
 // slug. While candidate submissions are released, the source filter switches to the candidates partners submitted
 // (FR-O5): of every requirement (?source=submissions) or of one (?requirement=), in the same stages, list and board.
 export default async function ApplicantsPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/applicants">) {
-  const [{ lang, slug }, query] = await Promise.all([params, searchParams]);
+  const [{ lang: path, slug }, query] = await Promise.all([params, searchParams]);
+  const lang = asLocale(path);
+  const t = applicantsMessages(lang);
   const user = await requireUser(lang);
   if (user.accountKind === "worker") redirect(homePath(lang, user.accountKind));
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true });
@@ -74,15 +75,15 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const frozen = access.stageChangeBlocked !== null;
   const ended = frozen && (await isSubscriptionEnded(organization.id));
   const frozenNotice = frozen ? (
-    <ReadOnlyPlanNotice ended={ended} billingHref={organization.role === "member" ? null : billingPath(lang, slug)} otherwise={frozenText} />
+    <ReadOnlyPlanNotice lang={lang} ended={ended} billingHref={organization.role === "member" ? null : billingPath(lang, slug)} otherwise={t.frozen} />
   ) : null;
   const sourceNav = pipeline && !parsed.job ? (
     <TabLinks
-      label="Source"
+      label={t.source}
       items={(["direct", "submissions"] as const).map((source) => ({
         key: source,
         href: source === "direct" ? applicantsPath(lang, slug) : submissionPipelinePath(lang, slug),
-        label: source === "direct" ? "Direct applications" : "Partner submissions",
+        label: source === "direct" ? t.directApplications : t.partnerSubmissions,
         current: pipeline.source === source,
       }))}
     />
@@ -94,12 +95,12 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
     return (
       <div className="grid w-full gap-section">
         <PageHeader
-          title="Applicants"
+          title={t.title}
           description={
             requirement ? (
               <TextLink href={requirementPath(lang, slug, requirement.id)}>{requirement.title}</TextLink>
             ) : (
-              `Candidates partners submitted for the workforce requirements of ${organization.displayName}`
+              t.submittedForRequirements(organization.displayName)
             )
           }
           breadcrumb={
@@ -108,11 +109,11 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                 organizationCrumb(lang, organization),
                 ...(requirement
                   ? [
-                      { label: "Workforce requirements", href: requirementsPath(lang, slug) },
+                      { label: t.workforceRequirements, href: requirementsPath(lang, slug) },
                       { label: requirement.title, href: requirementPath(lang, slug, requirement.id) },
                     ]
                   : []),
-                { label: "Applicants" },
+                { label: t.title },
               ]}
             />
           }
@@ -121,11 +122,11 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
         {sourceNav}
         {requirement ? (
           <TabLinks
-            label="View"
+            label={t.view}
             items={(["list", "board"] as const).map((view) => ({
               key: view,
               href: submissionPipelinePath(lang, slug, { requirement: requirement.id, view, stage: view === "list" ? pipeline.stage : null }),
-              label: view === "list" ? "List" : "Board",
+              label: view === "list" ? t.list : t.board,
               current: pipeline.view === view,
             }))}
           />
@@ -151,22 +152,22 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   const kept = Object.fromEntries(new URL(applicantsPath(lang, slug, withoutStage), "http://localhost").searchParams);
   const visibleRows = board ? board.columns.flatMap((column) => column.rows) : (list?.rows ?? []);
   const shortlistable = visibleRows.some((row) => row.status === "applied" || row.status === "viewed");
-  const bulkRows = frozen || empty ? null : visibleRows.map((row) => ({ id: row.id, name: row.candidateName ?? FORMER_CANDIDATE, status: row.status }));
+  const bulkRows = frozen || empty ? null : visibleRows.map((row) => ({ id: row.id, name: row.candidateName ?? formerCandidate(lang), status: row.status }));
   const lastPage = list ? Math.max(1, Math.ceil(list.total / APPLICANTS_PAGE_SIZE)) : 1;
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Applicants"
+        title={t.title}
         description={
-          job ? <TextLink href={jobPath(lang, slug, job.id)}>{job.title}</TextLink> : `All vacancies of ${organization.displayName}`
+          job ? <TextLink href={jobPath(lang, slug, job.id)}>{job.title}</TextLink> : t.allVacanciesOf(organization.displayName)
         }
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              ...(job ? [{ label: "Vacancies", href: jobsPath(lang, slug) }, { label: job.title, href: jobPath(lang, slug, job.id) }] : []),
-              { label: "Applicants" },
+              ...(job ? [{ label: t.vacancies, href: jobsPath(lang, slug) }, { label: job.title, href: jobPath(lang, slug, job.id) }] : []),
+              { label: t.title },
             ]}
           />
         }
@@ -176,16 +177,16 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       {sourceNav}
 
       {!frozen && shortlistable && !access.shortlistingAvailable ? (
-        <ShortlistingUpgrade role={organization.role} billingHref={billingPath(lang, slug)} />
+        <ShortlistingUpgrade lang={lang} role={organization.role} billingHref={billingPath(lang, slug)} />
       ) : null}
 
       {parsed.job ? (
         <TabLinks
-          label="View"
+          label={t.view}
           items={(["list", "board"] as const).map((view) => ({
             key: view,
             href: applicantsPath(lang, slug, { job: parsed.job, view, stage: view === "list" ? parsed.stage : null }),
-            label: view === "list" ? "List" : "Board",
+            label: view === "list" ? t.list : t.board,
             current: parsed.view === view,
           }))}
         />
@@ -195,13 +196,13 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
         {bulkRows ? <BulkToolbar slug={slug} shortlisting={access.shortlistingAvailable} noteMaxChars={access.noteMaxChars} /> : null}
         {frozen && !empty ? (
           <div>
-            <ReadOnlyButton className="w-full sm:w-auto">Change stage of selected applicants</ReadOnlyButton>
+            <ReadOnlyButton className="w-full sm:w-auto">{t.changeStageOfSelected}</ReadOnlyButton>
           </div>
         ) : null}
         {empty ? (
-          <EmptyState icon={Users} title="No applications yet" description="Applications appear here as candidates apply.">
+          <EmptyState icon={Users} title={t.noApplicationsYet} description={t.applicationsAppearHere}>
             <TextLink standalone href={job ? jobPath(lang, slug, job.id) : jobsPath(lang, slug)}>
-              {job ? "Back to the vacancy" : "Back to vacancies"}
+              {job ? t.backToVacancy : t.backToVacancies}
             </TextLink>
           </EmptyState>
         ) : board ? (
@@ -223,18 +224,18 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   action={applicantsExportPath(lang, slug)}
                   fields={{ job: parsed.job, stage: parsed.stage ?? "" }}
                   disabled={!access.csvExportAvailable}
-                  hint={access.csvExportAvailable || frozen ? null : csvNotInPlanText}
+                  hint={access.csvExportAvailable || frozen ? null : t.csvNotInPlan}
                 />
               ) : null}
             </div>
             {list.rows.length === 0 ? (
-              <EmptyState icon={Users} title="No applicants match this filter">
+              <EmptyState icon={Users} title={t.noApplicantsMatch}>
                 <form action={applicantsPath(lang, slug)}>
                   {Object.entries(kept).map(([name, value]) => (
                     <input key={name} type="hidden" name={name} value={value} />
                   ))}
                   <FormButton type="submit" variant="secondary" className="w-auto">
-                    Clear filter
+                    {t.clearFilter}
                   </FormButton>
                 </form>
               </EmptyState>
@@ -242,18 +243,16 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
               <ApplicantTable lang={lang} slug={slug} rows={list.rows} params={parsed} selectable={bulkRows !== null} />
             )}
             {lastPage > 1 ? (
-              <nav aria-label="Pagination" className="flex flex-wrap items-center gap-x-6">
+              <nav aria-label={t.pagination} className="flex flex-wrap items-center gap-x-6">
                 {list.page > 1 ? (
                   <TextLink standalone rel="prev" href={applicantsPath(lang, slug, { ...parsed, page: list.page - 1 })}>
-                    Previous page
+                    {t.previousPage}
                   </TextLink>
                 ) : null}
-                <span className="text-body text-muted-foreground">
-                  Page {list.page} of {lastPage}
-                </span>
+                <span className="text-body text-muted-foreground">{t.pageOf(list.page, lastPage)}</span>
                 {list.page < lastPage ? (
                   <TextLink standalone rel="next" href={applicantsPath(lang, slug, { ...parsed, page: list.page + 1 })}>
-                    Next page
+                    {t.nextPage}
                   </TextLink>
                 ) : null}
               </nav>

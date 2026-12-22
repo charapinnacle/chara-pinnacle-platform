@@ -10,6 +10,7 @@ const requestMock = vi.hoisted(() => vi.fn());
 const paymentsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/boosts", () => ({ requestBoostCheckout: requestMock }));

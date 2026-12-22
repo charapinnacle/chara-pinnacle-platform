@@ -6,6 +6,8 @@ import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { setConversationBlocked } from "@/lib/actions/messaging";
+import { messagingThreadMessages } from "@/lib/i18n/messages/network/messaging-thread";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type BlockControlProps = {
   conversationId: string;
@@ -20,9 +22,10 @@ type BlockControlProps = {
 export function BlockControl({ conversationId, counterpart, blockedByMe }: BlockControlProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const t = messagingThreadMessages(useLang()).block;
   const [confirming, setConfirming] = useState(false);
-  const block = useActionCall("The conversation was not blocked");
-  const unblock = useActionCall("The conversation was not unblocked");
+  const block = useActionCall(t.blockFailed);
+  const unblock = useActionCall(t.unblockFailed);
 
   if (blockedByMe) {
     return (
@@ -37,10 +40,10 @@ export function BlockControl({ conversationId, counterpart, blockedByMe }: Block
               const result = await setConversationBlocked(conversationId, false, pathname);
               if (result.done) router.refresh();
               return result;
-            }, "Conversation unblocked")
+            }, t.unblocked)
           }
         >
-          Unblock conversation
+          {t.unblock}
         </FormButton>
       </div>
     );
@@ -49,16 +52,13 @@ export function BlockControl({ conversationId, counterpart, blockedByMe }: Block
   return (
     <div>
       <FormButton type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setConfirming(true)}>
-        Block conversation
+        {t.block}
       </FormButton>
-      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title="Block this conversation?">
-        <p className="text-body">
-          Neither you nor {counterpart} can send messages here until you unblock it. The history stays readable for both sides,
-          and {counterpart} is not told who blocked it. To report a message, use Report next to it.
-        </p>
+      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title={t.title}>
+        <p className="text-body">{t.body(counterpart)}</p>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <FormButton type="button" variant="secondary" onClick={() => setConfirming(false)}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton
             type="button"
@@ -70,12 +70,12 @@ export function BlockControl({ conversationId, counterpart, blockedByMe }: Block
                   if (result.done) router.refresh();
                   return result;
                 },
-                "Conversation blocked",
+                t.blocked,
                 () => setConfirming(false),
               )
             }
           >
-            Block conversation
+            {t.block}
           </FormButton>
         </div>
       </ModalDialog>

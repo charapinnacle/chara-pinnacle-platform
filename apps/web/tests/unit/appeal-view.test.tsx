@@ -118,15 +118,15 @@ describe("the appeals queue of the console", () => {
 // What the reverse dialog says a reversal does.
 describe("the reversal statement of an appeal", () => {
   it("names what each decision gets back, and that nothing is undone once the decision is no longer in effect", () => {
-    expect(undoOf(appeal())).toBe("The partner profile is shown again, unless the partner is suspended.");
-    expect(undoOf(appeal({ action: "job_hidden", targetType: "job" }))).toBe("The vacancy is shown again, unless its organisation is suspended.");
-    const gone = undoOf(appeal({ action: "job_hidden", targetType: "job", inEffect: false }));
+    expect(undoOf(appeal(), "en")).toBe("The partner profile is shown again, unless the partner is suspended.");
+    expect(undoOf(appeal({ action: "job_hidden", targetType: "job" }), "en")).toBe("The vacancy is shown again, unless its organisation is suspended.");
+    const gone = undoOf(appeal({ action: "job_hidden", targetType: "job", inEffect: false }), "en");
     expect(gone).toContain("or the vacancy was deleted");
     expect(gone).toContain("nothing is undone");
-    expect(undoOf(appeal({ action: "something_else" }))).toBe("What the decision took away is restored.");
-    expect(undoOf(appeal({ targetType: "message" }))).toBe("The message is shown again.");
-    expect(undoOf(appeal({ targetType: "partner_response" }))).toBe("The response is shown again.");
-    const profile = undoOf(appeal({ inEffect: false }));
+    expect(undoOf(appeal({ action: "something_else" }), "en")).toBe("What the decision took away is restored.");
+    expect(undoOf(appeal({ targetType: "message" }), "en")).toBe("The message is shown again.");
+    expect(undoOf(appeal({ targetType: "partner_response" }), "en")).toBe("The response is shown again.");
+    const profile = undoOf(appeal({ inEffect: false }), "en");
     expect(profile).toContain("(a later decision changed it)");
     expect(profile).not.toContain("vacancy");
   });

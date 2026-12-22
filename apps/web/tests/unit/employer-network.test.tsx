@@ -52,7 +52,7 @@ const html = async (element: React.ReactElement) => {
   return (await new Response(prelude).text()).replace(/<!-- -->/g, "");
 };
 
-const place = { lang: "en", slug: "acme" };
+const place = { lang: "en", slug: "acme" } as const;
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -156,16 +156,16 @@ describe("getEmployerNetwork (FR-R5 AC3, AC4, AC7)", () => {
 
 describe("next actions and texts (NFR-U4)", () => {
   it("asks for a decision first, then invitations, then the responses", () => {
-    expect(requirementAction(requirement({ awaitingDecision: 2 }))).toEqual({
+    expect(requirementAction(requirement({ awaitingDecision: 2 }), "en")).toEqual({
       kind: "decide",
       text: "Decide on 2 responses",
     });
-    expect(requirementAction(requirement({ responses: 0 }))).toEqual({
+    expect(requirementAction(requirement({ responses: 0 }), "en")).toEqual({
       kind: "invite",
       text: "Invite partners",
     });
-    expect(requirementAction(requirement({ responses: 0, invitationsWaiting: 1 })).kind).toBe("responses");
-    expect(requirementAction(requirement()).kind).toBe("responses");
+    expect(requirementAction(requirement({ responses: 0, invitationsWaiting: 1 }), "en").kind).toBe("responses");
+    expect(requirementAction(requirement(), "en").kind).toBe("responses");
   });
 
   it("reviews an unopened update before other waiting responses", () => {
@@ -177,7 +177,7 @@ describe("next actions and texts (NFR-U4)", () => {
   });
 
   it("names the invited partners by type and the answers above 0 (FR-R5 AC4)", () => {
-    expect(invitedPartnersText(figures())).toBe("3 partners: 2 recruitment, 1 staffing");
+    expect(invitedPartnersText(figures(), "en")).toBe("3 partners: 2 recruitment, 1 staffing");
     expect(
       invitedPartnersText(
         figures({
@@ -185,9 +185,10 @@ describe("next actions and texts (NFR-U4)", () => {
           invitedRecruitment: 1,
           invitedStaffing: 0,
         }),
+        "en",
       ),
     ).toBe("1 partner: 1 recruitment");
-    expect(invitationAnswerLines(figures())).toEqual([
+    expect(invitationAnswerLines(figures(), "en")).toEqual([
       { label: "Waiting for the partner's answer", count: 1 },
       { label: "Responded", count: 2 },
     ]);
@@ -204,7 +205,7 @@ describe("next actions and texts (NFR-U4)", () => {
         hired: 1,
         rejected: 0,
         withdrawn: 0,
-      }),
+      }, "en"),
     ).toEqual([
       { stage: "submitted", label: "New, not opened yet", count: 2 },
       { stage: "shortlisted", label: "Shortlisted", count: 1 },
@@ -263,6 +264,7 @@ describe("the blocks (FR-R5 AC3, AC8, AC9, AC10)", () => {
       blocks.PartnersCard({
         figures: figures(),
         findPartnersHref: "/en/partners/recruitment",
+        lang: "en",
       }),
     );
     expect(out).toContain("3 partners: 2 recruitment, 1 staffing");
@@ -276,6 +278,7 @@ describe("the blocks (FR-R5 AC3, AC8, AC9, AC10)", () => {
           selectedPartners: 0,
         }),
         findPartnersHref: "/en/partners/recruitment",
+        lang: "en",
       }),
     );
     expect(out).toContain("Invite recruitment or staffing partners from a requirement.");

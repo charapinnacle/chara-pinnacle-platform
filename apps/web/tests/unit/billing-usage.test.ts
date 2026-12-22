@@ -10,15 +10,15 @@ describe("classifyUsage (FR-G5 AC6)", () => {
     [3, null, { state: "unlimited", label: "Unlimited", percent: null }],
     [0, 0, { state: "at_limit", label: "0 of 0", percent: 100 }],
   ] as const)("(%i, %s) is %j", (used, limit, expected) => {
-    expect(classifyUsage(used, limit)).toEqual(expected);
+    expect(classifyUsage(used, limit, "en")).toEqual(expected);
   });
 
   it("rounds to the nearest whole percent", () => {
-    expect(classifyUsage(1, 3).percent).toBe(33);
-    expect(classifyUsage(14, 15).percent).toBe(93);
+    expect(classifyUsage(1, 3, "en").percent).toBe(33);
+    expect(classifyUsage(14, 15, "en").percent).toBe(93);
   });
 
   it("keeps the figures of an unlimited plan out of the bar", () => {
-    expect(classifyUsage(0, null)).toEqual({ state: "unlimited", label: "Unlimited", percent: null });
+    expect(classifyUsage(0, null, "en")).toEqual({ state: "unlimited", label: "Unlimited", percent: null });
   });
 });

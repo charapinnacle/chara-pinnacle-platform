@@ -1,5 +1,4 @@
 import { ShieldAlert } from "lucide-react";
-import type { Metadata } from "next";
 import { LegalOverview } from "@/components/admin/legal-overview";
 import { PlatformFigures } from "@/components/admin/platform-figures";
 import { Panel } from "@/components/dashboard/panel";
@@ -14,10 +13,16 @@ import { isReleased } from "@/lib/dal/release";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { stageTotals, sumOf } from "@/lib/dashboard/stage-counts";
 import { formatCount } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { adminDashboardMessages } from "@/lib/i18n/messages/admin/dashboard";
 import { adminPath } from "@/lib/routes";
-import { lastThirtyDays, platformRoleLabels } from "@/lib/validation/admin";
+import { lastThirtyDays } from "@/lib/validation/admin";
 
-export const metadata: Metadata = { title: "Administration", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin">) {
+  const { lang } = await params;
+  return { title: adminMessages(lang).administration, robots: { index: false } };
+}
 
 const statRow = "animate-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
@@ -29,29 +34,31 @@ function AdministratorOverview({ lang, partners }: { lang: string; partners: boo
   const statisticsHref = `${adminPath(lang, "statistics")}?from=${range.from}&to=${range.to}`;
   const counts = applicationCounts(range.from, range.to).then((rows) => stageTotals(rows.map(({ status, count }) => ({ status, total: count }))));
   const legal = listLegalDocuments();
+  const t = adminDashboardMessages(lang);
   return (
     <section aria-labelledby="administrator-heading" className="grid gap-4">
       <h2 id="administrator-heading" className="text-h2">
-        Platform overview
+        {t.platformOverview}
       </h2>
-      <Panel promise={platformCounts()} errorTitle="The platform figures could not be counted">
+      <Panel promise={platformCounts()} errorTitle={t.figuresFailed}>
         {(counts) => <PlatformFigures lang={lang} counts={counts} partners={partners} />}
       </Panel>
       <div className={statRow}>
-        <Panel promise={staffCount()} errorTitle="The staff could not be counted">
-          {(count) => <SummaryCard label="Staff members" detail="With an active staff role now" value={count} href={adminPath(lang, "staff")} />}
+        <Panel promise={staffCount()} errorTitle={t.staffFailed}>
+          {(count) => <SummaryCard lang={asLocale(lang)} label={t.staffMembers} detail={t.staffDetail} value={count} href={adminPath(lang, "staff")} />}
         </Panel>
-        <Panel promise={counts} errorTitle="The applications could not be counted">
+        <Panel promise={counts} errorTitle={t.applicationsFailed}>
           {(totals) => (
-            <SummaryCard label="Applications" hint="in the last 30 days" detail="Created in that time, any stage, UTC days" value={sumOf(totals)} href={statisticsHref} />
+            <SummaryCard lang={asLocale(lang)} label={t.applications} hint={t.lastThirtyDays} detail={t.applicationsDetail} value={sumOf(totals)} href={statisticsHref} />
           )}
         </Panel>
         <div className="sm:col-span-2 xl:col-span-1">
-          <Panel promise={legal} errorTitle="The legal documents could not be loaded">
+          <Panel promise={legal} errorTitle={t.legalFailed}>
             {(documents) => (
               <SummaryCard
-                label="Legal documents in draft"
-                detail={`Out of ${formatCount(documents.length)} in all`}
+                lang={asLocale(lang)}
+                label={t.legalDrafts}
+                detail={t.outOf(formatCount(documents.length, asLocale(lang)))}
                 value={documents.filter((document) => document.isDraft).length}
                 href={adminPath(lang, "legal")}
               />
@@ -61,13 +68,13 @@ function AdministratorOverview({ lang, partners }: { lang: string; partners: boo
       </div>
       <div className="animate-stagger grid items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <Panel promise={counts} errorTitle="The applications by stage could not be counted">
+          <Panel promise={counts} errorTitle={t.stagesFailed}>
             {(totals) => (
-              <StageTable
+              <StageTable lang={asLocale(lang)}
                 id="admin-stages-heading"
-                title="Applications by stage"
-                description={`Created from ${range.from} to ${range.to} (UTC, the last 30 days)`}
-                countLabel="Applications"
+                title={t.applicationsByStage}
+                description={t.stagesDescription(range.from, range.to)}
+                countLabel={t.applications}
                 totals={totals}
                 total={sumOf(totals)}
               />
@@ -75,8 +82,8 @@ function AdministratorOverview({ lang, partners }: { lang: string; partners: boo
           </Panel>
         </div>
         <div className="lg:col-span-5">
-          <Panel promise={legal} errorTitle="The legal documents could not be loaded">
-            {(documents) => <LegalOverview documents={documents} href={adminPath(lang, "legal")} />}
+          <Panel promise={legal} errorTitle={t.legalFailed}>
+            {(documents) => <LegalOverview lang={lang} documents={documents} href={adminPath(lang, "legal")} />}
           </Panel>
         </div>
       </div>
@@ -87,26 +94,27 @@ function AdministratorOverview({ lang, partners }: { lang: string; partners: boo
 // What the Trust & Safety Administrator acts on: what is suspended or hidden now.
 function TrustSafetyOverview({ lang }: { lang: string }) {
   const counts = moderationCounts();
+  const t = adminDashboardMessages(lang);
   return (
     <section aria-labelledby="trust-safety-heading" className="grid gap-4">
       <h2 id="trust-safety-heading" className="text-h2">
-        Trust and safety
+        {t.trustSafety}
       </h2>
       <div className={statRow}>
-        <Panel promise={counts} errorTitle="The suspended accounts could not be counted">
+        <Panel promise={counts} errorTitle={t.suspendedAccountsFailed}>
           {({ suspendedUsers }) => (
-            <SummaryCard label="Suspended accounts" detail="Suspended now" value={suspendedUsers} href={adminPath(lang, "suspensions")} />
+            <SummaryCard lang={asLocale(lang)} label={t.suspendedAccounts} detail={t.suspendedNow} value={suspendedUsers} href={adminPath(lang, "suspensions")} />
           )}
         </Panel>
-        <Panel promise={counts} errorTitle="The suspended organisations could not be counted">
+        <Panel promise={counts} errorTitle={t.suspendedOrganizationsFailed}>
           {({ suspendedOrganizations }) => (
-            <SummaryCard label="Suspended organisations" detail="Suspended now" value={suspendedOrganizations} href={adminPath(lang, "suspensions")} />
+            <SummaryCard lang={asLocale(lang)} label={t.suspendedOrganizations} detail={t.suspendedNow} value={suspendedOrganizations} href={adminPath(lang, "suspensions")} />
           )}
         </Panel>
         <div className="sm:col-span-2 xl:col-span-1">
-          <Panel promise={counts} errorTitle="The hidden vacancies could not be counted">
+          <Panel promise={counts} errorTitle={t.hiddenVacanciesFailed}>
             {({ hiddenVacancies }) => (
-              <SummaryCard label="Hidden vacancies" detail="Hidden by moderation now" value={hiddenVacancies} href={adminPath(lang, "moderation")} />
+              <SummaryCard lang={asLocale(lang)} label={t.hiddenVacancies} detail={t.hiddenNow} value={hiddenVacancies} href={adminPath(lang, "moderation")} />
             )}
           </Panel>
         </div>
@@ -117,14 +125,15 @@ function TrustSafetyOverview({ lang }: { lang: string }) {
 
 // The queue of recruitment and staffing companies waiting to be listed (FR-J4), for the three roles while release 2a is on.
 function PartnerReviewsOverview({ lang }: { lang: string }) {
+  const t = adminDashboardMessages(lang);
   return (
     <section aria-labelledby="partner-reviews-heading" className="grid gap-2">
       <h2 id="partner-reviews-heading" className="text-h2">
-        Partner reviews
+        {adminMessages(lang).nav.partners}
       </h2>
-      <p className="text-body text-muted-foreground">Recruitment and staffing companies waiting to be listed, oldest first.</p>
+      <p className="text-body text-muted-foreground">{t.partnersWaiting}</p>
       <TextLink standalone href={adminPath(lang, "partners")}>
-        Open the partners to review
+        {t.openPartners}
       </TextLink>
     </section>
   );
@@ -136,20 +145,22 @@ export default async function AdminPage({ params }: PageProps<"/[lang]/admin">) 
   const administrator = roles.includes("admin");
   const trustSafety = roles.includes("trust_safety");
   const partnerReviews = await isReleased("release_partner_directories");
+  const t = adminDashboardMessages(lang);
+  const { administration, roles: roleNames } = adminMessages(lang);
 
   return (
     <div className="grid gap-section">
       <PageHeader
-        title="Administration"
-        description={administrator || trustSafety ? "Every change you make is written to the audit log with your reason." : undefined}
+        title={administration}
+        description={administrator || trustSafety ? t.auditNote : undefined}
       >
-        <p className="text-small text-muted-foreground">{roles.map((role) => platformRoleLabels[role]).join(", ")}</p>
+        <p className="text-small text-muted-foreground">{roles.map((role) => roleNames[role]).join(", ")}</p>
       </PageHeader>
       {administrator ? <AdministratorOverview lang={lang} partners={partnerReviews} /> : null}
       {trustSafety ? <TrustSafetyOverview lang={lang} /> : null}
       {partnerReviews ? <PartnerReviewsOverview lang={lang} /> : null}
       {administrator || trustSafety || partnerReviews ? null : (
-        <EmptyState icon={ShieldAlert} title="Nothing to do here yet" description="No functions are available for your role in this release." />
+        <EmptyState icon={ShieldAlert} title={t.nothingToDo} description={t.noFunctions} />
       )}
     </div>
   );

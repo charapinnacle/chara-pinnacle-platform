@@ -4,6 +4,8 @@ import { Menu, X } from "lucide-react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { BrandLink } from "@/components/layout/brand";
 import { PageContainer } from "@/components/layout/page-container";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
@@ -14,7 +16,7 @@ const SITE_MENU_ID = "site-menu";
 const controlClassName =
   "-me-3 inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors duration-150 hover:bg-secondary";
 
-// The menu of the public header below 1024 px (wider, the header shows its links): a modal dialog, so the rest of the page is inert while it is open, focus
+// The menu of the public header below 1280 px (wider, the header shows its links): a modal dialog, so the rest of the page is inert while it is open, focus
 // stays inside it and Escape closes it; closed, it is not displayed, so neither the keyboard nor assistive technology
 // reaches it. It covers the screen with a copy of the header's bar, logo and close button where the logo and the menu
 // button are, so the header seems to stay while its icon turns into a cross and the links fade in below. Without
@@ -22,6 +24,7 @@ const controlClassName =
 // :target (the server render and the hydration pass see the links).
 export function SiteMenu({ homeHref, children }: { homeHref: string; children: React.ReactNode }) {
   const interactive = useSyncExternalStore(subscribe, () => true, () => false);
+  const t = navigationMessages(useLang());
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -49,7 +52,7 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
   const label = (
     <>
       <Menu aria-hidden className="size-5" />
-      <span className="sr-only">Menu</span>
+      <span className="sr-only">{t.menu}</span>
     </>
   );
 
@@ -63,19 +66,19 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
           aria-controls={SITE_MENU_ID}
           aria-haspopup="dialog"
           onClick={show}
-          className={cn(controlClassName, "lg:hidden")}
+          className={cn(controlClassName, "xl:hidden")}
         >
           {label}
         </button>
       ) : (
-        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, "lg:hidden")}>
+        <a href={`#${SITE_MENU_ID}`} className={cn(controlClassName, "xl:hidden")}>
           {label}
         </a>
       )}
       <dialog
         ref={dialog}
         id={SITE_MENU_ID}
-        aria-label="Menu"
+        aria-label={t.menu}
         onClose={onClose}
         onClick={onClick}
         className={cn(
@@ -90,12 +93,12 @@ export function SiteMenu({ homeHref, children }: { homeHref: string; children: R
             {interactive ? (
               <button ref={close} type="button" onClick={() => dialog.current?.close()} className={controlClassName}>
                 <X aria-hidden className="size-5" />
-                <span className="sr-only">Close menu</span>
+                <span className="sr-only">{t.closeMenu}</span>
               </button>
             ) : (
               <a href="#" className={controlClassName}>
                 <X aria-hidden className="size-5" />
-                <span className="sr-only">Close menu</span>
+                <span className="sr-only">{t.closeMenu}</span>
               </a>
             )}
           </PageContainer>

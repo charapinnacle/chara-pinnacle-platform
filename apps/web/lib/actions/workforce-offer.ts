@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { recordLimitPrompt } from "@/lib/actions/limits";
 import { limitRefusalMessage } from "@/lib/billing/limits";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { workforceOfferMessages } from "@/lib/i18n/messages/network/workforce-offer";
+import { requestLang } from "@/lib/i18n/server";
 import { onboardingPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, partnerTypeSchema, type FieldErrors } from "@/lib/validation/sign-up";
@@ -19,21 +21,20 @@ import {
 
 export type SaveWorkforceOfferResult = { errors?: FieldErrors; message?: string; saved?: true };
 
-const RELEASE_OFF = "Registration for recruitment and staffing companies is not open at the moment.";
-const SUSPENDED = "This organisation is suspended, so its workforce offer cannot be changed.";
-const FROM_LIST = "Choose from the list.";
-
 // The database names the refused value; the form shows the message at its field.
-const invalidField: Record<string, [keyof WorkforceOfferInput, string]> = {
-  occupation_id: ["occupations", FROM_LIST],
-  industry_code: ["industries", FROM_LIST],
-  language_code: ["languages", FROM_LIST],
-  recruitment_type: ["recruitmentType", "Choose a recruitment type."],
-  staffing_types: ["staffingTypes", "Choose at least one staffing type."],
-  staffing_service_required: ["staffingTypes", "Tick that you also supply staff to choose staffing types."],
-  service_types: ["staffingTypes", FROM_LIST],
-  founded_year: ["foundedYear", `Enter a year between 1800 and ${new Date().getFullYear()}.`],
-};
+function invalidField(lang: Locale): Record<string, [keyof WorkforceOfferInput, string]> {
+  const t = workforceOfferMessages(lang).errors;
+  return {
+    occupation_id: ["occupations", t.fromList],
+    industry_code: ["industries", t.fromList],
+    language_code: ["languages", t.fromList],
+    recruitment_type: ["recruitmentType", t.recruitmentTypeRequired],
+    staffing_types: ["staffingTypes", t.staffingTypeRequired],
+    staffing_service_required: ["staffingTypes", t.staffingServiceRequired],
+    service_types: ["staffingTypes", t.fromList],
+    founded_year: ["foundedYear", t.yearBetween(new Date().getFullYear())],
+  };
+}
 
 // What you offer (FR-K2), from the onboarding step or the workforce profile page. The organisation comes from the slug,
 // checked against the caller's membership and role; aal1 is enough (onboarding comes before the Security step), and the
@@ -43,16 +44,18 @@ export async function saveWorkforceOffer(
   input: WorkforceOfferInput,
   { onboarding }: { onboarding: boolean },
 ): Promise<SaveWorkforceOfferResult | undefined> {
+  const lang = await requestLang();
+  const t = workforceOfferMessages(lang).errors;
   const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) return { message: GENERIC_FAILURE };
-  if (!(await isReleased("release_partner_directories"))) return { message: RELEASE_OFF };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "admin", {
+  if (!parsedSlug.success) return { message: errorMessages(lang).genericFailure };
+  if (!(await isReleased("release_partner_directories"))) return { message: t.releaseOff };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "admin", {
     mfa: false,
     hideFromOutsiders: true,
     partner: true,
   });
   const type = partnerTypeSchema.parse(organization.type);
-  const parsed = workforceOfferSchema(type).safeParse(input);
+  const parsed = workforceOfferSchema(type, lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const offer = parsed.data;
 
@@ -70,15 +73,15 @@ export async function saveWorkforceOffer(
   if (error) {
     if (error.message === "CHARA_LIMIT_REACHED") {
       await recordLimitPrompt(organization.id, error.details);
-      return { errors: { occupations: limitRefusalMessage(error.details, type) } };
+      return { errors: { occupations: limitRefusalMessage(error.details, type, lang) } };
     }
-    const invalid = error.message === "CHARA_INVALID_INPUT" ? invalidField[error.details] : undefined;
+    const invalid = error.message === "CHARA_INVALID_INPUT" ? invalidField(lang)[error.details] : undefined;
     if (invalid) return { errors: { [invalid[0]]: invalid[1] } };
-    if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_suspended") return { message: SUSPENDED };
-    if (error.message === "CHARA_FORBIDDEN" && error.details === "release_off") return { message: RELEASE_OFF };
+    if (error.message === "CHARA_FORBIDDEN" && error.details === "organization_suspended") return { message: t.suspended };
+    if (error.message === "CHARA_FORBIDDEN" && error.details === "release_off") return { message: t.releaseOff };
     console.error("Saving the workforce offer failed", { code: error.code, message: error.message });
-    return { message: GENERIC_FAILURE };
+    return { message: errorMessages(lang).genericFailure };
   }
-  if (onboarding) redirect(onboardingPath(defaultLocale));
+  if (onboarding) redirect(onboardingPath(lang));
   return { saved: true };
 }

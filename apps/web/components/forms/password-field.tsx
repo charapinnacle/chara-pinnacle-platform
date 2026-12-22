@@ -7,6 +7,8 @@ import { controlClassName } from "@/components/forms/control-class";
 import { FormField } from "@/components/forms/form-field";
 import { Input } from "@/components/ui/input";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validation/sign-up";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 type PasswordFieldProps<T extends FieldValues, N extends FieldPath<T>> = {
@@ -23,7 +25,7 @@ type PasswordFieldProps<T extends FieldValues, N extends FieldPath<T>> = {
 // known here, so it is the one line of the checklist.
 function PasswordChecklist({ id, length }: { id: string; length: number }) {
   const met = length >= PASSWORD_MIN_LENGTH;
-  const requirement = `At least ${PASSWORD_MIN_LENGTH} characters`;
+  const requirement = formsMessages(useLang()).atLeastCharacters(PASSWORD_MIN_LENGTH);
   return (
     <div id={id} role="status">
       <ul className="grid gap-1.5 text-small">
@@ -55,6 +57,7 @@ export function PasswordField<T extends FieldValues, N extends FieldPath<T>>({
   autoComplete,
   checklist = false,
 }: PasswordFieldProps<T, N>) {
+  const t = formsMessages(useLang());
   const [visible, setVisible] = useState(false);
   const { submitCount } = useFormState({ control });
   const [submitted, setSubmitted] = useState(submitCount);
@@ -82,7 +85,7 @@ export function PasswordField<T extends FieldValues, N extends FieldPath<T>>({
             />
             <button
               type="button"
-              aria-label={visible ? "Hide password" : "Show password"}
+              aria-label={visible ? t.hidePassword : t.showPassword}
               aria-pressed={visible}
               onClick={() => setVisible((current) => !current)}
               className="absolute end-0.5 top-0.5 grid size-11 place-items-center rounded-control text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"

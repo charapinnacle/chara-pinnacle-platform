@@ -1,5 +1,8 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import { formatCount, formatDate } from "@/lib/i18n/format";
+import { intlLocale, locales, type Locale } from "@/lib/i18n/locale";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
 import type { StatusTone } from "@/lib/status-tone";
 
 type Enums = Database["public"]["Enums"];
@@ -42,21 +45,7 @@ export function termNeeded(kind: PartnerKind, fee: FeeModel | ""): "guaranteeDay
   return null;
 }
 
-export const feeModelLabels: Record<FeeModel, string> = {
-  fee_per_hire: "Fee per hire",
-  percent_first_year_salary: "Percentage of first-year salary",
-  hourly_rate: "Hourly rate",
-  monthly_rate: "Monthly rate",
-  on_request: "On request",
-};
-
-export const feeModelDescriptions: Record<FeeModel, string> = {
-  fee_per_hire: "A fixed amount for each worker hired.",
-  percent_first_year_salary: "A share of each worker's salary in the first year.",
-  hourly_rate: "An amount per hour worked, for staffing.",
-  monthly_rate: "An amount per month worked, for staffing.",
-  on_request: "You agree the fee with the employer later.",
-};
+export const feeModelDescriptions: Record<FeeModel, string> = responseLabels("en").feeModelDescriptions;
 
 // The fee models that carry an amount in a currency; a percentage has no currency and On request no amount (the check
 // partner_responses_fee of V44).
@@ -68,45 +57,30 @@ export function hasAmount(model: FeeModel | ""): boolean {
   return model !== "" && model !== "on_request";
 }
 
-// Decision 3.4, FR-O2 AC10: next to the fee fields of the form and of every read view.
-export const NOT_A_PARTY =
-  "Chara Pinnacle is not a party to any agreement or payment between you and the employer";
-export const NOT_A_PARTY_EMPLOYER =
-  "Chara Pinnacle is not a party to any agreement or payment between you and the partner";
+const amountFormats = new Map(locales.map((lang) => [lang, new Intl.NumberFormat(intlLocale(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 })]));
+const percentFormats = new Map(locales.map((lang) => [lang, new Intl.NumberFormat(intlLocale(lang), { style: "percent", maximumFractionDigits: 2 })]));
 
-const amountFormat = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const percentFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-
-// The proposal's fee in words, as the partner entered it: no conversion between currencies.
-export function feeText(model: FeeModel, amount: number | null, currency: string | null): string {
-  if (model === "on_request" || amount === null) return feeModelLabels.on_request;
-  if (model === "percent_first_year_salary") return `${percentFormat.format(amount)}% of first-year salary`;
-  const money = `${currency ?? ""} ${amountFormat.format(amount)}`.trim();
-  if (model === "hourly_rate") return `${money} per hour`;
-  if (model === "monthly_rate") return `${money} per month`;
-  return `${money} per hire`;
+// An amount with its currency code where the language puts it ("EUR 1,500.00", "1.500,00 EUR"), a plain space between the
+// two and the language's own digit grouping; without a currency, the amount alone.
+function moneyText(amount: number, currency: string | null, lang: Locale): string {
+  if (!currency || !/^[A-Z]{3}$/.test(currency)) return amountFormats.get(lang)!.format(amount);
+  const format = new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return format
+    .formatToParts(amount)
+    .map((part) => (part.type === "literal" && part.value.trim() === "" ? " " : part.value))
+    .join("");
 }
 
-// What the partner reads of its own response (NFR-U4).
-export const partnerStatusLabels: Record<ResponseStatus, string> = {
-  submitted: "Sent",
-  updated: "Changed",
-  withdrawn: "Withdrawn",
-  shortlisted: "Shortlisted",
-  selected: "Selected",
-  declined: "Declined",
-};
-
-// What the employer reads: an edit keeps the response received; the badge Updated says it changed since it was last
-// opened (FR-O2 AC9).
-export const employerStatusLabels: Record<ResponseStatus, string> = {
-  submitted: "Received",
-  updated: "Received",
-  withdrawn: "Withdrawn",
-  shortlisted: "Shortlisted",
-  selected: "Selected",
-  declined: "Declined",
-};
+// The proposal's fee in words, as the partner entered it: no conversion between currencies.
+export function feeText(model: FeeModel, amount: number | null, currency: string | null, lang: Locale): string {
+  const t = responseLabels(lang);
+  if (model === "on_request" || amount === null) return t.feeModels.on_request;
+  if (model === "percent_first_year_salary") return t.percentOfSalary(percentFormats.get(lang)!.format(amount / 100));
+  const money = moneyText(amount, currency, lang);
+  if (model === "hourly_rate") return t.perHour(money);
+  if (model === "monthly_rate") return t.perMonth(money);
+  return t.perHire(money);
+}
 
 export const responseTones: Record<ResponseStatus, StatusTone> = {
   submitted: "info",
@@ -117,32 +91,10 @@ export const responseTones: Record<ResponseStatus, StatusTone> = {
   declined: "neutral",
 };
 
-export const UPDATED_BADGE = "Updated";
-
 // The moves of update_response and withdraw_response: until the employer decides (FR-N2, FR-O2).
 export function isLive(status: ResponseStatus): boolean {
   return status === "submitted" || status === "updated";
 }
-
-// The partner's next step on its response (NFR-U4).
-export const partnerNextSteps: Record<ResponseStatus, string> = {
-  submitted: "The employer has your response. You can change or withdraw it until the employer decides.",
-  updated: "The employer has your response and sees that you changed it. You can change or withdraw it until the employer decides.",
-  withdrawn: "You withdrew this response. It still counts against this month's responses and cannot be sent again.",
-  shortlisted: "The employer shortlisted your response, so it can no longer be changed or withdrawn. The employer may still select or decline it.",
-  selected: "The employer selected your company for this requirement, so the response can no longer be changed or withdrawn.",
-  declined: "The employer declined your response. This decision is final.",
-};
-
-// The employer's view of one response (NFR-U4).
-export const employerNextSteps: Record<ResponseStatus, string> = {
-  submitted: "Read the proposal and its documents.",
-  updated: "Read the proposal and its documents. The history shows what the partner changed.",
-  withdrawn: "The partner withdrew this response.",
-  shortlisted: "You shortlisted this response. Select or decline it when you have decided.",
-  selected: "You selected this partner. It can submit candidates for this requirement.",
-  declined: "You declined this response.",
-};
 
 // The decisions of FR-O3 and the moves of decide_response (private.response_decision_allowed): submitted or updated to
 // any of the three, shortlisted to selected or declined; selected, declined and withdrawn are final.
@@ -155,34 +107,15 @@ export function decisionsFor(status: ResponseStatus): ResponseDecision[] {
   return [];
 }
 
-// The verb of each decision control; the accessible name adds the partner, "Shortlist Manila Recruit" (FR-O3 AC2).
-export const decisionVerbs: Record<ResponseDecision, string> = {
-  shortlisted: "Shortlist",
-  selected: "Select",
-  declined: "Decline",
-};
-
-export const decisionDone: Record<ResponseDecision, string> = {
-  shortlisted: "Response shortlisted",
-  selected: "Partner selected",
-  declined: "Response declined",
-};
-
-// Decision 3.4, FR-O3 AC10: in the confirmation of a selection.
-export const NOT_A_PARTY_AGREEMENT = "Chara Pinnacle is not a party to your agreement or any payment with this partner";
-
 // Whether a partner may submit candidates by its response (FR-O3 step Open submissions): a selection opens them, a
 // shortlist only when the employer allows it.
 export function submissionsOpen(status: ResponseStatus, allowed: boolean): boolean {
   return status === "selected" || (status === "shortlisted" && allowed);
 }
 
-export function responseCountText(count: number): string {
-  return `${formatCount(count)} ${count === 1 ? "response" : "responses"}`;
-}
-
-export function myResponsesCountText(count: number, more: boolean): string {
-  return `${responseCountText(count)} shown${more ? ", more on the next page" : ""}`;
+export function myResponsesCountText(count: number, more: boolean, lang: Locale): string {
+  const t = responseLabels(lang);
+  return more ? t.shownMore(count) : t.shown(count);
 }
 
 // The fields of a proposal in the order of the form, as list_response_versions names them (private.partner_response_fields).
@@ -198,30 +131,22 @@ export const responseFields = [
 ] as const;
 export type ResponseField = (typeof responseFields)[number];
 
-export const responseFieldLabels: Record<ResponseField, string> = {
-  capacity: "Workers offered",
-  available_from: "Available from",
-  timeline_note: "Timeline",
-  experience_note: "Relevant experience",
-  fee_model: "Fee model",
-  fee_amount: "Fee amount",
-  fee_currency: "Fee currency",
-  notes: "Notes",
-};
-
-export function workersOfferedText(count: number): string {
-  return `${formatCount(count)} ${count === 1 ? "worker" : "workers"}`;
+export function workersOfferedText(count: number, lang: Locale): string {
+  return requirementLabels(lang).workers(count);
 }
 
-// "You can attach up to five documents" (FR-O2 AC5): the limit is a setting (decision 3.3), in words while it is small.
-const numberWords = [
+// "You can attach up to five documents" (FR-O2 AC5): the limit is a setting (decision 3.3), in words while it is small in
+// English, in figures in the other languages.
+const englishNumberWords = [
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
   "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
 ];
 
-export function documentsLimitText(max: number): string {
-  if (max === 1) return "You can attach one document";
-  return `You can attach up to ${numberWords[max] ?? formatCount(max)} documents`;
+export function documentsLimitText(max: number, lang: Locale): string {
+  const t = responseLabels(lang);
+  if (max === 1) return t.documentsLimitOne;
+  const spelled = lang === "en" ? (englishNumberWords[max] ?? formatCount(max, lang)) : formatCount(max, lang);
+  return t.documentsLimit(spelled, max);
 }
 
 // One version of a proposal as list_response_versions keeps it (FR-O2 AC8, AC9).
@@ -240,24 +165,23 @@ export type ResponseVersion = { version: number; createdAt: string; changedField
 
 export type ResponseChangeLine = { label: string; before: string; after: string };
 
-const NOT_GIVEN = "Not given";
-
-function payloadFee(payload: ResponsePayload): string {
-  return payload.feeModel ? feeText(payload.feeModel, payload.feeAmount, payload.feeCurrency) : NOT_GIVEN;
+function payloadFee(payload: ResponsePayload, lang: Locale): string {
+  return payload.feeModel ? feeText(payload.feeModel, payload.feeAmount, payload.feeCurrency, lang) : responseLabels(lang).notGiven;
 }
 
-function valueText(field: Exclude<ResponseField, "fee_model" | "fee_amount" | "fee_currency">, payload: ResponsePayload): string {
+function valueText(field: Exclude<ResponseField, "fee_model" | "fee_amount" | "fee_currency">, payload: ResponsePayload, lang: Locale): string {
+  const notGiven = responseLabels(lang).notGiven;
   switch (field) {
     case "capacity":
-      return payload.capacity === null ? NOT_GIVEN : workersOfferedText(payload.capacity);
+      return payload.capacity === null ? notGiven : workersOfferedText(payload.capacity, lang);
     case "available_from":
-      return payload.availableFrom ? formatDate(payload.availableFrom) : NOT_GIVEN;
+      return payload.availableFrom ? formatDate(payload.availableFrom, lang) : notGiven;
     case "timeline_note":
-      return payload.timelineNote ?? NOT_GIVEN;
+      return payload.timelineNote ?? notGiven;
     case "experience_note":
-      return payload.experienceNote ?? NOT_GIVEN;
+      return payload.experienceNote ?? notGiven;
     case "notes":
-      return payload.notes ?? NOT_GIVEN;
+      return payload.notes ?? notGiven;
   }
 }
 
@@ -266,17 +190,18 @@ const isFeeField = (field: ResponseField): field is "fee_model" | "fee_amount" |
 
 // What one version changed against the one before, in the order of the form: the three fee fields read as one line ("EUR
 // 1,500.00 per hire" to "EUR 1,400.00 per hire"). Version 1 changed nothing.
-export function versionChangeLines(version: ResponseVersion, previous: ResponseVersion | undefined): ResponseChangeLine[] {
+export function versionChangeLines(version: ResponseVersion, previous: ResponseVersion | undefined, lang: Locale): ResponseChangeLine[] {
   if (!previous) return [];
+  const t = responseLabels(lang);
   const lines: ResponseChangeLine[] = [];
   for (const field of responseFields) {
     if (!version.changedFields.includes(field)) continue;
     if (isFeeField(field)) {
-      if (lines.some((line) => line.label === "Fee")) continue;
-      lines.push({ label: "Fee", before: payloadFee(previous.payload), after: payloadFee(version.payload) });
+      if (lines.some((line) => line.label === t.fee)) continue;
+      lines.push({ label: t.fee, before: payloadFee(previous.payload, lang), after: payloadFee(version.payload, lang) });
       continue;
     }
-    lines.push({ label: responseFieldLabels[field], before: valueText(field, previous.payload), after: valueText(field, version.payload) });
+    lines.push({ label: t.fields[field], before: valueText(field, previous.payload, lang), after: valueText(field, version.payload, lang) });
   }
   return lines;
 }
@@ -291,15 +216,8 @@ export const feeInclusions = [
   "insurance",
 ] as const;
 export type FeeInclusion = (typeof feeInclusions)[number];
-export const feeInclusionLabels: Record<FeeInclusion, string> = {
-  trade_test: "Trade test",
-  medical_check: "Medical check",
-  visa_and_permit_fees: "Visa and permit fees",
-  flights: "Flights",
-  first_month_accommodation: "First month's accommodation",
-  pre_departure_training: "Pre-departure training",
-  insurance: "Insurance",
-};
+// English, for lib/validation/response.ts, which re-exports it; the pipeline reads responseLabels(lang).feeInclusions.
+export const feeInclusionLabels: Record<FeeInclusion, string> = responseLabels("en").feeInclusions;
 // The skills and fee terms a partner added beside its response (public.response_terms), as label and text. With
 // every=false only the stated ones are returned (the response page); with every=true each label comes back, "Not stated"
 // when the partner left it out, so a comparison lines every partner up on the same rows.
@@ -314,33 +232,33 @@ export type TermsLike = {
   assignmentWeeks: number | null;
 };
 
-const NOT_STATED = "Not stated";
-
 export function termsLines(
   terms: TermsLike | undefined,
   languageName: (code: string) => string,
-  every = false,
+  every: boolean,
+  lang: Locale,
 ): (readonly [string, string])[] {
-  const plural = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`;
+  const labels = responseLabels(lang);
+  const t = labels.terms;
+  const inclusions: Readonly<Record<string, string>> = labels.feeInclusions;
   const lines: (readonly [string, string | null])[] = [
     [
-      "The fee includes",
-      terms && terms.feeIncludes.length > 0
-        ? terms.feeIncludes.map((item) => feeInclusionLabels[item as FeeInclusion] ?? item).join(", ")
+      t.feeIncludes,
+      terms && terms.feeIncludes.length > 0 ? terms.feeIncludes.map((item) => inclusions[item] ?? item).join(labels.listSeparator) : null,
+    ],
+    [t.guarantee, terms?.guaranteeDays == null ? null : terms.guaranteeDays === 0 ? t.noGuarantee : t.freeReplacement(terms.guaranteeDays)],
+    [t.assignment, terms?.assignmentWeeks == null ? null : t.weeks(terms.assignmentWeeks)],
+    [t.leadTime, terms?.leadTimeWeeks == null ? null : t.weeksToArrival(terms.leadTimeWeeks)],
+    [
+      t.language,
+      terms?.languageCode
+        ? terms.languageLevel
+          ? t.languageAtLeast(languageName(terms.languageCode), terms.languageLevel)
+          : languageName(terms.languageCode)
         : null,
     ],
-    [
-      "Guarantee",
-      terms?.guaranteeDays == null ? null : terms.guaranteeDays === 0 ? "No guarantee" : `Free replacement within ${plural(terms.guaranteeDays, "day", "days")}`,
-    ],
-    ["Assignment", terms?.assignmentWeeks == null ? null : plural(terms.assignmentWeeks, "week", "weeks")],
-    ["Lead time", terms?.leadTimeWeeks == null ? null : `${plural(terms.leadTimeWeeks, "week", "weeks")} from selection to arrival`],
-    [
-      "Language",
-      terms?.languageCode ? `${languageName(terms.languageCode)}${terms.languageLevel ? `, at least ${terms.languageLevel}` : ""}` : null,
-    ],
-    ["Experience, at least", terms?.minExperienceYears == null ? null : plural(terms.minExperienceYears, "year", "years")],
-    ["Certificates and tests", terms?.certificates ?? null],
+    [t.experienceAtLeast, terms?.minExperienceYears == null ? null : requirementLabels(lang).years(terms.minExperienceYears)],
+    [t.certificates, terms?.certificates ?? null],
   ];
-  return lines.flatMap(([label, text]) => (text !== null ? [[label, text] as const] : every ? [[label, NOT_STATED] as const] : []));
+  return lines.flatMap(([label, text]) => (text !== null ? [[label, text] as const] : every ? [[label, labels.notStated] as const] : []));
 }

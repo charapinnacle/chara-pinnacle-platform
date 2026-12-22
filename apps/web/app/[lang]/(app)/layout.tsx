@@ -2,6 +2,8 @@ import { AppNav } from "@/components/layout/app-nav";
 import { AppShell } from "@/components/layout/app-shell";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { FooterLinks } from "@/components/layout/footer-links";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { getUnreadMessageCounts } from "@/lib/dal/messaging";
 import { getUnreadNotificationCount } from "@/lib/dal/notifications";
 import { getMyOrganizations } from "@/lib/dal/organizations";
@@ -12,8 +14,6 @@ import { getCurrentUser } from "@/lib/dal/session";
 import type { UnreadMessages } from "@/lib/messaging/thread";
 import { appFooterLinks } from "@/lib/public/navigation";
 import { companyDashboardPath, homePath } from "@/lib/routes";
-import { organizationTypeLabels } from "@/lib/contact-requests/presentation";
-import { roleLabels } from "@/lib/validation/team";
 
 // A failed read of the organisations leaves the header without organisation links instead of replacing the whole page:
 // an error boundary does not catch an error of the layout of its own segment, and every page asks for its own role anyway.
@@ -79,6 +79,7 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
     user && accountKind ? releasedOrOff("release_find_workers") : false,
     user && accountKind ? getAccountName(user).catch(() => null) : null,
   ]);
+  const forms = formsMessages(lang);
   const navigation = user
     ? {
         lang,
@@ -91,7 +92,7 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
             slug,
             displayName,
             role,
-            roleLabel: `${organizationTypeLabels[type]} · ${roleLabels[role]}`,
+            roleLabel: `${forms.organizationTypes[type]} · ${forms.memberRoles[role]}`,
             suspended,
             ...(type === "employer" ? {} : { partnerSegment: partnerSegments[type] }),
             ...(jobOrdersReleased ? { jobOrders: true as const } : {}),
@@ -126,7 +127,8 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
       homeHref={homeHref}
       headerActions={navigation ? <AppNav {...navigation} /> : null}
       sidebar={navigation ? <AppSidebar {...navigation} /> : null}
-      footerLinks={<FooterLinks lang={lang} label="Legal" links={appFooterLinks} />}
+      footerLinks={<FooterLinks lang={lang} links={appFooterLinks(lang)} />}
+      languages={<LanguageSwitcher />}
     >
       {children}
     </AppShell>

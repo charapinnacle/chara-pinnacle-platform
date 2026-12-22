@@ -5,7 +5,7 @@ import AppError from "@/app/[lang]/(app)/error";
 import AuthError from "@/app/[lang]/(auth)/error";
 import OnboardingError from "@/app/[lang]/(onboarding)/error";
 
-vi.mock("@/lib/fonts", () => ({ geist: { variable: "font-geist-variable" } }));
+vi.mock("@/lib/fonts", () => ({ geist: { variable: "font-geist-variable" }, notoArabic: { variable: "font-arabic-variable" } }));
 
 describe("the error boundaries of the signed-in area, the sign-in area, onboarding and the whole app", () => {
   const error = Object.assign(new Error("relation secret_table detail"), { digest: "d9" });
@@ -25,7 +25,7 @@ describe("the error boundaries of the signed-in area, the sign-in area, onboardi
 
   it("brings its own document with a language and a title for the global one", () => {
     const html = renderToStaticMarkup(<GlobalError error={error} retry={vi.fn()} />);
-    expect(html).toMatch(/^<html lang="en" class="font-geist-variable">/);
+    expect(html).toMatch(/^<html lang="en" dir="ltr" class="font-geist-variable font-arabic-variable">/);
     expect(html).toContain("<title>Something went wrong");
   });
 });

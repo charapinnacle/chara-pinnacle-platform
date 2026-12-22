@@ -24,9 +24,9 @@ const plan = (over: Partial<DashboardPlan>): DashboardPlan => ({
   ...over,
 });
 const alerts = (over: Partial<DashboardPlan>, billingHref: string | null = billing) =>
-  renderToStaticMarkup(<PlanAlerts plan={plan(over)} now={now} slug="acme" billingHref={billingHref} />);
+  renderToStaticMarkup(<PlanAlerts plan={plan(over)} now={now} slug="acme" billingHref={billingHref} lang="en" />);
 const card = (over: Partial<DashboardPlan>, billingHref: string | null = billing) =>
-  renderToStaticMarkup(<PlanCard plan={plan(over)} now={now} billingHref={billingHref} />);
+  renderToStaticMarkup(<PlanCard plan={plan(over)} now={now} billingHref={billingHref} lang="en" />);
 const trial = (ms: number) => ({ status: "trialing" as const, trialEndsAt: new Date(now.getTime() + ms) });
 
 describe("the trial on the plan card and in the alert (FR-E5 AC5)", () => {
@@ -37,6 +37,11 @@ describe("the trial on the plan card and in the alert (FR-E5 AC5)", () => {
     expect(html).toContain("18 October 2026");
     expect(html).toContain("11 days left");
     expect(alerts(trial(10 * DAY + 5 * HOUR))).toBe("");
+  });
+
+  it("puts the date element where the language puts the date", () => {
+    const html = renderToStaticMarkup(<PlanCard plan={plan(trial(10 * DAY + 5 * HOUR))} now={now} billingHref={billing} lang="lt" />);
+    expect(html).toMatch(/Bandomasis laikotarpis baigiasi <time dateTime="2026-10-18T17:00:00.000Z">[^<]+<\/time> \(Liko 11 dienų\)/);
   });
 
   it("raises an alert with the end date and 2 days left, and a billing link for an owner or an admin only", () => {
@@ -115,17 +120,17 @@ describe("an organization without a paid plan (FR-E5 AC8)", () => {
 
 describe("the cards and the table of stages (FR-E5 AC1 to AC3, AC11)", () => {
   it("makes the whole card a link whose name carries the number", () => {
-    const html = renderToStaticMarkup(<SummaryCard label="Open vacancies" value={2} href="/en/org/acme/jobs?status=open" />);
+    const html = renderToStaticMarkup(<SummaryCard lang="en" label="Open vacancies" value={2} href="/en/org/acme/jobs?status=open" />);
     expect(html).toContain('href="/en/org/acme/jobs?status=open"');
     expect(html).toContain('aria-label="Open vacancies: 2"');
-    const hinted = renderToStaticMarkup(<SummaryCard label="New applications" hint="in the last 7 days" value={3} href="/x" />);
+    const hinted = renderToStaticMarkup(<SummaryCard lang="en" label="New applications" hint="in the last 7 days" value={3} href="/x" />);
     expect(hinted).toContain('aria-label="New applications in the last 7 days: 3"');
-    const described = renderToStaticMarkup(<SummaryCard label="My applications" detail="2 in progress" value={4} href="/x" />);
+    const described = renderToStaticMarkup(<SummaryCard lang="en" label="My applications" detail="2 in progress" value={4} href="/x" />);
     expect(described).toContain('aria-label="My applications: 4"');
     const id = /aria-describedby="([^"]+)"/.exec(described)?.[1];
     expect(described).toContain(`id="${id}"`);
     expect(described).toMatch(/>2 in progress</);
-    const large = renderToStaticMarkup(<SummaryCard label="Applications" value={45210} href="/x" />);
+    const large = renderToStaticMarkup(<SummaryCard lang="en" label="Applications" value={45210} href="/x" />);
     expect(large).toContain('aria-label="Applications: 45,210"');
     expect(large).toMatch(/>45,210</);
   });
@@ -134,7 +139,7 @@ describe("the cards and the table of stages (FR-E5 AC1 to AC3, AC11)", () => {
     const byStage = { applied: 3, viewed: 2, shortlisted: 1, interview: 1, offer: 0, hired: 1, rejected: 1, withdrawn: 1 };
     const table = (hrefFor?: (stage: string) => string) =>
       renderToStaticMarkup(
-        <StageTable id="stages" title="Applicants by stage" description="All" countLabel="Applicants" totals={byStage} total={10} hrefFor={hrefFor} />,
+        <StageTable lang="en" id="stages" title="Applicants by stage" description="All" countLabel="Applicants" totals={byStage} total={10} hrefFor={hrefFor} />,
       );
     const html = table((stage) => `/en/org/acme/applicants?stage=${stage}`);
     expect(html.match(/<th scope="col"/g)).toHaveLength(2);

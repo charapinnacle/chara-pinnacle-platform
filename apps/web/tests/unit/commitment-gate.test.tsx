@@ -33,14 +33,14 @@ const MEMBER_OUTDATED = "Your owner needs to accept the updated commitment befor
 
 describe("the commitment gate (FR-J3 AC4, FR-S4 AC7, NFR-U4)", () => {
   it("tells an admin or a member, as a status message, that the owner must accept the updated version", () => {
-    const html = renderToStaticMarkup(<CommitmentGate slug="manila-skills" owner={false} commitment={block(true)} reasonId="why" />);
+    const html = renderToStaticMarkup(<CommitmentGate lang="en" slug="manila-skills" owner={false} commitment={block(true)} reasonId="why" />);
     expect(html).toMatch(new RegExp(`<div[^>]*role="status"[^>]*>.*<p id="why"[^>]*>${MEMBER_OUTDATED}</p>`));
     expect(html).not.toContain("<dialog");
     expect(html).not.toContain("Review and accept");
   });
 
   it("opens the owner's dialog at once after a new version, with what changed, the version, the full text and the box", () => {
-    const html = renderToStaticMarkup(<CommitmentGate slug="manila-skills" owner commitment={block(true)} reasonId="why" />);
+    const html = renderToStaticMarkup(<CommitmentGate lang="en" slug="manila-skills" owner commitment={block(true)} reasonId="why" />);
     expect(html).toMatch(new RegExp(`<p id="why"[^>]*>${OWNER_OUTDATED}</p>`));
     expect(html).toContain("Review and accept");
     expect(html).toMatch(/<dialog[^>]*>.*The employer-pays commitment has changed/);
@@ -53,7 +53,7 @@ describe("the commitment gate (FR-J3 AC4, FR-S4 AC7, NFR-U4)", () => {
   });
 
   it("leaves the dialog closed for a commitment never accepted and marks a draft", () => {
-    const html = renderToStaticMarkup(<CommitmentGate slug="manila-skills" owner commitment={block(false, true)} reasonId="why" />);
+    const html = renderToStaticMarkup(<CommitmentGate lang="en" slug="manila-skills" owner commitment={block(false, true)} reasonId="why" />);
     expect(html).toContain("Accept the employer-pays commitment so that your company can respond to job orders and submit candidates.");
     expect(html).not.toContain("Accept the commitment");
     expect(html).not.toContain("What changed:");

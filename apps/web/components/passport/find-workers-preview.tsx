@@ -3,7 +3,9 @@ import { FindWorkersSection } from "@/components/passport/find-workers-section";
 import { getLegalDocument } from "@/lib/dal/legal";
 import type { OccupationItem, ReferenceItem } from "@/lib/dal/reference";
 import { getMyCard, VISIBILITY_CONSENT_SLUG } from "@/lib/dal/worker-visibility";
-import { CARD_NEVER_SHOWS, CARD_SHOWS } from "@/lib/find-workers/card";
+import { findWorkersCardMessages } from "@/lib/i18n/messages/network/find-workers-card";
+import { passportFindWorkersMessages } from "@/lib/i18n/messages/worker/passport-find-workers";
+import { requestLang } from "@/lib/i18n/server";
 
 type FindWorkersPreviewProps = {
   countries: ReferenceItem[];
@@ -34,8 +36,10 @@ function List({ id, title, items }: { id: string; title: string; items: readonly
 // The Find Workers part of the passport (FR-Q1 AC9; SOP step Offer): what companies will and will not see, the worker's
 // own card drawn by the component of the search, and the switches. Shown while release 2c is on.
 export async function FindWorkersPreview({ countries, languages, occupations, industries }: FindWorkersPreviewProps) {
-  const [mine, document] = await Promise.all([getMyCard(), getLegalDocument(VISIBILITY_CONSENT_SLUG)]);
+  const [mine, document, lang] = await Promise.all([getMyCard(), getLegalDocument(VISIBILITY_CONSENT_SLUG), requestLang()]);
   if (!mine) return null;
+  const t = passportFindWorkersMessages(lang);
+  const card = findWorkersCardMessages(lang);
   const names: CardNames = {
     countries: byCode(countries),
     languages: byCode(languages),
@@ -45,12 +49,12 @@ export async function FindWorkersPreview({ countries, languages, occupations, in
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 md:grid-cols-2">
-        <List id="find-workers-shows" title="Companies will see" items={CARD_SHOWS} />
-        <List id="find-workers-never" title="Companies will never see" items={CARD_NEVER_SHOWS} />
+        <List id="find-workers-shows" title={t.willSee} items={card.shows} />
+        <List id="find-workers-never" title={t.neverSee} items={card.neverShows} />
       </div>
       <div className="grid gap-2">
-        <h3 className="text-body font-medium">Preview of your card</h3>
-        <WorkerCard card={mine.card} names={names} headingLevel="h4" />
+        <h3 className="text-body font-medium">{t.preview}</h3>
+        <WorkerCard card={mine.card} names={names} headingLevel="h4" lang={lang} />
       </div>
       <FindWorkersSection
         optedIn={mine.optedIn}

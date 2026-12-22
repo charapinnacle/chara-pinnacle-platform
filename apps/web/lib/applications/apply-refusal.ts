@@ -1,5 +1,8 @@
-import { FIND_LICENSED_PARTNERS, NOT_ACCEPTING, licensedPartnersPath, profileFields } from "@/lib/applications/presentation";
-import { tryAgainIn } from "@/lib/auth-errors";
+import { isProfileField, licensedPartnersPath, profileFieldsIn } from "@/lib/applications/presentation";
+import { asLocale, intlLocale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { applicationRefusalMessages } from "@/lib/i18n/messages/worker/application-refusals";
+import { applyFormMessages } from "@/lib/i18n/messages/worker/apply-form";
 import { settingsPath } from "@/lib/routes";
 import type { FieldErrors } from "@/lib/validation/sign-up";
 
@@ -19,45 +22,45 @@ export type RefusalLink = { label: string; href: string };
 
 export type ApplyActionResult = { errors?: FieldErrors; message?: string; notOpen?: boolean; links?: RefusalLink[] };
 
-function inWords(items: string[]): string {
-  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
 export function applyRefusalResult(refusal: ApplyRefusal, lang: string): ApplyActionResult {
+  const locale = asLocale(lang);
+  const t = applicationRefusalMessages(locale);
   switch (refusal.kind) {
     case "not_open":
-      return { message: NOT_ACCEPTING, notOpen: true };
+      return { message: applyFormMessages(locale).notAccepting, notOpen: true };
     case "profile_incomplete": {
-      const fields = refusal.missing.flatMap((name) => (profileFields[name] ? [profileFields[name]] : []));
-      if (fields.length === 0) {
-        return { message: "Complete your passport before you apply.", links: [{ label: "Open your passport", href: `/${lang}/passport` }] };
+      const missing = refusal.missing.filter(isProfileField);
+      if (missing.length === 0) {
+        return { message: t.completePassport, links: [{ label: t.openPassport, href: `/${lang}/passport` }] };
       }
+      const fields = profileFieldsIn(locale);
+      const inWords = new Intl.ListFormat(intlLocale(locale), { type: "conjunction" });
       return {
-        message: `Add your ${inWords(fields.map(({ label }) => label.toLowerCase()))} to your passport before you apply.`,
-        links: fields.map(({ label, section }) => ({ label: `Add your ${label.toLowerCase()}`, href: `/${lang}/passport#${section}` })),
+        message: t.addFields(inWords.format(missing.map((name) => t.fieldsInSentence[name]))),
+        links: missing.map((name) => ({ label: t.addField[name], href: `/${lang}/passport#${fields[name].section}` })),
       };
     }
     case "rate_limited":
-      return { message: `You have sent many applications in a short time. Try again ${refusal.retryAfterSeconds === null ? "later" : tryAgainIn(refusal.retryAfterSeconds)}.` };
-    case "document_not_found":
-      return { message: "One of the selected documents is no longer available. Reload the page and choose again." };
-    case "not_candidate":
-      return { message: "Only an active candidate account can apply." };
-    case "account_inactive":
       return {
-        message: "Your account is being closed, so you cannot apply. Cancel the closure in your settings to apply again.",
-        links: [{ label: "Go to settings", href: settingsPath(lang) }],
+        message:
+          refusal.retryAfterSeconds === null
+            ? t.rateLimitedLater
+            : t.rateLimitedIn(errorMessages(locale).tryAgainIn(Math.ceil(refusal.retryAfterSeconds / 60))),
       };
+    case "document_not_found":
+      return { message: t.documentNotFound };
+    case "not_candidate":
+      return { message: t.notCandidate };
+    case "account_inactive":
+      return { message: t.accountInactive, links: [{ label: t.goToSettings, href: settingsPath(lang) }] };
     case "direct_hiring_blocked":
       return {
-        message: "Direct hiring from your country to the country of this vacancy is not allowed, so you cannot apply directly. A licensed recruitment partner can help you.",
-        links: [{ label: FIND_LICENSED_PARTNERS, href: licensedPartnersPath(lang) }],
+        message: t.directHiringBlocked,
+        links: [{ label: applyFormMessages(locale).hiringRules.findLicensedPartners, href: licensedPartnersPath(lang) }],
       };
     case "invalid_input":
-      return refusal.field === "coverNote"
-        ? { errors: { coverNote: "Your cover note is too long. Shorten it and submit again." } }
-        : { errors: { documentIds: "You selected too many documents. Choose fewer and submit again." } };
+      return refusal.field === "coverNote" ? { errors: { coverNote: t.coverNoteTooLong } } : { errors: { documentIds: t.tooManyDocuments } };
     case "fault":
-      return { message: `Applications are temporarily unavailable. Please try again later. Reference: ${refusal.reference}.` };
+      return { message: t.fault(refusal.reference) };
   }
 }

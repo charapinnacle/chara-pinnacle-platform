@@ -6,8 +6,11 @@ import { UserView } from "@/components/admin/user-view";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { getUser } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { usersMessages } from "@/lib/i18n/messages/admin/users";
 
-export const metadata: Metadata = { title: "User", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/users/[id]">): Promise<Metadata> {
+  return { title: usersMessages((await params).lang).userTitle, robots: { index: false } };
+}
 
 export default async function UserPage({ params }: PageProps<"/[lang]/admin/users/[id]">) {
   const { lang, id } = await params;

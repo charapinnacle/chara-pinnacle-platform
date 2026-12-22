@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const rpcMock = vi.hoisted(() => vi.fn());
 const singleMock = vi.hoisted(() => vi.fn());

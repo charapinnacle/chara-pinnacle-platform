@@ -1,8 +1,12 @@
 import type { ReleaseSwitch } from "@/lib/dal/release";
+import { type Locale } from "@/lib/i18n/locale";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
 import type { PlatformRole } from "@/lib/validation/admin";
 
+type NavKey = keyof ReturnType<typeof adminMessages>["nav"];
+
 // An entry of a Phase 2 release is shown only while its release switch is on, as its pages answer not found otherwise.
-type Entry = { label: string; segment: string; roles: readonly PlatformRole[]; release?: ReleaseSwitch };
+type Entry = { key: NavKey; segment: string; roles: readonly PlatformRole[]; release?: ReleaseSwitch };
 
 const both = ["admin", "trust_safety"] as const;
 
@@ -13,34 +17,36 @@ const both = ["admin", "trust_safety"] as const;
 // periods govern Phase 1 data too. So do the direct-hiring rules (FR-Q5), which are set after legal review before the
 // releases that apply them go live.
 export const adminEntries = [
-  { label: "Dashboard", segment: "", roles: both },
-  { label: "Users", segment: "users", roles: both },
-  { label: "Organisations", segment: "organizations", roles: both },
-  { label: "Statistics", segment: "statistics", roles: ["admin"] },
-  { label: "Plans and limits", segment: "plans", roles: ["admin"] },
-  { label: "Platform settings", segment: "settings", roles: ["admin"] },
-  { label: "Retention periods", segment: "retention", roles: ["admin"] },
-  { label: "Direct-hiring rules", segment: "direct-hiring-rules", roles: ["admin"] },
-  { label: "Industries", segment: "industries", roles: ["admin"] },
-  { label: "Occupations", segment: "occupations", roles: ["admin"] },
-  { label: "Legal documents", segment: "legal", roles: ["admin"] },
-  { label: "Audit log", segment: "audit", roles: ["admin"] },
-  { label: "Staff", segment: "staff", roles: ["admin"] },
-  { label: "MFA reset", segment: "mfa-reset", roles: ["admin"] },
-  { label: "Reports", segment: "reports", roles: both },
-  { label: "Vacancy moderation", segment: "moderation", roles: ["trust_safety"] },
-  { label: "Suspensions", segment: "suspensions", roles: ["trust_safety"] },
+  { key: "dashboard", segment: "", roles: both },
+  { key: "users", segment: "users", roles: both },
+  { key: "organizations", segment: "organizations", roles: both },
+  { key: "statistics", segment: "statistics", roles: ["admin"] },
+  { key: "plans", segment: "plans", roles: ["admin"] },
+  { key: "settings", segment: "settings", roles: ["admin"] },
+  { key: "retention", segment: "retention", roles: ["admin"] },
+  { key: "directHiringRules", segment: "direct-hiring-rules", roles: ["admin"] },
+  { key: "industries", segment: "industries", roles: ["admin"] },
+  { key: "occupations", segment: "occupations", roles: ["admin"] },
+  { key: "legal", segment: "legal", roles: ["admin"] },
+  { key: "audit", segment: "audit", roles: ["admin"] },
+  { key: "staff", segment: "staff", roles: ["admin"] },
+  { key: "mfaReset", segment: "mfa-reset", roles: ["admin"] },
+  { key: "reports", segment: "reports", roles: both },
+  { key: "moderation", segment: "moderation", roles: ["trust_safety"] },
+  { key: "suspensions", segment: "suspensions", roles: ["trust_safety"] },
   {
-    label: "Partner reviews",
+    key: "partners",
     segment: "partners",
     roles: ["trust_safety", "verification_reviewer", "admin"],
     release: "release_partner_directories",
   },
-  { label: "Appeals", segment: "appeals", roles: both, release: "release_partner_directories" },
+  { key: "appeals", segment: "appeals", roles: both, release: "release_partner_directories" },
 ] as const satisfies readonly Entry[];
 
-export function entriesFor(roles: readonly PlatformRole[], released: readonly ReleaseSwitch[] = []) {
-  return adminEntries.filter(
-    (entry: Entry) => entry.roles.some((role) => roles.includes(role)) && (!entry.release || released.includes(entry.release)),
-  );
+// The entries a person's roles give, each with its label in the page's language.
+export function entriesFor(roles: readonly PlatformRole[], released: readonly ReleaseSwitch[], lang: Locale) {
+  const labels = adminMessages(lang).nav;
+  return adminEntries
+    .filter((entry: Entry) => entry.roles.some((role) => roles.includes(role)) && (!entry.release || released.includes(entry.release)))
+    .map((entry) => ({ ...entry, label: labels[entry.key] }));
 }

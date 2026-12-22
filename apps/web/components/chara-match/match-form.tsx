@@ -15,9 +15,11 @@ import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { runCharaMatch, type CharaMatchResult } from "@/lib/actions/chara-match";
 import type { OccupationItem, ReferenceItem } from "@/lib/dal/reference";
+import { insightsMatchFormMessages } from "@/lib/i18n/messages/company/insights-match-form";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import { charaMatchFormSchema, type CharaMatchFormInput, type CharaMatchFormValues } from "@/lib/validation/chara-match";
-import { recruitmentPreferenceOptions } from "@/lib/validation/job";
+import { recruitmentPreferenceOptionsIn } from "@/lib/validation/job";
 
 type CharaMatchFormProps = {
   slug: string;
@@ -28,8 +30,6 @@ type CharaMatchFormProps = {
   // The billing page for an owner or admin, who can change the plan; null for a member.
   billingHref: string | null;
 };
-
-const FAILURE_TITLE = "Could not find matches";
 
 const ids = {
   destination: "match-destination",
@@ -44,12 +44,14 @@ const ids = {
 // type. A run opens its summary at its own address; a plan without CHARA Match or a used-up limit is said under the form
 // instead of any result.
 export function CharaMatchForm({ slug, defaultValues, occupations, industries, countries, billingHref }: CharaMatchFormProps) {
+  const lang = useLang();
+  const t = insightsMatchFormMessages(lang);
   const form = useForm<CharaMatchFormInput, unknown, CharaMatchFormValues>({
-    resolver: zodResolver(charaMatchFormSchema()),
+    resolver: zodResolver(charaMatchFormSchema(lang)),
     defaultValues,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE_TITLE });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failureTitle });
   const router = useRouter();
   const [refused, setRefused] = useState<CharaMatchResult["refused"]>();
 
@@ -70,59 +72,64 @@ export function CharaMatchForm({ slug, defaultValues, occupations, industries, c
           return;
         }
         if (result.refused) setRefused(result.refused);
-        if (result.message) toastError(FAILURE_TITLE, result.message);
+        if (result.message) toastError(t.failureTitle, result.message);
       },
     );
   }
 
   return (
-    <form noValidate className="grid gap-6" onSubmit={handleSubmit(onValid)} aria-label="What you need">
+    <form noValidate className="grid gap-6" onSubmit={handleSubmit(onValid)} aria-label={t.ariaLabel}>
       <FormErrorSummary form={form} ids={ids} summaryRef={summaryRef} />
       <div className="grid gap-6 sm:grid-cols-2">
         <ComboboxField
           control={control}
           name="destination"
           id={ids.destination}
-          label="Destination country"
-          placeholder="Choose a country"
+          label={t.destination}
+          placeholder={t.chooseCountry}
           options={countryOptions}
         />
-        <ComboboxField control={control} name="industry" id={ids.industry} label="Industry" placeholder="Choose an industry" options={industryOptions} />
+        <ComboboxField
+          control={control}
+          name="industry"
+          id={ids.industry}
+          label={t.industry}
+          placeholder={t.chooseIndustry}
+          options={industryOptions}
+        />
         <ComboboxField
           control={control}
           name="occupation"
           id={ids.occupation}
-          label="Occupation"
-          placeholder="Search for an occupation"
-          emptyText="No matching occupation"
+          label={t.occupation}
+          placeholder={t.searchOccupation}
+          emptyText={t.noOccupation}
           options={occupationOptions}
         />
-        <InputField control={control} name="workers" id={ids.workers} label="Number of workers" inputMode="numeric" />
-        <InputField control={control} name="start" id={ids.start} label="Start date" type="date" />
+        <InputField control={control} name="workers" id={ids.workers} label={t.workers} inputMode="numeric" />
+        <InputField control={control} name="start" id={ids.start} label={t.start} type="date" />
         <SelectField
           control={control}
           name="recruitment"
           id={ids.recruitment}
-          label="Recruitment type"
-          placeholder="Choose a recruitment type"
-          options={recruitmentPreferenceOptions}
+          label={t.recruitment}
+          placeholder={t.chooseRecruitment}
+          options={recruitmentPreferenceOptionsIn(lang)}
         />
       </div>
       <div>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Finding matches..." : "Find matches"}
+          {formState.isSubmitting ? t.submitting : t.submit}
         </FormButton>
       </div>
       {refused === "not_in_plan" ? (
         <Notice tone="info" role="status">
-          <p>CHARA Match is part of every paid employer plan.</p>
-          <p className="mt-2">
-            {billingHref ? <TextLink href={billingHref}>Upgrade your plan</TextLink> : "Ask an owner or admin of your organisation to choose a plan."}
-          </p>
+          <p>{t.notInPlan}</p>
+          <p className="mt-2">{billingHref ? <TextLink href={billingHref}>{t.upgrade}</TextLink> : t.askOwner}</p>
         </Notice>
       ) : refused === "rate_limited" ? (
         <Notice tone="warning" role="alert">
-          <p className="font-semibold">Too many searches. Please wait a minute and try again.</p>
+          <p className="font-semibold">{t.tooManySearches}</p>
         </Notice>
       ) : null}
     </form>

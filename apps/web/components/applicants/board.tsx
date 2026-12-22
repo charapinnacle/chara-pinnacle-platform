@@ -10,16 +10,18 @@ import { useActionCall } from "@/components/feedback/use-action-call";
 import { Card } from "@/components/layout/card";
 import { changeApplicantStage, readBoardCounts } from "@/lib/actions/applicants";
 import { moveCard } from "@/lib/applicants/board";
-import { applicationStatusLabels, FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { applicationStatusLabel, formerCandidate } from "@/lib/applications/presentation";
 import { allowedTargets } from "@/lib/applications/stage-machine";
 import type { ApplicantRow, BoardColumn } from "@/lib/dal/applicant-list";
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
 import { applicantPath, applicantsPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 type Status = ApplicantRow["status"];
 
 type BoardProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   jobId: string;
   columns: BoardColumn[];
@@ -38,6 +40,8 @@ const IDLE_MS = 5 * 60_000;
 // has touched the page in the last 5 minutes. A poll that fails waits for the next one: the board shows what it had.
 export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMaxChars }: BoardProps) {
   const router = useRouter();
+  const t = applicantsBoardMessages(lang);
+  const label = (status: Status) => applicationStatusLabel(status, lang);
   const [source, setSource] = useState(columns);
   const [shown, setShown] = useState(columns);
   const [dragging, setDragging] = useState<ApplicantRow | null>(null);
@@ -45,7 +49,7 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
   const [declining, setDeclining] = useState<ApplicantRow | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const focusAfter = useRef<string | null>(null);
-  const call = useActionCall("The stage was not changed");
+  const call = useActionCall(t.stageNotChanged);
   if (source !== columns) {
     setSource(columns);
     setShown(columns);
@@ -85,16 +89,16 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
       setDeclining(row);
       return;
     }
-    const name = row.candidateName ?? FORMER_CANDIDATE;
+    const name = row.candidateName ?? formerCandidate(lang);
     setShown((current) => moveCard(current, row.id, target));
     focusAfter.current = row.id;
     call.run(
       async () => {
         const result = await changeApplicantStage(slug, row.id, { status: target, note: "" });
-        if (result.done) setAnnouncement(`${name} moved to ${applicationStatusLabels[target]}`);
+        if (result.done) setAnnouncement(t.movedTo(name, label(target)));
         return result;
       },
-      `Stage changed to ${applicationStatusLabels[target]}`,
+      t.stageChangedTo(label(target)),
       () => router.refresh(),
     );
   }
@@ -110,7 +114,7 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <div role="region" aria-label="Pipeline board" tabIndex={0} className="overflow-x-auto pb-2">
+      <div role="region" aria-label={t.pipelineBoard} tabIndex={0} className="overflow-x-auto pb-2">
         <div className="flex min-w-max items-start gap-3">
           {shown.map((column) => {
             const accepts = dragging !== null && targetsOf(dragging).includes(column.status);
@@ -135,11 +139,11 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
                 className={cn("w-64 shrink-0 bg-muted/40", over === column.status && "border-primary ring-2 ring-primary/30")}
               >
                 <h2 id={`column-${column.status}`} className="flex items-center justify-between gap-2 text-h3">
-                  {applicationStatusLabels[column.status]}
+                  {label(column.status)}
                   <StatusBadge className="bg-card py-0">{column.total}</StatusBadge>
                 </h2>
                 {column.rows.length === 0 ? (
-                  <p className="text-small text-muted-foreground">No applicants</p>
+                  <p className="text-small text-muted-foreground">{t.noApplicants}</p>
                 ) : (
                   <ul className="grid gap-2">
                     {column.rows.map((row) => (
@@ -158,7 +162,7 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
                 )}
                 {column.total > column.rows.length ? (
                   <TextLink href={applicantsPath(lang, slug, { job: jobId, stage: column.status })} className="text-small">
-                    Show all {column.total} in the list
+                    {t.showAllInList(column.total)}
                   </TextLink>
                 ) : null}
               </Card>
@@ -169,10 +173,10 @@ export function Board({ lang, slug, jobId, columns, frozen, shortlisting, noteMa
       <StageChangeDialog
         open={declining !== null}
         onClose={closeDecline}
-        title="Not selected"
+        title={label("rejected")}
         slug={slug}
         subject={{ kind: "application", id: declining?.id ?? "" }}
-        applicantName={declining?.candidateName ?? FORMER_CANDIDATE}
+        applicantName={declining?.candidateName ?? formerCandidate(lang)}
         targets={declining ? targetsOf(declining) : []}
         noteMaxChars={noteMaxChars}
         initialStatus="rejected"

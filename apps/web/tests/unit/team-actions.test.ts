@@ -20,6 +20,7 @@ const notFoundMock = vi.hoisted(() =>
 const rpcMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock, notFound: notFoundMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));

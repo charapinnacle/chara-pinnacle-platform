@@ -15,12 +15,16 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { Card } from "@/components/layout/card";
 import { bulkChangeApplicantStage } from "@/lib/actions/applicants";
-import { applicationStatusLabels } from "@/lib/applications/presentation";
+import { applicationStatusLabel } from "@/lib/applications/presentation";
 import { allowedTargets } from "@/lib/applications/stage-machine";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
+import { applicantsStageMessages } from "@/lib/i18n/messages/company/applicants-stage";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
-  bulkSelectionSchema,
-  declineReasonOptions,
+  bulkSelectionSchemaIn,
+  declineReasonOptionsIn,
   employerStages,
   stageChangeFormSchema,
   type StageChangeFormOutput,
@@ -31,17 +35,20 @@ export type BulkToolbarProps = { slug: string; shortlisting: boolean; noteMaxCha
 
 const ids = { status: "bulk-status", reason: "bulk-reason", note: "bulk-note", selection: "bulk-selected" } as const;
 
-const targets = employerStages.map((value) => ({
-  value,
-  label: value === "rejected" ? `Decline (${applicationStatusLabels[value]})` : `Move to ${applicationStatusLabels[value]}`,
-}));
+function targets(lang: Locale) {
+  const t = applicantsStageMessages(lang).bulk;
+  return employerStages.map((value) => {
+    const stage = applicationStatusLabel(value, lang);
+    return { value, label: value === "rejected" ? t.decline(stage) : t.moveTo(stage) };
+  });
+}
 
 // The actions offered are the moves every ticked applicant may make, the same ones "Change stage" offers on a single
 // applicant, so that the list never offers a stage the database would refuse for all of them.
-function sharedTargets(statuses: SelectableRow["status"][], shortlisting: boolean) {
+function sharedTargets(statuses: SelectableRow["status"][], shortlisting: boolean, lang: Locale) {
   if (statuses.length === 0) return [];
   const allowed = statuses.map((status) => new Set<string>(allowedTargets(status, "employer", { shortlisting })));
-  return targets.filter((target) => allowed.every((set) => set.has(target.value)));
+  return targets(lang).filter((target) => allowed.every((set) => set.has(target.value)));
 }
 
 // Bulk change of stage or decline for the applicants ticked in the list or on the board. Review checks the form and opens
@@ -49,16 +56,19 @@ function sharedTargets(statuses: SelectableRow["status"][], shortlisting: boolea
 // the ones it refused, and those stay ticked.
 export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolbarProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = applicantsStageMessages(lang);
+  const { stageNotChanged } = applicantsBoardMessages(lang);
   const selection = useBulkSelection();
   const selected = selection?.selected ?? [];
-  const schema = useMemo(() => stageChangeFormSchema(noteMaxChars), [noteMaxChars]);
+  const schema = useMemo(() => stageChangeFormSchema(noteMaxChars, undefined, lang), [noteMaxChars, lang]);
   const form = useForm<StageChangeFormValues, undefined, StageChangeFormOutput>({
     resolver: zodResolver(schema),
     defaultValues: { status: "", reason: "", note: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, setError } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The stage was not changed" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: stageNotChanged });
   const [review, setReview] = useState<BulkReview | null>(null);
   const [result, setResult] = useState<BulkResult | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -68,8 +78,8 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
   const declining = status === "rejected";
   const statusKey = [...new Set(selected.map((row) => row.status))].sort().join(",");
   const options = useMemo(
-    () => sharedTargets(statusKey ? (statusKey.split(",") as SelectableRow["status"][]) : [], shortlisting),
-    [statusKey, shortlisting],
+    () => sharedTargets(statusKey ? (statusKey.split(",") as SelectableRow["status"][]) : [], shortlisting, lang),
+    [statusKey, shortlisting, lang],
   );
   useEffect(() => {
     if (status && !options.some((option) => option.value === status)) form.setValue("status", "");
@@ -86,7 +96,7 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
   ];
 
   function startReview(values: StageChangeFormOutput) {
-    const check = bulkSelectionSchema.safeParse(selected.map((row) => row.id));
+    const check = bulkSelectionSchemaIn(lang).safeParse(selected.map((row) => row.id));
     if (check.success) setReview({ values, rows: selected });
     else setError("root.selection", { message: check.error.issues[0].message });
   }
@@ -104,11 +114,11 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
           selection?.deselect(response.summary.updated);
           setResult({
             updated: response.summary.updated.length,
-            refused: response.summary.refused.map((item) => ({ ...item, name: names.get(item.id) ?? "Applicant" })),
+            refused: response.summary.refused.map((item) => ({ ...item, name: names.get(item.id) ?? t.bulk.applicant })),
           });
           router.refresh();
         } else if (response.message) {
-          toastError("The stage was not changed", response.message);
+          toastError(stageNotChanged, response.message);
         }
       },
     );
@@ -116,7 +126,7 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
   }
 
   return (
-    <Card as="section" aria-label="Bulk actions" className="gap-4">
+    <Card as="section" aria-label={t.bulk.label} className="gap-4">
       <form noValidate className="grid gap-4" onSubmit={handleSubmit(startReview)}>
         <ErrorSummary
           ref={summaryRef}
@@ -127,21 +137,15 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
           }}
         />
         <p id={ids.selection} tabIndex={-1} role="status" className="font-medium outline-none">
-          {selected.length} selected
+          {t.bulk.selected(selected.length)}
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             control={control}
             name="status"
             id={ids.status}
-            label="Action"
-            placeholder={
-              selected.length === 0
-                ? "Select applicants first"
-                : options.length === 0
-                  ? "No action fits all the selected applicants"
-                  : "Choose an action"
-            }
+            label={t.bulk.action}
+            placeholder={selected.length === 0 ? t.bulk.selectFirst : options.length === 0 ? t.bulk.noActionFits : t.bulk.chooseAction}
             options={options}
           />
           {declining ? (
@@ -149,9 +153,9 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
               control={control}
               name="reason"
               id={ids.reason}
-              label="Reason (visible to the candidate)"
-              placeholder="Choose a reason"
-              options={declineReasonOptions}
+              label={t.reasonLabel}
+              placeholder={t.chooseReason}
+              options={declineReasonOptionsIn(lang)}
             />
           ) : null}
         </div>
@@ -160,16 +164,16 @@ export function BulkToolbarForm({ slug, shortlisting, noteMaxChars }: BulkToolba
             control={control}
             name="note"
             id={ids.note}
-            label={declining ? "Other reason (visible to the candidate)" : "Note (visible to the candidate)"}
-            description={`${declining ? "" : "Optional. "}The candidates see this text. ${characterCount(noteLength, noteMaxChars)}.`}
+            label={declining ? t.otherReasonLabel : t.noteLabel}
+            description={(declining ? t.bulk.noteHelp : t.bulk.noteHelpOptional)(characterCount(noteLength, noteMaxChars, lang))}
           />
         ) : null}
         <FormButton type="submit" className="w-full sm:w-auto sm:justify-self-start" disabled={selected.length === 0}>
-          Review
+          {t.review}
         </FormButton>
       </form>
       {result ? <BulkResultSummary result={result} onDismiss={() => setResult(null)} /> : null}
-      <ModalDialog open={review !== null} onClose={() => setReview(null)} title="Review the bulk action" closeOnBackdrop>
+      <ModalDialog open={review !== null} onClose={() => setReview(null)} title={t.bulk.reviewTitle} closeOnBackdrop>
         {review ? (
           <BulkReviewBody review={review} busy={confirming} onCancel={() => setReview(null)} onConfirm={confirm} />
         ) : null}

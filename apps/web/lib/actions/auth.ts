@@ -3,21 +3,23 @@
 import { isAuthWeakPasswordError, type AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import {
-  EMAIL_NOT_SENT,
-  GENERIC_FAILURE,
   isAddressThrottle,
   isEmailSendFailure,
   isRateLimit,
   logAuthFailure,
-  RATE_LIMITED,
   weakPasswordMessage,
 } from "@/lib/auth-errors";
+import { rememberedLang, rememberLang } from "@/lib/i18n/lang-cookie";
+import type { Locale } from "@/lib/i18n/locale";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { authErrorMessages } from "@/lib/i18n/messages/auth/validation";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { requestLang } from "@/lib/i18n/server";
 import { getSignupDocuments } from "@/lib/dal/legal";
 import { isThrottled, visitorProof } from "@/lib/dal/rate-limit";
 import { isReleased } from "@/lib/dal/release";
 import { getInvitationPreview } from "@/lib/dal/team";
 import { logFault } from "@/lib/fault";
-import { defaultLocale } from "@/lib/i18n/locale";
 import { INVITATION_METADATA, rememberInvitation } from "@/lib/invitation-cookie";
 import {
   forgetPendingEmail,
@@ -30,7 +32,6 @@ import { createClient } from "@/lib/supabase/server";
 import { invitationAccounts, invitationTokenSchema } from "@/lib/validation/team";
 import {
   consentMessage,
-  DOCUMENT_CHANGED,
   unacceptedDocuments,
 } from "@/lib/validation/consents";
 import {
@@ -54,14 +55,16 @@ export async function signUp(
   input: SignUpInput,
   invitation?: string,
 ): Promise<AuthActionResult | undefined> {
-  const parsed = signUpInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const failure = errorMessages(lang).genericFailure;
+  const parsed = signUpInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { email, password, consents } = parsed.data;
   const { kind, organizationType } = splitAccountChoice(parsed.data.kind);
-  if (organizationType && !(await isReleased("release_partner_directories"))) return { message: GENERIC_FAILURE };
+  if (organizationType && !(await isReleased("release_partner_directories"))) return { message: failure };
   const token = invitationTokenSchema.safeParse(invitation);
   const preview = token.success ? await getInvitationPreview(token.data) : null;
-  if (preview && parsed.data.kind !== invitationAccounts[preview.organizationType].choice) return { message: GENERIC_FAILURE };
+  if (preview && parsed.data.kind !== invitationAccounts[preview.organizationType].choice) return { message: failure };
   const invitationToKeep = token.success && kind === "company" && (preview !== null || !organizationType) ? token.data : null;
 
   const documents = await getSignupDocuments(kind, organizationType);
@@ -70,10 +73,10 @@ export async function signUp(
   // open asks for a reload, otherwise the first document missing is named.
   if (missing.length > 0) {
     const changed = missing.some((document) => consents.some((entry) => entry.purpose === document.slug));
-    return { errors: { agreed: changed ? DOCUMENT_CHANGED : consentMessage(missing[0]) } };
+    return { errors: { agreed: changed ? consentMessages(lang).documentChanged : consentMessage(missing[0], lang) } };
   }
 
-  if (await isThrottled("signup")) return { message: RATE_LIMITED };
+  if (await isThrottled("signup")) return { message: errorMessages(lang).rateLimited };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -97,12 +100,13 @@ export async function signUp(
   // for a waiting account it sends a new confirmation link itself.
   const existing = error?.code === "user_already_exists" || data.user?.identities?.length === 0;
   if (error && !existing && !isAddressThrottle(error)) {
-    return refusal(error);
+    return refusal(error, lang);
   }
   if (existing) await tellExistingAccount(email);
   if (invitationToKeep) await rememberInvitation(invitationToKeep);
   await rememberPendingEmail("signup", email);
-  redirect(`/${defaultLocale}/verify-email`);
+  await rememberLang(lang);
+  redirect(`/${lang}/verify-email`);
 }
 
 // The owner of a confirmed account learns by email that the address is registered, never on screen (D89). The database
@@ -115,31 +119,34 @@ async function tellExistingAccount(email: string): Promise<void> {
   if (error) logFault("Existing-account email", error);
 }
 
-function refusal(error: AuthError): AuthActionResult {
+function refusal(error: AuthError, lang: Locale): AuthActionResult {
+  const t = errorMessages(lang);
   if (isAuthWeakPasswordError(error)) {
-    return { errors: { password: weakPasswordMessage(error) } };
+    return { errors: { password: weakPasswordMessage(error, lang) } };
   }
-  if (isRateLimit(error)) return { message: RATE_LIMITED };
+  if (isRateLimit(error)) return { message: t.rateLimited };
   if (error.code === "email_address_invalid") {
-    return { errors: { email: "Enter a valid email address." } };
+    return { errors: { email: t.invalidEmail } };
   }
   logAuthFailure("Sign-up", error);
-  return { message: isEmailSendFailure(error) ? EMAIL_NOT_SENT : GENERIC_FAILURE };
+  return { message: isEmailSendFailure(error) ? authErrorMessages(lang).emailNotSent : t.genericFailure };
 }
 
 export async function resendConfirmation(input: {
   email: string;
 }): Promise<ResendResult> {
-  const parsed = resendSchema.safeParse(input);
+  const lang = await requestLang();
+  const rateLimited = errorMessages(lang).rateLimited;
+  const parsed = resendSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  if (await isThrottled("resend")) return { message: RATE_LIMITED };
+  if (await isThrottled("resend")) return { message: rateLimited };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
   });
-  if (error && isRateLimit(error)) return { message: RATE_LIMITED };
+  if (error && isRateLimit(error)) return { message: rateLimited };
   if (error && !isAddressThrottle(error)) logAuthFailure("Resend", error);
   // Every other outcome, including an unknown or confirmed address and the
   // per-address minimum interval, answers alike so the form reveals nothing.
@@ -159,12 +166,14 @@ export async function resendSignupEmail(): Promise<ResendAnswer> {
 // "Use a different address" on the page after sign-up: back to the form with the address filled in for a minute.
 export async function changeSignupAddress(): Promise<void> {
   await offerPendingEmailAgain("signup");
-  redirect(`/${defaultLocale}/signup`);
+  redirect(`/${await requestLang()}/signup`);
 }
 
 // The link only opens the confirm page: the single-use token is spent here, by a click, so that mail scanners
 // which fetch links in advance cannot use it up.
+// The link of the email is English; the next page opens in the language the person signed up in.
 export async function confirmEmail(formData: FormData): Promise<void> {
+  const lang = await rememberedLang();
   const parsed = confirmTokenSchema.safeParse(formData.get("token_hash"));
   if (parsed.success) {
     const supabase = await createClient();
@@ -174,8 +183,8 @@ export async function confirmEmail(formData: FormData): Promise<void> {
     });
     if (!error) {
       await forgetPendingEmail();
-      redirect(`/${defaultLocale}/onboarding`);
+      redirect(`/${lang}/onboarding`);
     }
   }
-  redirect(`/${defaultLocale}/verify-email?error=invalid_link`);
+  redirect(`/${lang}/verify-email?error=invalid_link`);
 }

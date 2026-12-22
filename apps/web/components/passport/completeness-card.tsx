@@ -1,6 +1,8 @@
 import { ArrowRight, Circle, CircleCheck } from "lucide-react";
 import { Notice } from "@/components/forms/notice";
 import { LinkButton } from "@/components/layout/link-button";
+import { asLocale, intlLocale } from "@/lib/i18n/locale";
+import { passportCompletenessMessages } from "@/lib/i18n/messages/worker/passport-completeness";
 import { showsNudge, type Completeness } from "@/lib/passport/completeness";
 
 type CompletenessCardProps = { lang: string; completeness: Completeness };
@@ -10,14 +12,19 @@ type CompletenessCardProps = { lang: string; completeness: Completeness };
 // colour carries no meaning.
 export function CompletenessCard({ lang, completeness }: CompletenessCardProps) {
   const { percent, items, next } = completeness;
+  const locale = asLocale(lang);
+  const t = passportCompletenessMessages(locale);
   return (
     <div className="@container grid gap-5">
       <div className="grid gap-3">
         <p className="flex items-baseline gap-2 font-medium">
-          <span className="text-figure tabular-nums">{percent}%</span> <span className="text-muted-foreground">complete</span>
+          <span className="text-figure tabular-nums">
+            {new Intl.NumberFormat(intlLocale(locale), { style: "percent" }).format(percent / 100)}
+          </span>{" "}
+          <span className="text-muted-foreground">{t.complete}</span>
         </p>
         <progress
-          aria-label="Passport completeness"
+          aria-label={t.meter}
           value={percent}
           max={100}
           className="h-2 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-brand [&::-webkit-progress-value]:transition-[width] [&::-webkit-progress-value]:duration-500"
@@ -25,18 +32,18 @@ export function CompletenessCard({ lang, completeness }: CompletenessCardProps) 
       </div>
       {next ? (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-body text-muted-foreground">
-          Next:
+          {t.next}
           <LinkButton href={`/${lang}/passport#${next.section}`} size="default" className="gap-2">
             {next.label}
-            <ArrowRight aria-hidden className="size-4" />
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
           </LinkButton>
         </p>
       ) : (
-        <p className="text-body font-medium">Profile complete</p>
+        <p className="text-body font-medium">{t.profileComplete}</p>
       )}
       {next && showsNudge(percent) ? (
-        <Notice role="note" aria-label="Complete your passport">
-          A complete passport gives employers more to act on.
+        <Notice role="note" aria-label={t.nudgeLabel}>
+          {t.nudge}
         </Notice>
       ) : null}
       <ol className="grid gap-x-6 gap-y-2 text-body @md:grid-cols-2">
@@ -49,25 +56,21 @@ export function CompletenessCard({ lang, completeness }: CompletenessCardProps) 
             )}
             <span className={item.done ? undefined : "text-muted-foreground"}>
               {item.label}
-              <span className="sr-only"> ({item.done ? "done" : "not done"})</span>
+              <span className="sr-only"> ({item.done ? t.done : t.notDone})</span>
             </span>
           </li>
         ))}
       </ol>
       <details className="group text-body">
         <summary className="min-h-11 w-fit cursor-pointer rounded-sm py-2.5 font-medium underline decoration-brand decoration-[1.5px] underline-offset-4">
-          How is this calculated?
+          {t.howCalculated}
         </summary>
         <div className="grid gap-2 pt-2">
-          <p className="text-muted-foreground">
-            The score is the sum of the points of the items you have completed, out of 100. Nothing else counts.
-          </p>
+          <p className="text-muted-foreground">{t.explanation}</p>
           <ul className="grid gap-1">
             {items.map((item) => (
               <li key={item.key}>
-                <span className="font-medium">
-                  {item.label}: {item.weight} points
-                </span>
+                <span className="font-medium">{t.points(item.label, item.weight)}</span>
                 <span className="text-muted-foreground">. {item.rule}.</span>
               </li>
             ))}

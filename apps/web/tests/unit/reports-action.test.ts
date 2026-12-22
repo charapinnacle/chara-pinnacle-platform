@@ -8,6 +8,7 @@ const redirectMock = vi.hoisted(() =>
 );
 const proofMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));

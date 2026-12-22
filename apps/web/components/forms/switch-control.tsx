@@ -31,7 +31,7 @@ export function SwitchControl({ checked, pending = false, labelledBy, describedB
     >
       <span
         aria-hidden
-        className={cn("inline-block size-6 rounded-full bg-card shadow-sm transition-transform", checked ? "translate-x-5" : "translate-x-0")}
+        className={cn("inline-block size-6 rounded-full bg-card shadow-sm transition-transform", checked ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0")}
       />
     </button>
   );

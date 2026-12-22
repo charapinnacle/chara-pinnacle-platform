@@ -6,11 +6,14 @@ import { TextLink } from "@/components/forms/text-link";
 import { SubmissionStatusBadge } from "@/components/submissions/submission-status";
 import { listPartnerSubmissions } from "@/lib/dal/submissions";
 import { formatDate } from "@/lib/i18n/format";
-import { PARTNER_CLOSED_NEXT_STEP, partnerNextSteps, partnerSubmissionLabels, submissionCountText } from "@/lib/submissions/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { submissionPartnerMessages } from "@/lib/i18n/messages/network/submission-partner";
+import { rich } from "@/lib/i18n/rich";
 import { appealPath, appealsPath, partnerSubmissionsPath, requirementSubmissionsPath, responsesPath } from "@/lib/routes";
 
 type PartnerSubmissionListProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   organizationId: string;
   // One requirement's candidates, or every requirement's with the requirement named on each row.
@@ -26,6 +29,10 @@ type PartnerSubmissionListProps = {
 // submission hidden by moderation says so and leads to the decision and its appeal (FR-S1 AC12, V57).
 export async function PartnerSubmissionList({ lang, slug, organizationId, requirementId, cursor, canSubmit }: PartnerSubmissionListProps) {
   const { submissions, nextCursor, cursorIgnored } = await listPartnerSubmissions(organizationId, requirementId, cursor);
+  const t = submissionPartnerMessages(lang);
+  const labels = submissionLabels(lang);
+  const dated = (text: (date: string) => string, iso: string) =>
+    rich(text(formatDate(iso, lang)), { time: (chunk) => <time dateTime={iso}>{chunk}</time> });
   const pagePath = (next?: string) =>
     requirementId ? requirementSubmissionsPath(lang, slug, requirementId, next) : partnerSubmissionsPath(lang, slug, next);
   if (submissions.length === 0) {
@@ -33,16 +40,12 @@ export async function PartnerSubmissionList({ lang, slug, organizationId, requir
       <div role="status">
         <EmptyState
           icon={UserRoundPlus}
-          title="No candidates submitted yet"
-          description={
-            canSubmit
-              ? "Ask a candidate for permission to submit them. The employer sees the candidate once they approve."
-              : "Once the employer selects your company, or allows it to submit candidates, you can ask candidates for their permission to be submitted."
-          }
+          title={t.emptyTitle}
+          description={canSubmit ? t.emptyCanSubmit : t.emptyCannotSubmit}
         >
           {requirementId ? null : (
             <TextLink standalone href={responsesPath(lang, slug)}>
-              See your responses
+              {t.seeResponses}
             </TextLink>
           )}
         </EmptyState>
@@ -53,18 +56,18 @@ export async function PartnerSubmissionList({ lang, slug, organizationId, requir
     <div className="grid gap-4">
       {cursorIgnored ? (
         <Notice tone="info" role="status">
-          That page no longer exists, so the newest candidates are shown.
+          {t.cursorIgnored}
         </Notice>
       ) : null}
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {submissionCountText(submissions.length, nextCursor !== null)}
+        {nextCursor !== null ? t.newest(submissions.length) : t.count(submissions.length)}
       </p>
-      <ul className="divide-y border-y" aria-label="Candidates">
+      <ul className="divide-y border-y" aria-label={t.candidates}>
         {submissions.map((submission) => (
           <li key={submission.id} className="grid gap-2 py-5">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-              <h2 className="text-h3 min-w-0 break-words">{submission.candidateName ?? submission.invitedEmail ?? "Candidate"}</h2>
-              <SubmissionStatusBadge status={submission.status} view="partner" closed={submission.submissionsClosed} />
+              <h2 className="text-h3 min-w-0 break-words">{submission.candidateName ?? (submission.invitedEmail ? <span dir="ltr">{submission.invitedEmail}</span> : labels.candidateFallback)}</h2>
+              <SubmissionStatusBadge lang={lang} status={submission.status} view="partner" closed={submission.submissionsClosed} />
             </div>
             {requirementId ? null : (
               <p className="text-body break-words">
@@ -73,46 +76,36 @@ export async function PartnerSubmissionList({ lang, slug, organizationId, requir
             )}
             {submission.hidden ? (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
-                <StatusBadge status="danger">Hidden by moderation</StatusBadge>
-                <span>The employer no longer sees this candidate.</span>
+                <StatusBadge status="danger">{t.hidden}</StatusBadge>
+                <span>{t.hiddenEffect}</span>
                 <TextLink href={submission.hidden.decisionId ? appealPath(lang, submission.hidden.decisionId) : appealsPath(lang)}>
-                  See the reasons and how to appeal
+                  {t.seeReasons}
                 </TextLink>
               </p>
             ) : null}
-            <p className="max-w-[65ch] text-body leading-relaxed">{submission.submissionsClosed ? PARTNER_CLOSED_NEXT_STEP : partnerNextSteps[submission.status]}</p>
-            {submission.note ? <p className="text-small break-words whitespace-pre-line text-muted-foreground">Your note: {submission.note}</p> : null}
+            <p className="max-w-[65ch] text-body leading-relaxed">{submission.submissionsClosed ? t.closedNextStep : t.nextSteps[submission.status]}</p>
+            {submission.note ? <p className="text-small break-words whitespace-pre-line text-muted-foreground">{t.yourNote(submission.note)}</p> : null}
             <p className="text-small text-muted-foreground">
-              Request sent <time dateTime={submission.createdAt}>{formatDate(submission.createdAt)}</time>
+              {dated(labels.dates.requestSent, submission.createdAt)}
               {submission.approvedAt ? (
-                <>
-                  {" "}
-                  · Approved <time dateTime={submission.approvedAt}>{formatDate(submission.approvedAt)}</time>
-                </>
+                <> · {dated(labels.dates.approved, submission.approvedAt)}</>
               ) : submission.decidedAt ? (
                 <>
-                  {" "}
-                  · {submission.submissionsClosed ? "Closed" : submission.status === "expired" ? "Expired" : "Answered"} <time dateTime={submission.decidedAt}>{formatDate(submission.decidedAt)}</time>
+                  {" · "}
+                  {dated(
+                    submission.submissionsClosed ? labels.dates.closed : submission.status === "expired" ? labels.dates.expired : labels.dates.answered,
+                    submission.decidedAt,
+                  )}
                 </>
               ) : null}
-              {submission.withdrawnAt ? (
-                <>
-                  {" "}
-                  · Withdrawn <time dateTime={submission.withdrawnAt}>{formatDate(submission.withdrawnAt)}</time>
-                </>
-              ) : null}
-              {submission.stageChangedAt ? (
-                <>
-                  {" "}
-                  · Last change <time dateTime={submission.stageChangedAt}>{formatDate(submission.stageChangedAt)}</time>
-                </>
-              ) : null}
+              {submission.withdrawnAt ? <> · {dated(labels.dates.withdrawn, submission.withdrawnAt)}</> : null}
+              {submission.stageChangedAt ? <> · {dated(labels.dates.lastChange, submission.stageChangedAt)}</> : null}
             </p>
             {submission.stages.length > 1 ? (
-              <ol aria-label={`Stages of ${submission.candidateName ?? "the candidate"}`} className="flex flex-wrap gap-x-4 gap-y-1 text-small">
+              <ol aria-label={submission.candidateName ? t.stagesOf(submission.candidateName) : t.stagesOfCandidate} className="flex flex-wrap gap-x-4 gap-y-1 text-small">
                 {submission.stages.map((stage) => (
                   <li key={`${stage.status}-${stage.at}`}>
-                    {partnerSubmissionLabels[stage.status]} <time dateTime={stage.at}>{formatDate(stage.at)}</time>
+                    {labels.partner[stage.status]} <time dateTime={stage.at}>{formatDate(stage.at, lang)}</time>
                   </li>
                 ))}
               </ol>
@@ -123,12 +116,12 @@ export async function PartnerSubmissionList({ lang, slug, organizationId, requir
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {nextCursor ? (
           <TextLink standalone href={pagePath(nextCursor)}>
-            Show more candidates
+            {t.showMore}
           </TextLink>
         ) : null}
         {cursor ? (
           <TextLink standalone href={pagePath()}>
-            Back to the first page
+            {t.firstPage}
           </TextLink>
         ) : null}
       </div>

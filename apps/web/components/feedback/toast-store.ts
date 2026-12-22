@@ -2,6 +2,8 @@ export type ToastItem = {
   id: number;
   title: string;
   description?: string;
+  // The call never reached the server: the toast says to check the connection, in the page's language.
+  offline?: true;
   // A page the toast points to, such as the page that was just published.
   link?: { href: string; label: string };
   variant: "default" | "error";
@@ -44,7 +46,7 @@ export function toastError(title: string, description?: string) {
 
 // A server call that could not be made at all: the same words everywhere, because the cause is always the connection.
 export function toastNetworkError(title: string) {
-  toastError(title, "Check your connection and try again.");
+  toast({ variant: "error", title, offline: true });
 }
 
 export function dismiss(id: number) {

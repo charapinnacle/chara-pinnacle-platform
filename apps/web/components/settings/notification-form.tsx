@@ -8,29 +8,25 @@ import { FormButton } from "@/components/forms/form-button";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { saveNotificationSettings } from "@/lib/actions/notifications";
-import { DAILY_SUMMARY_TIME_TEXT, notificationSettingsSchema, type EmailDelivery, type NotificationSettings } from "@/lib/validation/notifications";
+import { notificationSettingsMessages } from "@/lib/i18n/messages/worker/notification-settings";
+import { useLang } from "@/lib/i18n/use-lang";
+import { notificationSettingsSchema, type EmailDelivery, type NotificationSettings } from "@/lib/validation/notifications";
 
 const GROUP_ID = "notification-delivery";
 
-const labels = {
-  immediate: { label: "Immediately", icon: Mail, description: "One email for each new application, as it arrives." },
-  daily_summary: {
-    label: "Daily summary",
-    icon: CalendarClock,
-    description: `One email a day at ${DAILY_SUMMARY_TIME_TEXT}, only when there are new applications.`,
-  },
-} satisfies Record<EmailDelivery, { label: string; icon: LucideIcon; description: string }>;
-
-const options = (Object.keys(labels) as EmailDelivery[]).map((value) => ({ value, ...labels[value] }));
+const icons = { immediate: Mail, daily_summary: CalendarClock } satisfies Record<EmailDelivery, LucideIcon>;
 
 export function NotificationForm({ delivery }: { delivery: NotificationSettings["delivery"] }) {
+  const lang = useLang();
+  const t = notificationSettingsMessages(lang);
+  const options = (Object.keys(icons) as EmailDelivery[]).map((value) => ({ value, icon: icons[value], ...t.delivery[value] }));
   const form = useForm<NotificationSettings>({
-    resolver: zodResolver(notificationSettingsSchema),
+    resolver: zodResolver(notificationSettingsSchema(lang)),
     defaultValues: { delivery },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, reset } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: "The settings were not saved", clearOnFailure: "delivery" });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.notSaved, clearOnFailure: "delivery" });
 
   function save(values: NotificationSettings) {
     return submit(
@@ -38,9 +34,9 @@ export function NotificationForm({ delivery }: { delivery: NotificationSettings[
       (result) => {
         if (result.done) {
           reset(values);
-          toast({ title: "Notification settings saved" });
+          toast({ title: t.saved });
         } else if (result.message) {
-          toastError("The settings were not saved", result.message);
+          toastError(t.notSaved, result.message);
         }
       },
     );
@@ -48,16 +44,10 @@ export function NotificationForm({ delivery }: { delivery: NotificationSettings[
 
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(save)}>
-      <RadioGroupField
-        control={control}
-        name="delivery"
-        id={GROUP_ID}
-        legend="Emails about new applications"
-        options={options}
-      />
+      <RadioGroupField control={control} name="delivery" id={GROUP_ID} legend={t.delivery.legend} options={options} />
       <div>
         <FormButton type="submit" busy={formState.isSubmitting} className="w-full sm:w-auto">
-          Save
+          {t.save}
         </FormButton>
       </div>
     </form>

@@ -2,11 +2,14 @@
 
 import { LoadError } from "@/components/feedback/load-error";
 import { PageContainer } from "@/components/layout/page-container";
+import { corridorErrorMessages } from "@/lib/i18n/messages/public/corridors-errors";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export default function CorridorsError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const lang = useLang();
   return (
     <PageContainer layout="page" className="max-w-3xl">
-      <LoadError title="The workforce corridors could not be loaded" retry={retry} />
+      <LoadError title={corridorErrorMessages(lang).corridorsNotLoaded} retry={retry} />
     </PageContainer>
   );
 }

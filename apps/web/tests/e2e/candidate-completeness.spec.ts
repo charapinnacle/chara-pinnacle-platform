@@ -93,7 +93,7 @@ test.describe("candidate passport: completeness", () => {
         hasCv: false,
       },
       "2026-10-03",
-      false,
+      false, "en",
     ).items;
     expect(published).toHaveLength(9);
     for (const { label, weight, rule } of published) {

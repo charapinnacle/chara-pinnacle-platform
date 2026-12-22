@@ -1,0 +1,126 @@
+import { defineMessages } from "@/lib/i18n/messages";
+
+// The status of an invitation to a requirement in words: as the employer reads it per partner (FR-O1 AC9, a viewed
+// invitation is still unanswered), and as the invited partner reads it (NFR-U4).
+export const invitationStatusMessages = defineMessages({
+  en: {
+    employer: {
+      invited: "Invited",
+      viewed: "Invited (seen)",
+      accepted: "Accepted",
+      declined: "Declined",
+      responded: "Responded",
+      withdrawn: "Withdrawn",
+      expired: "Expired",
+    },
+    partner: {
+      invited: "New",
+      viewed: "Not answered",
+      accepted: "Accepted",
+      declined: "Declined",
+      responded: "Responded",
+      withdrawn: "Withdrawn by the employer",
+      expired: "Expired",
+    },
+  },
+  lt: {
+    employer: {
+      invited: "Pakviesta",
+      viewed: "Pakviesta (peržiūrėta)",
+      accepted: "Priimta",
+      declined: "Atmesta",
+      responded: "Atsakymas pateiktas",
+      withdrawn: "Atsiimta",
+      expired: "Nebegalioja",
+    },
+    partner: {
+      invited: "Naujas",
+      viewed: "Neatsakytas",
+      accepted: "Priimtas",
+      declined: "Atmestas",
+      responded: "Atsakymas pateiktas",
+      withdrawn: "Darbdavys atsiėmė",
+      expired: "Nebegalioja",
+    },
+  },
+  ar: {
+    employer: {
+      invited: "تمت الدعوة",
+      viewed: "تمت الدعوة (تمت المشاهدة)",
+      accepted: "مقبولة",
+      declined: "مرفوضة",
+      responded: "تم تقديم عرض",
+      withdrawn: "مسحوبة",
+      expired: "منتهية",
+    },
+    partner: {
+      invited: "جديدة",
+      viewed: "لم يتم الرد",
+      accepted: "مقبولة",
+      declined: "مرفوضة",
+      responded: "تم تقديم عرض",
+      withdrawn: "سحبها صاحب العمل",
+      expired: "منتهية",
+    },
+  },
+  pl: {
+    employer: {
+      invited: "Zaproszono",
+      viewed: "Zaproszono (wyświetlone)",
+      accepted: "Przyjęte",
+      declined: "Odrzucone",
+      responded: "Odpowiedziano",
+      withdrawn: "Wycofane",
+      expired: "Wygasłe",
+    },
+    partner: {
+      invited: "Nowe",
+      viewed: "Bez odpowiedzi",
+      accepted: "Przyjęte",
+      declined: "Odrzucone",
+      responded: "Odpowiedziano",
+      withdrawn: "Wycofane przez pracodawcę",
+      expired: "Wygasłe",
+    },
+  },
+  cs: {
+    employer: {
+      invited: "Pozváno",
+      viewed: "Pozváno (zobrazeno)",
+      accepted: "Přijato",
+      declined: "Odmítnuto",
+      responded: "Nabídka podána",
+      withdrawn: "Staženo",
+      expired: "Vypršelo",
+    },
+    partner: {
+      invited: "Nová",
+      viewed: "Bez odpovědi",
+      accepted: "Přijata",
+      declined: "Odmítnuta",
+      responded: "Nabídka podána",
+      withdrawn: "Stažena zaměstnavatelem",
+      expired: "Vypršela",
+    },
+  },
+  de: {
+    employer: {
+      invited: "Eingeladen",
+      viewed: "Eingeladen (gesehen)",
+      accepted: "Angenommen",
+      declined: "Abgelehnt",
+      responded: "Angebot abgegeben",
+      withdrawn: "Zurückgezogen",
+      expired: "Abgelaufen",
+    },
+    partner: {
+      invited: "Neu",
+      viewed: "Nicht beantwortet",
+      accepted: "Angenommen",
+      declined: "Abgelehnt",
+      responded: "Angebot abgegeben",
+      withdrawn: "Vom Arbeitgeber zurückgezogen",
+      expired: "Abgelaufen",
+    },
+  },
+});

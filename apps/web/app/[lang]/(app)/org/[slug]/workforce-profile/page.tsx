@@ -21,7 +21,6 @@ import { getLicenceSettings, getPartnerLicences } from "@/lib/dal/licences";
 import { getOrganizationProfile } from "@/lib/dal/organizations";
 import { listMyAppeals } from "@/lib/dal/appeals";
 import { getPartnerProfileModeration } from "@/lib/dal/partner-profile";
-import { formatCount } from "@/lib/i18n/format";
 import { getCountries, getCurrencies, getIndustries, getLanguages, getOccupations, type ReferenceItem } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
@@ -29,15 +28,18 @@ import { getUnenforcedAllowances, getUsagePrompts } from "@/lib/dal/usage";
 import { getAvailabilityRules, getListingCounts, getWorkforceListings } from "@/lib/dal/workforce-availability";
 import { getPartnerKind, getWorkforceOffer, workforceOfferDefaults } from "@/lib/dal/workforce-offer";
 import { getOwnStandardTerms, getOwnTrackRecord, getPublicTermsAndRecord } from "@/lib/dal/partner-terms";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { workforceGeographiesMessages } from "@/lib/i18n/messages/network/workforce-geographies";
+import { workforceOfferLabels } from "@/lib/i18n/messages/network/workforce-offer-labels";
+import { workforceProfileMessages } from "@/lib/i18n/messages/network/workforce-profile";
 import { standardTermsLines, trackRecordLines } from "@/lib/partners/terms-and-record";
 import { billingPath, boostPath, workforceProfilePath, workforceProfilePreviewPath } from "@/lib/routes";
-import { servedQuestion } from "@/lib/validation/geographies";
-import { LICENCE_STAFF_ONLY } from "@/lib/validation/licences";
 import { partnerTypeSchema, type PartnerType } from "@/lib/validation/sign-up";
 import type { AvailabilityRules } from "@/lib/validation/workforce-availability";
-import { recruitmentTypeLabels, sizeBandLabels, staffingTypeLabels } from "@/lib/validation/workforce-offer";
 
-export const metadata: Metadata = { title: "Workforce profile", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/workforce-profile">): Promise<Metadata> {
+  return { title: workforceProfileMessages((await params).lang).title, robots: { index: false } };
+}
 
 // The licences, read with the page (the section menu says whether one is added); their settings in a boundary of their own.
 async function Licences({
@@ -90,17 +92,21 @@ async function StandardTerms({
   organization,
   slug,
   canManage,
+  lang,
 }: {
   organization: { id: string; type: string };
   slug: string;
   canManage: boolean;
+  lang: Locale;
 }) {
   const [terms, currencies, kind] = await Promise.all([
     getOwnStandardTerms(organization.id),
-    getCurrencies(),
+    getCurrencies(lang),
     getPartnerKind(organization),
   ]);
-  if (!canManage) return <Lines lines={terms ? standardTermsLines(terms) : []} empty="No standard terms stated" />;
+  if (!canManage) {
+    return <Lines lines={terms ? standardTermsLines(terms, lang) : []} empty={workforceProfileMessages(lang).noTerms} />;
+  }
   return <StandardTermsForm slug={slug} kind={kind} terms={terms} currencies={currencies} />;
 }
 
@@ -110,18 +116,21 @@ async function TrackRecord({
   slug,
   countries,
   canManage,
+  lang,
 }: {
   organizationId: string;
   slug: string;
   countries: ReferenceItem[];
   canManage: boolean;
+  lang: Locale;
 }) {
+  const t = workforceProfileMessages(lang);
   const [record, counted] = await Promise.all([getOwnTrackRecord(organizationId), getPublicTermsAndRecord(slug)]);
   return (
     <div className="grid gap-4">
       <p className="text-body">
-        <span className="font-semibold">Hires through Chara Pinnacle: {formatCount(counted?.record.platformHires ?? 0)}</span>{" "}
-        <span className="text-muted-foreground">(counted by Chara Pinnacle from the responses employers selected)</span>
+        <span className="font-semibold">{t.hires(counted?.record.platformHires ?? 0)}</span>{" "}
+        <span className="text-muted-foreground">{t.hiresNote}</span>
       </p>
       {canManage ? (
         <TrackRecordForm
@@ -131,7 +140,7 @@ async function TrackRecord({
           countries={countries}
         />
       ) : (
-        <Lines lines={counted ? trackRecordLines(counted.record) : []} empty="No track record stated" />
+        <Lines lines={counted ? trackRecordLines(counted.record, lang) : []} empty={t.noRecord} />
       )}
     </div>
   );
@@ -150,6 +159,7 @@ async function Availability({
   languages,
   rules,
   billingHref,
+  lang,
 }: {
   listings: Awaited<ReturnType<typeof getWorkforceListings>>;
   organizationId: string;
@@ -161,8 +171,9 @@ async function Availability({
   languages: ReferenceItem[];
   rules: AvailabilityRules;
   billingHref: string;
+  lang: Locale;
 }) {
-  const prompts = await getUsagePrompts(organizationId, partnerType, ["workforce_listings"]);
+  const prompts = await getUsagePrompts(organizationId, partnerType, ["workforce_listings"], lang);
   return (
     <AvailabilitySection
       slug={slug}
@@ -186,10 +197,12 @@ async function Availability({
 // holds per country (FR-J2) are recorded here too, for staff only, and the workforce it can supply (FR-K3). Release 2a
 // only. While release_boosts is on it links to the boost page. ?licence=<country> opens the licence form for that country (the prompt after saving Where you serve, FR-K1 AC8).
 export default async function WorkforceProfilePage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/workforce-profile">) {
-  const [{ lang, slug }, { licence }] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, { licence }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = workforceProfileMessages(lang);
   if (!(await isReleased("release_partner_directories"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Workforce profile" subject="details" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.title} subject="details" />;
   const partnerType = partnerTypeSchema.parse(organization.type);
   const [
     geographies,
@@ -209,13 +222,13 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
     boosts,
   ] = await Promise.all([
     getOrganizationGeographies(organization.id),
-    getUsagePrompts(organization.id, partnerType, ["markets", "listed_occupations"]),
+    getUsagePrompts(organization.id, partnerType, ["markets", "listed_occupations"], lang),
     getOrganizationProfile(organization.id),
-    getCountries(),
+    getCountries(lang),
     getWorkforceOffer(organization.id),
     getOccupations(),
-    getIndustries(),
-    getLanguages(),
+    getIndustries(lang),
+    getLanguages(lang),
     getCommitmentBlock(organization.id),
     getAvailabilityRules(),
     getPartnerProfileModeration(organization.id),
@@ -232,69 +245,79 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
   const basedIn = profile ? nameOf(profile.country) : "";
   const named = (items: readonly { code: string; name: string }[], codes: string[]) =>
     codes.map((code) => items.find((item) => item.code === code)?.name ?? code);
+  const labels = workforceOfferLabels(lang);
+  const geo = workforceGeographiesMessages(lang);
+  const recruits = partnerType === "recruitment_company";
   const offerTerms = [
     {
-      term: "Occupations",
+      term: t.terms.occupations,
       values: offer.occupations.map((code) => occupations.find((item) => item.code === code)?.label ?? code),
     },
-    { term: "Industries", values: named(industries, offer.industries) },
-    { term: "Languages", values: named(languages, offer.languages) },
+    { term: t.terms.industries, values: named(industries, offer.industries) },
+    { term: t.terms.languages, values: named(languages, offer.languages) },
     {
-      term: partnerType === "recruitment_company" ? "Recruitment type" : "Supply type",
-      values: offer.recruitmentType ? [recruitmentTypeLabels[offer.recruitmentType]] : [],
+      term: recruits ? t.terms.recruitmentType : t.terms.supplyType,
+      values: offer.recruitmentType ? [labels.recruitmentTypes[offer.recruitmentType]] : [],
     },
     {
-      term: "Staffing types",
-      values: offer.serviceTypes.flatMap((service) => (service === "staffing" ? [] : [staffingTypeLabels[service]])),
+      term: t.terms.staffingTypes,
+      values: offer.serviceTypes.flatMap((service) => (service === "staffing" ? [] : [labels.staffingTypes[service]])),
     },
-    { term: "Company size", values: offer.sizeBand ? [sizeBandLabels[offer.sizeBand]] : [] },
-    { term: "Year founded", values: offer.foundedYear === null ? [] : [String(offer.foundedYear)] },
+    { term: t.terms.companySize, values: offer.sizeBand ? [labels.sizeBands[offer.sizeBand]] : [] },
+    { term: t.terms.yearFounded, values: offer.foundedYear === null ? [] : [String(offer.foundedYear)] },
   ];
+  const availabilityTitle = recruits ? t.sections.recruitingCapacity : t.sections.availableWorkforce;
 
   const sections: ProfileSectionLink[] = [
     {
       headingId: "where-you-serve-heading",
-      title: "Where you serve",
+      title: t.sections.whereYouServe,
       status: geographies.sourcesFrom.length > 0 && geographies.servesMarket.length > 0 ? "done" : "todo",
     },
     {
       headingId: "what-you-offer-heading",
-      title: "What you offer",
+      title: t.sections.whatYouOffer,
       status: offer.occupations.length > 0 && offer.recruitmentType ? "done" : "todo",
     },
-    { headingId: "licences-heading", title: "Licences", status: licences.length > 0 ? "done" : "todo" },
+    { headingId: "licences-heading", title: t.sections.licences, status: licences.length > 0 ? "done" : "todo" },
     {
       headingId: "availability-heading",
-      title: partnerType === "recruitment_company" ? "Recruiting capacity" : "Available workforce",
+      title: availabilityTitle,
       // A staffing company lists its workforce before the review (private.partner_profile_missing); for a recruitment company
       // it is optional.
       status: listings.length > 0 ? "done" : partnerType === "staffing_company" ? "todo" : "optional",
     },
-    { headingId: "terms-heading", title: "Standard terms", status: "optional" },
-    { headingId: "track-record-heading", title: "Track record", status: "optional" },
+    { headingId: "terms-heading", title: t.sections.standardTerms, status: "optional" },
+    { headingId: "track-record-heading", title: t.sections.trackRecord, status: "optional" },
   ];
 
   return (
     <div className="grid w-full max-w-6xl gap-section">
       <PageHeader
-        title="Workforce profile"
-        description="Employers and job orders reach you through the countries where you serve and what you offer. Once your company is listed, everyone can see them on your profile."
-        breadcrumb={<Breadcrumbs items={[{ label: organization.displayName }, { label: "Workforce profile" }]} />}
+        title={t.title}
+        description={t.description}
+        breadcrumb={<Breadcrumbs items={[{ label: organization.displayName }, { label: t.title }]} />}
       >
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <TextLink standalone href={workforceProfilePreviewPath(lang, slug)}>
-            Preview your public profile
+            {t.previewLink}
           </TextLink>
           {boosts ? (
             <TextLink standalone href={boostPath(lang, slug)}>
-              Boost your profile
+              {t.boostLink}
             </TextLink>
           ) : null}
         </div>
       </PageHeader>
       <ModerationNotice lang={lang} moderation={moderation} appeal={appeal} />
       {commitment ? (
-        <CommitmentGate slug={slug} owner={organization.role === "owner"} commitment={commitment} reasonId="commitment-reason" />
+        <CommitmentGate
+          slug={slug}
+          owner={organization.role === "owner"}
+          commitment={commitment}
+          reasonId="commitment-reason"
+          lang={lang}
+        />
       ) : null}
       <ProfileTabs
         key={typeof licence === "string" ? licence : ""}
@@ -302,20 +325,21 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
         initial={typeof licence === "string" ? "licences-heading" : undefined}
       >
         <ProfileSection
+          lang={lang}
           headingId="where-you-serve-heading"
-          title="Where you serve"
-          description="Where your workers come from and where you place them."
+          title={t.sections.whereYouServe}
+          description={t.whereYouServeDescription}
         >
           {organization.role === "member" ? (
             <dl className="grid gap-4">
               {[
-                { term: "Where are you based?", codes: profile ? [profile.country] : [] },
-                { term: "Where do you source workers from?", codes: geographies.sourcesFrom },
-                { term: servedQuestion[partnerType], codes: geographies.servesMarket },
+                { term: geo.basedIn, codes: profile ? [profile.country] : [] },
+                { term: geo.sourcesQuestion, codes: geographies.sourcesFrom },
+                { term: geo.servedQuestion[partnerType], codes: geographies.servesMarket },
               ].map(({ term, codes }) => (
                 <div key={term} className="grid gap-1">
                   <dt className="text-small font-semibold">{term}</dt>
-                  <dd className="text-body">{codes.length === 0 ? "No countries chosen yet." : codes.map(nameOf).join(", ")}</dd>
+                  <dd className="text-body">{codes.length === 0 ? geo.noCountries : codes.map(nameOf).join(", ")}</dd>
                 </div>
               ))}
             </dl>
@@ -337,20 +361,17 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
           )}
         </ProfileSection>
         <ProfileSection
+          lang={lang}
           headingId="what-you-offer-heading"
-          title="What you offer"
-          description={
-            partnerType === "recruitment_company"
-              ? "The occupations you recruit for and how you work."
-              : "The occupations you supply and how you work."
-          }
+          title={t.sections.whatYouOffer}
+          description={recruits ? t.offerRecruitDescription : t.offerSupplyDescription}
         >
           {organization.role === "member" ? (
             <dl className="grid gap-4">
               {offerTerms.map(({ term, values }) => (
                 <div key={term} className="grid gap-1">
                   <dt className="text-small font-semibold">{term}</dt>
-                  <dd className="text-body">{values.length === 0 ? "Not given yet." : values.join(", ")}</dd>
+                  <dd className="text-body">{values.length === 0 ? t.notGiven : values.join(", ")}</dd>
                 </div>
               ))}
             </dl>
@@ -371,9 +392,10 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
           )}
         </ProfileSection>
         <ProfileSection
+          lang={lang}
           headingId="licences-heading"
-          title="Licences"
-          description={`The licence or registration you hold for each country where you ${partnerType === "recruitment_company" ? "recruit" : "supply workers"}. ${LICENCE_STAFF_ONLY}.`}
+          title={t.sections.licences}
+          description={recruits ? t.licencesRecruitDescription : t.licencesSupplyDescription}
         >
           <Suspense fallback={<LoadingSkeleton rows={2} />}>
             <Licences
@@ -387,19 +409,14 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
           </Suspense>
         </ProfileSection>
         <ProfileSection
+          lang={lang}
           headingId="availability-heading"
-          title={partnerType === "recruitment_company" ? "Recruiting capacity" : "Available workforce"}
-          description={
-            <>
-              {partnerType === "recruitment_company"
-                ? "The candidates you can put forward and recruit per occupation and source country."
-                : "The workers on your payroll you can supply per occupation and source country."}{" "}
-              Signed-in users see each listing confirmed within the last {formatCount(availabilityRules.staleDays)} days.
-            </>
-          }
+          title={availabilityTitle}
+          description={(recruits ? t.availabilityRecruitDescription : t.availabilitySupplyDescription)(availabilityRules.staleDays)}
         >
           <Suspense fallback={<LoadingSkeleton rows={2} />}>
             <Availability
+              lang={lang}
               organizationId={organization.id}
               listings={listings}
               partnerType={partnerType}
@@ -417,23 +434,31 @@ export default async function WorkforceProfilePage({ params, searchParams }: Pag
           </Suspense>
         </ProfileSection>
         <ProfileSection
+          lang={lang}
           headingId="terms-heading"
-          title="Standard terms"
+          title={t.sections.standardTerms}
           optional
-          description="The fee you usually charge, shown on your public profile. Each response to a job order states its own fee."
+          description={t.termsDescription}
         >
           <Suspense fallback={<LoadingSkeleton rows={2} />}>
-            <StandardTerms organization={organization} slug={slug} canManage={organization.role !== "member"} />
+            <StandardTerms organization={organization} slug={slug} canManage={organization.role !== "member"} lang={lang} />
           </Suspense>
         </ProfileSection>
         <ProfileSection
+          lang={lang}
           headingId="track-record-heading"
-          title="Track record"
+          title={t.sections.trackRecord}
           optional
-          description="What your company has done so far, shown on your public profile as stated by you."
+          description={t.recordDescription}
         >
           <Suspense fallback={<LoadingSkeleton rows={2} />}>
-            <TrackRecord organizationId={organization.id} slug={slug} countries={countries} canManage={organization.role !== "member"} />
+            <TrackRecord
+              organizationId={organization.id}
+              slug={slug}
+              countries={countries}
+              canManage={organization.role !== "member"}
+              lang={lang}
+            />
           </Suspense>
         </ProfileSection>
       </ProfileTabs>

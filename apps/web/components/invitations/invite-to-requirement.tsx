@@ -15,7 +15,10 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { invitePartners } from "@/lib/actions/invitations";
 import type { UsagePrompt } from "@/lib/billing/limits";
 import type { InviteEmployer } from "@/lib/dal/invitations";
-import { employerStatusLabels, invitationUsageText, inviteSentText, type InvitationStatus } from "@/lib/invitations/presentation";
+import { inviteMessages } from "@/lib/i18n/messages/network/invitation-invite";
+import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import { useLang } from "@/lib/i18n/use-lang";
+import { invitationUsageText, inviteSentText, type InvitationStatus } from "@/lib/invitations/presentation";
 import { billingPath } from "@/lib/routes";
 import { inviteToRequirementSchema, type InviteToRequirementInput } from "@/lib/validation/invitation";
 
@@ -42,6 +45,9 @@ function choiceValue(employer: InviteEmployer, requirementId: string): string {
 // listed with the real status instead of being offered. The invitation, the upgrade prompt and its billing page follow
 // the employer of the chosen requirement; at the plan's limit nothing is written.
 export function InviteToRequirement({ lang, partner, employers, invited, source }: InviteToRequirementProps) {
+  const pageLang = useLang();
+  const t = inviteMessages(pageLang);
+  const statusLabels = invitationStatusMessages(pageLang).employer;
   const [open, setOpen] = useState(false);
   // The confirmation stays next to the button after the dialog closed, besides the toast (NFR-U4).
   const [sent, setSent] = useState("");
@@ -56,27 +62,28 @@ export function InviteToRequirement({ lang, partner, employers, invited, source 
     <>
       <FormButton type="button" variant="secondary" className="w-auto gap-2" onClick={() => setOpen(true)}>
         <Send aria-hidden className="size-4" />
-        Invite<span className="sr-only normal-case"> {partner.name}</span>
+        <span aria-hidden>{t.invite}</span>
+        <span className="sr-only normal-case">{t.invitePartner(partner.name)}</span>
       </FormButton>
       <p role="status" className="text-small text-muted-foreground empty:hidden">
         {sent}
       </p>
-      <ModalDialog open={open} onClose={close} title={`Invite ${partner.name} to a requirement`}>
+      <ModalDialog open={open} onClose={close} title={t.inviteToRequirement(partner.name)}>
         {already.length > 0 ? (
-          <ul aria-label="Requirements this partner is invited to" className="grid gap-1 text-small text-muted-foreground">
+          <ul aria-label={t.invitedTo} className="grid gap-1 text-small text-muted-foreground">
             {already.map(({ employer, requirement }) => (
               <li key={requirement.id} className="break-words">
                 {employers.length > 1 ? `${employer.name}: ` : null}
-                {requirement.title}: {employerStatusLabels[invited[requirement.id]]}
+                {requirement.title}: {statusLabels[invited[requirement.id]]}
               </li>
             ))}
           </ul>
         ) : null}
         {offered.length === 0 ? (
           <>
-            <p className="text-body leading-relaxed">{partner.name} already has an invitation to each of your open requirements.</p>
+            <p className="text-body leading-relaxed">{t.alreadyEach(partner.name)}</p>
             <FormButton type="button" variant="secondary" onClick={close}>
-              Close
+              {t.close}
             </FormButton>
           </>
         ) : (
@@ -90,15 +97,17 @@ export function InviteToRequirement({ lang, partner, employers, invited, source 
 type InviteFormProps = Omit<InviteToRequirementProps, "invited"> & { onClose: () => void; onSent: (confirmation: string) => void };
 
 function InviteForm({ lang, partner, employers, source, onClose, onSent }: InviteFormProps) {
+  const pageLang = useLang();
+  const t = inviteMessages(pageLang);
   const [first] = employers;
   const form = useForm<InviteToRequirementInput>({
-    resolver: zodResolver(inviteToRequirementSchema),
+    resolver: zodResolver(inviteToRequirementSchema(pageLang)),
     // The preferred employer comes first; its only requirement is chosen for the person.
     defaultValues: { requirement: first.requirements.length === 1 ? choiceValue(first, first.requirements[0].id) : "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The partner was not invited" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.notInvited });
   const [limit, setLimit] = useState<{ prompt: UsagePrompt; employer: InviteEmployer; requirementId: string } | null>(null);
 
   function onSubmit(values: InviteToRequirementInput) {
@@ -117,15 +126,15 @@ function InviteForm({ lang, partner, employers, source, onClose, onSent }: Invit
         if (!outcome) return;
         onClose();
         if (outcome.alreadyInvited) {
-          toastError(`${partner.name} already has an invitation to this requirement`, `Status: ${employerStatusLabels[outcome.status]}.`);
+          toastError(t.alreadyHas(partner.name), t.statusLine(invitationStatusMessages(pageLang).employer[outcome.status]));
           return;
         }
         const title = employer.requirements.find(({ id }) => id === requirementId)?.title;
-        const confirmation = inviteSentText(partner.name, employer.name, title);
+        const confirmation = inviteSentText(partner.name, employer.name, title, pageLang);
         onSent(confirmation);
         toast({
-          title: `Invitation sent to ${partner.name}`,
-          description: result.usage ? `${invitationUsageText(result.usage)}.` : undefined,
+          title: t.invitationSentTo(partner.name),
+          description: result.usage ? `${invitationUsageText(result.usage, pageLang)}.` : undefined,
         });
       },
     );
@@ -144,33 +153,31 @@ function InviteForm({ lang, partner, employers, source, onClose, onSent }: Invit
             canUpgrade
             requirement={{ id: limit.requirementId, attempted: 1 }}
           />
-          <p className="mt-1">{partner.name} was not invited.</p>
+          <p className="mt-1">{t.wasNotInvited(partner.name)}</p>
         </Notice>
       ) : null}
-      <p className="text-small leading-normal text-muted-foreground">
-        {partner.name} sees the requirement and the name of the employer that invites, and can accept or decline.
-      </p>
+      <p className="text-small leading-normal text-muted-foreground">{t.seesRequirement(partner.name)}</p>
       {employers.map((employer, index) => (
         <RadioGroupField
           key={employer.slug}
           control={control}
           name="requirement"
           id={index === 0 ? REQUIREMENT_ID : `${REQUIREMENT_ID}-${employer.slug}`}
-          legend={`Open requirements of ${employer.name}`}
+          legend={t.openRequirementsOf(employer.name)}
           options={employer.requirements.map(({ id, title, used }) => ({
             value: choiceValue(employer, id),
             label: title,
             icon: ClipboardList,
-            description: invitationUsageText({ used, limit: employer.limit, applies: employer.applies, planName: employer.planName }),
+            description: invitationUsageText({ used, limit: employer.limit, applies: employer.applies, planName: employer.planName }, pageLang),
           }))}
         />
       ))}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Send invitation
+          {t.sendInvitation}
         </FormButton>
       </div>
     </form>

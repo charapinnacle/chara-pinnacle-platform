@@ -13,14 +13,18 @@ import { getCommitmentBlock } from "@/lib/dal/commitment";
 import { requireOrgRole } from "@/lib/dal/session";
 import { getSubmissionTarget, submissionsReleased } from "@/lib/dal/submissions";
 import { getUsagePrompts } from "@/lib/dal/usage";
+import { asLocale } from "@/lib/i18n/locale";
+import { submissionPartnerMessages } from "@/lib/i18n/messages/network/submission-partner";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
 import { employerLabel } from "@/lib/job-orders/presentation";
 import { billingPath, partnerSubmissionsPath, requirementSubmissionsPath, responsePath } from "@/lib/routes";
-import { SUBMISSION_LIMIT_KEY, submissionUsageText } from "@/lib/submissions/presentation";
+import { SUBMISSION_LIMIT_KEY } from "@/lib/submissions/presentation";
 import { requirementIdSchema } from "@/lib/validation/requirement";
-import { WORKERS_NEVER_PAY } from "@/lib/validation/commitment";
 
 // The tab names no requirement or employer (NFR-S11).
-export const metadata: Metadata = { title: "Submit a candidate", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/submissions/new">): Promise<Metadata> {
+  return { title: submissionPartnerMessages(asLocale((await params).lang)).submitCandidate, robots: { index: false } };
+}
 
 const BLOCKED_REASON_ID = "submit-blocked-reason";
 const LIMIT_REASON_ID = "submit-limit-reason";
@@ -33,17 +37,19 @@ const LIMIT_REASON_ID = "submit-limit-reason";
 // Send request disabled, the reason and who acts (FR-J3 AC4, FR-S4 AC7); likewise at the month's limit, where the upgrade
 // prompt is the reason (FR-R1), since the database would refuse the request.
 export default async function NewSubmissionPage({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/submissions/new">) {
-  const { lang, slug, id } = await params;
+  const { lang: path, slug, id } = await params;
+  const lang = asLocale(path);
+  const t = submissionPartnerMessages(lang);
   if (!(await submissionsReleased())) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Submit a candidate" subject="candidate submissions" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.submitCandidate} subject="candidate submissions" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const target = await getSubmissionTarget(organization.id, parsedId.data);
   if (!target) notFound();
   const [prompts, commitment] = target.open
     ? await Promise.all([
-        getUsagePrompts(organization.id, organization.type, [SUBMISSION_LIMIT_KEY]).catch(() => null),
+        getUsagePrompts(organization.id, organization.type, [SUBMISSION_LIMIT_KEY], lang).catch(() => null),
         getCommitmentBlock(organization.id),
       ])
     : [null, null];
@@ -56,31 +62,30 @@ export default async function NewSubmissionPage({ params }: PageProps<"/[lang]/o
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Submit a candidate"
+        title={t.submitCandidate}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Submissions", href: partnerSubmissionsPath(lang, slug) },
+              { label: t.title, href: partnerSubmissionsPath(lang, slug) },
               { label: target.title, href: requirementSubmissionsPath(lang, slug, target.requirementId) },
-              { label: "Submit a candidate" },
+              { label: t.submitCandidate },
             ]}
           />
         }
       >
         <p className="text-body break-words">
-          {target.title} · {employerLabel(target.employerName)}
+          {target.title} · {employerLabel(target.employerName, lang)}
         </p>
         <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          The candidate receives a request by email and in their worker account, or an invitation to create one. Nothing
-          reaches the employer until the candidate approves and chooses which documents to share. {WORKERS_NEVER_PAY}.
+          {t.newIntro} {workforceCommitmentMessages(lang).workersNeverPay}.
         </p>
       </PageHeader>
 
       {target.open ? (
         <>
           {commitment ? (
-            <CommitmentGate slug={slug} owner={organization.role === "owner"} commitment={commitment} reasonId={BLOCKED_REASON_ID} />
+            <CommitmentGate slug={slug} owner={organization.role === "owner"} commitment={commitment} lang={lang} reasonId={BLOCKED_REASON_ID} />
           ) : null}
           {usage ? (
             atLimit ? (
@@ -95,7 +100,7 @@ export default async function NewSubmissionPage({ params }: PageProps<"/[lang]/o
                 />
               </Notice>
             ) : (
-              <p className="text-small text-muted-foreground">{submissionUsageText(usage.used, usage.limit)}.</p>
+              <p className="text-small text-muted-foreground">{t.usage(usage.used, usage.limit)}.</p>
             )
           ) : null}
           <SubmitCandidateForm
@@ -107,15 +112,13 @@ export default async function NewSubmissionPage({ params }: PageProps<"/[lang]/o
           />
           <p>
             <TextLink standalone href={requirementSubmissionsPath(lang, slug, target.requirementId)}>
-              See the candidates of this requirement
+              {t.seeRequirementCandidates}
             </TextLink>
           </p>
         </>
       ) : (
         <Notice tone="info" role="status">
-          Your company cannot submit candidates for this requirement at the moment: the employer must select your company, or
-          allow it to submit candidates, and the requirement must be open.{" "}
-          <TextLink href={responsePath(lang, slug, target.responseId)}>See your response</TextLink>
+          {t.cannotSubmit} <TextLink href={responsePath(lang, slug, target.responseId)}>{t.seeResponse}</TextLink>
         </Notice>
       )}
     </div>

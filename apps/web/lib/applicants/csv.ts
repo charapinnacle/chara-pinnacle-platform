@@ -1,8 +1,8 @@
-import { applicationStatusLabels, FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { applicationStatusLabel, formerCandidate } from "@/lib/applications/presentation";
 import type { ApplicantExportRow } from "@/lib/dal/applicant-list";
 import { formatIsoDate } from "@/lib/i18n/format";
-
-const HEADER = ["Candidate", "Stage", "Applied", "Completeness (%)", "Documents"];
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsActionMessages } from "@/lib/i18n/messages/company/applicants-actions";
 
 // A cell a spreadsheet would read as a formula gets a leading quote; a cell with a comma, a quote or a line break is
 // quoted, with the quotes doubled (RFC 4180).
@@ -11,13 +11,13 @@ export function csvCell(value: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-export function applicantsCsv(rows: readonly ApplicantExportRow[]): string {
+export function applicantsCsv(rows: readonly ApplicantExportRow[], lang: Locale): string {
   const body = rows.map((row) => [
-    row.candidateName ?? FORMER_CANDIDATE,
-    applicationStatusLabels[row.status],
+    row.candidateName ?? formerCandidate(lang),
+    applicationStatusLabel(row.status, lang),
     formatIsoDate(row.appliedAt),
     String(row.completeness),
     String(row.documents),
   ]);
-  return [HEADER, ...body].map((line) => line.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return [applicantsActionMessages(lang).csvHeader, ...body].map((line) => line.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

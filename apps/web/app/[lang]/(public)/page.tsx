@@ -13,6 +13,8 @@ import { getCurrentUser, landingPath } from "@/lib/dal/session";
 import { getCountries, getOccupations } from "@/lib/dal/reference";
 import { getPlatformStatistics } from "@/lib/dal/statistics";
 import { env } from "@/lib/env";
+import { asLocale } from "@/lib/i18n/locale";
+import { homeMessages } from "@/lib/i18n/messages/public/home";
 import { signUpPath } from "@/lib/routes";
 import { staticPageMetadata } from "@/lib/seo/metadata";
 
@@ -39,14 +41,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 // (FR-L5), the live figures when they are credible, and the closing call. The home page is for visitors: someone signed in goes to their dashboard, or to onboarding
 // until they have one.
 export default async function Home({ params }: PageProps<"/[lang]">) {
-  const { lang } = await params;
+  const lang = asLocale((await params).lang);
   const user = await getCurrentUser();
   if (user) redirect(await landingPath(lang, user.accountKind));
   const [tiles, postJobHref, suggestions, countries, occupations, released] = await Promise.all([
-    getPlatformStatistics(),
+    getPlatformStatistics(lang),
     getPostJobHref(lang),
     getSearchSuggestions(),
-    getCountries(),
+    getCountries(lang),
     getOccupations(),
     releasedSwitches(),
   ]);
@@ -55,6 +57,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     ...suggestions.titles.toSorted((a, b) => a.localeCompare(b)).map((title) => ({ value: `title:${title}`, label: title })),
     ...occupations.map((occupation) => ({ value: `isco:${occupation.code}`, label: occupation.label, keywords: occupation.synonyms.join(" ") })),
   ];
+  const t = homeMessages(lang).closing;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd }} />
@@ -63,14 +66,14 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         what={what}
         countries={countries.map((country) => ({ value: country.code, label: country.name }))}
       />
-      <PassportSection />
+      <PassportSection lang={lang} />
       {released.includes("release_partner_directories") ? <PartnerBand lang={lang} /> : null}
-      {tiles.length > 0 ? <StatisticsBlock tiles={tiles} /> : null}
+      {tiles.length > 0 ? <StatisticsBlock tiles={tiles} lang={lang} /> : null}
       <ClosingCall
         id="home-start-heading"
-        title="Your Workforce. Your Network. One Platform."
-        primary={{ href: signUpPath(lang), label: `Join ${BRAND_NAME}` }}
-        secondary={postJobHref ? { href: postJobHref, label: "Start hiring" } : null}
+        title={t.title}
+        primary={{ href: signUpPath(lang), label: t.join }}
+        secondary={postJobHref ? { href: postJobHref, label: t.startHiring } : null}
       />
     </>
   );

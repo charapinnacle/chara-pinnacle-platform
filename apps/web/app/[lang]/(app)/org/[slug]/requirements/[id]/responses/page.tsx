@@ -10,20 +10,26 @@ import { isReleased } from "@/lib/dal/release";
 import { getRequirement } from "@/lib/dal/requirements";
 import { listRequirementResponses } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { responsePageMessages } from "@/lib/i18n/messages/network/response-pages";
 import { requirementPath, requirementResponsesComparePath, requirementsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
-export const metadata: Metadata = { title: "Responses", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/responses">): Promise<Metadata> {
+  return { title: responsePageMessages((await params).lang).responses, robots: { index: false } };
+}
 
 // The responses of partners to one requirement (FR-O2 steps Submit and Edit, AC9; FR-N2 AC9), for every member of the
 // employer while release 2b is on: Updated until a changed response is opened, Withdrawn with the date and the reason.
 // Compare responses opens the comparison with the decisions (FR-O3), also for a single response (AC11).
 export default async function RequirementResponsesPage({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/responses">) {
-  const { lang, slug, id } = await params;
+  const { lang: langParam, slug, id } = await params;
+  const lang = asLocale(langParam);
+  const t = responsePageMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer") notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Responses" subject="workforce requirements" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.responses} subject="workforce requirements" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const requirement = await getRequirement(organization.id, parsedId.data);
@@ -33,26 +39,23 @@ export default async function RequirementResponsesPage({ params }: PageProps<"/[
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Responses"
+        title={t.responses}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Workforce requirements", href: requirementsPath(lang, slug) },
+              { label: t.requirements, href: requirementsPath(lang, slug) },
               { label: requirement.title, href: requirementPath(lang, slug, requirement.id) },
-              { label: "Responses" },
+              { label: t.responses },
             ]}
           />
         }
       >
-        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          The responses of recruitment and staffing companies to {requirement.title}, oldest first. Open one to read the
-          proposal, its documents and what changed.
-        </p>
+        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.requirementResponsesIntro(requirement.title)}</p>
         {responses.some((response) => response.status !== "withdrawn") ? (
           <div className="flex flex-wrap gap-3">
             <LinkButton href={requirementResponsesComparePath(lang, slug, requirement.id)} size="default">
-              Compare responses
+              {t.compareResponses}
             </LinkButton>
           </div>
         ) : null}

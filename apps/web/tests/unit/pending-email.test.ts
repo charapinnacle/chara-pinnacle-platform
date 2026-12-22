@@ -1,6 +1,7 @@
 import { AuthApiError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 
 const store = new Map<string, string>();
@@ -86,12 +87,12 @@ describe("cooldownLeft", () => {
 });
 
 describe("the pending address cookie", () => {
-  it("is httpOnly, SameSite=Lax, limited to the pages of the language, valid for 30 minutes and not Secure on http", async () => {
+  it("is httpOnly, SameSite=Lax, sent to every page, valid for 30 minutes and not Secure on http", async () => {
     await rememberPendingEmail("signup", "ana@example.test");
     expect(setMock).toHaveBeenCalledOnce();
     const [name, , options] = setMock.mock.calls[0] as unknown as [string, string, Record<string, unknown>];
     expect(name).toBe("chara_pending_email");
-    expect(options).toEqual({ httpOnly: true, sameSite: "lax", secure: false, path: "/en", maxAge: 1800 });
+    expect(options).toEqual({ httpOnly: true, sameSite: "lax", secure: false, path: "/", maxAge: 1800 });
   });
 
   it("is Secure when the site is served over https", async () => {
@@ -117,8 +118,8 @@ describe("the pending address cookie", () => {
   it("is removed on the same path it was set on", async () => {
     await rememberPendingEmail("signup", "ana@example.test");
     await forgetPendingEmail();
-    expect(deleteMock).toHaveBeenCalledWith({ name: "chara_pending_email", path: "/en" });
-    expect(deleteMock).toHaveBeenCalledWith({ name: "chara_prefill_email", path: "/en" });
+    expect(deleteMock).toHaveBeenCalledWith({ name: "chara_pending_email", path: "/" });
+    expect(deleteMock).toHaveBeenCalledWith({ name: "chara_prefill_email", path: "/" });
     expect(await pendingEmail("signup")).toBeNull();
   });
 });
@@ -135,7 +136,7 @@ describe("the address offered to a form again", () => {
     await offerPendingEmailAgain("signup");
     const [name, , options] = setMock.mock.calls[0] as unknown as [string, string, Record<string, unknown>];
     expect(name).toBe("chara_prefill_email");
-    expect(options).toEqual({ httpOnly: true, sameSite: "lax", secure: false, path: "/en", maxAge: 60 });
+    expect(options).toEqual({ httpOnly: true, sameSite: "lax", secure: false, path: "/", maxAge: 60 });
     expect(await prefilledEmail("signup")).toBe("ana@example.test");
     expect(await prefilledEmail("recovery")).toBeUndefined();
   });

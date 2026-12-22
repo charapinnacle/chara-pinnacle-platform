@@ -6,6 +6,7 @@ const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, requireUser: vi.fn() }));
 vi.mock("@/lib/fault", () => ({ logFault: () => "ref-1", faultMessage: (reference: string) => `Something went wrong (${reference})` }));

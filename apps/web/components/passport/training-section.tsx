@@ -8,20 +8,26 @@ import { ConfirmRemoveButton } from "@/components/passport/confirm-remove-button
 import { usePassportForm } from "@/components/passport/use-passport-form";
 import { addTraining, removeTraining, updateTraining } from "@/lib/actions/passport";
 import type { Passport } from "@/lib/dal/passport";
+import { passportCommonMessages } from "@/lib/i18n/messages/worker/passport-common";
+import { passportHistoryMessages } from "@/lib/i18n/messages/worker/passport-history";
+import { passportValidationMessages } from "@/lib/i18n/messages/worker/passport-validation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { FIRST_TRAINING_YEAR, trainingFormSchema } from "@/lib/validation/passport-extensions";
 
 type Entry = Passport["training"][number];
 
 export function TrainingSection({ entries, max }: { entries: Entry[]; max: number }) {
+  const lang = useLang();
+  const t = passportHistoryMessages(lang).training;
   const [editing, setEditing] = useState<Entry | "new" | null>(null);
   const close = () => setEditing(null);
 
   return (
     <div className="grid gap-5">
       {entries.length === 0 ? (
-        <p className="text-body text-muted-foreground">No training added yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
-        <ul className="grid gap-2" aria-label="Training">
+        <ul className="grid gap-2" aria-label={t.list}>
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-1.5">
               <span className="min-w-0 break-words">
@@ -33,9 +39,9 @@ export function TrainingSection({ entries, max }: { entries: Entry[]; max: numbe
               </span>
               <span className="flex flex-wrap gap-2">
                 <FormButton type="button" variant="secondary" onClick={() => setEditing(entry)}>
-                  Edit<span className="sr-only normal-case"> {entry.course}</span>
+                  {passportCommonMessages(lang).edit}<span className="sr-only normal-case"> {entry.course}</span>
                 </FormButton>
-                <ConfirmRemoveButton name={entry.course} removed="Training removed" remove={() => removeTraining(entry.id)} />
+                <ConfirmRemoveButton name={entry.course} removed={t.removed} remove={() => removeTraining(entry.id)} />
               </span>
             </li>
           ))}
@@ -43,11 +49,11 @@ export function TrainingSection({ entries, max }: { entries: Entry[]; max: numbe
       )}
       <div className="grid justify-items-start gap-2">
         <FormButton type="button" variant="secondary" onClick={() => setEditing("new")}>
-          Add training
+          {t.add}
         </FormButton>
-        <p className="text-small text-muted-foreground">You can add up to {max} training entries.</p>
+        <p className="text-small text-muted-foreground">{t.limit(max)}</p>
       </div>
-      <ModalDialog open={editing !== null} onClose={close} title={editing === "new" ? "Add training" : "Edit training"}>
+      <ModalDialog open={editing !== null} onClose={close} title={editing === "new" ? t.add : t.edit}>
         {editing ? <TrainingForm entry={editing === "new" ? null : editing} onClose={close} /> : null}
       </ModalDialog>
     </div>
@@ -55,35 +61,39 @@ export function TrainingSection({ entries, max }: { entries: Entry[]; max: numbe
 }
 
 function TrainingForm({ entry, onClose }: { entry: Entry | null; onClose: () => void }) {
+  const lang = useLang();
+  const t = passportHistoryMessages(lang).training;
+  const fields = passportValidationMessages(lang).fields;
+  const common = passportCommonMessages(lang);
   const { form, onSubmit } = usePassportForm(
-    trainingFormSchema(),
+    trainingFormSchema(lang),
     {
       course: entry?.course ?? "",
       provider: entry?.provider ?? "",
       yearCompleted: entry ? String(entry.yearCompleted) : "",
     },
     (values) => (entry ? updateTraining(entry.id, values) : addTraining(values)),
-    { failureTitle: "Could not save the training", saved: entry ? "Training saved" : "Training added", onSaved: onClose },
+    { failureTitle: t.failed, saved: entry ? t.saved : t.added, onSaved: onClose },
   );
 
   return (
     <form noValidate className="grid gap-4" onSubmit={onSubmit}>
-      <InputField control={form.control} name="course" label="Course" maxLength={120} />
-      <InputField control={form.control} name="provider" label="Provider" description="Optional." maxLength={120} />
+      <InputField control={form.control} name="course" label={fields.course} maxLength={120} />
+      <InputField control={form.control} name="provider" label={fields.provider} description={common.optional} maxLength={120} />
       <InputField
         control={form.control}
         name="yearCompleted"
-        label="Year completed"
-        description={`From ${FIRST_TRAINING_YEAR} to this year.`}
+        label={t.yearCompleted}
+        description={t.yearHint(FIRST_TRAINING_YEAR)}
         inputMode="numeric"
         maxLength={4}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {common.cancel}
         </FormButton>
         <FormButton type="submit" busy={form.formState.isSubmitting}>
-          Save training
+          {t.save}
         </FormButton>
       </div>
     </form>

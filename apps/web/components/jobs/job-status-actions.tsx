@@ -7,7 +7,10 @@ import { TextLink } from "@/components/forms/text-link";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { changeJobStatus } from "@/lib/actions/jobs";
-import { inProgressText, statusActions, type LimitPrompt, type StatusAction } from "@/lib/jobs/lifecycle";
+import { jobStatusMessages } from "@/lib/i18n/messages/company/jobs-status";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
+import { inProgressText, jobStatusActions, type LimitPrompt, type StatusAction } from "@/lib/jobs/lifecycle";
 import type { Database } from "@chara-pinnacle/db-types";
 
 type JobStatusActionsProps = {
@@ -26,8 +29,10 @@ export function JobStatusActions({ slug, jobId, status, billingHref, inProgress,
   const [confirming, setConfirming] = useState<StatusAction | null>(null);
   const [prompt, setPrompt] = useState<LimitPrompt | null>(null);
   const [running, setRunning] = useState<StatusAction["to"] | null>(null);
-  const call = useActionCall("The status was not changed");
-  const actions = statusActions[status];
+  const lang = useLang();
+  const t = jobStatusMessages(lang);
+  const call = useActionCall(t.notChanged);
+  const actions = jobStatusActions(lang)[status];
 
   function run(action: StatusAction) {
     setRunning(action.to);
@@ -65,18 +70,14 @@ export function JobStatusActions({ slug, jobId, status, billingHref, inProgress,
       {prompt ? (
         <Notice tone="warning" role="alert">
           <p className="font-medium">
-            {prompt.allowanceUsed
-              ? `Your ${prompt.planName} plan has ${prompt.limit} of ${prompt.limit} free vacancies published.`
-              : `Your ${prompt.planName} plan has ${prompt.used} of ${prompt.limit} open vacancies in use.`}
+            {prompt.allowanceUsed ? t.allowanceUsed(prompt.planName, prompt.limit) : t.openInUse(prompt.planName, prompt.used, prompt.limit)}
           </p>
           <p>
-            This vacancy was not opened.{" "}
+            {t.notOpened}{" "}
             {!prompt.allowanceUsed && prompt.used > 0 && prompt.limit > 0 ? (
-              <>
-                Pause or close another vacancy to make room, or <TextLink href={billingHref}>upgrade your plan</TextLink>.
-              </>
+              rich(t.makeRoom, { link: (chunk) => <TextLink href={billingHref}>{chunk}</TextLink> })
             ) : (
-              <TextLink href={billingHref}>Upgrade your plan</TextLink>
+              <TextLink href={billingHref}>{t.upgrade}</TextLink>
             )}
           </p>
         </Notice>
@@ -85,16 +86,13 @@ export function JobStatusActions({ slug, jobId, status, billingHref, inProgress,
         <p className="text-body leading-relaxed">{confirming?.confirm?.body}</p>
         {inProgress > 0 ? (
           <Notice tone="warning" role="status">
-            <p className="font-medium">{inProgressText(inProgress)}.</p>
-            <p>
-              Their stages do not change. <TextLink href={applicantsHref}>Review the applicants of this vacancy</TextLink> to
-              give each one a final update.
-            </p>
+            <p className="font-medium">{inProgressText(inProgress, lang)}.</p>
+            <p>{rich(t.stagesUnchanged, { link: (chunk) => <TextLink href={applicantsHref}>{chunk}</TextLink> })}</p>
           </Notice>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirming(null)}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton type="button" variant="destructive" busy={call.pending} onClick={() => confirming && run(confirming)}>
             {confirming?.confirm?.button}

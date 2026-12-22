@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+
+const AGE_CONFIRMATION = consentMessages("en").ageConfirmation;
 import {
   acceptedSchema,
-  AGE_CONFIRMATION,
   ageConfirmationLabel,
   agreementParts,
   agreementText,
@@ -27,7 +29,7 @@ const valid = {
 };
 
 function messages(input: unknown): Record<string, string> {
-  const result = signUpInputSchema.safeParse(input);
+  const result = signUpInputSchema("en").safeParse(input);
   return result.success ? {} : fieldErrors(result.error);
 }
 
@@ -56,7 +58,7 @@ describe("sign-up schema (FR-A1)", () => {
   it("names the password field in each password refusal and never returns the value", () => {
     for (const length of [0, 11, 73]) {
       const password = "p".repeat(length);
-      const result = signUpInputSchema.safeParse({ ...valid, password });
+      const result = signUpInputSchema("en").safeParse({ ...valid, password });
       expect(result.success).toBe(false);
       const errors = fieldErrors(result.error!);
       expect(errors.password).toMatch(/^(Enter a password|Password )/);
@@ -70,7 +72,7 @@ describe("sign-up schema (FR-A1)", () => {
   });
 
   it("trims and lowercases the email", () => {
-    const result = signUpInputSchema.parse({ ...valid, email: "  Ana@Example.COM " });
+    const result = signUpInputSchema("en").parse({ ...valid, email: "  Ana@Example.COM " });
     expect(result.email).toBe("ana@example.com");
   });
 
@@ -99,13 +101,13 @@ describe("sign-up schema (FR-A1)", () => {
 
   it("FR-J1: the form keeps the Phase 1 wording without the partner choices and asks for an account type with them", () => {
     const kindError = (partners: boolean) => {
-      const result = signUpFormSchema([], partners).safeParse({ email: valid.email, password: valid.password, agreed: false });
+      const result = signUpFormSchema([], partners, "en").safeParse({ email: valid.email, password: valid.password, agreed: false });
       return result.success ? undefined : fieldErrors(result.error).kind;
     };
     expect(kindError(false)).toBe("Choose worker or employer.");
     expect(kindError(true)).toBe("Choose your account type.");
-    expect(signUpFormSchema([], false).safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(false);
-    expect(signUpFormSchema([], true).safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(true);
+    expect(signUpFormSchema([], false, "en").safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(false);
+    expect(signUpFormSchema([], true, "en").safeParse({ ...valid, kind: "staffing_company", agreed: false }).success).toBe(true);
   });
 
   it("FR-J1: a partner choice is a company account of that type", () => {
@@ -118,16 +120,16 @@ describe("sign-up schema (FR-A1)", () => {
   it("allows at most 20 consent entries in the Server Action input", () => {
     const entries = (n: number) =>
       Array.from({ length: n }, () => ({ purpose: "terms-of-service", version: 0 }));
-    expect(signUpInputSchema.safeParse({ ...valid, consents: entries(20) }).success).toBe(true);
-    expect(signUpInputSchema.safeParse({ ...valid, consents: entries(21) }).success).toBe(false);
+    expect(signUpInputSchema("en").safeParse({ ...valid, consents: entries(20) }).success).toBe(true);
+    expect(signUpInputSchema("en").safeParse({ ...valid, consents: entries(21) }).success).toBe(false);
     expect(
-      signUpInputSchema.safeParse({ ...valid, consents: [{ purpose: "x", version: 1.5 }] }).success,
+      signUpInputSchema("en").safeParse({ ...valid, consents: [{ purpose: "x", version: 1.5 }] }).success,
     ).toBe(false);
   });
 
   it("validates the resend email the same way", () => {
-    expect(resendSchema.parse({ email: " A@B.CO " }).email).toBe("a@b.co");
-    expect(resendSchema.safeParse({ email: "nope" }).success).toBe(false);
+    expect(resendSchema("en").parse({ email: " A@B.CO " }).email).toBe("a@b.co");
+    expect(resendSchema("en").safeParse({ email: "nope" }).success).toBe(false);
   });
 });
 
@@ -146,14 +148,14 @@ describe("how a form names a legal document (U67)", () => {
   });
 
   it("names a missing consent by the plain title", () => {
-    expect(consentMessage({ slug: "privacy-policy", title: "DRAFT: Privacy Policy" })).toBe("Confirm that you have read the Privacy Policy to continue.");
-    expect(consentMessage({ slug: "terms-of-service", title: "Terms of Service" })).toBe("Accept the Terms of Service to continue.");
+    expect(consentMessage({ slug: "privacy-policy", title: "DRAFT: Privacy Policy" }, "en")).toBe("Confirm that you have read the Privacy Policy to continue.");
+    expect(consentMessage({ slug: "terms-of-service", title: "Terms of Service" }, "en")).toBe("Accept the Terms of Service to continue.");
   });
 
   it("reads the age confirmation as the plain sentence for a draft or a missing wording, and as the published wording otherwise", () => {
-    expect(ageConfirmationLabel({ title: "DRAFT: Age confirmation", version: 0 }, "I am 18 or older. (DRAFT wording)")).toBe(AGE_CONFIRMATION);
-    expect(ageConfirmationLabel({ title: "Age confirmation", version: 2 }, null)).toBe(AGE_CONFIRMATION);
-    expect(ageConfirmationLabel({ title: "Age confirmation", version: 2 }, "I am an adult.")).toBe("I am an adult.");
+    expect(ageConfirmationLabel({ title: "DRAFT: Age confirmation", version: 0 }, "I am 18 or older. (DRAFT wording)", "en")).toBe(AGE_CONFIRMATION);
+    expect(ageConfirmationLabel({ title: "Age confirmation", version: 2 }, null, "en")).toBe(AGE_CONFIRMATION);
+    expect(ageConfirmationLabel({ title: "Age confirmation", version: 2 }, "I am an adult.", "en")).toBe("I am an adult.");
     expect(AGE_CONFIRMATION).toBe("I confirm that I am at least 18 years old.");
   });
 });
@@ -165,11 +167,11 @@ describe("consent boxes (FR-A8, FR-A9)", () => {
   ];
 
   it("asks for the one agreement box while there are documents to accept, and passes when it is ticked", () => {
-    const result = signUpFormSchema(documents).safeParse({ ...valid, agreed: false });
+    const result = signUpFormSchema(documents, false, "en").safeParse({ ...valid, agreed: false });
     expect(result.success).toBe(false);
     expect(fieldErrors(result.error!).agreed).toBe("Accept the agreements to create an account.");
-    expect(signUpFormSchema(documents).safeParse({ ...valid, agreed: true }).success).toBe(true);
-    expect(signUpFormSchema([]).safeParse({ ...valid, agreed: false }).success).toBe(true);
+    expect(signUpFormSchema(documents, false, "en").safeParse({ ...valid, agreed: true }).success).toBe(true);
+    expect(signUpFormSchema([], false, "en").safeParse({ ...valid, agreed: false }).success).toBe(true);
   });
 
   it("words the one box as a single sentence: the contracts accepted, the privacy notice read and the age confirmed", () => {
@@ -178,27 +180,27 @@ describe("consent boxes (FR-A8, FR-A9)", () => {
     const privacy = titled("privacy-policy", "Privacy Policy");
     const workerTerms = titled("worker-terms", "Worker Terms");
     const age = titled("age-18-plus", "DRAFT: Age confirmation", 0);
-    const worker = agreementParts([terms, privacy, workerTerms, age], "I am 18 or older. (DRAFT wording)");
+    const worker = agreementParts([terms, privacy, workerTerms, age], "I am 18 or older. (DRAFT wording)", "en");
     expect(agreementText(worker)).toBe(
       "I accept the Terms of Service and the Worker Terms, I have read the Privacy Policy, and I confirm that I am at least 18 years old.",
     );
     expect(worker.filter((part) => typeof part !== "string")).toEqual([terms, workerTerms, privacy]);
-    expect(agreementText(agreementParts([terms, privacy, titled("employer-terms", "Employer Terms")], null))).toBe(
+    expect(agreementText(agreementParts([terms, privacy, titled("employer-terms", "Employer Terms")], null, "en"))).toBe(
       "I accept the Terms of Service and the Employer Terms, and I have read the Privacy Policy.",
     );
-    expect(agreementText(agreementParts([terms, titled("partner-terms", "Partner Terms"), titled("staffing-company-terms", "Staffing Company Terms")], null))).toBe(
+    expect(agreementText(agreementParts([terms, titled("partner-terms", "Partner Terms"), titled("staffing-company-terms", "Staffing Company Terms")], null, "en"))).toBe(
       "I accept the Terms of Service, the Partner Terms and the Staffing Company Terms.",
     );
     const approvedAge = titled("age-18-plus", "Age confirmation", 1);
-    expect(agreementText(agreementParts([terms, approvedAge], "I am an adult."))).toBe("I accept the Terms of Service. I am an adult.");
+    expect(agreementText(agreementParts([terms, approvedAge], "I am an adult.", "en"))).toBe("I accept the Terms of Service. I am an adult.");
   });
 
   it("reports a missing box as refused, not as a type error", () => {
-    const result = acceptedSchema(documents).safeParse({});
+    const result = acceptedSchema(documents, "en").safeParse({});
     expect(result.success).toBe(false);
     expect(result.error!.issues.map((issue) => issue.message)).toEqual([
-      consentMessage(documents[0]),
-      consentMessage(documents[1]),
+      consentMessage(documents[0], "en"),
+      consentMessage(documents[1], "en"),
     ]);
   });
 

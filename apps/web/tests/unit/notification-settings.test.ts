@@ -9,6 +9,7 @@ let selectResult: Result = { data: null, error: null };
 const rpcCalls: unknown[][] = [];
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -32,17 +33,17 @@ beforeEach(() => {
 
 describe("notificationSettingsSchema", () => {
   it.each(["immediate", "daily_summary"])("accepts %s", (delivery) => {
-    expect(notificationSettingsSchema.parse({ delivery })).toEqual({ delivery });
+    expect(notificationSettingsSchema("en").parse({ delivery })).toEqual({ delivery });
   });
 
   it.each(["", "weekly", "Immediate", "true", undefined])("refuses the value %s with a message for the field", (delivery) => {
-    const result = notificationSettingsSchema.safeParse({ delivery });
+    const result = notificationSettingsSchema("en").safeParse({ delivery });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe("Choose how to receive new-application emails.");
   });
 
   it("refuses an unknown field", () => {
-    expect(notificationSettingsSchema.safeParse({ delivery: "immediate", digest: true }).success).toBe(false);
+    expect(notificationSettingsSchema("en").safeParse({ delivery: "immediate", digest: true }).success).toBe(false);
   });
 });
 

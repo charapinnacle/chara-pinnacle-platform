@@ -9,20 +9,23 @@ import { PasswordField } from "@/components/forms/password-field";
 import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { signIn } from "@/lib/actions/login";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { useLang } from "@/lib/i18n/use-lang";
 import { loginSchema, type LoginFormInput } from "@/lib/validation/login";
 
 const ids = { email: "login-email", password: "login-password" };
 
 export function LoginForm({ next }: { next?: string }) {
+  const lang = useLang();
+  const t = accountMessages(lang).logIn;
   const form = useForm<LoginFormInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginSchema(lang)),
     defaultValues: { email: "", password: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, setError } = form;
   const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not log in",
+    failureTitle: t.failure,
     clearOnFailure: "password",
   });
 
@@ -45,8 +48,8 @@ export function LoginForm({ next }: { next?: string }) {
         ids={ids}
         action={
           formState.errors.root?.server?.type === "unconfirmed" ? (
-            <TextLink standalone="flush" href={`/${defaultLocale}/verify-email`}>
-              Request a new confirmation link
+            <TextLink standalone="flush" href={`/${lang}/verify-email`}>
+              {t.newConfirmationLink}
             </TextLink>
           ) : null
         }
@@ -55,7 +58,7 @@ export function LoginForm({ next }: { next?: string }) {
         control={control}
         name="email"
         id={ids.email}
-        label="Email"
+        label={t.email}
         type="email"
         autoComplete="username"
       />
@@ -63,14 +66,14 @@ export function LoginForm({ next }: { next?: string }) {
         control={control}
         name="password"
         id={ids.password}
-        label="Password"
+        label={t.password}
         autoComplete="current-password"
       />
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Logging in..." : "Log in"}
+        {formState.isSubmitting ? t.submitting : t.submit}
       </FormButton>
-      <TextLink standalone="flush" href={`/${defaultLocale}/forgot-password`}>
-        Forgot your password?
+      <TextLink standalone="flush" href={`/${lang}/forgot-password`}>
+        {t.forgot}
       </TextLink>
     </form>
   );

@@ -9,6 +9,7 @@ const boardCountsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/applicants", () => ({ setApplicationStatus: setStatusMock, getApplicant: getApplicantMock, bulkSetApplicationStatus: bulkMock }));
 vi.mock("@/lib/dal/applicant-list", () => ({ getBoardCounts: boardCountsMock }));

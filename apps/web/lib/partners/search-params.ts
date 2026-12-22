@@ -1,5 +1,8 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { partnersSearchMessages } from "@/lib/i18n/messages/public/partners-search";
 import { sizeBands, staffingTypes } from "@/lib/validation/workforce-offer";
 
 // The limits below repeat those of public.search_partners, which stays the authority and refuses again: 20 and 50 its
@@ -49,37 +52,41 @@ function wholeNumber(max: number, error: string) {
     .refine((value) => Number(value) >= 1 && Number(value) <= max, { error });
 }
 
-const CAPACITY_ERROR = "Enter a number of workers from 1 to 100,000.";
-const WITHIN_DAYS_ERROR = "Enter a number of days from 1 to 365.";
-const SOURCES_ERROR = "Select up to 20 source countries from the list.";
-const STAFFING_TYPE_ERROR = "Select staffing types from the list.";
+// The schemas of one language: the address and the form check the same fields, so what the form accepts the address can
+// carry.
+const schemas = byLang((lang) => {
+  const t = partnersSearchMessages(lang).errors;
+  const filterFields = {
+    destination: optional(country(t.destination)),
+    occupation: optional(z.string().regex(/^\d{4}$/, { error: t.occupation })),
+    based_in: optional(country(t.basedIn)),
+    industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: t.industry })),
+    language: optional(z.string().toLowerCase().regex(/^[a-z]{2}$/, { error: t.language })),
+    recruitment: optional(z.enum(recruitmentFilterValues, { error: t.recruitment })),
+    workforce_size: optional(z.enum(sizeBands, { error: t.workforceSize })),
+    capacity: optional(wholeNumber(MAX_CAPACITY, t.capacity)),
+    within_days: optional(wholeNumber(MAX_WITHIN_DAYS, t.withinDays)),
+  };
+  const sources = z
+    .array(country(t.sources))
+    .transform((codes) => [...new Set(codes)])
+    .refine((codes) => codes.length <= MAX_SOURCES, { error: t.sources });
+  const staffingTypeList = z
+    .array(z.string().trim().toLowerCase().pipe(z.enum(staffingTypes, { error: t.staffingType })))
+    .transform((types) => [...new Set(types)]);
+  return {
+    errors: t,
+    url: z.object(filterFields).partial(),
+    sources,
+    staffingTypes: staffingTypeList,
+    form: z.object({ ...filterFields, sources_from: sources, staffing_type: staffingTypeList }),
+  };
+});
 
-const filterFields = {
-  destination: optional(country("Select a destination country from the list.")),
-  occupation: optional(z.string().regex(/^\d{4}$/, { error: "Select an occupation from the list." })),
-  based_in: optional(country("Select the country where the company is based from the list.")),
-  industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: "Select an industry from the list." })),
-  language: optional(z.string().toLowerCase().regex(/^[a-z]{2}$/, { error: "Select a language from the list." })),
-  recruitment: optional(z.enum(recruitmentFilterValues, { error: "Select local or international recruitment." })),
-  workforce_size: optional(z.enum(sizeBands, { error: "Select a workforce size from the list." })),
-  capacity: optional(wholeNumber(MAX_CAPACITY, CAPACITY_ERROR)),
-  within_days: optional(wholeNumber(MAX_WITHIN_DAYS, WITHIN_DAYS_ERROR)),
-};
+export const partnerSearchFormSchema = (lang: string) => schemas(lang).form;
 
-const sourcesSchema = z
-  .array(country(SOURCES_ERROR))
-  .transform((codes) => [...new Set(codes)])
-  .refine((codes) => codes.length <= MAX_SOURCES, { error: SOURCES_ERROR });
-
-const staffingTypesSchema = z
-  .array(z.string().trim().toLowerCase().pipe(z.enum(staffingTypes, { error: STAFFING_TYPE_ERROR })))
-  .transform((types) => [...new Set(types)]);
-
-// The form checks the same fields as the address, so what the form accepts the address can carry.
-export const partnerSearchFormSchema = z.object({ ...filterFields, sources_from: sourcesSchema, staffing_type: staffingTypesSchema });
-
-export type PartnerSearchFormInput = z.input<typeof partnerSearchFormSchema>;
-type PartnerSearchFormValues = z.output<typeof partnerSearchFormSchema>;
+export type PartnerSearchFormInput = z.input<ReturnType<typeof partnerSearchFormSchema>>;
+type PartnerSearchFormValues = z.output<ReturnType<typeof partnerSearchFormSchema>>;
 
 export type PartnerSearchFilters = {
   destination?: string;
@@ -97,7 +104,8 @@ export type PartnerSearchFilters = {
   limit: number;
 };
 
-type FilterName = keyof typeof filterFields | "sources_from" | "staffing_type";
+type FieldName = Exclude<keyof PartnerSearchFormValues, "sources_from" | "staffing_type">;
+type FilterName = FieldName | "sources_from" | "staffing_type";
 type SearchErrors = Partial<Record<FilterName | "cursor", string>>;
 
 export function formFilters(values: Partial<PartnerSearchFormValues>): PartnerSearchFilters {
@@ -126,8 +134,7 @@ function parseLimit(value: string | undefined): number {
   return Math.min(Math.max(Number(value), 1), SEARCH_MAX_LIMIT);
 }
 
-const urlFields = z.object(filterFields).partial();
-const fieldNames = Object.keys(filterFields) as (keyof typeof filterFields)[];
+const fieldNames = Object.keys(schemas(defaultLocale).url.shape) as FieldName[];
 
 // The filters each directory offers; a parameter of the other directory is ignored like any parameter that is not a
 // filter. Language, recruitment type and source countries are recruitment filters (spec section 15 names none of them
@@ -142,8 +149,10 @@ const otherDirectoryFilters: Record<PartnerDirectoryKind, readonly FilterName[]>
 // comma lists.
 export function parsePartnerSearchParams(
   raw: RawParams,
-  kind: PartnerDirectoryKind = "recruitment",
+  kind: PartnerDirectoryKind,
+  lang: Locale,
 ): { filters: PartnerSearchFilters; errors: SearchErrors } {
+  const { errors: t, url: urlFields, sources: sourcesSchema, staffingTypes: staffingTypesSchema } = schemas(lang);
   const ignored = otherDirectoryFilters[kind];
   const errors: SearchErrors = {};
   const given: Record<string, string> = {};
@@ -154,7 +163,7 @@ export function parsePartnerSearchParams(
   const attempt = urlFields.safeParse(given);
   if (!attempt.success) {
     for (const issue of attempt.error.issues) {
-      const name = String(issue.path[0]) as keyof typeof filterFields;
+      const name = String(issue.path[0]) as FieldName;
       errors[name] ??= issue.message;
       delete given[name];
     }
@@ -166,7 +175,7 @@ export function parsePartnerSearchParams(
   if (rawSources) {
     const parsed = sourcesSchema.safeParse(rawSources.split(",").map((code) => code.trim()));
     if (parsed.success) sources = parsed.data;
-    else errors.sources_from = SOURCES_ERROR;
+    else errors.sources_from = t.sources;
   }
 
   let types: PartnerSearchFilters["staffing_type"] = [];
@@ -174,7 +183,7 @@ export function parsePartnerSearchParams(
   if (rawTypes) {
     const parsed = staffingTypesSchema.safeParse(rawTypes.split(","));
     if (parsed.success) types = parsed.data;
-    else errors.staffing_type = STAFFING_TYPE_ERROR;
+    else errors.staffing_type = t.staffingType;
   }
 
   const filters: PartnerSearchFilters = {
@@ -184,7 +193,7 @@ export function parsePartnerSearchParams(
   const cursor = first(raw.cursor);
   if (cursor !== undefined) {
     if (isCursor(cursor)) filters.cursor = cursor;
-    else errors.cursor = "The page link is not valid, so the first page is shown.";
+    else errors.cursor = t.cursor;
   }
   return { filters, errors };
 }
@@ -219,9 +228,10 @@ export function partnerDirectoryPath(lang: string, kind: PartnerDirectoryKind, f
   return query === "" ? `/${lang}/partners/${kind}` : `/${lang}/partners/${kind}?${query}`;
 }
 
-// The values the form shows for the filters in an address (without the page cursor).
+// The values the form shows for the filters in an address (without the page cursor); the refusals are not shown, so their
+// language does not matter.
 export function partnerFormDefaults(query: string, kind: PartnerDirectoryKind): PartnerSearchFormInput {
-  const { filters } = parsePartnerSearchParams(Object.fromEntries(new URLSearchParams(query)), kind);
+  const { filters } = parsePartnerSearchParams(Object.fromEntries(new URLSearchParams(query)), kind, defaultLocale);
   return {
     destination: filters.destination ?? "",
     occupation: filters.occupation ?? "",
@@ -236,17 +246,3 @@ export function partnerFormDefaults(query: string, kind: PartnerDirectoryKind): 
     within_days: filters.within_days === undefined ? "" : String(filters.within_days),
   };
 }
-
-export const matchedFilterLabels: Record<MatchedFilter, string> = {
-  destination: "destination",
-  occupation: "occupation",
-  based_in: "based in",
-  sources_from: "source country",
-  industry: "industry",
-  language: "language",
-  recruitment_type: "recruitment type",
-  staffing_type: "staffing type",
-  workforce_size: "workforce size",
-  capacity: "capacity",
-  timeframe: "timeframe",
-};

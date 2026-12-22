@@ -11,6 +11,9 @@ import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
+import { dashboardEmployerMessages } from "@/lib/i18n/messages/company/dashboard-employer";
 import { employerDashboardPath, mfaPath, onboardingPath } from "@/lib/routes";
 
 // The dashboard of an employer shows one organization: the one named by ?org=<slug>, which must be one the user belongs to
@@ -18,13 +21,14 @@ import { employerDashboardPath, mfaPath, onboardingPath } from "@/lib/routes";
 // only (FR-A4), so at aal1 the page keeps to the first steps and says what unlocks the rest. Called as a function by the
 // page, not rendered as an element, because it is async. Sign-up is not done until the company exists and its owner has set
 // up two-step verification, so an employer who left half-way is sent back to the step not done (decision D85).
-export async function employerEntry(lang: string, user: { id: string; aal: string }, orgSlug: string | undefined) {
+export async function employerEntry(lang: Locale, user: { id: string; aal: string }, orgSlug: string | undefined) {
   const [organizations, twoStepDone] = await Promise.all([getMyOrganizations(user.id), hasVerifiedTotpFactor(lang)]);
   const slug = orgSlug ?? organizations[0]?.slug;
   if (!slug) redirect(onboardingPath(lang));
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true });
   if (organization.role === "owner" && !twoStepDone) redirect(onboardingPath(lang, "security"));
-  const header = <PageHeader title="Dashboard" description={organization.displayName} />;
+  const t = dashboardEmployerMessages(lang);
+  const header = <PageHeader title={dashboardMessages(lang).title} description={organization.displayName} />;
   if (organization.role !== "member" && user.aal !== "aal2") {
     return (
       <div className="grid gap-section">
@@ -32,24 +36,21 @@ export async function employerEntry(lang: string, user: { id: string; aal: strin
         <Notice tone="info">
           {twoStepDone ? (
             <>
-              Enter your two-step code to see the figures of your hiring.{" "}
-              <TextLink href={mfaPath(lang, employerDashboardPath(lang, organization.slug))}>Enter your code</TextLink>
+              {t.enterCodeToSeeFigures}{" "}
+              <TextLink href={mfaPath(lang, employerDashboardPath(lang, organization.slug))}>{dashboardMessages(lang).enterYourCode}</TextLink>
             </>
           ) : (
-            "Owners and admins see the figures of their hiring once two-step verification is set up."
+            t.ownersSeeFiguresOnceSetUp
           )}
         </Notice>
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <Panel promise={getFirstSteps(organization.id)} errorTitle="The first steps could not be loaded">
+            <Panel promise={getFirstSteps(organization.id)} errorTitle={t.firstStepsNotLoaded}>
               {(steps) => <GuidedSteps lang={lang} organizationSlug={organization.slug} twoStepDone={twoStepDone} steps={steps} />}
             </Panel>
           </div>
           <Card padding="lg" className="gap-3 lg:col-span-5">
-            <p className="text-body text-muted-foreground">
-              Your open vacancies, new applications and applicants by stage appear here after the two-step check, because they
-              include data about candidates.
-            </p>
+            <p className="text-body text-muted-foreground">{t.figuresAfterCheck}</p>
           </Card>
         </div>
       </div>
@@ -60,7 +61,7 @@ export async function employerEntry(lang: string, user: { id: string; aal: strin
       <div className="grid gap-section">
         {header}
         <Notice tone="error" role="alert">
-          This organisation is suspended, so its figures are not available.
+          {t.suspended}
         </Notice>
       </div>
     );

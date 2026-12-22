@@ -9,12 +9,16 @@ import { useActionCall } from "@/components/feedback/use-action-call";
 import { cancelAccountDeletion, requestAccountDeletion } from "@/lib/actions/account-closure";
 import type { DeletionStatus } from "@/lib/dal/account-closure";
 import { formatDate } from "@/lib/i18n/format";
+import { accountClosureMessages } from "@/lib/i18n/messages/worker/account-closure";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export function DeleteAccount({ requestedAt, erasesOn, canCancel, coolingOffDays }: DeletionStatus) {
+  const lang = useLang();
+  const t = accountClosureMessages(lang);
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const request = useActionCall("Could not request the deletion");
-  const cancel = useActionCall("Could not cancel the deletion");
+  const request = useActionCall(t.couldNotRequest);
+  const cancel = useActionCall(t.couldNotCancel);
   const banner = useRef<HTMLDivElement>(null);
   const focusBanner = useRef(false);
 
@@ -29,8 +33,8 @@ export function DeleteAccount({ requestedAt, erasesOn, canCancel, coolingOffDays
     return (
       <div className="grid gap-4">
         <Notice ref={banner} tabIndex={-1} tone="info" role="status" className="outline-none">
-          Deletion requested on {formatDate(requestedAt)}. Your data will be erased on {formatDate(erasesOn)}.
-          {canCancel ? null : " The time to cancel is over and the erasure is in progress."}
+          {t.requested(formatDate(requestedAt, lang), formatDate(erasesOn, lang))}
+          {canCancel ? null : ` ${t.inProgress}`}
         </Notice>
         {canCancel ? (
           <FormButton
@@ -38,9 +42,9 @@ export function DeleteAccount({ requestedAt, erasesOn, canCancel, coolingOffDays
             variant="secondary"
             className="w-full sm:w-auto"
             busy={cancel.pending}
-            onClick={() => cancel.run(cancelAccountDeletion, "Deletion cancelled", () => router.refresh())}
+            onClick={() => cancel.run(cancelAccountDeletion, t.cancelled, () => router.refresh())}
           >
-            Cancel deletion
+            {t.cancelDeletion}
           </FormButton>
         ) : null}
       </div>
@@ -54,30 +58,27 @@ export function DeleteAccount({ requestedAt, erasesOn, canCancel, coolingOffDays
   return (
     <>
       <FormButton type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Delete account
+        {t.deleteAccount}
       </FormButton>
-      <ModalDialog open={open} onClose={close} title="Delete your account?">
-        <p className="text-body leading-relaxed">
-          Your profile and documents will be erased in {coolingOffDays} days. Your applications stay for employers, without
-          your name. You can cancel at any time until then.
-        </p>
+      <ModalDialog open={open} onClose={close} title={t.confirmTitle}>
+        <p className="text-body leading-relaxed">{t.confirmBody(coolingOffDays)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={close}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton
             type="button"
             variant="destructive"
             busy={request.pending}
             onClick={() =>
-              request.run(requestAccountDeletion, "Deletion requested", () => {
+              request.run(requestAccountDeletion, t.requestedToast, () => {
                 focusBanner.current = true;
                 close();
                 router.refresh();
               })
             }
           >
-            Request deletion
+            {t.requestDeletion}
           </FormButton>
         </div>
       </ModalDialog>

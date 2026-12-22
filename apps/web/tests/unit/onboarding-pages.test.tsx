@@ -697,7 +697,7 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).not.toContain("candidates");
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Save profile<\/button>/);
     expect(html).toContain(">Company identifier</h2>");
-    expect(html).toContain(": CS201904512. You correct it here.");
+    expect(html).toContain(': <span dir="ltr">CS201904512</span>. You correct it here.');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Save identifier<\/button>/);
     expect(html).not.toMatch(/readonly/i);
     billingMock.mockResolvedValue({ identifier: "CS201904512", identifier_kind: "registration_number", identifier_locked: true });

@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { requirementValidation } from "@/lib/i18n/messages/network/requirement-validation";
 import { requirementRefusal } from "@/lib/requirements/refusal";
-import { PROHIBITED_CRITERION, type RequirementFormInput } from "@/lib/validation/requirement";
+import type { RequirementFormInput } from "@/lib/validation/requirement";
+
+const PROHIBITED_CRITERION = requirementValidation("en").prohibitedCriterion;
 
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -140,6 +144,6 @@ describe("requirementRefusal (FR-M1 AC3, AC4, AC7)", () => {
     [refusal("CHARA_RATE_LIMITED", null).error, { kind: "message", message: "Too many changes were made today. Try again tomorrow." }],
     [refusal("CHARA_INVALID_INPUT", "something_new").error, { kind: "fault" }],
   ])("maps %j", (error, expected) => {
-    expect(requirementRefusal(error)).toEqual(expected);
+    expect(requirementRefusal(error, "en")).toEqual(expected);
   });
 });

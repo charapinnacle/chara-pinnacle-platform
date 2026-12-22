@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  commitmentOutdated,
-  commitmentSchema,
-  commitmentStatusSchema,
-  WORKERS_NEVER_PAY,
-} from "@/lib/validation/commitment";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
+import { commitmentOutdated, commitmentSchema, commitmentStatusSchema } from "@/lib/validation/commitment";
 
 describe("the employer-pays commitment (FR-J3)", () => {
   it("needs the box ticked, with the message of AC1", () => {
@@ -33,6 +29,6 @@ describe("the employer-pays commitment (FR-J3)", () => {
   });
 
   it("states the line every partner page shows", () => {
-    expect(WORKERS_NEVER_PAY).toBe("Workers never pay fees to get a job through Chara Pinnacle");
+    expect(workforceCommitmentMessages("en").workersNeverPay).toBe("Workers never pay fees to get a job through Chara Pinnacle");
   });
 });

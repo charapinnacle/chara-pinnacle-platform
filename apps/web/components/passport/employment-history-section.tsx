@@ -13,17 +13,21 @@ import { Input } from "@/components/ui/input";
 import { addEmployment, removeEmployment, updateEmployment } from "@/lib/actions/passport";
 import type { Passport } from "@/lib/dal/passport";
 import type { ReferenceItem } from "@/lib/dal/reference";
+import { passportCommonMessages } from "@/lib/i18n/messages/worker/passport-common";
+import { passportHistoryMessages } from "@/lib/i18n/messages/worker/passport-history";
+import { passportValidationMessages } from "@/lib/i18n/messages/worker/passport-validation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import { cn } from "@/lib/utils";
 import { employmentFormSchema } from "@/lib/validation/passport-extensions";
 
 type Entry = Passport["employmentHistory"][number];
 
-const MONTH_HINT = "Month and year, for example 2019-03.";
-
 type EmploymentHistorySectionProps = { entries: Entry[]; countries: ReferenceItem[]; max: number };
 
 export function EmploymentHistorySection({ entries, countries, max }: EmploymentHistorySectionProps) {
+  const lang = useLang();
+  const t = passportHistoryMessages(lang).employment;
   const [editing, setEditing] = useState<Entry | "new" | null>(null);
   const close = () => setEditing(null);
   const nameOf = (code: string) => countries.find((country) => country.code === code)?.name ?? code;
@@ -31,25 +35,27 @@ export function EmploymentHistorySection({ entries, countries, max }: Employment
   return (
     <div className="grid gap-5">
       {entries.length === 0 ? (
-        <p className="text-body text-muted-foreground">No employment history added yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
-        <ul className="grid gap-2" aria-label="Employment history">
+        <ul className="grid gap-2" aria-label={t.list}>
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-1.5">
               <span className="min-w-0 break-words">
                 {entry.role}
                 {entry.employerName ? `, ${entry.employerName}` : ""}{" "}
                 <span className="text-muted-foreground">
-                  ({nameOf(entry.country)}, {entry.fromMonth} to {entry.toMonth ?? "now"})
+                  {entry.toMonth
+                    ? t.period(nameOf(entry.country), entry.fromMonth, entry.toMonth)
+                    : t.current(nameOf(entry.country), entry.fromMonth)}
                 </span>
               </span>
               <span className="flex flex-wrap gap-2">
                 <FormButton type="button" variant="secondary" onClick={() => setEditing(entry)}>
-                  Edit<span className="sr-only normal-case"> {entry.role}</span>
+                  {passportCommonMessages(lang).edit}<span className="sr-only normal-case"> {entry.role}</span>
                 </FormButton>
                 <ConfirmRemoveButton
                   name={entry.role}
-                  removed="Employment history entry removed"
+                  removed={t.removed}
                   remove={() => removeEmployment(entry.id)}
                 />
               </span>
@@ -59,15 +65,11 @@ export function EmploymentHistorySection({ entries, countries, max }: Employment
       )}
       <div className="grid justify-items-start gap-2">
         <FormButton type="button" variant="secondary" onClick={() => setEditing("new")}>
-          Add employment
+          {t.add}
         </FormButton>
-        <p className="text-small text-muted-foreground">You can add up to {max} employment history entries.</p>
+        <p className="text-small text-muted-foreground">{t.limit(max)}</p>
       </div>
-      <ModalDialog
-        open={editing !== null}
-        onClose={close}
-        title={editing === "new" ? "Add employment" : "Edit employment"}
-      >
+      <ModalDialog open={editing !== null} onClose={close} title={editing === "new" ? t.add : t.edit}>
         {editing ? <EmploymentForm entry={editing === "new" ? null : editing} countries={countries} onClose={close} /> : null}
       </ModalDialog>
     </div>
@@ -77,8 +79,11 @@ export function EmploymentHistorySection({ entries, countries, max }: Employment
 type EmploymentFormProps = { entry: Entry | null; countries: ReferenceItem[]; onClose: () => void };
 
 function EmploymentForm({ entry, countries, onClose }: EmploymentFormProps) {
+  const lang = useLang();
+  const t = passportHistoryMessages(lang).employment;
+  const common = passportCommonMessages(lang);
   const { form, onSubmit } = usePassportForm(
-    employmentFormSchema(),
+    employmentFormSchema(lang),
     {
       role: entry?.role ?? "",
       employerName: entry?.employerName ?? "",
@@ -89,8 +94,8 @@ function EmploymentForm({ entry, countries, onClose }: EmploymentFormProps) {
     },
     (values) => (entry ? updateEmployment(entry.id, values) : addEmployment(values)),
     {
-      failureTitle: "Could not save the employment",
-      saved: entry ? "Employment saved" : "Employment added",
+      failureTitle: t.failed,
+      saved: entry ? t.saved : t.added,
       onSaved: onClose,
     },
   );
@@ -98,17 +103,17 @@ function EmploymentForm({ entry, countries, onClose }: EmploymentFormProps) {
 
   return (
     <form noValidate className="grid gap-4" onSubmit={onSubmit}>
-      <InputField control={form.control} name="role" label="Role" maxLength={120} />
-      <InputField control={form.control} name="employerName" label="Employer name (optional)" maxLength={120} />
+      <InputField control={form.control} name="role" label={passportValidationMessages(lang).fields.role} maxLength={120} />
+      <InputField control={form.control} name="employerName" label={t.employerName} maxLength={120} />
       <ComboboxField
         control={form.control}
         name="country"
-        label="Country"
-        placeholder="Choose a country"
+        label={t.country}
+        placeholder={common.chooseCountry}
         options={toOptions(countries)}
       />
-      <InputField control={form.control} name="fromMonth" label="From" description={MONTH_HINT} type="month" placeholder="YYYY-MM" />
-      <FormField control={form.control} name="toMonth" label="To" description={MONTH_HINT}>
+      <InputField control={form.control} name="fromMonth" label={t.from} description={t.monthHint} type="month" placeholder="YYYY-MM" />
+      <FormField control={form.control} name="toMonth" label={t.to} description={t.monthHint}>
         {(controlProps) => (
           <Input
             type="month"
@@ -121,14 +126,14 @@ function EmploymentForm({ entry, countries, onClose }: EmploymentFormProps) {
         )}
       </FormField>
       <CheckboxField control={form.control} name="current">
-        I still work here
+        {t.stillWorking}
       </CheckboxField>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {common.cancel}
         </FormButton>
         <FormButton type="submit" busy={form.formState.isSubmitting}>
-          Save employment
+          {t.save}
         </FormButton>
       </div>
     </form>

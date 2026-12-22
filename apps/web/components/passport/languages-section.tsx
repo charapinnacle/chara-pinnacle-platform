@@ -7,8 +7,10 @@ import { usePassportForm } from "@/components/passport/use-passport-form";
 import { ListRow } from "@/components/passport/list-row";
 import { addLanguage, removeLanguage } from "@/lib/actions/passport";
 import type { ReferenceItem } from "@/lib/dal/reference";
+import { passportSectionsMessages } from "@/lib/i18n/messages/worker/passport-sections";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
-import { cefrOptions, languageFormSchema } from "@/lib/validation/passport";
+import { cefrLevelOptions, languageFormSchema } from "@/lib/validation/passport";
 
 type LanguagesSectionProps = {
   languages: { code: string; level: string }[];
@@ -16,9 +18,11 @@ type LanguagesSectionProps = {
 };
 
 export function LanguagesSection({ languages, options }: LanguagesSectionProps) {
-  const { form, onSubmit } = usePassportForm(languageFormSchema, { language: "", level: "" }, addLanguage, {
-    failureTitle: "Could not add the language",
-    saved: "Language added",
+  const lang = useLang();
+  const t = passportSectionsMessages(lang).languages;
+  const { form, onSubmit } = usePassportForm(languageFormSchema(lang), { language: "", level: "" }, addLanguage, {
+    failureTitle: t.failed,
+    saved: t.added,
     resetOnSuccess: true,
   });
   const nameOf = (code: string) => options.find((option) => option.code === code)?.name ?? code;
@@ -27,11 +31,11 @@ export function LanguagesSection({ languages, options }: LanguagesSectionProps) 
   return (
     <div className="grid gap-5">
       {languages.length === 0 ? (
-        <p className="text-body text-muted-foreground">You have not added any languages yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
         <ul className="grid gap-2">
           {languages.map(({ code, level }) => (
-            <ListRow key={code} name={nameOf(code)} removed="Language removed" remove={() => removeLanguage(code)}>
+            <ListRow key={code} name={nameOf(code)} removed={t.removed} remove={() => removeLanguage(code)}>
               {nameOf(code)} <span className="text-muted-foreground">({level})</span>
             </ListRow>
           ))}
@@ -41,13 +45,19 @@ export function LanguagesSection({ languages, options }: LanguagesSectionProps) 
         <ComboboxField
           control={form.control}
           name="language"
-          label="Language"
-          placeholder="Choose a language"
+          label={t.label}
+          placeholder={t.placeholder}
           options={toOptions(options.filter(({ code }) => !added.has(code)))}
         />
-        <SelectField control={form.control} name="level" label="CEFR level" placeholder="Choose a level" options={cefrOptions} />
+        <SelectField
+          control={form.control}
+          name="level"
+          label={t.level}
+          placeholder={t.levelPlaceholder}
+          options={cefrLevelOptions(lang)}
+        />
         <FormButton type="submit" variant="secondary" busy={form.formState.isSubmitting}>
-          Add language
+          {t.add}
         </FormButton>
       </form>
     </div>

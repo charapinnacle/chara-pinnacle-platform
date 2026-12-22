@@ -15,6 +15,8 @@ import { agencyWorkRulesFor } from "@/lib/compliance/agency-work";
 import { isEmployerMember } from "@/lib/dal/organizations";
 import { getAgencyWorkRules, getCountries, getIndustries, getLanguages, getOccupations } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
+import { asLocale } from "@/lib/i18n/locale";
+import { partnersDirectoryMessages } from "@/lib/i18n/messages/public/partners-directory";
 import { parsePartnerSearchParams, partnerSearchQuery, usesAdvancedFilters } from "@/lib/partners/search-params";
 import { RANKING_PATH } from "@/lib/public/navigation";
 import { staffingDirectoryMetadata } from "@/lib/seo/metadata";
@@ -31,34 +33,34 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/partners/s
 export default async function StaffingPartnersPage({ params, searchParams }: PageProps<"/[lang]/partners/staffing">) {
   const [{ lang }, rawParams] = await Promise.all([params, searchParams]);
   if (!(await isReleased("release_partner_directories"))) notFound();
+  const locale = asLocale(lang);
+  const t = partnersDirectoryMessages(locale);
   const [occupations, industries, countries, languages, employer, agencyRules, boosts] = await Promise.all([
     getOccupations(),
-    getIndustries(),
-    getCountries(),
-    getLanguages(),
+    getIndustries(locale),
+    getCountries(locale),
+    getLanguages(locale),
     isEmployerMember(),
     getAgencyWorkRules(),
     isReleased("release_boosts"),
   ]);
-  const { filters, errors } = parsePartnerSearchParams(rawParams, "staffing");
+  const { filters, errors } = parsePartnerSearchParams(rawParams, "staffing", locale);
   const ignored = Object.values(errors);
 
   return (
     <PageContainer layout="page" className="grid gap-8">
-      <PageHeader title="Find staffing partners" className="animate-rise">
+      <PageHeader title={t.staffing.title} className="animate-rise">
         <p className="text-body text-muted-foreground">
-          Staffing companies, and recruitment companies that also supply staff, for your markets, occupations and staffing
-          types. Results are ordered by the filters they match and by how recently they updated their profile; no company
-          pays to rank higher. Only availability confirmed in the last weeks is shown.{" "}
-          <TextLink href={`/${lang}/${RANKING_PATH}`}>How results are ranked</TextLink>
+          {t.staffing.lead}{" "}
+          <TextLink href={`/${lang}/${RANKING_PATH}`}>{t.howRanked}</TextLink>
         </p>
       </PageHeader>
 
-      {employer ? <AvailableWorkforceSearch lang={lang} occupations={occupations} countries={countries} /> : null}
+      {employer ? <AvailableWorkforceSearch occupations={occupations} countries={countries} /> : null}
 
       {ignored.length > 0 ? (
         <Notice tone="warning" role="alert">
-          <p className="font-semibold">Some search options were ignored</p>
+          <p className="font-semibold">{t.ignored}</p>
           <ul className="list-disc ps-5">
             {ignored.map((message) => (
               <li key={message}>{message}</li>

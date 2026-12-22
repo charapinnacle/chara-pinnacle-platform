@@ -6,11 +6,14 @@ import { AuthCard } from "@/components/layout/auth-card";
 import { getSignUpForm } from "@/lib/dal/legal";
 import { getInvitationPreview } from "@/lib/dal/team";
 import { googleSignInEnabled } from "@/lib/env";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
 import { prefilledEmail } from "@/lib/pending-email";
 import { accountChoiceSchema } from "@/lib/validation/sign-up";
 import { invitationTokenSchema } from "@/lib/validation/team";
 
-export const metadata: Metadata = { title: "Create your account" };
+export async function generateMetadata({ params }: PageProps<"/[lang]/signup">): Promise<Metadata> {
+  return { title: accountMessages((await params).lang).signUp.title };
+}
 
 // A link to /signup?invitation=<token> comes from a team invitation: the address and the account type (that of the inviting
 // organisation, FR-J1) are fixed, and
@@ -37,25 +40,22 @@ export default async function SignupPage({ params, searchParams }: PageProps<"/[
       : undefined;
   const preselected = accountChoiceSchema.safeParse(kind);
   const partners = documents.recruitment_company !== undefined;
+  const t = accountMessages(lang).signUp;
   return (
     <AuthCard
-      title="Create your account"
+      title={t.title}
       footer={
         <p className="flex flex-wrap items-center gap-x-1.5">
-          Already have an account?
+          {t.haveAccount}
           <TextLink standalone="flush" href={`/${lang}/login`}>
-            Log in
+            {t.logIn}
           </TextLink>
         </p>
       }
     >
       {googleSignInEnabled() && !invitation ? (
         <GoogleSignIn
-          note={
-            partners
-              ? "You choose your account type and accept the legal documents in the next step."
-              : "You choose worker or employer and accept the legal documents in the next step."
-          }
+          note={partners ? t.googleNotePartners : t.googleNote}
         />
       ) : null}
       <SignupForm

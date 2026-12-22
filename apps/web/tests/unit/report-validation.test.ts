@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { reportsMessages } from "@/lib/i18n/messages/admin/reports";
 import { fieldErrors } from "@/lib/validation/sign-up";
 import {
   reportMoveInputSchema,
   reportListStatuses,
-  reportListStatusLabels,
   reportReferenceSchema,
   reportCursorSchema,
   reportFormSchemaFor,
@@ -18,7 +18,6 @@ import {
   closesWithNote,
   reportDecisionInputSchema,
   reportDecisionsFor,
-  reportDecisionLabel,
   decisionOfOption,
   reportReference,
 } from "@/lib/validation/report";
@@ -34,7 +33,7 @@ const valid = {
 };
 
 function errorsOf(type: Parameters<typeof reportFormSchemaFor>[0], known: boolean, over: Record<string, unknown> = {}) {
-  const result = reportFormSchemaFor(type, known).safeParse({ ...valid, ...over });
+  const result = reportFormSchemaFor(type, known, "en").safeParse({ ...valid, ...over });
   return result.success ? {} : fieldErrors(result.error);
 }
 
@@ -87,15 +86,15 @@ describe("the input of the action", () => {
   const input = { type: "job", target: `/en/jobs/${ID}`, category: "other", details: valid.details, email: "", goodFaith: true };
 
   it("accepts a report and trims what it keeps", () => {
-    const parsed = reportInputSchema.parse({ ...input, target: ` ${input.target} `, details: `  ${valid.details}  ` });
+    const parsed = reportInputSchema("en").parse({ ...input, target: ` ${input.target} `, details: `  ${valid.details}  ` });
     expect(parsed.target).toBe(input.target);
     expect(parsed.details).toBe(valid.details);
   });
 
   it("refuses an unknown kind, an empty target and a missing statement of good faith", () => {
-    expect(reportInputSchema.safeParse({ ...input, type: "account" }).success).toBe(false);
-    expect(reportInputSchema.safeParse({ ...input, target: " " }).success).toBe(false);
-    expect(reportInputSchema.safeParse({ ...input, goodFaith: false }).success).toBe(false);
+    expect(reportInputSchema("en").safeParse({ ...input, type: "account" }).success).toBe(false);
+    expect(reportInputSchema("en").safeParse({ ...input, target: " " }).success).toBe(false);
+    expect(reportInputSchema("en").safeParse({ ...input, goodFaith: false }).success).toBe(false);
   });
 });
 
@@ -118,7 +117,8 @@ describe("moving a report", () => {
 
 describe("the filters and the cursor of the lists", () => {
   it("names every status of the filter once, in words", () => {
-    expect(Object.keys(reportListStatusLabels)).toEqual([...reportListStatuses]);
+    const { listStatuses, statuses } = reportsMessages("en");
+    expect(Object.keys({ open: listStatuses.open, ...statuses, all: listStatuses.all })).toEqual([...reportListStatuses]);
   });
 
   it("falls back to the open reports for a status it does not know, and drops an unknown kind", () => {
@@ -153,11 +153,11 @@ describe("the cursor of the open queue (FR-S1 AC3)", () => {
 describe("fee demands (FR-J3 AC8, FR-S1 AC10)", () => {
   it("names the fee category as a worker experienced it on a partner profile, and keeps the Phase 1 label elsewhere", () => {
     const label = (type: Parameters<typeof reportCategoryOptionsFor>[0]) =>
-      reportCategoryOptionsFor(type).find((option) => option.value === "fee_demanded_from_worker")?.label;
+      reportCategoryOptionsFor(type, "en").find((option) => option.value === "fee_demanded_from_worker")?.label;
     expect(label("partner_profile")).toBe("The company asked me to pay a fee");
     expect(label("candidate_submission")).toBe("The company asked me to pay a fee");
     expect(label("job")).toBe("A fee is demanded from the worker");
-    expect(reportCategoryOptionsFor("partner_profile").map((option) => option.value)).toEqual(reportCategoryOptions.map((option) => option.value));
+    expect(reportCategoryOptionsFor("partner_profile", "en").map((option) => option.value)).toEqual(reportCategoryOptions("en").map((option) => option.value));
   });
 
   it("tells a fee demand from the other categories", () => {
@@ -231,9 +231,10 @@ describe("the decisions on a report (FR-S1 AC4, AC10)", () => {
   });
 
   it("names a hidden item by its kind", () => {
-    expect(reportDecisionLabel("content_hidden", "partner_response")).toBe("Partner response hidden");
-    expect(reportDecisionLabel("content_hidden", "partner_profile")).toBe("Partner profile hidden");
-    expect(reportDecisionLabel("organization_suspended", "candidate_submission")).toBe("Organisation suspended");
+    const t = reportsMessages("en");
+    expect(t.itemHidden.partner_response).toBe("Partner response hidden");
+    expect(t.decisions.content_hidden).toBe("Partner profile hidden");
+    expect(t.decisions.organization_suspended).toBe("Organisation suspended");
   });
 
   it("links the report form of a job order, response or submission by its id", () => {

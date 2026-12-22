@@ -5,7 +5,6 @@ import {
   atInvitationLimit,
   canAnswer,
   canWithdraw,
-  employerStatusLabels,
   inboxQuery,
   invitationStatuses,
   invitationUsageText,
@@ -13,10 +12,15 @@ import {
   inviteConfirmation,
   isFullInvitation,
   parseInboxParams,
-  partnerStatusLabels,
 } from "@/lib/invitations/presentation";
-import { answerRefusal, INVITATION_MESSAGES, inviteRefusal, withdrawRefusal } from "@/lib/invitations/refusal";
+import { invitationRefusalMessages } from "@/lib/i18n/messages/network/invitation-refusals";
+import { invitationStatusMessages } from "@/lib/i18n/messages/network/invitation-status";
+import { answerRefusal, inviteRefusal, withdrawRefusal } from "@/lib/invitations/refusal";
 import { declineFormSchema, inviteSelectionSchema, inviteToRequirementSchema } from "@/lib/validation/invitation";
+
+const INVITATION_MESSAGES = invitationRefusalMessages("en");
+const employerStatusLabels = invitationStatusMessages("en").employer;
+const partnerStatusLabels = invitationStatusMessages("en").partner;
 
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
@@ -29,6 +33,7 @@ vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, getCur
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/pricing", () => ({ listPublicPlans: plansMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const { answerInvitation, invitePartners, withdrawInvitation } = await import("@/lib/actions/invitations");
 const { recordLimitPrompt } = await import("@/lib/actions/limits");
@@ -77,16 +82,16 @@ describe("the status words of an invitation (FR-O1 AC9, NFR-U4)", () => {
 
 describe("the invitation allowance (FR-O1 AC9, AC12)", () => {
   it("counts the invitations used against the plan, or those sent without a limit", () => {
-    expect(invitationUsageText({ used: 5, limit: 10, applies: true, planName: "Professional" })).toBe("5 of 10 invitations used");
-    expect(invitationUsageText({ used: 3, limit: 3, applies: true, planName: "Basic" })).toBe("3 of 3 invitations used");
-    expect(inviteSentText("Manila Recruit", "Acme Bau", "Hamburg welders")).toBe("Invitation sent to Manila Recruit for Hamburg welders by Acme Bau.");
-    expect(inviteSentText("Manila Recruit", "Acme Bau", undefined)).toBe("Invitation sent to Manila Recruit by Acme Bau.");
-    expect(invitationUsageText({ used: 1, limit: null, applies: true, planName: "Enterprise" })).toBe("1 invitation sent");
-    expect(invitationUsageText({ used: 4, limit: 3, applies: false, planName: "Basic" })).toBe("4 invitations sent");
+    expect(invitationUsageText({ used: 5, limit: 10, applies: true, planName: "Professional" }, "en")).toBe("5 of 10 invitations used");
+    expect(invitationUsageText({ used: 3, limit: 3, applies: true, planName: "Basic" }, "en")).toBe("3 of 3 invitations used");
+    expect(inviteSentText("Manila Recruit", "Acme Bau", "Hamburg welders", "en")).toBe("Invitation sent to Manila Recruit for Hamburg welders by Acme Bau.");
+    expect(inviteSentText("Manila Recruit", "Acme Bau", undefined, "en")).toBe("Invitation sent to Manila Recruit by Acme Bau.");
+    expect(invitationUsageText({ used: 1, limit: null, applies: true, planName: "Enterprise" }, "en")).toBe("1 invitation sent");
+    expect(invitationUsageText({ used: 4, limit: 3, applies: false, planName: "Basic" }, "en")).toBe("4 invitations sent");
     expect(atInvitationLimit({ used: 3, limit: 3, applies: true, planName: "Basic" })).toBe(true);
     expect(atInvitationLimit({ used: 2, limit: 3, applies: true, planName: "Basic" })).toBe(false);
     expect(atInvitationLimit({ used: 3, limit: 3, applies: false, planName: "Basic" })).toBe(false);
-    expect(usageText("partner_invitations_per_requirement", "employer", 3, 3)).toBe("3 of 3 invitations");
+    expect(usageText("partner_invitations_per_requirement", "employer", 3, 3, "en")).toBe("3 of 3 invitations");
   });
 
   it("confirms the partners invited and names the real status of one that already had an invitation (V41 note)", () => {
@@ -95,12 +100,12 @@ describe("the invitation allowance (FR-O1 AC9, AC12)", () => {
         { partnerId: P1, name: "Q1 Recruit", status: "invited", alreadyInvited: false },
         { partnerId: P2, name: "Q2 Staff", status: "invited", alreadyInvited: false },
         { partnerId: "x", name: "Gone Ltd", status: "withdrawn", alreadyInvited: true },
-      ]),
+      ], "en"),
     ).toEqual({
       sent: "Invitations sent to Q1 Recruit and Q2 Staff.",
       already: ["Gone Ltd already has an invitation to this requirement: Withdrawn."],
     });
-    expect(inviteConfirmation([{ partnerId: P1, name: "Q1 Recruit", status: "viewed", alreadyInvited: true }])).toEqual({
+    expect(inviteConfirmation([{ partnerId: P1, name: "Q1 Recruit", status: "viewed", alreadyInvited: true }], "en")).toEqual({
       sent: null,
       already: ["Q1 Recruit already has an invitation to this requirement: Invited (seen)."],
     });
@@ -109,42 +114,42 @@ describe("the invitation allowance (FR-O1 AC9, AC12)", () => {
 
 describe("the error mapping of the invitations (FR-O1)", () => {
   it("maps the plan's limit to the upgrade prompt and the daily cap to a message without one", () => {
-    expect(inviteRefusal(refusal("CHARA_LIMIT_REACHED", "partner_invitations_per_requirement").error)).toEqual({ kind: "limit" });
-    expect(inviteRefusal(refusal("CHARA_RATE_LIMITED", "partner_invitations_per_day").error)).toEqual({
+    expect(inviteRefusal(refusal("CHARA_LIMIT_REACHED", "partner_invitations_per_requirement").error, "en")).toEqual({ kind: "limit" });
+    expect(inviteRefusal(refusal("CHARA_RATE_LIMITED", "partner_invitations_per_day").error, "en")).toEqual({
       kind: "message",
       message: INVITATION_MESSAGES.dailyCap,
     });
-    expect(inviteRefusal(refusal("CHARA_RATE_LIMITED", null).error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.tooManyChanges });
+    expect(inviteRefusal(refusal("CHARA_RATE_LIMITED", null).error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.tooManyChanges });
   });
 
   it("maps an unavailable partner without naming it, and the other refusals of invite_partners", () => {
-    const unavailable = inviteRefusal(refusal("CHARA_INVALID_INPUT", "partner_unavailable").error);
+    const unavailable = inviteRefusal(refusal("CHARA_INVALID_INPUT", "partner_unavailable").error, "en");
     expect(unavailable).toEqual({ kind: "message", message: INVITATION_MESSAGES.unavailable });
     expect(JSON.stringify(unavailable)).not.toContain("partner_unavailable");
-    expect(inviteRefusal(refusal("CHARA_INVALID_INPUT", "p_partners").error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.tooMany });
-    expect(inviteRefusal(refusal("CHARA_INVALID_STATE", "requirement_not_open").error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.notOpen });
-    expect(inviteRefusal(refusal("CHARA_NOT_FOUND", null, "P0002").error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.notFound });
-    expect(inviteRefusal(refusal("CHARA_FORBIDDEN", "release_off", "42501").error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.releaseOff });
-    expect(inviteRefusal(refusal("CHARA_FORBIDDEN", "aal2_required", "42501").error)).toEqual({ kind: "message", message: INVITATION_MESSAGES.notAllowed });
-    expect(inviteRefusal(refusal("CHARA_INVALID_INPUT", "p_source").error)).toEqual({ kind: "fault" });
-    expect(inviteRefusal(refusal('duplicate key value violates unique constraint "x"', null, "23505").error)).toEqual({ kind: "fault" });
+    expect(inviteRefusal(refusal("CHARA_INVALID_INPUT", "p_partners").error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.tooMany });
+    expect(inviteRefusal(refusal("CHARA_INVALID_STATE", "requirement_not_open").error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.notOpen });
+    expect(inviteRefusal(refusal("CHARA_NOT_FOUND", null, "P0002").error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.notFound });
+    expect(inviteRefusal(refusal("CHARA_FORBIDDEN", "release_off", "42501").error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.releaseOff });
+    expect(inviteRefusal(refusal("CHARA_FORBIDDEN", "aal2_required", "42501").error, "en")).toEqual({ kind: "message", message: INVITATION_MESSAGES.notAllowed });
+    expect(inviteRefusal(refusal("CHARA_INVALID_INPUT", "p_source").error, "en")).toEqual({ kind: "fault" });
+    expect(inviteRefusal(refusal('duplicate key value violates unique constraint "x"', null, "23505").error, "en")).toEqual({ kind: "fault" });
   });
 
   it("names the status of an invitation that can no longer be withdrawn or answered", () => {
-    expect(withdrawRefusal(refusal("CHARA_INVALID_STATE", "responded").error)).toEqual({
+    expect(withdrawRefusal(refusal("CHARA_INVALID_STATE", "responded").error, "en")).toEqual({
       kind: "message",
       message: "This invitation is responded and can no longer be withdrawn. Reload the page.",
     });
-    expect(answerRefusal(refusal("CHARA_INVALID_STATE", "withdrawn").error)).toEqual({
+    expect(answerRefusal(refusal("CHARA_INVALID_STATE", "withdrawn").error, "en")).toEqual({
       kind: "message",
       message: "This invitation is withdrawn by the employer and can no longer be answered. Reload the page.",
     });
-    expect(answerRefusal(refusal("CHARA_INVALID_INPUT", "p_reason").error)).toEqual({ kind: "field", message: INVITATION_MESSAGES.reason });
-    expect(answerRefusal(refusal("CHARA_FORBIDDEN", "organization_suspended", "42501").error)).toEqual({
+    expect(answerRefusal(refusal("CHARA_INVALID_INPUT", "p_reason").error, "en")).toEqual({ kind: "field", message: INVITATION_MESSAGES.reason });
+    expect(answerRefusal(refusal("CHARA_FORBIDDEN", "organization_suspended", "42501").error, "en")).toEqual({
       kind: "message",
       message: INVITATION_MESSAGES.suspended,
     });
-    expect(answerRefusal(refusal("CHARA_INVALID_INPUT", "p_answer").error)).toEqual({ kind: "fault" });
+    expect(answerRefusal(refusal("CHARA_INVALID_INPUT", "p_answer").error, "en")).toEqual({ kind: "fault" });
   });
 });
 
@@ -159,10 +164,10 @@ describe("the invitation forms", () => {
   });
 
   it("take 1 to 25 selected partners and one requirement", () => {
-    expect(inviteSelectionSchema.safeParse({ partners: [] }).success).toBe(false);
-    expect(inviteSelectionSchema.safeParse({ partners: Array.from({ length: 25 }, (_, i) => String(i)) }).success).toBe(true);
-    expect(inviteSelectionSchema.safeParse({ partners: Array.from({ length: 26 }, (_, i) => String(i)) }).success).toBe(false);
-    expect(inviteToRequirementSchema.safeParse({ requirement: "" }).success).toBe(false);
+    expect(inviteSelectionSchema("en").safeParse({ partners: [] }).success).toBe(false);
+    expect(inviteSelectionSchema("en").safeParse({ partners: Array.from({ length: 25 }, (_, i) => String(i)) }).success).toBe(true);
+    expect(inviteSelectionSchema("en").safeParse({ partners: Array.from({ length: 26 }, (_, i) => String(i)) }).success).toBe(false);
+    expect(inviteToRequirementSchema("en").safeParse({ requirement: "" }).success).toBe(false);
   });
 
   it("read the status filter and the page of the inbox from its address, leaving out what does not parse", () => {

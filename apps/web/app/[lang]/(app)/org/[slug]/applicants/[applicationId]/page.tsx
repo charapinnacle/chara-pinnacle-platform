@@ -15,7 +15,7 @@ import { SuspendedOrganization } from "@/components/layout/suspended-organizatio
 import { ReadOnlyPlanNotice } from "@/components/billing/read-only-plan";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
-import { applicationStatusLabels, FORMER_CANDIDATE } from "@/lib/applications/presentation";
+import { applicationStatusLabel, formerCandidate } from "@/lib/applications/presentation";
 import { allowedTargets } from "@/lib/applications/stage-machine";
 import {
   getApplicantProfile,
@@ -30,23 +30,27 @@ import { isReleased } from "@/lib/dal/release";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { requireOrgRole, requireUser } from "@/lib/dal/session";
 import { formatDateTime, formatShortDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { applicantsMessages } from "@/lib/i18n/messages/company/applicants";
+import { applicantsBoardMessages } from "@/lib/i18n/messages/company/applicants-board";
 import { applicantPath, applicantReportPath, applicantsPath, billingPath, homePath, jobPath, jobsPath } from "@/lib/routes";
 import { todayUtc } from "@/lib/validation/passport";
 
-export const metadata: Metadata = { title: "Applicant", robots: { index: false } };
-
-const blockedText = "Your organisation has no active paid plan, so the stage cannot be changed.";
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/applicants/[applicationId]">): Promise<Metadata> {
+  return { title: applicantsMessages((await params).lang).applicantTitle, robots: { index: false } };
+}
 
 const notesCursorSchema = z.string().regex(/^[0-9]{1,15}$/).transform(Number);
-
-const actorText = { candidate: "Candidate", system: "System" } as const;
 
 // The first open by a member is the system's move from Applied to Viewed, made before the page is read so that it shows the
 // stage the candidate sees. An application of another organisation, or one that is not the organisation of the address,
 // is not found, and a candidate is sent to their own home (FR-E2). A suspended organisation's applicants are not shown at
 // all (FR-D5).
 export default async function ApplicantPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/applicants/[applicationId]">) {
-  const [{ lang, slug, applicationId }, { notesBefore }] = await Promise.all([params, searchParams]);
+  const [{ lang: path, slug, applicationId }, { notesBefore }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(path);
+  const t = applicantsMessages(lang);
+  const label = (status: Parameters<typeof applicationStatusLabel>[0]) => applicationStatusLabel(status, lang);
   const user = await requireUser(lang);
   if (user.accountKind === "worker") redirect(homePath(lang, user.accountKind));
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true });
@@ -65,15 +69,15 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
     listSharedDocuments(id.data),
     isProfileChanged(id.data),
     listApplicationNotes(id.data, before.success ? before.data : undefined),
-    getCountries(),
-    getLanguages(),
+    getCountries(lang),
+    getLanguages(lang),
     isReleased("release_messaging"),
   ]);
   if (!profile) notFound();
   const applicant = reread ?? first;
   const ended = applicant.stageChangeBlocked !== null && (await isSubscriptionEnded(organization.id));
   const targets = allowedTargets(applicant.status, "employer", { shortlisting: applicant.shortlistingAvailable });
-  const name = applicant.applicantName ?? FORMER_CANDIDATE;
+  const name = applicant.applicantName ?? formerCandidate(lang);
   const upgradeForShortlisting =
     !applicant.stageChangeBlocked &&
     !applicant.shortlistingAvailable &&
@@ -92,9 +96,9 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Vacancies", href: jobsPath(lang, slug) },
+              { label: t.vacancies, href: jobsPath(lang, slug) },
               { label: applicant.jobTitle, href: jobPath(lang, slug, applicant.jobId) },
-              { label: "Applicants", href: applicantsPath(lang, slug, { job: applicant.jobId }) },
+              { label: t.title, href: applicantsPath(lang, slug, { job: applicant.jobId }) },
               { label: name },
             ]}
           />
@@ -105,13 +109,13 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
 
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         <div className="grid gap-0.5">
-          <dt className="text-small text-muted-foreground">Stage</dt>
-          <dd className="font-medium">{applicationStatusLabels[applicant.status]}</dd>
+          <dt className="text-small text-muted-foreground">{t.stage}</dt>
+          <dd className="font-medium">{label(applicant.status)}</dd>
         </div>
         <div className="grid gap-0.5">
-          <dt className="text-small text-muted-foreground">Applied</dt>
+          <dt className="text-small text-muted-foreground">{t.applied}</dt>
           <dd className="font-medium">
-            <time dateTime={applicant.appliedAt}>{formatShortDate(applicant.appliedAt)}</time>
+            <time dateTime={applicant.appliedAt}>{formatShortDate(applicant.appliedAt, lang)}</time>
           </dd>
         </div>
       </dl>
@@ -119,13 +123,14 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
       {applicant.stageChangeBlocked ? (
         <>
           <ReadOnlyPlanNotice
+            lang={lang}
             ended={ended}
             billingHref={organization.role === "member" ? null : billingPath(lang, slug)}
-            otherwise={blockedText}
+            otherwise={t.stageBlocked}
           />
           {targets.length > 0 ? (
             <div>
-              <ReadOnlyButton className="w-full sm:w-auto">Change stage</ReadOnlyButton>
+              <ReadOnlyButton className="w-full sm:w-auto">{applicantsBoardMessages(lang).changeStage}</ReadOnlyButton>
             </div>
           ) : null}
         </>
@@ -141,13 +146,14 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
         </div>
       ) : (
         <Notice tone="info" role="status">
-          {applicationStatusLabels[applicant.status]} is a final stage. No further stage can be chosen.
+          {t.finalStage(label(applicant.status))}
         </Notice>
       )}
 
-      {upgradeForShortlisting ? <ShortlistingUpgrade role={organization.role} billingHref={billingPath(lang, slug)} /> : null}
+      {upgradeForShortlisting ? <ShortlistingUpgrade lang={lang} role={organization.role} billingHref={billingPath(lang, slug)} /> : null}
 
       <ProfileSnapshot
+        lang={lang}
         snapshot={profile.snapshot}
         coverNote={profile.coverNote}
         submittedAt={applicant.appliedAt}
@@ -157,6 +163,7 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
       />
 
       <SharedDocuments
+        lang={lang}
         slug={slug}
         subject={{ kind: "application", id: applicant.id }}
         documents={documents}
@@ -165,6 +172,7 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
       />
 
       <InternalNotes
+        lang={lang}
         slug={slug}
         subject={{ kind: "application", id: applicant.id }}
         notes={notesPage.notes}
@@ -175,24 +183,22 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
 
       <section aria-labelledby="history-heading" className="grid gap-2">
         <h2 id="history-heading" className="text-h2">
-          History
+          {t.history}
         </h2>
         <ol className="grid gap-2">
           {events.map((event) => (
             <Card as="li" padding="sm" key={event.id} className="gap-1">
               <p className="font-medium">
-                {event.fromStatus
-                  ? `${applicationStatusLabels[event.fromStatus]} to ${applicationStatusLabels[event.toStatus]}`
-                  : applicationStatusLabels[event.toStatus]}
+                {event.fromStatus ? t.stageToStage(label(event.fromStatus), label(event.toStatus)) : label(event.toStatus)}
               </p>
               <p className="text-small text-muted-foreground wrap-anywhere">
-                <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
+                <time dateTime={event.createdAt}>{formatDateTime(event.createdAt, lang)}</time>
                 {" · "}
-                {event.actor === "employer" ? (event.actorName ?? "Team member") : actorText[event.actor]}
+                {event.actor === "employer" ? (event.actorName ?? t.teamMember) : t.actors[event.actor]}
               </p>
               {event.note ? (
                 <div className="grid gap-0.5">
-                  <p className="text-small text-muted-foreground">Visible to the candidate</p>
+                  <p className="text-small text-muted-foreground">{t.visibleToCandidate}</p>
                   <p className="wrap-anywhere whitespace-pre-line">{event.note}</p>
                 </div>
               ) : null}
@@ -202,7 +208,7 @@ export default async function ApplicantPage({ params, searchParams }: PageProps<
       </section>
 
       <TextLink standalone href={applicantReportPath(lang, slug, applicant.id)}>
-        Report this profile
+        {t.reportProfile}
       </TextLink>
     </div>
   );

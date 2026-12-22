@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { renderEmail } from "@/emails/index";
+import { reportsMessages } from "@/lib/i18n/messages/admin/reports";
+import { appealMessages } from "@/lib/i18n/messages/moderation/appeals";
 import { presentNotification } from "@/lib/notifications/present";
 import { appealPath, messagesPath, orgContactRequestsPath, reportPath } from "@/lib/routes";
-import { appealableDecisionLabel, appealTargetLabels } from "@/lib/validation/appeal";
-import {
-  FEE_DEMAND,
-  isParticipantReport,
-  reportCategoryOptionsFor,
-  reportDecisionLabel,
-  reportDecisionsFor,
-  reportTargetLabels,
-} from "@/lib/validation/report";
+import { appealableDecisionLabel } from "@/lib/validation/appeal";
+import { FEE_DEMAND, isParticipantReport, reportCategoryOptionsFor, reportDecisionsFor, reportTargetLabels } from "@/lib/validation/report";
 
 // The moderation of messages and contact requests (V73, FR-S1 release 2c parts, FR-Q3 AC11): the report target, the
 // decisions the console offers, the notice and the email of the decision, and the appeal labels.
@@ -31,7 +26,7 @@ describe("the contact request report target (FR-Q3 AC11)", () => {
     expect(reportPath("en", "contact_request", MESSAGE, FEE_DEMAND)).toBe(
       `/en/report?type=contact_request&request=${MESSAGE}&category=fee_demanded_from_worker`,
     );
-    expect(reportCategoryOptionsFor("contact_request").find((option) => option.value === FEE_DEMAND)?.label).toBe(
+    expect(reportCategoryOptionsFor("contact_request", "en").find((option) => option.value === FEE_DEMAND)?.label).toBe(
       "The company asked me to pay a fee",
     );
   });
@@ -65,10 +60,10 @@ describe("the decisions on a message or a contact request (FR-S1 AC4, AC10)", ()
   });
 
   it("names the decision by the kind of item", () => {
-    expect(reportDecisionLabel("content_hidden", "message")).toBe("Message hidden");
-    expect(reportDecisionLabel("content_hidden", "contact_request")).toBe("Contact request hidden");
-    expect(appealableDecisionLabel("content_hidden", "message")).toBe("Message hidden");
-    expect(appealTargetLabels.contact_request).toBe("Contact request");
+    expect(reportsMessages("en").itemHidden.message).toBe("Message hidden");
+    expect(reportsMessages("en").itemHidden.contact_request).toBe("Contact request hidden");
+    expect(appealableDecisionLabel("content_hidden", "message", "en")).toBe("Message hidden");
+    expect(appealMessages("en").targets.contact_request).toBe("Contact request");
   });
 });
 

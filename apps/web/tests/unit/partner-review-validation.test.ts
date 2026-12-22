@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { locales } from "@/lib/i18n/locale";
+import { partnerReviewMessages } from "@/lib/i18n/messages/admin/partner-review";
+import { partnerReviewControlMessages } from "@/lib/i18n/messages/admin/partner-review-controls";
+import { partnerReviewsMessages } from "@/lib/i18n/messages/admin/partner-reviews";
 import {
   awaitingReview,
   decisionFormSchema,
   decisionInputSchema,
-  decisionLabels,
   infoStepIndexes,
-  missingFieldMessages,
   parseReviewTarget,
   queueCursorParam,
   queueCursorSchema,
+  resubmitSchema,
   reviewOverdue,
-  reviewStatusLabels,
   reviewStatusSchema,
-  reviewTimeText,
   STAFF_REVIEW_CHECKS,
   firstUncheckedPoint,
   submittable,
@@ -35,12 +36,13 @@ describe("the review state of a partner (FR-J1, FR-J4)", () => {
     expect(parseReviewTarget(undefined)).toBe(1);
     expect(parseReviewTarget("0")).toBe(1);
     expect(parseReviewTarget("two")).toBe(1);
-    expect(reviewTimeText(1)).toBe("one working day");
-    expect(reviewTimeText(2)).toBe("2 working days");
+    expect(partnerReviewMessages("en").reviewUsuallyTakes(1)).toBe("A review usually takes one working day.");
+    expect(partnerReviewMessages("en").reviewUsuallyTakes(2)).toBe("A review usually takes 2 working days.");
+    expect(partnerReviewMessages("pl").reviewUsuallyTakes(5)).toBe("Sprawdzenie trwa zwykle 5 dni roboczych.");
   });
 
   it("has a message for every field submit_partner_for_review may name", () => {
-    expect(Object.keys(missingFieldMessages).sort()).toEqual([
+    expect(Object.keys(partnerReviewMessages("en").missingFields).sort()).toEqual([
       "agency_licence",
       "employer_pays_commitment",
       "legal_entity_identifier",
@@ -56,7 +58,11 @@ describe("the review state of a partner (FR-J1, FR-J4)", () => {
 
 describe("the staff decision on a partner (FR-J4 AC3, AC11)", () => {
   it("lets staff approve only once every point of the checklist is ticked", () => {
-    expect(STAFF_REVIEW_CHECKS).toEqual(["Legal entity matches public register", "Website belongs to the company", "Licences reviewed"]);
+    expect(STAFF_REVIEW_CHECKS.map((check) => partnerReviewControlMessages("en").staffChecks[check])).toEqual([
+      "Legal entity matches public register",
+      "Website belongs to the company",
+      "Licences reviewed",
+    ]);
     expect(firstUncheckedPoint([false, false, false])).toBe(0);
     expect(firstUncheckedPoint([true, false, true])).toBe(1);
     expect(firstUncheckedPoint([true, true])).toBe(2);
@@ -64,7 +70,7 @@ describe("the staff decision on a partner (FR-J4 AC3, AC11)", () => {
   });
 
   it("asks for a statement of reasons of 10 to 2,000 characters, trimmed", () => {
-    const schema = decisionFormSchema("decline");
+    const schema = decisionFormSchema("decline", "en");
     expect(schema.safeParse({ reason: "Too short", infoStep: "" }).success).toBe(false);
     expect(schema.safeParse({ reason: "   Too short   ", infoStep: "" }).success).toBe(false);
     expect(schema.safeParse({ reason: "x".repeat(2001), infoStep: "" }).success).toBe(false);
@@ -73,15 +79,18 @@ describe("the staff decision on a partner (FR-J4 AC3, AC11)", () => {
   });
 
   it("needs the step to reopen for a request for information, and only then", () => {
-    const request = decisionFormSchema("request_info");
-    expect(request.safeParse({ reason: "Please send the registry extract.", infoStep: "" }).success).toBe(false);
+    const request = decisionFormSchema("request_info", "en");
+    expect(request.safeParse({ reason: "Please send the registry extract.", infoStep: "" }).error?.issues[0].message).toBe("Choose the step to reopen.");
+    expect(decisionFormSchema("request_info", "cs").safeParse({ reason: "Please send the registry extract.", infoStep: "" }).error?.issues[0].message).toBe(
+      "Vyberte krok, který se má znovu otevřít.",
+    );
     expect(request.safeParse({ reason: "Please send the registry extract.", infoStep: "where_you_serve" }).success).toBe(true);
-    expect(decisionFormSchema("approve").safeParse({ reason: "Registry entry matches.", infoStep: "company" }).success).toBe(false);
+    expect(decisionFormSchema("approve", "en").safeParse({ reason: "Registry entry matches.", infoStep: "company" }).success).toBe(false);
     const input = { organizationId: "6f1c1c2e-8a3b-4c55-9b1e-2d3f4a5b6c7d", reason: "Registry entry matches." };
-    expect(decisionInputSchema.safeParse({ ...input, decision: "request_info", infoStep: null }).success).toBe(false);
-    expect(decisionInputSchema.safeParse({ ...input, decision: "approve", infoStep: "company" }).success).toBe(false);
-    expect(decisionInputSchema.safeParse({ ...input, decision: "approve", infoStep: null }).success).toBe(true);
-    expect(decisionInputSchema.safeParse({ ...input, decision: "suspend", infoStep: null }).success).toBe(false);
+    expect(decisionInputSchema("en").safeParse({ ...input, decision: "request_info", infoStep: null }).success).toBe(false);
+    expect(decisionInputSchema("en").safeParse({ ...input, decision: "approve", infoStep: "company" }).success).toBe(false);
+    expect(decisionInputSchema("en").safeParse({ ...input, decision: "approve", infoStep: null }).success).toBe(true);
+    expect(decisionInputSchema("en").safeParse({ ...input, decision: "suspend", infoStep: null }).success).toBe(false);
   });
 
   it("marks a review overdue once its target has passed", () => {
@@ -99,7 +108,22 @@ describe("the staff decision on a partner (FR-J4 AC3, AC11)", () => {
   });
 
   it("never calls a decision a verification or an approval in what staff or partners read (decision 2.6)", () => {
-    const words = [...Object.values(reviewStatusLabels), ...Object.values(decisionLabels), ...STAFF_REVIEW_CHECKS].join(" ");
+    const english = partnerReviewsMessages("en");
+    const words = [
+      ...Object.values(english.reviewStatuses),
+      ...Object.values(english.decisions),
+      ...Object.values(partnerReviewControlMessages("en").staffChecks),
+    ].join(" ");
     expect(words).not.toMatch(/verified|approved/i);
+  });
+
+  it("asks a partner to confirm the change in its language after a request for information", () => {
+    expect(resubmitSchema(true, "en").safeParse({ checked: false }).error?.issues[0].message).toBe(
+      "Confirm that you have updated what our team asked about, or that nothing needs to change.",
+    );
+    for (const lang of locales) {
+      expect(resubmitSchema(true, lang).safeParse({ checked: false }).error?.issues[0].message).toBe(partnerReviewMessages(lang).resubmitRequired);
+      expect(resubmitSchema(false, lang).safeParse({ checked: false }).success).toBe(true);
+    }
   });
 });

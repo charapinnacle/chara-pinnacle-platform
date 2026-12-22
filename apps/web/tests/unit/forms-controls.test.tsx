@@ -8,7 +8,10 @@ import { ConsentCheckbox } from "@/components/forms/consent-checkbox";
 import { ConsentSection } from "@/components/forms/consent-section";
 import { PasswordField } from "@/components/forms/password-field";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
-import { AGE_CONFIRMATION, type LegalDocumentSummary } from "@/lib/validation/consents";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import type { LegalDocumentSummary } from "@/lib/validation/consents";
+
+const AGE_CONFIRMATION = consentMessages("en").ageConfirmation;
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/actions/auth", () => ({ signUp: async () => undefined }));

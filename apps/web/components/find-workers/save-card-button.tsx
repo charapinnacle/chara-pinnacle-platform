@@ -3,6 +3,8 @@
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { setSavedWorkerCard } from "@/lib/actions/find-workers";
+import { findWorkersButtonsMessages } from "@/lib/i18n/messages/network/find-workers-buttons";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type SaveCardButtonProps = {
   slug: string;
@@ -15,8 +17,9 @@ type SaveCardButtonProps = {
 
 // Save or Remove of one card, for the requirement the search was opened from or for the organisation (FR-Q2 AC12).
 export function SaveCardButton({ slug, cardId, requirementId, saved, cardLabel }: SaveCardButtonProps) {
-  const { pending, run } = useActionCall(saved ? "The worker was not removed" : "The worker was not saved");
-  const text = saved ? "Remove from saved" : requirementId ? "Save for this requirement" : "Save";
+  const t = findWorkersButtonsMessages(useLang());
+  const { pending, run } = useActionCall(saved ? t.notRemoved : t.notSaved);
+  const text = saved ? t.removeFromSaved : requirementId ? t.saveForRequirement : t.save;
   return (
     <FormButton
       type="button"
@@ -25,7 +28,7 @@ export function SaveCardButton({ slug, cardId, requirementId, saved, cardLabel }
       aria-busy={pending || undefined}
       aria-label={`${text}: ${cardLabel}`}
       onClick={() => {
-        if (!pending) run(() => setSavedWorkerCard({ slug, cardId, requirementId, saved: !saved }), saved ? "Worker removed from saved" : "Worker saved");
+        if (!pending) run(() => setSavedWorkerCard({ slug, cardId, requirementId, saved: !saved }), saved ? t.removed : t.saved);
       }}
     >
       {text}

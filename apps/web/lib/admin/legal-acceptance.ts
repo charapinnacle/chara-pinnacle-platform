@@ -1,24 +1,21 @@
 import type { LegalAcceptance } from "@/lib/dal/admin";
+import { legalAdminMessages } from "@/lib/i18n/messages/admin/legal";
 import { partnerLegalSlugs } from "@/lib/public/navigation";
 
-// The audiences of public.admin_legal_acceptance: a sign-up list (account kind, or partner type for a partner company
-// user), or 'org:<type>' for the organisations of a partner type whose owner's consent counts.
-const audienceLabels: Record<string, string> = {
-  worker: "Workers",
-  company: "Employers",
-  recruitment_company: "Recruitment companies",
-  staffing_company: "Staffing companies",
-  "org:recruitment_company": "Recruitment company organisations",
-  "org:staffing_company": "Staffing company organisations",
-};
+type Audiences = ReturnType<typeof legalAdminMessages>["audiences"];
 
-export function acceptanceLine({ audience, accepted, total }: LegalAcceptance): string {
-  return `${audienceLabels[audience] ?? audience}: ${accepted} of ${total}`;
+// The audiences of public.admin_legal_acceptance: a sign-up list (account kind, or partner type for a partner company
+// user), or 'org:<type>' for the organisations of a partner type whose owner's consent counts. An audience without a
+// name shows its code.
+export function acceptanceLine({ audience, accepted, total }: LegalAcceptance, lang: string): string {
+  const t = legalAdminMessages(lang);
+  const label = Object.hasOwn(t.audiences, audience) ? t.audiences[audience as keyof Audiences] : audience;
+  return t.acceptance(label, accepted, total);
 }
 
-export const legalDocumentGroups = { all: "All documents", partner: "Partner network" } as const;
+export const legalDocumentGroups = ["all", "partner"] as const;
 
-export type LegalDocumentGroup = keyof typeof legalDocumentGroups;
+export type LegalDocumentGroup = (typeof legalDocumentGroups)[number];
 
 export function legalDocumentGroup(value: unknown): LegalDocumentGroup {
   return value === "partner" ? "partner" : "all";

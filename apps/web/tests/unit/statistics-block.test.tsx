@@ -51,7 +51,7 @@ beforeEach(() => {
 describe("the statistics block (FR-H4 AC1, AC3, AC4)", () => {
   it("puts each label and its value in the same group of a description list", () => {
     const html = renderToStaticMarkup(
-      <StatisticsBlock tiles={[{ label: "Workers", value: "1,230" }, { label: "Active jobs", value: "150" }]} />,
+      <StatisticsBlock tiles={[{ label: "Workers", value: "1,230" }, { label: "Active jobs", value: "150" }]} lang="en" />,
     );
     expect(html).toMatch(/<h2 id="platform-statistics-heading"[^>]*>Global Workforce Network<\/h2>/);
     expect(html).toMatch(/<div[^>]*><dt[^>]*>Active jobs<\/dt><dd[^>]*>150<\/dd><\/div>/);

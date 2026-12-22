@@ -8,7 +8,7 @@ import {
 import { fieldErrors } from "@/lib/validation/sign-up";
 
 const TODAY = "2026-10-27";
-const schema = requirementFormSchema(TODAY);
+const schema = requirementFormSchema("en", TODAY);
 
 // The requirement of FR-M1 AC1, with the industry as its ISIC section (DATA_MODEL.md section 2).
 const valid: RequirementFormInput = {

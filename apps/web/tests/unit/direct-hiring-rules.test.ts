@@ -1,14 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  changeText,
-  deleteConsequenceText,
-  destinationText,
-  parseRuleValues,
-  ruleAgeText,
-  ruleFormSchema,
-  ruleLabels,
-  type RuleForm,
-} from "@/lib/validation/direct-hiring-rules";
+import { directHiringRulesMessages } from "@/lib/i18n/messages/admin/direct-hiring-rules";
+import { changeText, parseRuleValues, ruleFormSchema, ruleLabels, type RuleForm } from "@/lib/validation/direct-hiring-rules";
 
 const revalidateMock = vi.hoisted(() => vi.fn());
 const requireRoleMock = vi.hoisted(() => vi.fn());
@@ -23,6 +15,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requirePlatformRole: requireRoleMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/admin", () => ({
   adminClient: async () => ({ rpc: rpcMock }),
   failure: (what: string, cause: unknown) => new Error(`${what} could not be loaded`, { cause }),
@@ -77,20 +70,18 @@ describe("the rule form (FR-Q5 AC3, AC10)", () => {
 });
 
 describe("the list texts (FR-Q5 AC10, SOP step 6)", () => {
-  const now = new Date("2026-10-28T12:00:00Z");
+  const t = directHiringRulesMessages("en");
 
-  it("shows the age in whole days", () => {
-    expect(ruleAgeText("2026-10-28T08:00:00Z", now)).toBe("Last changed today");
-    expect(ruleAgeText("2026-10-27T11:00:00Z", now)).toBe("Last changed 1 day ago");
-    expect(ruleAgeText("2026-10-18T12:00:00Z", now)).toBe("Last changed 10 days ago");
-    expect(ruleAgeText("2025-09-23T12:00:00Z", now)).toBe("Last changed 400 days ago");
-    expect(ruleAgeText("2023-01-01T12:00:00Z", now)).toBe("Last changed 1,396 days ago");
-    expect(ruleAgeText("2026-10-29T12:00:00Z", now)).toBe("Last changed today");
+  it("says the age in days", () => {
+    expect(t.list.changedToday).toBe("Last changed today");
+    expect(t.list.changedDaysAgo(1)).toBe("Last changed 1 day ago");
+    expect(t.list.changedDaysAgo(10)).toBe("Last changed 10 days ago");
+    expect(t.list.changedDaysAgo(400)).toBe("Last changed 400 days ago");
+    expect(t.list.changedDaysAgo(1396)).toBe("Last changed 1,396 days ago");
   });
 
   it("names an empty destination all destinations and labels each rule value", () => {
-    expect(destinationText(null)).toBe("All destinations");
-    expect(destinationText("Germany")).toBe("Germany");
+    expect(t.allDestinations).toBe("All destinations");
     expect(ruleLabels).toEqual({
       allowed: "Direct hiring allowed",
       licensed_partner_required: "Licensed partner required",
@@ -99,10 +90,8 @@ describe("the list texts (FR-Q5 AC10, SOP step 6)", () => {
   });
 
   it("says that deleting a source rule returns the country to the default, and a pair to the source rule", () => {
-    expect(deleteConsequenceText({ sourceName: "Philippines", destinationCountry: null, destinationName: null })).toMatch(
-      /^Philippines returns to the default: direct hiring allowed with the general notice/,
-    );
-    expect(deleteConsequenceText({ sourceName: "Philippines", destinationCountry: "DE", destinationName: "Germany" })).toMatch(
+    expect(t.remove.consequenceSource("Philippines")).toMatch(/^Philippines returns to the default: direct hiring allowed with the general notice/);
+    expect(t.remove.consequencePair("Philippines", "Germany")).toMatch(
       /^Workers in Philippines hired for Germany then follow the rule for all destinations of Philippines, or the default/,
     );
   });

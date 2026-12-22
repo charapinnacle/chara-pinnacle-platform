@@ -11,6 +11,9 @@ import { Notice } from "@/components/forms/notice";
 import { SelectField } from "@/components/forms/select-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { setLimitOverride } from "@/lib/actions/plan-editor";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { planMessages } from "@/lib/i18n/messages/admin/plans";
+import { useLang } from "@/lib/i18n/use-lang";
 import { limitText, lowersPlanLimit, overrideFormSchema, type OverrideForm } from "@/lib/validation/plan-editor";
 
 const ids = {
@@ -20,8 +23,6 @@ const ids = {
   expiresOn: "override-expires",
   reason: "override-reason",
 } as const;
-
-const FAILURE = "The override was not saved";
 
 type OverrideFormProps = {
   organizations: readonly { id: string; label: string; orgType: string; planLimits: Readonly<Record<string, number | null>> }[];
@@ -34,9 +35,12 @@ const empty: OverrideForm = { organizationId: "", limitKey: "", value: "", expir
 // it again for the same organisation and limit replaces the value and the expiry.
 export function OverrideFormView({ organizations, limitKeys }: OverrideFormProps) {
   const router = useRouter();
-  const form = useForm<OverrideForm>({ resolver: zodResolver(overrideFormSchema), defaultValues: empty, shouldFocusError: true });
+  const lang = useLang();
+  const t = planMessages(lang);
+  const common = adminMessages(lang);
+  const form = useForm<OverrideForm>({ resolver: zodResolver(overrideFormSchema(lang)), defaultValues: empty, shouldFocusError: true });
   const { control, formState, handleSubmit, reset } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.overrideFailure });
   const organizationId = useWatch({ control, name: "organizationId" });
   const [limitKey, value] = useWatch({ control, name: ["limitKey", "value"] });
   const chosen = organizations.find((organization) => organization.id === organizationId);
@@ -48,10 +52,10 @@ export function OverrideFormView({ organizations, limitKeys }: OverrideFormProps
     return submit(
       () => setLimitOverride({ ...values, value: Number(values.value.trim()) }),
       (result) => {
-        if (result.message) toastError(FAILURE, result.message);
+        if (result.message) toastError(t.overrideFailure, result.message);
         if (!result.done) return;
         reset(empty);
-        toast({ title: "The override is saved" });
+        toast({ title: t.overrideSaved });
         router.refresh();
       },
     );
@@ -64,40 +68,39 @@ export function OverrideFormView({ organizations, limitKeys }: OverrideFormProps
         control={control}
         name="organizationId"
         id={ids.organizationId}
-        label="Organisation"
-        description="Only organisations on an Enterprise plan are listed."
-        placeholder="Choose an organisation"
+        label={t.organisation}
+        description={t.enterpriseOnly}
+        placeholder={t.chooseOrganisation}
         options={organizations.map(({ id, label }) => ({ value: id, label }))}
       />
       <SelectField
         control={control}
         name="limitKey"
         id={ids.limitKey}
-        label="Limit"
-        placeholder={orgType ? "Choose a limit" : "Choose an organisation first"}
+        label={t.limit}
+        placeholder={orgType ? t.chooseLimit : t.chooseOrganisationFirst}
         options={keyOptions}
       />
       <InputField
         control={control}
         name="value"
         id={ids.value}
-        label="Value"
-        description={`A whole number from 0 to 1,000,000.${planLimit === undefined ? "" : ` The plan allows ${limitText(planLimit)}.`}`}
+        label={t.value}
+        description={planLimit === undefined ? t.valueHint : t.valueHintWithPlan(limitText(planLimit, lang))}
         inputMode="numeric"
         autoComplete="off"
         maxLength={7}
       />
       {lowersPlanLimit(planLimit, value) ? (
         <Notice tone="warning" role="status">
-          This is lower than the plan&apos;s limit ({limitText(planLimit ?? null)}). The organisation gets less than its plan until the
-          override expires.
+          {t.lowerThanPlan(limitText(planLimit ?? null, lang))}
         </Notice>
       ) : null}
-      <InputField control={control} name="expiresOn" id={ids.expiresOn} label="Expires on" description="A date after today. The plan limit applies again from that day." type="date" />
-      <TextareaField control={control} name="reason" id={ids.reason} label="Reason for the change" description="Required, 10 to 500 characters." />
+      <InputField control={control} name="expiresOn" id={ids.expiresOn} label={t.expiresOn} description={t.expiresHint} type="date" />
+      <TextareaField control={control} name="reason" id={ids.reason} label={common.reasonForChange} description={common.reasonHint} />
       <div>
         <FormButton type="submit" busy={formState.isSubmitting} className="w-full sm:w-auto">
-          Save override
+          {t.saveOverride}
         </FormButton>
       </div>
     </form>

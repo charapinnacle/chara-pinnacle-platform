@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchUnreadMessageCounts } from "@/lib/actions/messaging";
+import type { Locale } from "@/lib/i18n/locale";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { messagingBadgeMessages } from "@/lib/i18n/messages/network/messaging-badge";
 import { followLive, subscribeUnreadMessages } from "@/lib/messaging/live";
 import type { UnreadMessages } from "@/lib/messaging/thread";
 
@@ -23,8 +26,8 @@ export function totalUnread(counts: UnreadMessages[]): number {
 }
 
 // The accessible name of the header's messages link (FR-P4 AC1): the exact count, where the badge shows 99+ past 99.
-export function messagesLabel(unread: number): string {
-  return unread > 0 ? `Messages, ${unread} unread` : "Messages";
+export function messagesLabel(unread: number, lang: Locale): string {
+  return unread > 0 ? messagingBadgeMessages(lang).unread(unread) : navigationMessages(lang).app.messages;
 }
 
 // The caller's unread messages per conversation and in total (FR-P4 AC1): the page's own counts, then the counts after

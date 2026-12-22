@@ -2,6 +2,8 @@
 
 import { Menu, X } from "lucide-react";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
@@ -10,6 +12,7 @@ const subscribe = () => () => {};
 // which would do nothing, stays hidden. actions stay in the bar at every width, next to the menu button below 1024 px, where the sidebar takes the links.
 export function HeaderMenu({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) {
   const interactive = useSyncExternalStore(subscribe, () => true, () => false);
+  const t = navigationMessages(useLang());
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -41,7 +44,7 @@ export function HeaderMenu({ actions, children }: { actions?: React.ReactNode; c
         )}
       >
         <Icon aria-hidden className="size-5" />
-        Menu
+        {t.menu}
       </button>
       <div
         id={panelId}

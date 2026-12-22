@@ -177,9 +177,9 @@ describe("in-app notification items (FR-T1)", () => {
   });
 
   it("names the bell with the unread count (AC9)", () => {
-    expect(bellLabel(4)).toBe("Notifications, 4 unread");
-    expect(bellLabel(1)).toBe("Notifications, 1 unread");
-    expect(bellLabel(0)).toBe("Notifications");
+    expect(bellLabel(4, "en")).toBe("Notifications, 4 unread");
+    expect(bellLabel(1, "en")).toBe("Notifications, 1 unread");
+    expect(bellLabel(0, "en")).toBe("Notifications");
     expect(badgeText(7)).toBe("7");
     expect(badgeText(99)).toBe("99");
     expect(badgeText(100)).toBe("99+");

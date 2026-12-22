@@ -8,7 +8,7 @@ import {
   hasVerifiedGoogleEmail,
   type GoogleErrorCode,
 } from "@/lib/google-sign-in";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { rememberedLang } from "@/lib/i18n/lang-cookie";
 import { createClient } from "@/lib/supabase/server";
 import { confirmTokenSchema } from "@/lib/validation/sign-up";
 
@@ -17,9 +17,9 @@ function to(path: string) {
 }
 
 // One fixed-shape line per refusal, the code only: failed and cancelled sign-ins are counted from these.
-function refused(error: GoogleErrorCode) {
+async function refused(error: GoogleErrorCode) {
   console.error("Google sign-in refused", { code: error });
-  return to(`/${defaultLocale}/login?error=${error}`);
+  return to(`/${await rememberedLang()}/login?error=${error}`);
 }
 
 // The return of the Google sign-in (PKCE): Auth sends the browser here with a one-time code, or with an error. The
@@ -49,5 +49,5 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut({ scope: "local" });
     return refused("suspended");
   }
-  return to(await landingPath(defaultLocale, user?.accountKind ?? null));
+  return to(await landingPath(await rememberedLang(), user?.accountKind ?? null));
 }

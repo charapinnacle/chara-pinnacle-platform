@@ -1,17 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import {
   getUnreadNotificationCount,
   markNotificationsRead as markRead,
   saveEmailDelivery,
   saveEmailKinds,
 } from "@/lib/dal/notifications";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { notificationSettingsMessages } from "@/lib/i18n/messages/worker/notification-settings";
+import { requestLang } from "@/lib/i18n/server";
 import { notificationSettingsPath, notificationsPath } from "@/lib/routes";
 import {
-  emailKindsSchema,
+  emailKindsSchemaIn,
   markReadSchema,
   notificationSettingsSchema,
   type EmailKinds,
@@ -22,43 +23,46 @@ import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 type SaveResult = { errors?: FieldErrors; message?: string; done?: true };
 
 export async function saveNotificationSettings(input: NotificationSettings): Promise<SaveResult> {
-  const parsed = notificationSettingsSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = notificationSettingsSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const error = await saveEmailDelivery(parsed.data.delivery);
   if (error?.message === "CHARA_FORBIDDEN") {
-    return { message: "Only employer accounts can choose how new-application emails are sent." };
+    return { message: notificationSettingsMessages(lang).errors.onlyEmployers };
   }
   if (error) {
     console.error("Saving the notification settings failed", { code: error.code, message: error.message });
-    return { message: GENERIC_FAILURE };
+    return { message: errorMessages(lang).genericFailure };
   }
-  revalidatePath(notificationSettingsPath(defaultLocale));
+  revalidatePath(notificationSettingsPath(lang));
   return { done: true };
 }
 
 export async function saveEmailKindSettings(input: EmailKinds): Promise<SaveResult> {
-  const parsed = emailKindsSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = emailKindsSchemaIn(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const error = await saveEmailKinds(parsed.data.kinds);
-  if (error?.details === "mandatory_kind") return { message: "Emails that are always sent cannot be switched off." };
+  if (error?.details === "mandatory_kind") return { message: notificationSettingsMessages(lang).errors.mandatoryKind };
   if (error) {
     console.error("Saving the email choices failed", { code: error.code, message: error.message, details: error.details });
-    return { message: GENERIC_FAILURE };
+    return { message: errorMessages(lang).genericFailure };
   }
-  revalidatePath(notificationSettingsPath(defaultLocale));
+  revalidatePath(notificationSettingsPath(lang));
   return { done: true };
 }
 
 // null marks every item read. The page is revalidated so that a return to it shows the items read.
 export async function markNotificationsRead(ids: string[] | null): Promise<{ message?: string }> {
+  const lang = await requestLang();
   const parsed = markReadSchema.safeParse(ids);
-  if (!parsed.success) return { message: GENERIC_FAILURE };
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
   const error = await markRead(parsed.data);
   if (error) {
     console.error("Marking notifications read failed", { code: error.code, message: error.message });
-    return { message: GENERIC_FAILURE };
+    return { message: errorMessages(lang).genericFailure };
   }
-  revalidatePath(notificationsPath(defaultLocale));
+  revalidatePath(notificationsPath(lang));
   return {};
 }
 

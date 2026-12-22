@@ -70,16 +70,16 @@ describe("the Find Workers card (FR-Q1)", () => {
   });
 
   it("says the years of experience and the months of a job in words", () => {
-    expect(experienceText(null)).toBeNull();
-    expect(experienceText(0)).toBe("No experience yet");
-    expect(experienceText(1)).toBe("1 year of experience");
-    expect(experienceText(6)).toBe("6 years of experience");
-    expect(periodText("2020-01", "2022-06")).toBe("Jan 2020 to Jun 2022");
-    expect(periodText("2022-07", null)).toBe("since Jul 2022");
+    expect(experienceText(null, "en")).toBeNull();
+    expect(experienceText(0, "en")).toBe("No experience yet");
+    expect(experienceText(1, "en")).toBe("1 year of experience");
+    expect(experienceText(6, "en")).toBe("6 years of experience");
+    expect(periodText("2020-01", "2022-06", "en")).toBe("Jan 2020 to Jun 2022");
+    expect(periodText("2022-07", null, "en")).toBe("since Jul 2022");
   });
 
   it("shows the card fields with their names, and the optional sections only when the data carries them", () => {
-    const html = renderToStaticMarkup(<WorkerCard card={card()} names={NAMES} />);
+    const html = renderToStaticMarkup(<WorkerCard lang="en" card={card()} names={NAMES} />);
     expect(html).toContain("Welders and flame cutters");
     expect(html).toContain("MIG/MAG welder, 6 years in shipyards");
     expect(html).toContain("6 years of experience");
@@ -94,6 +94,7 @@ describe("the Find Workers card (FR-Q1)", () => {
 
     const all = renderToStaticMarkup(
       <WorkerCard
+        lang="en"
         card={card({ training: [], employment_history: null, preferred_industries: ["C"], preferred_employment_types: ["seasonal"] })}
         names={NAMES}
       />,

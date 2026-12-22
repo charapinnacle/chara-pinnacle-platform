@@ -20,6 +20,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock, useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/organizations", () => ({ getOrganizationProfile: async () => ({ country: "PH" }) }));
 vi.mock("@/lib/dal/geographies", () => ({
   getOrganizationGeographies: async () => ({ sourcesFrom: ["NP", "PH"], servesMarket: ["DE"] }),
@@ -358,7 +359,7 @@ describe("the licences of the workforce profile page (FR-J2)", () => {
     const html = await render();
     expect(html.indexOf(">Germany</h3>")).toBeLessThan(html.indexOf(">Philippines</h3>"));
     expect(html).toMatch(/>Germany<\/h3><span[^>]*>Expired<\/span>/);
-    expect(html).toContain(">DMW-a</dd>");
+    expect(html).toContain(">DMW-a</span></dd>");
     expect(html).toContain(">15 March 2028</dd>");
     expect(html).toContain(">2 MB - File received</dd>");
     expect(html.match(/Seen only by Chara Pinnacle staff until verification is available<\/p>/g)).toHaveLength(2);
@@ -372,7 +373,7 @@ describe("the licences of the workforce profile page (FR-J2)", () => {
     requireOrgRoleMock.mockResolvedValue(organization("member", "recruitment_company"));
     licencesMock.mockResolvedValue([licence("a", "PH", "current", "2028-03-15")]);
     const html = await render();
-    expect(html).toContain(">DMW-a</dd>");
+    expect(html).toContain(">DMW-a</span></dd>");
     expect(html).not.toContain("Add a licence");
     expect(html).not.toContain("Edit<span");
     expect(html).not.toContain("Download<span");
@@ -400,8 +401,8 @@ describe("the availability of the workforce profile page (FR-K3)", () => {
     expect(html).toContain("No availability listed yet");
     expect(html).toMatch(/<button[^>]*>Add a listing<\/button>/);
     expect(listingsMock).toHaveBeenCalledWith("org-1");
-    expect(promptsMock).toHaveBeenCalledWith("org-1", "staffing_company", ["markets", "listed_occupations"]);
-    expect(promptsMock).toHaveBeenCalledWith("org-1", "staffing_company", ["workforce_listings"]);
+    expect(promptsMock).toHaveBeenCalledWith("org-1", "staffing_company", ["markets", "listed_occupations"], "en");
+    expect(promptsMock).toHaveBeenCalledWith("org-1", "staffing_company", ["workforce_listings"], "en");
   });
 
   it("AC1, AC10: lists each listing with its numbers and when it was confirmed, marks the stale one and names it in its buttons", async () => {

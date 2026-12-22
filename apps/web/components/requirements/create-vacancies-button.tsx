@@ -6,20 +6,20 @@ import { toast } from "@/components/feedback/toast-store";
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { createRequirementVacancies } from "@/lib/actions/requirements";
-import { draftVacanciesText, moreVacanciesText } from "@/lib/requirements/vacancies";
+import { requirementVacancyTexts } from "@/lib/i18n/messages/network/requirement-vacancies";
+import { useLang } from "@/lib/i18n/use-lang";
 import type { RequirementTarget } from "@/lib/validation/requirement-status-input";
 
 type CreateVacanciesButtonProps = { slug: string; target: RequirementTarget; linked: number; occupations: number };
-
-const LABEL = "Create vacancies for direct applications";
 
 // Copies the open requirement into one draft vacancy per occupation (FR-M1 AC10). When vacancies were copied before, a
 // dialog asks first, since every call adds further drafts; the call names the number of linked vacancies the page
 // showed, so a confirmation for an older list is refused. The success toast counts what the database created.
 export function CreateVacanciesButton({ slug, target, linked, occupations }: CreateVacanciesButtonProps) {
+  const t = requirementVacancyTexts(useLang());
   const [asking, setAsking] = useState(false);
   const created = useRef<number | null>(null);
-  const call = useActionCall("The vacancies were not created");
+  const call = useActionCall(t.failure);
   const close = () => setAsking(false);
 
   function create() {
@@ -34,7 +34,7 @@ export function CreateVacanciesButton({ slug, target, linked, occupations }: Cre
       "",
       () => {
         close();
-        if (created.current !== null) toast({ title: `${draftVacanciesText(created.current)} created. Check and publish each one.` });
+        if (created.current !== null) toast({ title: t.created(created.current) });
       },
     );
   }
@@ -48,16 +48,16 @@ export function CreateVacanciesButton({ slug, target, linked, occupations }: Cre
         disabled={call.pending}
         onClick={linked > 0 ? () => setAsking(true) : create}
       >
-        {LABEL}
+        {t.button}
       </FormButton>
-      <ModalDialog open={asking} onClose={close} title="Create more vacancies?">
-        <p className="text-body leading-relaxed">{moreVacanciesText(linked, occupations)}</p>
+      <ModalDialog open={asking} onClose={close} title={t.askTitle}>
+        <p className="text-body leading-relaxed">{t.more(linked, occupations)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={close}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton type="button" busy={call.pending} onClick={create}>
-            Create vacancies
+            {t.create}
           </FormButton>
         </div>
       </ModalDialog>

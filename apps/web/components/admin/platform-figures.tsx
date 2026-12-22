@@ -2,6 +2,8 @@ import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import type { PlatformCounts } from "@/lib/dal/admin-overview";
 import { formatCount } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { adminDashboardMessages } from "@/lib/i18n/messages/admin/dashboard";
 import { adminPath } from "@/lib/routes";
 
 type Row = { label: string; value: number };
@@ -10,52 +12,53 @@ type Group = { id: string; title: string; rows: Row[]; link: { href: string; lab
 // The whole platform at a glance (admin_platform_counts): three compact lists of counts, each leading to the console page
 // that lists them. Sign-ins are the people who signed in within the period, whatever they did after.
 export function PlatformFigures({ lang, counts: c, partners }: { lang: string; counts: PlatformCounts; partners: boolean }) {
+  const t = adminDashboardMessages(lang).figures;
   const groups: Group[] = [
     {
       id: "people",
-      title: "People",
+      title: t.people,
       rows: [
-        { label: "Users in all", value: c.usersTotal },
-        { label: "Workers", value: c.workers },
-        { label: "Company users", value: c.companyUsers },
-        { label: "No account type chosen yet", value: c.usersWithoutKind },
-        { label: "Signed in, last 24 hours", value: c.signedIn24h },
-        { label: "Signed in, last 7 days", value: c.signedIn7d },
-        { label: "Signed in, last 30 days", value: c.signedIn30d },
-        { label: "New, last 7 days", value: c.newUsers7d },
-        { label: "New, last 30 days", value: c.newUsers30d },
+        { label: t.usersTotal, value: c.usersTotal },
+        { label: t.workers, value: c.workers },
+        { label: t.companyUsers, value: c.companyUsers },
+        { label: t.usersWithoutKind, value: c.usersWithoutKind },
+        { label: t.signedIn24h, value: c.signedIn24h },
+        { label: t.signedIn7d, value: c.signedIn7d },
+        { label: t.signedIn30d, value: c.signedIn30d },
+        { label: t.newUsers7d, value: c.newUsers7d },
+        { label: t.newUsers30d, value: c.newUsers30d },
       ],
-      link: { href: adminPath(lang, "users"), label: "Open users" },
+      link: { href: adminPath(lang, "users"), label: t.openUsers },
     },
     {
       id: "companies",
-      title: "Companies",
+      title: t.companies,
       rows: [
-        { label: "Employers", value: c.employers },
-        { label: "Recruitment companies", value: c.recruitmentCompanies },
-        { label: "Staffing companies", value: c.staffingCompanies },
-        { label: "Partners listed", value: c.partnersListed },
-        { label: "Partners waiting for review", value: c.partnersWaiting },
-        { label: "Partners still onboarding", value: c.partnersOnboarding },
-        { label: "Partners declined", value: c.partnersDeclined },
-        { label: "Paid or trial subscriptions", value: c.activeSubscriptions },
+        { label: t.employers, value: c.employers },
+        { label: t.recruitmentCompanies, value: c.recruitmentCompanies },
+        { label: t.staffingCompanies, value: c.staffingCompanies },
+        { label: t.partnersListed, value: c.partnersListed },
+        { label: t.partnersWaiting, value: c.partnersWaiting },
+        { label: t.partnersOnboarding, value: c.partnersOnboarding },
+        { label: t.partnersDeclined, value: c.partnersDeclined },
+        { label: t.activeSubscriptions, value: c.activeSubscriptions },
       ],
       link: partners
-        ? { href: adminPath(lang, "partners"), label: "Open partner reviews" }
-        : { href: adminPath(lang, "organizations"), label: "Open organisations" },
+        ? { href: adminPath(lang, "partners"), label: t.openPartnerReviews }
+        : { href: adminPath(lang, "organizations"), label: t.openOrganizations },
     },
     {
       id: "marketplace",
-      title: "Jobs and workforce",
+      title: t.jobs,
       rows: [
-        { label: "Open vacancies", value: c.openVacancies },
-        { label: "Applications in all", value: c.applicationsTotal },
-        { label: "Applications, last 30 days", value: c.applications30d },
-        { label: "Open workforce requirements", value: c.openRequirements },
-        { label: "Partner responses to requirements", value: c.partnerResponses },
-        { label: "Workers who can be found", value: c.searchableWorkers },
+        { label: t.openVacancies, value: c.openVacancies },
+        { label: t.applicationsTotal, value: c.applicationsTotal },
+        { label: t.applications30d, value: c.applications30d },
+        { label: t.openRequirements, value: c.openRequirements },
+        { label: t.partnerResponses, value: c.partnerResponses },
+        { label: t.searchableWorkers, value: c.searchableWorkers },
       ],
-      link: { href: adminPath(lang, "statistics"), label: "Open statistics" },
+      link: { href: adminPath(lang, "statistics"), label: t.openStatistics },
     },
   ];
 
@@ -70,7 +73,7 @@ export function PlatformFigures({ lang, counts: c, partners }: { lang: string; c
             {rows.map(({ label, value }) => (
               <div key={label} className="flex items-baseline justify-between gap-4 py-1.5">
                 <dt className="text-small text-muted-foreground">{label}</dt>
-                <dd className="text-body font-medium tabular-nums">{formatCount(value)}</dd>
+                <dd className="text-body font-medium tabular-nums">{formatCount(value, asLocale(lang))}</dd>
               </div>
             ))}
           </dl>

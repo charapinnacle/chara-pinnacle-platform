@@ -6,6 +6,8 @@ import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { withdrawContactRequest } from "@/lib/actions/contact-requests";
 import { withdrawConfirmText } from "@/lib/contact-requests/presentation";
+import { contactRequestFormsMessages } from "@/lib/i18n/messages/network/contact-requests-forms";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type WithdrawProps = {
   slug: string;
@@ -19,34 +21,37 @@ type WithdrawProps = {
 // told; the request still counts for the repeat period.
 export function WithdrawContactRequest({ slug, requestId, cardLabel, againFrom }: WithdrawProps) {
   const [confirming, setConfirming] = useState(false);
-  const { pending, run } = useActionCall("The request was not withdrawn");
+  const lang = useLang();
+  const text = contactRequestFormsMessages(lang);
+  const t = text.withdraw;
+  const { pending, run } = useActionCall(t.failure);
   return (
     <>
       <FormButton
         type="button"
         variant="secondary"
         className="w-auto"
-        aria-label={`Withdraw the contact request: ${cardLabel}`}
+        aria-label={t.buttonLabel(cardLabel)}
         onClick={() => setConfirming(true)}
       >
-        Withdraw request
+        {t.button}
       </FormButton>
-      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title="Withdraw the contact request?">
+      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title={t.title}>
         <div className="grid gap-4">
-          <p className="text-body leading-relaxed">{withdrawConfirmText(againFrom)}</p>
+          <p className="text-body leading-relaxed">{withdrawConfirmText(againFrom, lang)}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormButton type="button" variant="secondary" onClick={() => setConfirming(false)}>
-              Cancel
+              {text.cancel}
             </FormButton>
             <FormButton
               type="button"
               variant="destructive"
               busy={pending}
               onClick={() => {
-                if (!pending) run(() => withdrawContactRequest(slug, requestId), "Contact request withdrawn", () => setConfirming(false));
+                if (!pending) run(() => withdrawContactRequest(slug, requestId), t.withdrawn, () => setConfirming(false));
               }}
             >
-              Withdraw request
+              {t.button}
             </FormButton>
           </div>
         </div>

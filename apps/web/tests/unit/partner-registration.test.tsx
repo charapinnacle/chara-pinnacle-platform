@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PartnerDraftNotice } from "@/components/consent/partner-draft-notice";
-import { accountChoiceOptions, partnerTypeLabels } from "@/components/forms/account-kind-options";
+import { accountChoiceOptions } from "@/components/forms/account-kind-options";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
 import type { LegalDocumentSummary } from "@/lib/validation/consents";
 
 const document = (slug: string, version: number, title = slug): LegalDocumentSummary => ({
@@ -14,14 +15,14 @@ const document = (slug: string, version: number, title = slug): LegalDocumentSum
 
 describe("the account choices of sign-up (FR-J1 AC2)", () => {
   it("are worker and employer while the partner documents are not loaded (release 2a off)", () => {
-    expect(accountChoiceOptions({ worker: [], company: [] }).map(({ label }) => label)).toEqual([
+    expect(accountChoiceOptions({ worker: [], company: [] }, "en").map(({ label }) => label)).toEqual([
       "Worker",
       "Employer",
     ]);
   });
 
   it("add the recruitment and the staffing company, in that order, when their documents are loaded", () => {
-    const options = accountChoiceOptions({ worker: [], company: [], recruitment_company: [], staffing_company: [] });
+    const options = accountChoiceOptions({ worker: [], company: [], recruitment_company: [], staffing_company: [] }, "en");
     expect(options.map(({ value, label }) => `${value}:${label}`)).toEqual([
       "worker:Worker",
       "company:Employer",
@@ -32,7 +33,8 @@ describe("the account choices of sign-up (FR-J1 AC2)", () => {
   });
 
   it("label the fixed type in sentence case", () => {
-    expect(partnerTypeLabels).toEqual({ recruitment_company: "Recruitment company", staffing_company: "Staffing company" });
+    const { recruitment_company, staffing_company } = formsMessages("en").organizationTypes;
+    expect({ recruitment_company, staffing_company }).toEqual({ recruitment_company: "Recruitment company", staffing_company: "Staffing company" });
   });
 });
 

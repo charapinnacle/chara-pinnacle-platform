@@ -3,10 +3,10 @@ import { appealCursorParam, appealCursorSchema, appealFormSchema, appealListStat
 
 describe("appeal validation (FR-S1 AC12)", () => {
   it("takes grounds of 20 to 2,000 characters after trimming", () => {
-    expect(appealFormSchema.safeParse({ grounds: `  ${"g".repeat(20)}  ` }).data).toEqual({ grounds: "g".repeat(20) });
-    expect(appealFormSchema.safeParse({ grounds: `  ${"g".repeat(19)}  ` }).success).toBe(false);
-    expect(appealFormSchema.safeParse({ grounds: "g".repeat(2000) }).success).toBe(true);
-    expect(appealFormSchema.safeParse({ grounds: "g".repeat(2001) }).success).toBe(false);
+    expect(appealFormSchema("en").safeParse({ grounds: `  ${"g".repeat(20)}  ` }).data).toEqual({ grounds: "g".repeat(20) });
+    expect(appealFormSchema("en").safeParse({ grounds: `  ${"g".repeat(19)}  ` }).success).toBe(false);
+    expect(appealFormSchema("en").safeParse({ grounds: "g".repeat(2000) }).success).toBe(true);
+    expect(appealFormSchema("en").safeParse({ grounds: "g".repeat(2001) }).success).toBe(false);
   });
 
   it("reads an id of the address and nothing else", () => {

@@ -4,6 +4,8 @@ import { createClient, type PostgrestError } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import type { AgencyWorkRule } from "@/lib/compliance/agency-work";
 import { env } from "@/lib/env";
+import { defaultLocale, intlLocale, type Locale } from "@/lib/i18n/locale";
+import { industryMessages } from "@/lib/i18n/messages/common/industries";
 import { OTHER_INDUSTRY } from "@/lib/validation/organization";
 
 export type ReferenceItem = { code: string; name: string; synonyms?: string[] };
@@ -49,10 +51,33 @@ const cached = <Value>(key: string, read: () => Promise<Value>) =>
 export const INDUSTRIES_TAG = "reference:industries";
 export const OCCUPATIONS_TAG = "reference:occupations";
 
-export const getCountries = cached("countries", () => readNamed("countries"));
-export const getCurrencies = cached("currencies", () => readNamed("currencies"));
+const countries = cached("countries", () => readNamed("countries"));
+const currencies = cached("currencies", () => readNamed("currencies"));
+const languages = cached("languages", () => readNamed("languages"));
+
+// The lists keep their English names from the database; another language names each code with Intl.DisplayNames and
+// sorts by that language's alphabet. A code Intl does not know keeps its English name.
+function renamed(items: ReferenceItem[], type: "region" | "currency" | "language", lang: Locale): ReferenceItem[] {
+  if (lang === defaultLocale) return items;
+  const names = new Intl.DisplayNames(intlLocale(lang), { type, fallback: "none" });
+  return items
+    .map((item) => ({ ...item, name: names.of(item.code) ?? item.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, intlLocale(lang)));
+}
+
+export async function getCountries(lang: Locale): Promise<ReferenceItem[]> {
+  return renamed(await countries(), "region", lang);
+}
+
+export async function getCurrencies(lang: Locale): Promise<ReferenceItem[]> {
+  return renamed(await currencies(), "currency", lang);
+}
+
+export async function getLanguages(lang: Locale): Promise<ReferenceItem[]> {
+  return renamed(await languages(), "language", lang);
+}
 // With their search words; Other closes the list.
-export const getIndustries = cached("industries", async (): Promise<ReferenceItem[]> => {
+const industries = cached("industries", async (): Promise<ReferenceItem[]> => {
   const supabase = anonymousClient();
   const items = await readAll("industries", (from) =>
     supabase.from("industries").select("code, name, synonyms", { count: "exact" }).order("code").range(from, from + PAGE_SIZE - 1),
@@ -60,7 +85,16 @@ export const getIndustries = cached("industries", async (): Promise<ReferenceIte
   const other = (item: ReferenceItem) => Number(item.code === OTHER_INDUSTRY);
   return items.sort((a, b) => other(a) - other(b) || a.name.localeCompare(b.name, "en"));
 });
-export const getLanguages = cached("languages", () => readNamed("languages"));
+
+export async function getIndustries(lang: Locale): Promise<ReferenceItem[]> {
+  const items = await industries();
+  if (lang === defaultLocale) return items;
+  const names: Partial<Record<string, string>> = industryMessages(lang);
+  const other = (item: ReferenceItem) => Number(item.code === OTHER_INDUSTRY);
+  return items
+    .map((item) => ({ ...item, name: names[item.code] ?? item.name }))
+    .sort((a, b) => other(a) - other(b) || a.name.localeCompare(b.name, intlLocale(lang)));
+}
 
 export const getOccupations = cached("occupations", async (): Promise<OccupationItem[]> => {
   const supabase = anonymousClient();

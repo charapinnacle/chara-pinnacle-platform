@@ -7,13 +7,17 @@ import { FormButton } from "@/components/forms/form-button";
 import { InputField } from "@/components/forms/form-field";
 import { Notice } from "@/components/forms/notice";
 import { resendConfirmation } from "@/lib/actions/auth";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { useLang } from "@/lib/i18n/use-lang";
 import { resendSchema } from "@/lib/validation/sign-up";
 
 type ResendInput = { email: string };
 
 export function ResendForm() {
+  const lang = useLang();
+  const t = accountMessages(lang).verify;
   const { control, handleSubmit, setError, formState } = useForm<ResendInput>({
-    resolver: zodResolver(resendSchema),
+    resolver: zodResolver(resendSchema(lang)),
     defaultValues: { email: "" },
   });
 
@@ -26,7 +30,7 @@ export function ResendForm() {
         setError("root.server", { message: result.message });
       }
     } catch {
-      toastNetworkError("Could not send the link");
+      toastNetworkError(t.couldNotSend);
     }
   }
 
@@ -34,8 +38,7 @@ export function ResendForm() {
     <form method="post" noValidate className="grid gap-6" onSubmit={handleSubmit(onSubmit)}>
       {formState.isSubmitSuccessful ? (
         <Notice tone="info" role="status">
-          If an account with this email is waiting for confirmation, a new link
-          has been sent.
+          {t.resent}
         </Notice>
       ) : null}
       {formState.errors.root?.server ? (
@@ -46,12 +49,12 @@ export function ResendForm() {
       <InputField
         control={control}
         name="email"
-        label="Email address"
+        label={t.email}
         type="email"
         autoComplete="email"
       />
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Sending..." : "Send a new link"}
+        {formState.isSubmitting ? t.sending : t.sendNew}
       </FormButton>
     </form>
   );

@@ -5,7 +5,9 @@ import { FactList } from "@/components/public/fact-list";
 import { NumberedSteps } from "@/components/public/numbered-steps";
 import { SectionHeading } from "@/components/public/section-heading";
 import { StepList } from "@/components/public/step-list";
-import { workerSteps } from "@/lib/public/steps";
+import { howItWorksMessages } from "@/lib/i18n/messages/public/how-it-works";
+
+const { workerSteps } = howItWorksMessages("en");
 
 const html = renderToStaticMarkup;
 

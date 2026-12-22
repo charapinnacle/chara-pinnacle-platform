@@ -5,8 +5,11 @@ import { UserSearch } from "@/components/admin/user-search";
 import { PageHeader } from "@/components/layout/page-header";
 import { listUsers, type UserListCursor } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
+import { usersMessages } from "@/lib/i18n/messages/admin/users";
 
-export const metadata: Metadata = { title: "Users", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/users">): Promise<Metadata> {
+  return { title: usersMessages((await params).lang).title, robots: { index: false } };
+}
 
 const cursorSchema = z.string().transform((value, context): UserListCursor => {
   const [created, id] = value.split("~");
@@ -26,7 +29,7 @@ export default async function UsersPage({ params, searchParams }: PageProps<"/[l
   const page = await listUsers(cursor.success ? cursor.data : null);
   return (
     <div className="grid gap-page">
-      <PageHeader title="Users" />
+      <PageHeader title={usersMessages(lang).title} />
       <UserSearch lang={lang} browse={<UserList lang={lang} rows={page.rows} next={page.next} first={!cursor.success} />} />
     </div>
   );

@@ -6,6 +6,8 @@ import { Toast } from "radix-ui";
 import { cva } from "class-variance-authority";
 import type { ToastItem } from "@/components/feedback/toast-store";
 import { cardVariants } from "@/components/layout/card";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
 
 // The Toaster fetches this view on every page after hydration; the link component (and next/link with it) is fetched
@@ -34,9 +36,10 @@ export default function ToastView({
   items: ToastItem[];
   onDismiss: (id: number) => void;
 }) {
+  const t = siteMessages(useLang());
   return (
-    <Toast.Provider label="Notification" swipeDirection="down">
-      {items.map(({ id, title, description, link, variant }) => (
+    <Toast.Provider label={t.notification} swipeDirection="down">
+      {items.map(({ id, title, description, offline, link, variant }) => (
         <Toast.Root
           key={id}
           type={variant === "error" ? "foreground" : "background"}
@@ -48,9 +51,9 @@ export default function ToastView({
         >
           <div className="grid gap-1">
             <Toast.Title className="text-small font-medium">{title}</Toast.Title>
-            {description ? (
+            {description || offline ? (
               <Toast.Description className="text-small text-muted-foreground">
-                {description}
+                {description ?? t.checkConnection}
               </Toast.Description>
             ) : null}
             {link ? (
@@ -60,7 +63,7 @@ export default function ToastView({
             ) : null}
           </div>
           <Toast.Close
-            aria-label="Dismiss notification"
+            aria-label={t.dismissNotification}
             className="absolute end-1 top-1 rounded-md p-3.5 text-muted-foreground hover:text-foreground"
           >
             <X aria-hidden className="size-4" />

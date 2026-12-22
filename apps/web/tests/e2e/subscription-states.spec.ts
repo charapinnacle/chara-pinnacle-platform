@@ -33,7 +33,7 @@ test.describe("subscription states: what the organisation and its people see (FR
     expect(subscriptionRows(team)[0]).toMatchObject({ status: "past_due", past_due_since: expect.stringContaining(failedAt.slice(0, 19)) });
 
     const warning = (target: Page) => target.getByRole("alert").filter({ hasText: "Payment failed" });
-    const expected = `Payment failed on ${formatShortDate(failedAt)}. Update your payment method before ${formatShortDate(graceEnd)} to keep your plan.`;
+    const expected = `Payment failed on ${formatShortDate(failedAt, "en")}. Update your payment method before ${formatShortDate(graceEnd, "en")} to keep your plan.`;
 
     const hosted = await stubHostedPages(page);
     await signInAtAal2(page, team.owner, team.ownerSecret, billingPath(team.slug));

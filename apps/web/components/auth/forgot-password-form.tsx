@@ -7,18 +7,22 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { InputField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { requestPasswordReset } from "@/lib/actions/recovery";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { useLang } from "@/lib/i18n/use-lang";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "@/lib/validation/login";
 
 const ids = { email: "forgot-email" };
 
 export function ForgotPasswordForm({ defaultEmail }: { defaultEmail?: string }) {
+  const lang = useLang();
+  const t = accountMessages(lang).forgot;
   const form = useForm<ForgotPasswordInput>({
-    resolver: zodResolver(forgotPasswordSchema),
+    resolver: zodResolver(forgotPasswordSchema(lang)),
     defaultValues: { email: defaultEmail ?? "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "Could not send the link" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
 
   return (
     <form
@@ -32,12 +36,12 @@ export function ForgotPasswordForm({ defaultEmail }: { defaultEmail?: string }) 
         control={control}
         name="email"
         id={ids.email}
-        label="Email"
+        label={t.email}
         type="email"
         autoComplete="username"
       />
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Sending..." : "Send reset link"}
+        {formState.isSubmitting ? t.sending : t.submit}
       </FormButton>
     </form>
   );

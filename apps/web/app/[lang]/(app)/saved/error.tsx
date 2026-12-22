@@ -1,11 +1,14 @@
 "use client";
 
 import { LoadError } from "@/components/feedback/load-error";
+import { workerPageErrorMessages } from "@/lib/i18n/messages/worker/page-errors";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export default function SavedError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const lang = useLang();
   return (
     <div className="w-full max-w-3xl">
-      <LoadError title="Your saved vacancies could not be loaded" retry={retry} />
+      <LoadError title={workerPageErrorMessages(lang).saved} retry={retry} />
     </div>
   );
 }

@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { allowedTargets } from "@/lib/applications/stage-machine";
 import { employerSubmissionPath, submissionPipelinePath } from "@/lib/routes";
-import {
-  BULK_MOVE_SKIPPED,
-  employerSubmissionLabels,
-  pipelineSubmissionStages,
-  proposedByLabel,
-  submittedByLabel,
-} from "@/lib/submissions/presentation";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { submissionPipelineMessages } from "@/lib/i18n/messages/network/submission-pipeline";
+import { employerSubmissionLabels, pipelineSubmissionStages, submittedByLabel } from "@/lib/submissions/presentation";
 import { submissionTargets } from "@/lib/submissions/stage-machine";
 import { stageChangeFormSchema } from "@/lib/validation/applicant";
 import {
@@ -22,6 +18,7 @@ const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const requestLinkMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/applicant-review", () => ({ requestDocumentLink: requestLinkMock }));
@@ -94,26 +91,26 @@ describe("the stages of a submitted candidate (FR-O5 AC2)", () => {
     expect(pipelineSubmissionStages.map((stage) => employerSubmissionLabels[stage])).toEqual([
       "Submitted", "Viewed", "Shortlisted", "Interview", "Offer", "Hired", "Not selected", "Withdrawn",
     ]);
-    expect(submittedByLabel("S1")).toBe("Submitted by S1");
-    expect(proposedByLabel("S1", "Hamburg welders")).toBe("Proposed by S1 for Hamburg welders");
+    expect(submittedByLabel("S1", "en")).toBe("Submitted by S1");
+    expect(submissionLabels("en").proposedBy("S1", "Hamburg welders")).toBe("Proposed by S1 for Hamburg welders");
   });
 });
 
 describe("the forms of the pipeline (FR-O5 AC3, AC5)", () => {
   it("needs a decline reason of 10 to the database's maximum, trimmed", () => {
-    expect(submissionStageInputSchema.safeParse({ status: "rejected", note: " 123456789 " }).success).toBe(false);
-    expect(submissionStageInputSchema.safeParse({ status: "rejected", note: " 1234567890 " }).success).toBe(true);
-    expect(submissionStageInputSchema.safeParse({ status: "interview", note: "" }).success).toBe(true);
-    const form = stageChangeFormSchema(1000, 10);
+    expect(submissionStageInputSchema("en").safeParse({ status: "rejected", note: " 123456789 " }).success).toBe(false);
+    expect(submissionStageInputSchema("en").safeParse({ status: "rejected", note: " 1234567890 " }).success).toBe(true);
+    expect(submissionStageInputSchema("en").safeParse({ status: "interview", note: "" }).success).toBe(true);
+    const form = stageChangeFormSchema(1000, 10, "en");
     expect(form.safeParse({ status: "rejected", reason: "other", note: "too short" }).success).toBe(false);
     expect(form.safeParse({ status: "rejected", reason: "position_filled", note: "" }).success).toBe(true);
-    expect(stageChangeFormSchema(1000).safeParse({ status: "rejected", reason: "other", note: "short" }).success).toBe(true);
+    expect(stageChangeFormSchema(1000, 1, "en").safeParse({ status: "rejected", reason: "other", note: "short" }).success).toBe(true);
   });
 
   it("takes 1 to 100 candidates for a bulk change and a note of up to 5,000 characters", () => {
-    expect(submissionBulkInputSchema.safeParse({ submissionIds: [], status: "shortlisted", note: "" }).success).toBe(false);
-    expect(submissionBulkInputSchema.safeParse({ submissionIds: [SUBMISSION], status: "rejected", note: "" }).success).toBe(false);
-    expect(submissionBulkInputSchema.safeParse({ submissionIds: [SUBMISSION], status: "shortlisted", note: "" }).success).toBe(true);
+    expect(submissionBulkInputSchema("en").safeParse({ submissionIds: [], status: "shortlisted", note: "" }).success).toBe(false);
+    expect(submissionBulkInputSchema("en").safeParse({ submissionIds: [SUBMISSION], status: "rejected", note: "" }).success).toBe(false);
+    expect(submissionBulkInputSchema("en").safeParse({ submissionIds: [SUBMISSION], status: "shortlisted", note: "" }).success).toBe(true);
     expect(submissionNoteInputSchema.safeParse({ body: "x".repeat(5000) }).success).toBe(true);
     expect(submissionNoteInputSchema.safeParse({ body: "x".repeat(5001) }).success).toBe(false);
     expect(submissionNoteInputSchema.safeParse({ body: "   " }).success).toBe(false);
@@ -232,7 +229,8 @@ describe("the actions of the pipeline (FR-O5 AC3, AC5, AC6, AC8, AC11)", () => {
 
 describe("the confirmation of a bulk move (FR-O5)", () => {
   it("says plainly which candidates are skipped", () => {
-    expect(BULK_MOVE_SKIPPED).toBe("Candidates who withdrew, and candidates who cannot move to this stage from their current one, are skipped");
-    expect(BULK_MOVE_SKIPPED).not.toContain("moves their stage");
+    const skipped = submissionPipelineMessages("en").bulk.skipped;
+    expect(skipped).toContain("Candidates who withdrew, and candidates who cannot move to this stage from their current one, are skipped.");
+    expect(skipped).not.toContain("moves their stage");
   });
 });

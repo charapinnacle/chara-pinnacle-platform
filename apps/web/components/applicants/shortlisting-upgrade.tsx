@@ -1,23 +1,15 @@
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsMessages } from "@/lib/i18n/messages/company/applicants";
+import { rich } from "@/lib/i18n/rich";
 import type { MemberRole } from "@/lib/validation/team";
 
-const UPGRADE = "Upgrade to shortlist applicants";
-
-export function ShortlistingUpgrade({ role, billingHref }: { role: MemberRole; billingHref: string }) {
+export function ShortlistingUpgrade({ lang, role, billingHref }: { lang: Locale; role: MemberRole; billingHref: string }) {
+  const t = applicantsMessages(lang).shortlisting;
   return (
     <Notice tone="info" role="status">
-      {role === "member" ? (
-        <>
-          {UPGRADE}. Your plan does not include shortlisting, so applicants cannot be moved to Shortlisted. Contact an owner
-          or admin of your organisation to upgrade the plan.
-        </>
-      ) : (
-        <>
-          <TextLink href={billingHref}>{UPGRADE}</TextLink>. Your plan does not include shortlisting, so applicants cannot be
-          moved to Shortlisted.
-        </>
-      )}
+      {role === "member" ? t.member : rich(t.admin, { link: (chunk) => <TextLink href={billingHref}>{chunk}</TextLink> })}
     </Notice>
   );
 }

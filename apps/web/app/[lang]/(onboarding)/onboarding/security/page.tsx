@@ -6,15 +6,20 @@ import { OnboardingSteps } from "@/components/onboarding/onboarding-steps";
 import { hasVerifiedTotpFactor } from "@/lib/dal/mfa";
 import { getMyOrganization } from "@/lib/dal/organizations";
 import { requireUser } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { onboardingStartMessages } from "@/lib/i18n/messages/onboarding/start";
 import { homePath, onboardingPath } from "@/lib/routes";
-import { BRAND_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Secure your account", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/onboarding/security">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: onboardingStartMessages(lang).security.title, robots: { index: false } };
+}
 
 // The owner's two-step set-up as a step of onboarding, after the company and before the welcome screen. The same set-up
 // stays on /mfa for every other case (an administrator, a backup device, an owner who skipped this page).
 export default async function OnboardingSecurityPage({ params }: PageProps<"/[lang]/onboarding/security">) {
-  const { lang } = await params;
+  const lang = asLocale((await params).lang);
+  const t = onboardingStartMessages(lang).security;
   const user = await requireUser(lang);
   if (user.accountKind !== "company") redirect(homePath(lang, user.accountKind));
   const [organization, twoStepDone] = await Promise.all([getMyOrganization(user.id), hasVerifiedTotpFactor(lang)]);
@@ -24,10 +29,11 @@ export default async function OnboardingSecurityPage({ params }: PageProps<"/[la
 
   return (
     <OnboardingPanel
-      steps={<OnboardingSteps kind="company" current={1} />}
-      title="Secure your account"
+      lang={lang}
+      steps={<OnboardingSteps lang={lang} kind="company" current={1} />}
+      title={t.title}
       wide
-      description={`As the owner you can see applicants' documents and your company's billing, so ${BRAND_NAME} asks for a code from an authenticator app before you open them. It takes about a minute.`}
+      description={t.description}
     >
       <EnrolmentStartForm first next={onboardingPath(lang, "welcome")} />
     </OnboardingPanel>

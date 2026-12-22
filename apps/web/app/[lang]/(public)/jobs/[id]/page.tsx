@@ -8,11 +8,13 @@ import { ShareLinks } from "@/components/public/share-links";
 import { getApplicationStates, type ApplicationState } from "@/lib/dal/applications";
 import { getPublicJob } from "@/lib/dal/hiring";
 import { getApplyHiringRule } from "@/lib/dal/hiring-rules";
+import { getCountries } from "@/lib/dal/reference";
 import { getSavedJobIds } from "@/lib/dal/saved-jobs";
 import { getCurrentUser } from "@/lib/dal/session";
-import { countryInSentence } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobSearchMessages } from "@/lib/i18n/messages/public/jobs-search";
 import { jobPostingJsonLd } from "@/lib/jobs/job-posting";
-import { jobSearchPagePath, jobSearchPageSlug } from "@/lib/jobs/search-pages";
+import { jobSearchPageHeading, jobSearchPagePath, jobSearchPageSlug } from "@/lib/jobs/search-pages";
 import { logVacancy } from "@/lib/jobs/vacancy-log";
 import { companyPagePath, reportPath } from "@/lib/routes";
 import { absoluteUrl, vacancyMetadata } from "@/lib/seo/metadata";
@@ -35,8 +37,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/jobs/[id]"
 // visible, an id that does not exist and an id that is not a uuid all end in the same notFound(), and a failed read
 // throws instead: the error page, never "no longer available".
 export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/[id]">) {
-  const { id, lang } = await params;
-  const [job, user] = await Promise.all([loadJob(id), getCurrentUser()]);
+  const { id, lang: page } = await params;
+  const lang = asLocale(page);
+  const t = jobSearchMessages(lang).vacancy;
+  const [job, user, countries] = await Promise.all([loadJob(id), getCurrentUser(), getCountries(lang)]);
   const viewer = viewerOf(user);
   if (!job) {
     logVacancy({ event: "vacancy_view", outcome: "unavailable", viewer });
@@ -51,10 +55,12 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
   // vacancy is open, so both exist.
   const placeSlug = jobSearchPageSlug({ city: job.city, country: job.country });
   const occupationSlug = jobSearchPageSlug({ occupation: job.occupation, country: job.country });
+  const country = { code: job.countryCode, name: countries.find(({ code }) => code === job.countryCode)?.name ?? job.country };
   return (
     <PageContainer layout="page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jobPostingJsonLd(job) }} />
       <VacancyView
+        lang={lang}
         job={job}
         employer={job.employer}
         employerHref={job.employerCompanySlug ? companyPagePath(lang, job.employerCompanySlug) : null}
@@ -73,24 +79,24 @@ export default async function PublicJobPage({ params }: PageProps<"/[lang]/jobs/
           </div>
         }
       />
-      <nav aria-label="More vacancies" className="mt-10 flex flex-wrap gap-x-6 border-t pt-4 empty:hidden">
+      <nav aria-label={t.moreVacancies} className="mt-10 flex flex-wrap gap-x-6 border-t pt-4 empty:hidden">
         {placeSlug ? (
           <TextLink standalone href={jobSearchPagePath(lang, placeSlug)}>
-            Jobs in {job.city}, {job.country}
+            {jobSearchPageHeading({ city: job.city, country }, lang)}
           </TextLink>
         ) : null}
         {occupationSlug ? (
           <TextLink standalone href={jobSearchPagePath(lang, occupationSlug)}>
-            {job.occupation} jobs in {countryInSentence(job.countryCode, job.country)}
+            {jobSearchPageHeading({ occupation: job.occupation, country }, lang)}
           </TextLink>
         ) : null}
       </nav>
-      <nav aria-label="Report" className="flex flex-wrap gap-x-6">
+      <nav aria-label={t.report} className="flex flex-wrap gap-x-6">
         <TextLink standalone rel="nofollow" href={reportPath(lang, "job", job.id)}>
-          Report this vacancy
+          {t.reportVacancy}
         </TextLink>
         <TextLink standalone rel="nofollow" href={reportPath(lang, "company", job.id)}>
-          Report this company
+          {t.reportCompany}
         </TextLink>
       </nav>
     </PageContainer>
