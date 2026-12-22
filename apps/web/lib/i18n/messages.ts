@@ -1,4 +1,3 @@
-import { use } from "react";
 import { asLocale, intlLocale, locales, type Locale } from "./locale";
 
 // A translation has the shape of the English text: the same keys, and a function wherever English has one, with the same
@@ -28,7 +27,11 @@ export function defineMessages<T>(en: T, languages: { readonly [L in Other]: Tra
   for (const lang of locales) if (lang !== "en" && languages[lang]) catalog[lang] = languages[lang];
   const pending = new Map<Other, Promise<unknown>>();
   const load = (lang: Other) => {
-    if (!pending.has(lang)) pending.set(lang, loaders[lang]().then((module) => (catalog[lang] = module.default)));
+    if (!pending.has(lang)) {
+      // A file that cannot be fetched leaves its part of the page in English, rather than without a page.
+      const file = loaders[lang]().then((module) => module.default, () => en as Translation<T>);
+      pending.set(lang, file.then((texts) => (catalog[lang] = texts)));
+    }
     return pending.get(lang)!;
   };
   const page = typeof document === "undefined" ? "en" : asLocale(document.documentElement.lang);
@@ -37,9 +40,14 @@ export function defineMessages<T>(en: T, languages: { readonly [L in Other]: Tra
     (lang: string) => {
       const key = asLocale(lang);
       if (key === "en") return en as Translation<T>;
-      // ponytail: until its file has arrived a language suspends the render that asks for it; called outside a render
-      // (an event handler) before then, use throws. The page's language is fetched when the module loads, so it is there.
-      return catalog[key] ?? (use(load(key)), catalog[key]!);
+      const texts = catalog[key];
+      // Until its file has arrived a language suspends the render that asks for it. The promise is thrown, not read with
+      // use(): React replays a component that use() suspended, and fails (error 467) when the replay, which finds the
+      // texts there, does not call use() again.
+      // ponytail: called outside a render (an event handler) before then, it throws the promise there. The page's
+      // language is fetched when the module loads, so it is there.
+      if (!texts) throw load(key);
+      return texts;
     },
     { catalog },
   );
