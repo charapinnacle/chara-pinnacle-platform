@@ -11,6 +11,7 @@ import { execute } from "./support/db";
 import { waitForHydration } from "./support/hydration";
 import { createCommittedUser } from "./support/login";
 import { overflow } from "./support/login-page";
+import { signInBrowser } from "./support/session";
 import { expect, test } from "./support/test";
 
 // The pages in Lithuanian, Arabic, Polish, Czech and German. release_languages is switched on for the whole database, so
@@ -130,6 +131,30 @@ test("the language switcher opens the same page in the language chosen, which th
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.goto("/");
   await expect(page).toHaveURL("/ar");
+});
+
+test("on a phone the languages are in the menu, which stays open while one is chosen, on the public and the signed-in pages", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const chooseArabic = async () => {
+    const button = page.getByRole("button", { name: "Menu", exact: true });
+    await waitForHydration(button);
+    await button.click();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    await menu.getByRole("button", { name: `${siteMessages("en").language}: ${localeNames.en}` }).click();
+    await expect(menu.getByRole("link", { name: localeNames.ar, exact: true })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await menu.getByRole("link", { name: localeNames.ar, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  };
+  await page.goto("/en/jobs");
+  await chooseArabic();
+  await expect(page).toHaveURL("/ar/jobs");
+
+  await signInBrowser(page.context(), await createCommittedUser("worker"));
+  await page.goto("/en/saved");
+  await chooseArabic();
+  await expect(page).toHaveURL("/ar/saved");
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
 test.describe("the file of the language", () => {
