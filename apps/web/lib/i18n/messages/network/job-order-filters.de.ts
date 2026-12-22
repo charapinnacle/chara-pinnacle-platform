@@ -1,0 +1,40 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./job-order-filters";
+
+export default {
+  errors: {
+    workers: (max: number) => `Geben Sie eine Anzahl von Arbeitskräften zwischen 1 und ${formatCount(max, "de")} ein.`,
+    date: "Geben Sie ein Datum im Format YYYY-MM-DD ein.",
+    workersOrder: "Die Mindestzahl an Arbeitskräften darf nicht höher sein als die Höchstzahl.",
+    startOrder: "Das früheste Startdatum darf nicht nach dem spätesten Startdatum liegen.",
+    cursor: "Der Seitenlink ist ungültig, daher wird die erste Seite angezeigt.",
+    destination: "Wählen Sie ein Zielland aus der Liste.",
+    source: "Wählen Sie ein Herkunftsland aus der Liste.",
+    occupation: "Wählen Sie einen Beruf aus der Liste.",
+    industry: "Wählen Sie eine Branche aus der Liste.",
+    recruitment: "Wählen Sie lokale oder internationale Rekrutierung.",
+  },
+  filterJobOrders: "Personalaufträge filtern",
+  destinationCountry: "Zielland",
+  anyDestination: "Beliebiges Ziel",
+  noMatchingCountry: "Kein passendes Land",
+  occupation: "Beruf",
+  anyOccupation: "Beliebiger Beruf",
+  noMatchingOccupation: "Kein passender Beruf",
+  sourceCountry: "Herkunftsland",
+  anySourceCountry: "Beliebiges Herkunftsland",
+  filtering: "Wird gefiltert...",
+  showJobOrders: "Personalaufträge anzeigen",
+  moreFilters: "Weitere Filter",
+  industry: "Branche",
+  anyIndustry: "Beliebige Branche",
+  recruitmentType: "Rekrutierungsart",
+  localAndInternational: "Lokal und international",
+  local: "Lokal",
+  international: "International",
+  workersAtLeast: "Arbeitskräfte, mindestens",
+  workersAtMost: "Arbeitskräfte, höchstens",
+  startsOnOrAfter: "Beginn frühestens",
+  startsOnOrBefore: "Beginn spätestens",
+} satisfies Translation<typeof en>;

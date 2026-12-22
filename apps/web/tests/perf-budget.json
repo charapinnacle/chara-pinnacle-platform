@@ -1,10 +1,10 @@
 {
   "routes": [
-    { "route": "/[lang]", "as": "visitor", "firstLoadJsBytes": 620000, "transferredJsBytes": 322000, "serverMs": 500, "loadMs": 2500 },
-    { "route": "/[lang]/jobs", "as": "visitor", "firstLoadJsBytes": 850000, "transferredJsBytes": 333000, "serverMs": 500, "loadMs": 2500 },
-    { "route": "/[lang]/jobs/[id]", "as": "visitor", "firstLoadJsBytes": 620000, "transferredJsBytes": 322000, "serverMs": 500, "loadMs": 2500 },
-    { "route": "/[lang]/signup", "as": "visitor", "firstLoadJsBytes": 850000, "transferredJsBytes": 296000, "serverMs": 500, "loadMs": 2500 },
-    { "route": "/[lang]/dashboard/[kind]", "as": "candidate", "firstLoadJsBytes": 750000, "transferredJsBytes": 271000, "serverMs": 500, "loadMs": 2500 },
-    { "route": "/[lang]/org/[slug]/applicants", "as": "member", "firstLoadJsBytes": 705000, "transferredJsBytes": 323000, "serverMs": 500, "loadMs": 2500 }
+    { "route": "/[lang]", "as": "visitor", "firstLoadJsBytes": 600000, "transferredJsBytes": 280000, "serverMs": 500, "loadMs": 2500 },
+    { "route": "/[lang]/jobs", "as": "visitor", "firstLoadJsBytes": 810000, "transferredJsBytes": 300000, "serverMs": 500, "loadMs": 2500 },
+    { "route": "/[lang]/jobs/[id]", "as": "visitor", "firstLoadJsBytes": 620000, "transferredJsBytes": 280000, "serverMs": 500, "loadMs": 2500 },
+    { "route": "/[lang]/signup", "as": "visitor", "firstLoadJsBytes": 800000, "transferredJsBytes": 260000, "serverMs": 500, "loadMs": 2500 },
+    { "route": "/[lang]/dashboard/[kind]", "as": "candidate", "firstLoadJsBytes": 670000, "transferredJsBytes": 235000, "serverMs": 500, "loadMs": 2500 },
+    { "route": "/[lang]/org/[slug]/applicants", "as": "member", "firstLoadJsBytes": 650000, "transferredJsBytes": 285000, "serverMs": 500, "loadMs": 2500 }
   ]
 }

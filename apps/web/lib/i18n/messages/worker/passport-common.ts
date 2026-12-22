@@ -1,72 +1,28 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/worker/passport-common.lt";
+import ar from "#translations/worker/passport-common.ar";
+import pl from "#translations/worker/passport-common.pl";
+import cs from "#translations/worker/passport-common.cs";
+import de from "#translations/worker/passport-common.de";
 
 // The controls every section of the passport shares: the country placeholder, the busy label, and editing and removing an
 // entry.
-export const passportCommonMessages = defineMessages({
-  en: {
-    chooseCountry: "Choose a country",
-    saving: "Saving...",
-    cancel: "Cancel",
-    edit: "Edit",
-    remove: "Remove",
-    removeQuestion: (name: string) => `Remove ${name}?`,
-    removedFromPassport: "It is removed from your passport. You can add it again later.",
-    couldNotRemove: "Could not remove it",
-    optional: "Optional.",
-  },
-  lt: {
-    chooseCountry: "Pasirinkite šalį",
-    saving: "Išsaugoma...",
-    cancel: "Atšaukti",
-    edit: "Redaguoti",
-    remove: "Pašalinti",
-    removeQuestion: (name: string) => `Pašalinti „${name}“?`,
-    removedFromPassport: "Įrašas bus pašalintas iš jūsų CHARA Passport. Vėliau galėsite jį pridėti iš naujo.",
-    couldNotRemove: "Nepavyko pašalinti",
-    optional: "Neprivaloma.",
-  },
-  ar: {
-    chooseCountry: "اختر بلدًا",
-    saving: "جارٍ الحفظ...",
-    cancel: "إلغاء",
-    edit: "تعديل",
-    remove: "إزالة",
-    removeQuestion: (name: string) => `هل تريد إزالة «${name}»؟`,
-    removedFromPassport: "ستتم إزالته من CHARA Passport الخاص بك. يمكنك إضافته مرة أخرى لاحقًا.",
-    couldNotRemove: "تعذّرت الإزالة",
-    optional: "اختياري.",
-  },
-  pl: {
-    chooseCountry: "Wybierz kraj",
-    saving: "Zapisywanie...",
-    cancel: "Anuluj",
-    edit: "Edytuj",
-    remove: "Usuń",
-    removeQuestion: (name: string) => `Usunąć „${name}”?`,
-    removedFromPassport: "Wpis zostanie usunięty z twojego CHARA Passport. Możesz go później dodać ponownie.",
-    couldNotRemove: "Nie udało się usunąć",
-    optional: "Opcjonalnie.",
-  },
-  cs: {
-    chooseCountry: "Vyberte zemi",
-    saving: "Ukládání...",
-    cancel: "Zrušit",
-    edit: "Upravit",
-    remove: "Odebrat",
-    removeQuestion: (name: string) => `Odebrat „${name}“?`,
-    removedFromPassport: "Položka bude odebrána z vašeho CHARA Passport. Později ji můžete přidat znovu.",
-    couldNotRemove: "Nepodařilo se odebrat",
-    optional: "Nepovinné.",
-  },
-  de: {
-    chooseCountry: "Land auswählen",
-    saving: "Wird gespeichert...",
-    cancel: "Abbrechen",
-    edit: "Bearbeiten",
-    remove: "Entfernen",
-    removeQuestion: (name: string) => `„${name}“ entfernen?`,
-    removedFromPassport: "Der Eintrag wird aus Ihrem CHARA Passport entfernt. Sie können ihn später wieder hinzufügen.",
-    couldNotRemove: "Konnte nicht entfernt werden",
-    optional: "Optional.",
-  },
+export const en = {
+  chooseCountry: "Choose a country",
+  saving: "Saving...",
+  cancel: "Cancel",
+  edit: "Edit",
+  remove: "Remove",
+  removeQuestion: (name: string) => `Remove ${name}?`,
+  removedFromPassport: "It is removed from your passport. You can add it again later.",
+  couldNotRemove: "Could not remove it",
+  optional: "Optional.",
+};
+
+export const passportCommonMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./passport-common.lt"),
+  ar: () => import("./passport-common.ar"),
+  pl: () => import("./passport-common.pl"),
+  cs: () => import("./passport-common.cs"),
+  de: () => import("./passport-common.de"),
 });

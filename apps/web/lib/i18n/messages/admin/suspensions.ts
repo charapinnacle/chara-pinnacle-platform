@@ -1,199 +1,48 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/admin/suspensions.lt";
+import ar from "#translations/admin/suspensions.ar";
+import pl from "#translations/admin/suspensions.pl";
+import cs from "#translations/admin/suspensions.cs";
+import de from "#translations/admin/suspensions.de";
 
 // Suspending and reinstating an account or an organisation: the form, its refusals and the record of decisions.
-export const suspensionsMessages = defineMessages({
-  en: {
-    title: "Suspensions and reinstatements",
-    intro: "Open a user or an organisation from the search to suspend or reinstate it. This is the record, newest first.",
-    buttons: {
-      user: { suspend: "Suspend user", reinstate: "Reinstate user" },
-      organization: { suspend: "Suspend organisation", reinstate: "Reinstate organisation" },
-    },
-    done: {
-      user: { suspended: "The account is suspended", reinstated: "The account is reinstated" },
-      organization: { suspended: "The organisation is suspended", reinstated: "The organisation is reinstated" },
-    },
-    notSaved: "The change was not saved",
-    statement: "Statement of reasons",
-    suspendHint: "Required, 10 to 2000 characters. The person is told the reasons by email.",
-    reinstateHint: "Required, 10 to 2000 characters. The reasons are sent by email.",
-    empty: "No suspensions or reinstatements yet",
-    caption: "Suspensions and reinstatements, newest first",
-    columns: ["Time", "Action", "Target", "Reasons"],
-    actions: {
-      account_suspended: "Account suspended",
-      account_reinstated: "Account reinstated",
-      organization_suspended: "Organisation suspended",
-      organization_reinstated: "Organisation reinstated",
-    },
-    older: "Show older entries",
-    already: {
-      user: { suspended: "This account is already suspended", active: "This account is already active" },
-      organization: { suspended: "This organisation is already suspended", active: "This organisation is already active" },
-    },
-    reasonLength: "Give a reason of 10 to 2000 characters.",
-    staffAccount: "This account holds a platform role. A Platform Administrator revokes the role first.",
+export const en = {
+  title: "Suspensions and reinstatements",
+  intro: "Open a user or an organisation from the search to suspend or reinstate it. This is the record, newest first.",
+  buttons: {
+    user: { suspend: "Suspend user", reinstate: "Reinstate user" },
+    organization: { suspend: "Suspend organisation", reinstate: "Reinstate organisation" },
   },
-  lt: {
-    title: "Sustabdymai ir atkūrimai",
-    intro:
-      "Naudotojas ar organizacija sustabdomi arba atkuriami jų puslapyje, kurį atidarote iš paieškos. Čia pateikiamas įrašų sąrašas, naujausi pirmi.",
-    buttons: {
-      user: { suspend: "Sustabdyti naudotoją", reinstate: "Atkurti naudotoją" },
-      organization: { suspend: "Sustabdyti organizaciją", reinstate: "Atkurti organizaciją" },
-    },
-    done: {
-      user: { suspended: "Paskyra sustabdyta", reinstated: "Paskyra atkurta" },
-      organization: { suspended: "Organizacija sustabdyta", reinstated: "Organizacija atkurta" },
-    },
-    notSaved: "Pakeitimas neišsaugotas",
-    statement: "Motyvų pareiškimas",
-    suspendHint: "Privaloma, nuo 10 iki 2000 simbolių. Asmeniui priežastys pranešamos el. paštu.",
-    reinstateHint: "Privaloma, nuo 10 iki 2000 simbolių. Priežastys išsiunčiamos el. paštu.",
-    empty: "Sustabdymų ar atkūrimų dar nėra",
-    caption: "Sustabdymai ir atkūrimai, naujausi pirmi",
-    columns: ["Laikas", "Veiksmas", "Objektas", "Priežastys"],
-    actions: {
-      account_suspended: "Paskyra sustabdyta",
-      account_reinstated: "Paskyra atkurta",
-      organization_suspended: "Organizacija sustabdyta",
-      organization_reinstated: "Organizacija atkurta",
-    },
-    older: "Rodyti senesnius įrašus",
-    already: {
-      user: { suspended: "Ši paskyra jau sustabdyta", active: "Ši paskyra jau aktyvi" },
-      organization: { suspended: "Ši organizacija jau sustabdyta", active: "Ši organizacija jau aktyvi" },
-    },
-    reasonLength: "Nurodykite priežastį nuo 10 iki 2000 simbolių.",
-    staffAccount: "Ši paskyra turi platformos vaidmenį. Pirmiausia platformos administratorius turi atšaukti vaidmenį.",
+  done: {
+    user: { suspended: "The account is suspended", reinstated: "The account is reinstated" },
+    organization: { suspended: "The organisation is suspended", reinstated: "The organisation is reinstated" },
   },
-  ar: {
-    title: "التعليق وإعادة التفعيل",
-    intro: "افتح مستخدمًا أو مؤسسة من البحث لتعليقه أو إعادة تفعيله. هذا هو السجل، الأحدث أولًا.",
-    buttons: {
-      user: { suspend: "تعليق المستخدم", reinstate: "إعادة تفعيل المستخدم" },
-      organization: { suspend: "تعليق المؤسسة", reinstate: "إعادة تفعيل المؤسسة" },
-    },
-    done: {
-      user: { suspended: "عُلّق الحساب", reinstated: "أُعيد تفعيل الحساب" },
-      organization: { suspended: "عُلّقت المؤسسة", reinstated: "أُعيد تفعيل المؤسسة" },
-    },
-    notSaved: "لم يُحفظ التغيير",
-    statement: "بيان الأسباب",
-    suspendHint: "مطلوب، من 10 إلى 2000 حرف. يُبلَّغ الشخص بالأسباب عبر البريد الإلكتروني.",
-    reinstateHint: "مطلوب، من 10 إلى 2000 حرف. تُرسَل الأسباب عبر البريد الإلكتروني.",
-    empty: "لا توجد حالات تعليق أو إعادة تفعيل بعد",
-    caption: "حالات التعليق وإعادة التفعيل، الأحدث أولًا",
-    columns: ["الوقت", "الإجراء", "الهدف", "الأسباب"],
-    actions: {
-      account_suspended: "عُلّق الحساب",
-      account_reinstated: "أُعيد تفعيل الحساب",
-      organization_suspended: "عُلّقت المؤسسة",
-      organization_reinstated: "أُعيد تفعيل المؤسسة",
-    },
-    older: "عرض الإدخالات الأقدم",
-    already: {
-      user: { suspended: "هذا الحساب معلّق بالفعل", active: "هذا الحساب نشط بالفعل" },
-      organization: { suspended: "هذه المؤسسة معلّقة بالفعل", active: "هذه المؤسسة نشطة بالفعل" },
-    },
-    reasonLength: "اكتب سببًا من 10 إلى 2000 حرف.",
-    staffAccount: "يحمل هذا الحساب دورًا في المنصة. يجب أن يلغي مسؤول المنصة الدور أولًا.",
+  notSaved: "The change was not saved",
+  statement: "Statement of reasons",
+  suspendHint: "Required, 10 to 2000 characters. The person is told the reasons by email.",
+  reinstateHint: "Required, 10 to 2000 characters. The reasons are sent by email.",
+  empty: "No suspensions or reinstatements yet",
+  caption: "Suspensions and reinstatements, newest first",
+  columns: ["Time", "Action", "Target", "Reasons"],
+  actions: {
+    account_suspended: "Account suspended",
+    account_reinstated: "Account reinstated",
+    organization_suspended: "Organisation suspended",
+    organization_reinstated: "Organisation reinstated",
   },
-  pl: {
-    title: "Zawieszenia i przywrócenia",
-    intro: "Aby zawiesić lub przywrócić użytkownika albo organizację, otwórz ich stronę z wyszukiwania. To jest rejestr, od najnowszych.",
-    buttons: {
-      user: { suspend: "Zawieś użytkownika", reinstate: "Przywróć użytkownika" },
-      organization: { suspend: "Zawieś organizację", reinstate: "Przywróć organizację" },
-    },
-    done: {
-      user: { suspended: "Konto zostało zawieszone", reinstated: "Konto zostało przywrócone" },
-      organization: { suspended: "Organizacja została zawieszona", reinstated: "Organizacja została przywrócona" },
-    },
-    notSaved: "Zmiana nie została zapisana",
-    statement: "Uzasadnienie",
-    suspendHint: "Wymagane, od 10 do 2000 znaków. Ta osoba otrzyma powody e-mailem.",
-    reinstateHint: "Wymagane, od 10 do 2000 znaków. Powody zostaną wysłane e-mailem.",
-    empty: "Nie ma jeszcze zawieszeń ani przywróceń",
-    caption: "Zawieszenia i przywrócenia, od najnowszych",
-    columns: ["Czas", "Działanie", "Cel", "Powody"],
-    actions: {
-      account_suspended: "Konto zawieszone",
-      account_reinstated: "Konto przywrócone",
-      organization_suspended: "Organizacja zawieszona",
-      organization_reinstated: "Organizacja przywrócona",
-    },
-    older: "Pokaż starsze wpisy",
-    already: {
-      user: { suspended: "To konto jest już zawieszone", active: "To konto jest już aktywne" },
-      organization: { suspended: "Ta organizacja jest już zawieszona", active: "Ta organizacja jest już aktywna" },
-    },
-    reasonLength: "Podaj powód o długości od 10 do 2000 znaków.",
-    staffAccount: "To konto ma rolę na platformie. Najpierw administrator platformy musi odebrać tę rolę.",
+  older: "Show older entries",
+  already: {
+    user: { suspended: "This account is already suspended", active: "This account is already active" },
+    organization: { suspended: "This organisation is already suspended", active: "This organisation is already active" },
   },
-  cs: {
-    title: "Pozastavení a obnovení",
-    intro: "Chcete-li uživatele nebo organizaci pozastavit či obnovit, otevřete je z vyhledávání. Toto je záznam, od nejnovějších.",
-    buttons: {
-      user: { suspend: "Pozastavit uživatele", reinstate: "Obnovit uživatele" },
-      organization: { suspend: "Pozastavit organizaci", reinstate: "Obnovit organizaci" },
-    },
-    done: {
-      user: { suspended: "Účet je pozastaven", reinstated: "Účet je obnoven" },
-      organization: { suspended: "Organizace je pozastavena", reinstated: "Organizace je obnovena" },
-    },
-    notSaved: "Změna nebyla uložena",
-    statement: "Odůvodnění",
-    suspendHint: "Povinné, 10 až 2000 znaků. Osoba se důvody dozví e-mailem.",
-    reinstateHint: "Povinné, 10 až 2000 znaků. Důvody se odešlou e-mailem.",
-    empty: "Zatím žádná pozastavení ani obnovení",
-    caption: "Pozastavení a obnovení, od nejnovějších",
-    columns: ["Čas", "Akce", "Cíl", "Důvody"],
-    actions: {
-      account_suspended: "Účet pozastaven",
-      account_reinstated: "Účet obnoven",
-      organization_suspended: "Organizace pozastavena",
-      organization_reinstated: "Organizace obnovena",
-    },
-    older: "Zobrazit starší záznamy",
-    already: {
-      user: { suspended: "Tento účet je již pozastaven", active: "Tento účet je již aktivní" },
-      organization: { suspended: "Tato organizace je již pozastavena", active: "Tato organizace je již aktivní" },
-    },
-    reasonLength: "Uveďte důvod o délce 10 až 2000 znaků.",
-    staffAccount: "Tento účet má roli na platformě. Správce platformy musí roli nejprve odebrat.",
-  },
-  de: {
-    title: "Sperrungen und Wiederherstellungen",
-    intro:
-      "Öffnen Sie einen Nutzer oder eine Organisation über die Suche, um sie zu sperren oder wiederherzustellen. Dies ist das Protokoll, neueste zuerst.",
-    buttons: {
-      user: { suspend: "Nutzer sperren", reinstate: "Nutzer wiederherstellen" },
-      organization: { suspend: "Organisation sperren", reinstate: "Organisation wiederherstellen" },
-    },
-    done: {
-      user: { suspended: "Das Konto ist gesperrt", reinstated: "Das Konto ist wiederhergestellt" },
-      organization: { suspended: "Die Organisation ist gesperrt", reinstated: "Die Organisation ist wiederhergestellt" },
-    },
-    notSaved: "Die Änderung wurde nicht gespeichert",
-    statement: "Begründung",
-    suspendHint: "Pflichtfeld, 10 bis 2000 Zeichen. Die Person erhält die Gründe per E-Mail.",
-    reinstateHint: "Pflichtfeld, 10 bis 2000 Zeichen. Die Gründe werden per E-Mail versendet.",
-    empty: "Noch keine Sperrungen oder Wiederherstellungen",
-    caption: "Sperrungen und Wiederherstellungen, neueste zuerst",
-    columns: ["Zeit", "Aktion", "Ziel", "Gründe"],
-    actions: {
-      account_suspended: "Konto gesperrt",
-      account_reinstated: "Konto wiederhergestellt",
-      organization_suspended: "Organisation gesperrt",
-      organization_reinstated: "Organisation wiederhergestellt",
-    },
-    older: "Ältere Einträge anzeigen",
-    already: {
-      user: { suspended: "Dieses Konto ist bereits gesperrt", active: "Dieses Konto ist bereits aktiv" },
-      organization: { suspended: "Diese Organisation ist bereits gesperrt", active: "Diese Organisation ist bereits aktiv" },
-    },
-    reasonLength: "Geben Sie einen Grund mit 10 bis 2000 Zeichen an.",
-    staffAccount: "Dieses Konto hat eine Plattformrolle. Ein Plattform-Administrator muss die Rolle zuerst entziehen.",
-  },
+  reasonLength: "Give a reason of 10 to 2000 characters.",
+  staffAccount: "This account holds a platform role. A Platform Administrator revokes the role first.",
+};
+
+export const suspensionsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./suspensions.lt"),
+  ar: () => import("./suspensions.ar"),
+  pl: () => import("./suspensions.pl"),
+  cs: () => import("./suspensions.cs"),
+  de: () => import("./suspensions.de"),
 });

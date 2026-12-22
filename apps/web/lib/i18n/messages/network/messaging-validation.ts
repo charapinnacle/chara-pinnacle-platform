@@ -1,39 +1,22 @@
 import { formatCount } from "@/lib/i18n/format";
-import { defineMessages, plural } from "@/lib/i18n/messages";
+import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-validation.lt";
+import ar from "#translations/network/messaging-validation.ar";
+import pl from "#translations/network/messaging-validation.pl";
+import cs from "#translations/network/messaging-validation.cs";
+import de from "#translations/network/messaging-validation.de";
 
 // The rules of a message's text, checked by the composer and again by the server action.
-export const messagingValidationMessages = defineMessages({
-  en: {
-    required: "Write a message.",
-    tooLong: (max: number) => `A message has at most ${formatCount(max, "en")} characters.`,
-    noControlCharacters: "Remove the special characters.",
-  },
-  lt: {
-    required: "Parašykite žinutę.",
-    tooLong: (max: number) =>
-      `Žinutėje gali būti daugiausia ${formatCount(max, "lt")} ${plural("lt", max, { one: "simbolis", few: "simboliai", many: "simbolio", other: "simbolių" })}.`,
-    noControlCharacters: "Pašalinkite specialiuosius simbolius.",
-  },
-  ar: {
-    required: "اكتب رسالة.",
-    tooLong: (max: number) => `لا يمكن أن يتجاوز طول الرسالة ${formatCount(max, "ar")} من الأحرف.`,
-    noControlCharacters: "احذف الأحرف الخاصة.",
-  },
-  pl: {
-    required: "Napisz wiadomość.",
-    tooLong: (max: number) =>
-      `Wiadomość może mieć najwyżej ${formatCount(max, "pl")} ${plural("pl", max, { one: "znak", few: "znaki", many: "znaków", other: "znaku" })}.`,
-    noControlCharacters: "Usuń znaki specjalne.",
-  },
-  cs: {
-    required: "Napište zprávu.",
-    tooLong: (max: number) =>
-      `Zpráva může mít nejvýše ${formatCount(max, "cs")} ${plural("cs", max, { one: "znak", few: "znaky", many: "znaku", other: "znaků" })}.`,
-    noControlCharacters: "Odstraňte speciální znaky.",
-  },
-  de: {
-    required: "Schreiben Sie eine Nachricht.",
-    tooLong: (max: number) => `Eine Nachricht darf höchstens ${formatCount(max, "de")} Zeichen lang sein.`,
-    noControlCharacters: "Entfernen Sie die Sonderzeichen.",
-  },
+export const en = {
+  required: "Write a message.",
+  tooLong: (max: number) => `A message has at most ${formatCount(max, "en")} characters.`,
+  noControlCharacters: "Remove the special characters.",
+};
+
+export const messagingValidationMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./messaging-validation.lt"),
+  ar: () => import("./messaging-validation.ar"),
+  pl: () => import("./messaging-validation.pl"),
+  cs: () => import("./messaging-validation.cs"),
+  de: () => import("./messaging-validation.de"),
 });

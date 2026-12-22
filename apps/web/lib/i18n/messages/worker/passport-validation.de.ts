@@ -1,0 +1,72 @@
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./passport-validation";
+
+export default {
+  firstName: {
+    required: "Geben Sie Ihren Vornamen ein.",
+    tooLong: (max: number) => `Der Vorname darf höchstens ${max} Zeichen lang sein.`,
+    pattern: "Der Vorname darf nur Buchstaben, Leerzeichen, Bindestriche, Apostrophe und Punkte enthalten.",
+  },
+  lastName: {
+    required: "Geben Sie Ihren Nachnamen ein.",
+    tooLong: (max: number) => `Der Nachname darf höchstens ${max} Zeichen lang sein.`,
+    pattern: "Der Nachname darf nur Buchstaben, Leerzeichen, Bindestriche, Apostrophe und Punkte enthalten.",
+  },
+  headlineTooLong: (max: number) => `Die Kurzbeschreibung darf höchstens ${max} Zeichen lang sein.`,
+  headlineOneLine: "Die Kurzbeschreibung muss eine Zeile reiner Text sein.",
+  yearsExperience: (max: number) => `Geben Sie eine ganze Zahl von 0 bis ${max} ein.`,
+  chooseCountry: "Wählen Sie ein Land.",
+  cityTooLong: (max: number) => `Die Stadt darf höchstens ${max} Zeichen lang sein.`,
+  cityControl: "Die Stadt darf keine Steuerzeichen enthalten.",
+  chooseOccupation: "Wählen Sie einen Beruf aus der Liste.",
+  enterSkill: "Geben Sie eine Fähigkeit ein.",
+  skillTooLong: (max: number) => `Eine Fähigkeit darf höchstens ${max} Zeichen lang sein.`,
+  skillControl: "Eine Fähigkeit darf keine Steuerzeichen enthalten.",
+  skillLimit: (max: number) => `Sie können bis zu ${max} ${plural("de", max, { one: "Fähigkeit", other: "Fähigkeiten" })} hinzufügen`,
+  skillDuplicate: "Sie haben diese Fähigkeit bereits hinzugefügt.",
+  chooseLanguage: "Wählen Sie eine Sprache.",
+  chooseLevel: "Wählen Sie ein Niveau.",
+  invalidDate: "Wählen Sie ein gültiges Datum.",
+  chooseAvailability: "Wählen Sie Ihre Verfügbarkeit.",
+  availableFromWindow: (months: number) =>
+    `Wählen Sie ein Datum von heute bis ${months} ${plural("de", months, { one: "Monat", other: "Monate" })} im Voraus.`,
+  expiryWindow: (years: number) =>
+    `Wählen Sie heute oder ein späteres Datum, bis zu ${years} ${plural("de", years, { one: "Jahr", other: "Jahre" })} im Voraus.`,
+  cefr: {
+    A1: "A1 (Anfänger)",
+    A2: "A2 (Grundkenntnisse)",
+    B1: "B1 (Mittelstufe)",
+    B2: "B2 (gute Mittelstufe)",
+    C1: "C1 (fortgeschritten)",
+    C2: "C2 (verhandlungssicher)",
+  },
+  availability: { now: "Sofort verfügbar", from_date: "Ab einem Datum", unavailable: "Nicht verfügbar" },
+  month: "Geben Sie den Monat im Format YYYY-MM ein, zum Beispiel 2019-03.",
+  sensitiveDetails:
+    "Geben Sie keine Ausweisnummern, kein Geburtsdatum, keine Staatsangehörigkeit, Religion, Gesundheitsdaten oder andere sensible Angaben ein.",
+  fields: {
+    course: "Kurs",
+    provider: "Anbieter",
+    institution: "Schule, Hochschule oder Universität",
+    qualification: "Abschluss",
+    fieldOfStudy: "Studienfach",
+    role: "Position",
+    employerName: "Name des Arbeitgebers",
+  },
+  enter: {
+    course: "Geben Sie den Kurs ein.",
+    institution: "Geben Sie die Schule, Hochschule oder Universität ein.",
+    qualification: "Geben Sie den Abschluss ein.",
+    role: "Geben Sie die Position ein.",
+  },
+  tooShort: (label: string, min: number) => `„${label}“ muss mindestens ${min} Zeichen lang sein.`,
+  tooLong: (label: string, max: number) => `„${label}“ darf höchstens ${max} Zeichen lang sein.`,
+  oneLine: (label: string) => `„${label}“ muss eine Zeile reiner Text sein.`,
+  trainingYear: (first: number, last: number) => `Geben Sie ein Jahr von ${first} bis ${last} ein.`,
+  educationYear: (first: number, last: number) => `Geben Sie ein Jahr von ${first} bis ${last} ein oder lassen Sie das Feld leer.`,
+  endYearBeforeStart: "Das Endjahr darf nicht vor dem Startjahr liegen.",
+  startMonthFuture: "Der Anfangsmonat darf nicht in der Zukunft liegen.",
+  endMonthBeforeStart: "Der Endmonat darf nicht vor dem Anfangsmonat liegen.",
+  chooseIndustry: "Wählen Sie eine Branche aus der Liste.",
+  chooseEmploymentType: "Wählen Sie eine Beschäftigungsart.",
+} satisfies Translation<typeof en>;

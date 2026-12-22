@@ -1,0 +1,37 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./submission-answer";
+
+export default {
+  notApproved: "لم تتم الموافقة على الطلب",
+  approved: "تمت الموافقة على الطلب",
+  canNowRead: (recipient: string) => `يمكن لـ ${recipient} الآن الاطلاع على ملفك.`,
+  employerCanNowRead: "يمكن لصاحب العمل الآن الاطلاع على ملفك.",
+  whatShared: "ما الذي ستتم مشاركته",
+  sharedProfile: "ملفك: الاسم والبلد والمهنة والخبرة والمهارات واللغات والتوفر وتصاريح العمل",
+  sharedDocuments: "المستندات التي تختارها أدناه فقط",
+  notShared: "لا تتم مشاركة بريدك الإلكتروني ومستنداتك الأخرى.",
+  documentsLegend: "المستندات المراد مشاركتها (اختياري)",
+  noDocuments: "ليس لديك مستندات بعد. لا يزال بإمكانك الموافقة، أو <link>إضافة مستندات أولًا</link>.",
+  consent: (recipient: string) =>
+    `أوافق على مشاركة ملفي والمستندات المختارة مع ${recipient} لهذا الترشيح، كما يوضح <link>إشعار المشاركة</link>`,
+  consentEmployer: "أوافق على مشاركة ملفي والمستندات المختارة مع صاحب العمل لهذا الترشيح، كما يوضح <link>إشعار المشاركة</link>",
+  approving: "جارٍ الموافقة",
+  approveAndShare: "الموافقة والمشاركة",
+  cancel: "إلغاء",
+  notDeclined: "لم يتم رفض الطلب",
+  declineRequest: "رفض الطلب",
+  declineTitle: "هل تريد رفض هذا الطلب؟",
+  askedToSubmit: (partner: string, title: string) => `طلب ${partner} ترشيحك لوظيفة: ${title}.`,
+  declineEffect: (partner: string) => `لن تتم مشاركة أي شيء مع صاحب العمل. سيرى ${partner} أنك رفضت.`,
+  declined: "تم رفض الطلب",
+  declining: "جارٍ الرفض",
+  decline: "رفض",
+  notWithdrawn: "لم يتم سحب الترشيح",
+  withdrawSubmission: "سحب الترشيح",
+  withdrawTitle: "هل تريد سحب هذا الترشيح؟",
+  yourSubmission: (title: string) => `ترشيحك لوظيفة: ${title}.`,
+  withdrawEffect: "سيفقد صاحب العمل الوصول إلى ملفك ومستنداتك فورًا. لا يمكن التراجع عن ذلك.",
+  withdrawn: "تم سحب الترشيح",
+  withdrawing: "جارٍ السحب",
+  withdraw: "سحب",
+} satisfies Translation<typeof en>;

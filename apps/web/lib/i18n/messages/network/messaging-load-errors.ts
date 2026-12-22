@@ -1,11 +1,17 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/messaging-load-errors.lt";
+import ar from "#translations/network/messaging-load-errors.ar";
+import pl from "#translations/network/messaging-load-errors.pl";
+import cs from "#translations/network/messaging-load-errors.cs";
+import de from "#translations/network/messaging-load-errors.de";
 
 // The titles of the messaging pages that could not be read.
-export const messagingLoadErrorMessages = defineMessages({
-  en: { conversations: "Your conversations could not be loaded", conversation: "This conversation could not be loaded" },
-  lt: { conversations: "Jūsų pokalbių nepavyko įkelti", conversation: "Šio pokalbio nepavyko įkelti" },
-  ar: { conversations: "تعذّر تحميل محادثاتك", conversation: "تعذّر تحميل هذه المحادثة" },
-  pl: { conversations: "Nie udało się wczytać twoich rozmów", conversation: "Nie udało się wczytać tej rozmowy" },
-  cs: { conversations: "Vaše konverzace se nepodařilo načíst", conversation: "Tuto konverzaci se nepodařilo načíst" },
-  de: { conversations: "Ihre Unterhaltungen konnten nicht geladen werden", conversation: "Diese Unterhaltung konnte nicht geladen werden" },
+export const en = { conversations: "Your conversations could not be loaded", conversation: "This conversation could not be loaded" };
+
+export const messagingLoadErrorMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./messaging-load-errors.lt"),
+  ar: () => import("./messaging-load-errors.ar"),
+  pl: () => import("./messaging-load-errors.pl"),
+  cs: () => import("./messaging-load-errors.cs"),
+  de: () => import("./messaging-load-errors.de"),
 });

@@ -1,0 +1,45 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./submission-refusals";
+
+export default {
+  releaseOff: "Kandidatenvorschläge sind derzeit nicht verfügbar.",
+  suspended: "Ihr Unternehmen ist gesperrt und kann daher keine Kandidaten vorschlagen.",
+  notListed: "Ihr Unternehmen kann derzeit keine Kandidaten vorschlagen: Es muss in den Partnerverzeichnissen gelistet und sichtbar sein.",
+  notAllowed: "Sie dürfen für dieses Unternehmen keine Kandidaten vorschlagen.",
+  notOpenToYou: "Der Arbeitgeber hat Kandidatenvorschläge für diesen Bedarf nicht für Ihr Unternehmen geöffnet.",
+  requirementNotOpen: "Der Bedarf ist derzeit nicht offen, daher kann kein Kandidat vorgeschlagen werden.",
+  plan: "Für Kandidatenvorschläge ist ein kostenpflichtiger Partner-Tarif erforderlich.",
+  commitment:
+    "Der Inhaber Ihres Unternehmens muss die aktuelle Verpflichtung „Der Arbeitgeber zahlt“ akzeptieren, bevor Ihr Unternehmen Kandidaten vorschlagen kann.",
+  requirementNotFound: "Dieser Bedarf ist nicht verfügbar. Laden Sie die Seite neu.",
+  tooManyChanges: "Heute wurden zu viele Änderungen vorgenommen. Versuchen Sie es morgen erneut.",
+  limit: "Das Limit Ihres Tarifs für Kandidatenvorschläge in diesem Monat ist erreicht.",
+  requestNotFound: "Diese Anfrage wurde nicht gefunden, oder ein von Ihnen gewähltes Dokument wurde entfernt. Laden Sie die Seite neu.",
+  answered: "Diese Anfrage wurde bereits beantwortet. Laden Sie die Seite neu, um ihren Status zu sehen.",
+  expired: "Diese Anfrage ist abgelaufen und kann nicht mehr beantwortet werden.",
+  submissionsClosed: "Diese Anfrage ist nicht mehr offen, weil der Arbeitgeber von diesem Partner keine Kandidaten mehr annimmt.",
+  closed: "Der Bedarf ist nicht mehr offen, daher können Sie der Anfrage nicht mehr zustimmen. Sie können sie weiterhin ablehnen.",
+  alreadySubmitted: "Ein anderes Unternehmen hat Sie für diesen Bedarf bereits vorgeschlagen, daher können Sie diese Anfrage nur ablehnen.",
+  scanning: "Ein von Ihnen gewähltes Dokument wird noch geprüft. Versuchen Sie es in einer Minute erneut oder stimmen Sie ohne es zu.",
+  documents: "Wählen Sie weniger Dokumente aus, und nur Ihre eigenen.",
+  accountClosing: "Ihr Konto wird geschlossen, daher kann nichts geteilt werden.",
+  notWithdrawable: "Dieser Kandidatenvorschlag kann nicht mehr zurückgezogen werden. Laden Sie die Seite neu, um seinen Status zu sehen.",
+  completePassport: "Vervollständigen Sie Ihren CHARA Passport, bevor Sie zustimmen.",
+  pipeline: {
+    alreadyMoved: "Dieser Kandidat wurde bereits verschoben oder hat sich zurückgezogen. Laden Sie neu, um die aktuelle Phase zu sehen.",
+    notFound: "Dieser Kandidat wurde nicht gefunden.",
+    suspended: "Ihre Organisation ist gesperrt, daher können Phasen nicht geändert werden.",
+    noPlan: "Ihre Organisation hat keinen aktiven kostenpflichtigen Tarif, daher können Phasen nicht geändert werden.",
+    noShortlisting: "Ihr Tarif enthält die Funktion „Engere Wahl“ nicht.",
+    reasonLength: (min: number) => `Der Grund muss ${min} bis ${formatCount(1000, "de")} Zeichen lang sein.`,
+    skippedTransition: "Übersprungen: Dieser Wechsel ist aus der aktuellen Phase nicht erlaubt, oder der Kandidat hat sich zurückgezogen",
+    skippedNotFound: "Übersprungen: Dieser Kandidat wurde nicht gefunden",
+    skippedShortlisting: "Übersprungen: Ihr Tarif enthält die Funktion „Engere Wahl“ nicht",
+    noteNoPlan: "Ihre Organisation hat keinen aktiven kostenpflichtigen Tarif, daher können keine Notizen hinzugefügt werden.",
+    noteSuspended: "Ihre Organisation ist gesperrt, daher können keine Notizen hinzugefügt werden.",
+    noteInvalid: "Die Notiz konnte nicht gespeichert werden. Prüfen Sie sie und versuchen Sie es erneut.",
+    documentUnavailable: "Dieses Dokument ist nicht mehr verfügbar.",
+    documentNotScanned: "Diese Datei wird noch geprüft und kann noch nicht geöffnet werden.",
+  },
+} satisfies Translation<typeof en>;

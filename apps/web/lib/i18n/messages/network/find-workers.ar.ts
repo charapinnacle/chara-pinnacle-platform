@@ -1,0 +1,88 @@
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./find-workers";
+
+export default {
+  title: "ابحث عن عمال",
+  intro:
+    "عمال اختاروا أن تعثر عليهم الشركات. تعرض البطاقات ما يعمله العامل وأين يعيش وأين يريد العمل ومتى يكون متاحًا، ولا تعرض أبدًا اسمه أو صورته أو بيانات التواصل معه.",
+  howOrdered: "كيف تُرتَّب النتائج",
+  searchingForRequirement: (title: string) => `البحث لطلب الاحتياج <link>${title}</link>. تُحفظ البطاقات التي تحفظها معه.`,
+  someFiltersIgnored: "تم تجاهل بعض عوامل التصفية",
+  worker: "عامل",
+  findPartnersFrom: (country: string) => `ابحث عن شركاء استقدام للعمال من ${country}`,
+  requestSentOn: (date: string) => `أُرسل الطلب في <time>${date}</time>`,
+  viewFullProfile: "عرض الملف الكامل",
+  ofWorker: (label: string) => `: ${label}`,
+  refusals: {
+    not_listed: "البحث عن عمال متاح للشركات المدرجة في أدلة الشركاء. شركتك غير مدرجة بعد.",
+    profile_hidden: "أخفى فريقنا ملف شركتك، لذا فإن البحث عن عمال غير متاح لشركتك.",
+    organization_suspended: "مؤسستك معلّقة، لذا فإن البحث عن عمال غير متاح لها.",
+    plan_required:
+      "البحث عن عمال جزء من الباقات المدفوعة. تبحث الشركات المشتركة في باقة مدفوعة عن العمال الذين اختاروا أن يُعثر عليهم، حسب المهنة والبلد واللغات والخبرة والتوفر. لا تعرض البطاقات أبدًا اسمًا أو صورة أو بيانات تواصل.",
+  },
+  upgradePlan: "رقِّ باقتك",
+  seeReview: "اطّلع على مراجعة شركتك",
+  seeDecision: "اطّلع على القرار",
+  askOwner: "اطلب من مالك مؤسستك أو أحد مسؤوليها اختيار باقة.",
+  tooManySearches: "عمليات بحث كثيرة جدًا. انتظر دقيقة ثم حاول مرة أخرى.",
+  advancedRequired: "عوامل تصفية المهارات واللغات والخبرة والقطاع ونوع التوظيف وتصريح العمل متاحة في باقتي Professional وEnterprise.",
+  searchWithoutThem: "ابحث بدونها",
+  results: "النتائج",
+  noMatchTitle: "لا يوجد عمال يطابقون بحثك",
+  noMatchDescription: "جرّب عوامل تصفية أقل أو مهنة أخرى.",
+  noneVisibleTitle: "لا يوجد عمال ظاهرون بعد",
+  noneVisibleDescription: "يظهر العمال هنا عندما يختارون أن تعثر عليهم الشركات.",
+  clearFilters: "مسح عوامل التصفية",
+  workers: "العمال",
+  showMore: "عرض المزيد من العمال",
+  backToFirstPage: "العودة إلى الصفحة الأولى",
+  noLongerVisible: "لم يعد هذا العامل ظاهرًا.",
+  noLongerVisibleLabel: "عامل لم يعد ظاهرًا",
+  savedForRequirement: "محفوظ لطلب الاحتياج هذا",
+  savedWorkers: "العمال المحفوظون",
+  noSaved: "لا يوجد عمال محفوظون بعد. اضغط «حفظ» على بطاقة لإبقائها هنا.",
+  matchedOn: (items: string) => `تطابق في: ${items}`,
+  withCountry: (label: string, country: string) => `${label} ${country}`,
+  matchLabels: {
+    occupation: "المهنة",
+    headline: "العنوان التعريفي",
+    skills: "المهارات",
+    current_country: "بلد الإقامة",
+    destination: "بلد الوجهة",
+    availability: "التوفر",
+    experience: "الخبرة",
+    industry: "القطاع",
+    employment_type: "نوع التوظيف",
+    work_authorization: "تصريح العمل",
+  },
+  noWorkersFound: "لم يُعثر على عمال.",
+  workersShown: (count: number) =>
+    plural("ar", count, {
+      zero: `يُعرض ${formatCount(count, "ar")} عامل. يوجد المزيد في الصفحة التالية.`,
+      one: "يُعرض عامل واحد. يوجد المزيد في الصفحة التالية.",
+      two: "يُعرض عاملان. يوجد المزيد في الصفحة التالية.",
+      few: `يُعرض ${formatCount(count, "ar")} عمال. يوجد المزيد في الصفحة التالية.`,
+      many: `يُعرض ${formatCount(count, "ar")} عاملًا. يوجد المزيد في الصفحة التالية.`,
+      other: `يُعرض ${formatCount(count, "ar")} عامل. يوجد المزيد في الصفحة التالية.`,
+    }),
+  workersFound: (count: number) =>
+    plural("ar", count, {
+      zero: `عُثر على ${formatCount(count, "ar")} عامل.`,
+      one: "عُثر على عامل واحد.",
+      two: "عُثر على عاملَين.",
+      few: `عُثر على ${formatCount(count, "ar")} عمال.`,
+      many: `عُثر على ${formatCount(count, "ar")} عاملًا.`,
+      other: `عُثر على ${formatCount(count, "ar")} عامل.`,
+    }),
+  directContact: {
+    partner_required: "التواصل عبر شريك مرخّص",
+    blocked: "التواصل المباشر غير مسموح",
+  },
+  actions: {
+    releaseOff: "البحث عن عمال غير متاح حاليًا.",
+    notVisible: "لم يعد هذا العامل ظاهرًا في البحث عن عمال.",
+    requirementClosed: "لم يعد بالإمكان حفظ البطاقات لطلب الاحتياج هذا لأنه مغلق.",
+    notInPlan: "البحث عن عمال جزء من الباقات المدفوعة.",
+  },
+} satisfies Translation<typeof en>;

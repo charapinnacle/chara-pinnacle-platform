@@ -1,0 +1,30 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./settings";
+
+export default {
+  description: "Váš účet, způsob přihlášení, e-maily, které dostáváte, a vaše data.",
+  name: "Jméno",
+  notSetYet: "Zatím nenastaveno",
+  nameDescription: "Zobrazuje se v nabídce účtu a vašemu týmu.",
+  emailAddress: "E-mailová adresa",
+  none: "Žádná",
+  security: "Přihlášení a zabezpečení",
+  password: "Heslo",
+  passwordDescription: "Pošleme vám e-mail s odkazem pro nastavení nového hesla.",
+  changePassword: "Změnit heslo",
+  twoStep: "Dvoufázové ověření",
+  twoStepOn: (count: number, date: string) => `Zapnuto · ${count} zařízení, první přidáno ${date}`,
+  twoStepOff: "Vypnuto. Vlastníci, správci a personál ho potřebují; zapnout si ho může kdokoli.",
+  manage: "Spravovat",
+  turnOn: "Zapnout",
+  notifications: "Oznámení",
+  emails: "E-maily",
+  emailsDescription: "Vyberte, která oznámení vám přijdou také e-mailem. Všechna oznámení se zobrazují v aplikaci.",
+  manageEmails: "Spravovat e-maily",
+  yourData: "Vaše data",
+  downloadMyData: "Stáhnout moje data",
+  downloadDescription: "Kopie osobních údajů, které o vás uchováváme.",
+  requestCopy: "Vyžádat kopii",
+  deleteAccount: "Smazat účet",
+  deleteDescription: "Požádejte nás o vymazání vašeho profilu a dokumentů. Budete mít čas si to rozmyslet.",
+} satisfies Translation<typeof en>;

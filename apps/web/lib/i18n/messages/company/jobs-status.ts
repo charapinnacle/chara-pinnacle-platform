@@ -1,72 +1,28 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/jobs-status.lt";
+import ar from "#translations/company/jobs-status.ar";
+import pl from "#translations/company/jobs-status.pl";
+import cs from "#translations/company/jobs-status.cs";
+import de from "#translations/company/jobs-status.de";
 
 // The status buttons of a vacancy: the limit prompt of a refused publish or reopen and the dialog that confirms a close or
 // a fill. Also the error of the vacancy list, which the same part of the site loads.
-export const jobStatusMessages = defineMessages({
-  en: {
-    notChanged: "The status was not changed",
-    allowanceUsed: (planName: string, limit: number) => `Your ${planName} plan has ${limit} of ${limit} free vacancies published.`,
-    openInUse: (planName: string, used: number, limit: number) => `Your ${planName} plan has ${used} of ${limit} open vacancies in use.`,
-    notOpened: "This vacancy was not opened.",
-    makeRoom: "Pause or close another vacancy to make room, or <link>upgrade your plan</link>.",
-    upgrade: "Upgrade your plan",
-    stagesUnchanged: "Their stages do not change. <link>Review the applicants of this vacancy</link> to give each one a final update.",
-    cancel: "Cancel",
-    listNotLoaded: "The vacancies could not be loaded",
-  },
-  lt: {
-    notChanged: "Būsena nepakeista",
-    allowanceUsed: (planName: string, limit: number) => `Plane „${planName}“ paskelbti visi nemokami darbo skelbimai (${limit} iš ${limit}).`,
-    openInUse: (planName: string, used: number, limit: number) => `Aktyvūs darbo skelbimai plane „${planName}“: ${used} iš ${limit}.`,
-    notOpened: "Šis darbo skelbimas netapo aktyvus.",
-    makeRoom: "Kad atsirastų vietos, pristabdykite arba uždarykite kitą darbo skelbimą arba <link>pasirinkite aukštesnį planą</link>.",
-    upgrade: "Pasirinkite aukštesnį planą",
-    stagesUnchanged: "Jų etapai nesikeičia. <link>Peržiūrėkite šio darbo skelbimo kandidatus</link> ir kiekvienam praneškite galutinį sprendimą.",
-    cancel: "Atšaukti",
-    listNotLoaded: "Nepavyko įkelti darbo skelbimų",
-  },
-  ar: {
-    notChanged: "لم تتغير الحالة",
-    allowanceUsed: (planName: string, limit: number) => `الوظائف المجانية المنشورة في باقتك ${planName}: ${limit} من ${limit}.`,
-    openInUse: (planName: string, used: number, limit: number) => `الوظائف المفتوحة في باقتك ${planName}: ${used} من ${limit}.`,
-    notOpened: "لم تُفتح هذه الوظيفة.",
-    makeRoom: "أوقف وظيفة أخرى مؤقتًا أو أغلقها لإفساح المجال، أو <link>قم بترقية باقتك</link>.",
-    upgrade: "قم بترقية باقتك",
-    stagesUnchanged: "لا تتغير مراحلهم. <link>راجع المتقدمين لهذه الوظيفة</link> لتُبلغ كلًا منهم بالقرار النهائي.",
-    cancel: "إلغاء",
-    listNotLoaded: "تعذّر تحميل الوظائف",
-  },
-  pl: {
-    notChanged: "Status nie został zmieniony",
-    allowanceUsed: (planName: string, limit: number) => `W planie ${planName} opublikowano już wszystkie bezpłatne oferty (${limit} z ${limit}).`,
-    openInUse: (planName: string, used: number, limit: number) => `Otwarte oferty w planie ${planName}: ${used} z ${limit}.`,
-    notOpened: "Ta oferta pracy nie została otwarta.",
-    makeRoom: "Wstrzymaj lub zamknij inną ofertę, aby zwolnić miejsce, albo <link>zmień plan na wyższy</link>.",
-    upgrade: "Zmień plan na wyższy",
-    stagesUnchanged: "Ich etapy się nie zmieniają. <link>Przejrzyj kandydatów na tę ofertę</link>, aby każdemu przekazać ostateczną decyzję.",
-    cancel: "Anuluj",
-    listNotLoaded: "Nie udało się wczytać ofert pracy",
-  },
-  cs: {
-    notChanged: "Stav se nezměnil",
-    allowanceUsed: (planName: string, limit: number) => `V tarifu ${planName} jsou zveřejněné všechny nabídky zdarma (${limit} z ${limit}).`,
-    openInUse: (planName: string, used: number, limit: number) => `Otevřené nabídky v tarifu ${planName}: ${used} z ${limit}.`,
-    notOpened: "Tato nabídka práce nebyla otevřena.",
-    makeRoom: "Pozastavte nebo uzavřete jinou nabídku, abyste uvolnili místo, nebo <link>přejděte na vyšší tarif</link>.",
-    upgrade: "Přejděte na vyšší tarif",
-    stagesUnchanged: "Jejich fáze se nemění. <link>Projděte uchazeče o tuto nabídku</link> a každému sdělte konečné rozhodnutí.",
-    cancel: "Zrušit",
-    listNotLoaded: "Nabídky práce se nepodařilo načíst",
-  },
-  de: {
-    notChanged: "Der Status wurde nicht geändert",
-    allowanceUsed: (planName: string, limit: number) => `Bei Ihrem Tarif ${planName} sind ${limit} von ${limit} kostenlosen Stellen veröffentlicht.`,
-    openInUse: (planName: string, used: number, limit: number) => `Bei Ihrem Tarif ${planName} sind ${used} von ${limit} offenen Stellen belegt.`,
-    notOpened: "Diese Stelle wurde nicht geöffnet.",
-    makeRoom: "Pausieren oder schließen Sie eine andere Stelle, um Platz zu schaffen, oder <link>upgraden Sie Ihren Tarif</link>.",
-    upgrade: "Tarif upgraden",
-    stagesUnchanged: "Ihre Phasen ändern sich nicht. <link>Prüfen Sie die Bewerber dieser Stelle</link>, um jedem eine abschließende Rückmeldung zu geben.",
-    cancel: "Abbrechen",
-    listNotLoaded: "Die Stellen konnten nicht geladen werden",
-  },
+export const en = {
+  notChanged: "The status was not changed",
+  allowanceUsed: (planName: string, limit: number) => `Your ${planName} plan has ${limit} of ${limit} free vacancies published.`,
+  openInUse: (planName: string, used: number, limit: number) => `Your ${planName} plan has ${used} of ${limit} open vacancies in use.`,
+  notOpened: "This vacancy was not opened.",
+  makeRoom: "Pause or close another vacancy to make room, or <link>upgrade your plan</link>.",
+  upgrade: "Upgrade your plan",
+  stagesUnchanged: "Their stages do not change. <link>Review the applicants of this vacancy</link> to give each one a final update.",
+  cancel: "Cancel",
+  listNotLoaded: "The vacancies could not be loaded",
+};
+
+export const jobStatusMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./jobs-status.lt"),
+  ar: () => import("./jobs-status.ar"),
+  pl: () => import("./jobs-status.pl"),
+  cs: () => import("./jobs-status.cs"),
+  de: () => import("./jobs-status.de"),
 });

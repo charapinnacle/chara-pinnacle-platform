@@ -1,132 +1,38 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/onboarding/steps.lt";
+import ar from "#translations/onboarding/steps.ar";
+import pl from "#translations/onboarding/steps.pl";
+import cs from "#translations/onboarding/steps.cs";
+import de from "#translations/onboarding/steps.de";
 
 // The step indicator of onboarding: the steps of each journey, what each partner step asks for, and the words screen
 // readers hear for the state of a step.
-export const onboardingStepsMessages = defineMessages({
-  en: {
-    journeys: {
-      company: ["Company", "Security", "Ready"],
-      partner: ["Company", "Where you serve", "What you offer", "Commitments", "Security", "Ready"],
-      worker: ["Your profile", "Ready"],
-    },
-    partnerHints: [
-      "Name, country and registration",
-      "The countries you work with",
-      "Occupations and how you recruit",
-      "The employer-pays commitment",
-      "Two-step verification",
-      "Submit for review",
-    ],
-    stepOf: (step: number, total: number) => `Step ${step} of ${total}: `,
-    done: "done",
-    moreInformationRequested: "More information requested",
-    moreInformationRequestedNote: "more information requested",
-    settingUp: "Setting up your account",
-    eachStepSaved: "Each step is saved when you continue. Our team reviews your company before it is listed.",
+export const en = {
+  journeys: {
+    company: ["Company", "Security", "Ready"],
+    partner: ["Company", "Where you serve", "What you offer", "Commitments", "Security", "Ready"],
+    worker: ["Your profile", "Ready"],
   },
-  lt: {
-    journeys: {
-      company: ["Įmonė", "Saugumas", "Paruošta"],
-      partner: ["Įmonė", "Kur teikiate paslaugas", "Ką siūlote", "Įsipareigojimai", "Saugumas", "Paruošta"],
-      worker: ["Jūsų profilis", "Paruošta"],
-    },
-    partnerHints: [
-      "Pavadinimas, šalis ir registracija",
-      "Šalys, su kuriomis dirbate",
-      "Profesijos ir įdarbinimo būdas",
-      "Įsipareigojimas „moka darbdavys“",
-      "Dviejų veiksmų patvirtinimas",
-      "Pateikimas peržiūrai",
-    ],
-    stepOf: (step: number, total: number) => `Žingsnis ${step} iš ${total}: `,
-    done: "atlikta",
-    moreInformationRequested: "Prašoma daugiau informacijos",
-    moreInformationRequestedNote: "prašoma daugiau informacijos",
-    settingUp: "Paskyros nustatymas",
-    eachStepSaved: "Kiekvienas žingsnis išsaugomas, kai tęsiate. Prieš įtraukdama jūsų įmonę į sąrašą, mūsų komanda ją peržiūri.",
-  },
-  ar: {
-    journeys: {
-      company: ["الشركة", "الأمان", "جاهز"],
-      partner: ["الشركة", "أين تقدّم خدماتك", "ما تقدّمه", "الالتزامات", "الأمان", "جاهز"],
-      worker: ["ملفك", "جاهز"],
-    },
-    partnerHints: [
-      "الاسم والبلد والتسجيل",
-      "البلدان التي تعمل معها",
-      "المهن وطريقة الاستقدام",
-      "التزام تحمّل صاحب العمل للرسوم",
-      "التحقق بخطوتين",
-      "الإرسال للمراجعة",
-    ],
-    stepOf: (step: number, total: number) => `الخطوة ${step} من ${total}: `,
-    done: "مكتملة",
-    moreInformationRequested: "مطلوب مزيد من المعلومات",
-    moreInformationRequestedNote: "مطلوب مزيد من المعلومات",
-    settingUp: "إعداد حسابك",
-    eachStepSaved: "تُحفظ كل خطوة عند المتابعة. يراجع فريقنا شركتك قبل إدراجها.",
-  },
-  pl: {
-    journeys: {
-      company: ["Firma", "Bezpieczeństwo", "Gotowe"],
-      partner: ["Firma", "Gdzie działasz", "Co oferujesz", "Zobowiązania", "Bezpieczeństwo", "Gotowe"],
-      worker: ["Twój profil", "Gotowe"],
-    },
-    partnerHints: [
-      "Nazwa, kraj i rejestracja",
-      "Kraje, z którymi współpracujesz",
-      "Zawody i sposób rekrutacji",
-      "Zobowiązanie „płaci pracodawca”",
-      "Weryfikacja dwuetapowa",
-      "Wysłanie do sprawdzenia",
-    ],
-    stepOf: (step: number, total: number) => `Krok ${step} z ${total}: `,
-    done: "ukończono",
-    moreInformationRequested: "Potrzebne dodatkowe informacje",
-    moreInformationRequestedNote: "potrzebne dodatkowe informacje",
-    settingUp: "Konfiguracja konta",
-    eachStepSaved: "Każdy krok zapisuje się, gdy przechodzisz dalej. Nasz zespół sprawdza firmę, zanim pojawi się na liście.",
-  },
-  cs: {
-    journeys: {
-      company: ["Společnost", "Zabezpečení", "Hotovo"],
-      partner: ["Společnost", "Kde působíte", "Co nabízíte", "Závazky", "Zabezpečení", "Hotovo"],
-      worker: ["Váš profil", "Hotovo"],
-    },
-    partnerHints: [
-      "Název, země a registrace",
-      "Země, se kterými spolupracujete",
-      "Profese a způsob náboru",
-      "Závazek „platí zaměstnavatel“",
-      "Dvoufázové ověření",
-      "Odeslání ke kontrole",
-    ],
-    stepOf: (step: number, total: number) => `Krok ${step} z ${total}: `,
-    done: "hotovo",
-    moreInformationRequested: "Vyžádány další informace",
-    moreInformationRequestedNote: "vyžádány další informace",
-    settingUp: "Nastavení účtu",
-    eachStepSaved: "Každý krok se uloží, když budete pokračovat. Náš tým společnost zkontroluje, než ji zveřejní.",
-  },
-  de: {
-    journeys: {
-      company: ["Unternehmen", "Sicherheit", "Fertig"],
-      partner: ["Unternehmen", "Wo Sie tätig sind", "Was Sie anbieten", "Verpflichtungen", "Sicherheit", "Fertig"],
-      worker: ["Ihr Profil", "Fertig"],
-    },
-    partnerHints: [
-      "Name, Land und Registrierung",
-      "Die Länder, mit denen Sie arbeiten",
-      "Berufe und Art der Vermittlung",
-      "Verpflichtung „Arbeitgeber zahlt“",
-      "Bestätigung in zwei Schritten",
-      "Zur Prüfung einreichen",
-    ],
-    stepOf: (step: number, total: number) => `Schritt ${step} von ${total}: `,
-    done: "erledigt",
-    moreInformationRequested: "Weitere Angaben angefordert",
-    moreInformationRequestedNote: "weitere Angaben angefordert",
-    settingUp: "Einrichtung Ihres Kontos",
-    eachStepSaved: "Jeder Schritt wird gespeichert, wenn Sie fortfahren. Unser Team prüft Ihr Unternehmen, bevor es gelistet wird.",
-  },
+  partnerHints: [
+    "Name, country and registration",
+    "The countries you work with",
+    "Occupations and how you recruit",
+    "The employer-pays commitment",
+    "Two-step verification",
+    "Submit for review",
+  ],
+  stepOf: (step: number, total: number) => `Step ${step} of ${total}: `,
+  done: "done",
+  moreInformationRequested: "More information requested",
+  moreInformationRequestedNote: "more information requested",
+  settingUp: "Setting up your account",
+  eachStepSaved: "Each step is saved when you continue. Our team reviews your company before it is listed.",
+};
+
+export const onboardingStepsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./steps.lt"),
+  ar: () => import("./steps.ar"),
+  pl: () => import("./steps.pl"),
+  cs: () => import("./steps.cs"),
+  de: () => import("./steps.de"),
 });

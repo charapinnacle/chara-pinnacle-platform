@@ -1,121 +1,37 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/network/workforce-hiring-rules.lt";
+import ar from "#translations/network/workforce-hiring-rules.ar";
+import pl from "#translations/network/workforce-hiring-rules.pl";
+import cs from "#translations/network/workforce-hiring-rules.cs";
+import de from "#translations/network/workforce-hiring-rules.de";
 
 // The field errors of the direct-hiring rules editor and of its server actions (FR-Q5 AC3, AC10), and the answer to a save
 // that changed nothing. The rest of the editor is in admin/direct-hiring-rules.ts.
-export const workforceHiringRulesMessages = defineMessages({
-  en: {
-    errors: {
-      chooseCountry: "Choose a country",
-      enterNotice: "Enter the notice.",
-      noticeTooShort: (min: number) => `Write a notice of at least ${min} characters`,
-      noticeTooLong: (max: number) => `The notice can have at most ${formatCount(max, "en")} characters`,
-      noticeOneParagraph: "Write the notice as one paragraph without line breaks.",
-      enterReference: "Enter the legal opinion reference.",
-      referenceTooLong: (max: number) => `The reference can have at most ${max} characters`,
-      referenceOneLine: "Enter the reference on one line.",
-      chooseRule: "Choose a rule.",
-      otherDestination: "Choose a destination other than the source country, or all destinations.",
-      reasonRange: "Give a reason of 10 to 500 characters.",
-      noticeRange: (min: number, max: number) => `Write a notice of ${min} to ${formatCount(max, "en")} characters`,
-      referenceRange: (max: number) => `Enter a reference of 1 to ${max} characters`,
-      alreadyDeleted: "This rule was already deleted.",
-    },
-    unchanged: "Nothing changed. To record a review, update the legal opinion reference.",
+export const en = {
+  errors: {
+    chooseCountry: "Choose a country",
+    enterNotice: "Enter the notice.",
+    noticeTooShort: (min: number) => `Write a notice of at least ${min} characters`,
+    noticeTooLong: (max: number) => `The notice can have at most ${formatCount(max, "en")} characters`,
+    noticeOneParagraph: "Write the notice as one paragraph without line breaks.",
+    enterReference: "Enter the legal opinion reference.",
+    referenceTooLong: (max: number) => `The reference can have at most ${max} characters`,
+    referenceOneLine: "Enter the reference on one line.",
+    chooseRule: "Choose a rule.",
+    otherDestination: "Choose a destination other than the source country, or all destinations.",
+    reasonRange: "Give a reason of 10 to 500 characters.",
+    noticeRange: (min: number, max: number) => `Write a notice of ${min} to ${formatCount(max, "en")} characters`,
+    referenceRange: (max: number) => `Enter a reference of 1 to ${max} characters`,
+    alreadyDeleted: "This rule was already deleted.",
   },
-  lt: {
-    errors: {
-      chooseCountry: "Pasirinkite šalį",
-      enterNotice: "Įveskite pranešimą.",
-      noticeTooShort: (min: number) => `Pranešimą turi sudaryti bent ${min} simb.`,
-      noticeTooLong: (max: number) => `Pranešimas gali būti ne ilgesnis nei ${formatCount(max, "lt")} simb.`,
-      noticeOneParagraph: "Pranešimą parašykite viena pastraipa be eilučių lūžių.",
-      enterReference: "Įveskite teisinės išvados nuorodą.",
-      referenceTooLong: (max: number) => `Nuoroda gali būti ne ilgesnė nei ${max} simb.`,
-      referenceOneLine: "Nuorodą įveskite vienoje eilutėje.",
-      chooseRule: "Pasirinkite taisyklę.",
-      otherDestination: "Pasirinkite kitą nei kilmės šalį paskirties šalį arba visas paskirties šalis.",
-      reasonRange: "Nurodykite priežastį nuo 10 iki 500 simbolių.",
-      noticeRange: (min: number, max: number) => `Parašykite pranešimą nuo ${min} iki ${formatCount(max, "lt")} simbolių`,
-      referenceRange: (max: number) => `Įveskite nuorodą nuo 1 iki ${max} simbolių`,
-      alreadyDeleted: "Ši taisyklė jau ištrinta.",
-    },
-    unchanged: "Niekas nepasikeitė. Norėdami užfiksuoti peržiūrą, atnaujinkite teisinės išvados nuorodą.",
-  },
-  ar: {
-    errors: {
-      chooseCountry: "اختر دولة",
-      enterNotice: "أدخل الإشعار.",
-      noticeTooShort: (min: number) => `اكتب إشعارًا من ${min} حرفًا على الأقل`,
-      noticeTooLong: (max: number) => `يمكن أن يتضمن الإشعار ${formatCount(max, "ar")} حرف كحد أقصى`,
-      noticeOneParagraph: "اكتب الإشعار في فقرة واحدة دون فواصل أسطر.",
-      enterReference: "أدخل مرجع الرأي القانوني.",
-      referenceTooLong: (max: number) => `يمكن أن يتضمن المرجع ${max} حرف كحد أقصى`,
-      referenceOneLine: "أدخل المرجع في سطر واحد.",
-      chooseRule: "اختر قاعدة.",
-      otherDestination: "اختر وجهة غير بلد المصدر، أو جميع الوجهات.",
-      reasonRange: "اذكر سببًا من 10 إلى 500 حرف.",
-      noticeRange: (min: number, max: number) => `اكتب إشعارًا من ${min} إلى ${formatCount(max, "ar")} حرف`,
-      referenceRange: (max: number) => `أدخل مرجعًا من 1 إلى ${max} حرف`,
-      alreadyDeleted: "تم حذف هذه القاعدة بالفعل.",
-    },
-    unchanged: "لم يتغير شيء. لتسجيل مراجعة، حدّث مرجع الرأي القانوني.",
-  },
-  pl: {
-    errors: {
-      chooseCountry: "Wybierz kraj",
-      enterNotice: "Wpisz komunikat.",
-      noticeTooShort: (min: number) => `Napisz komunikat o długości co najmniej ${min} znaków`,
-      noticeTooLong: (max: number) => `Komunikat może mieć najwyżej ${formatCount(max, "pl")} znaków`,
-      noticeOneParagraph: "Napisz komunikat jako jeden akapit bez podziałów wierszy.",
-      enterReference: "Wpisz sygnaturę opinii prawnej.",
-      referenceTooLong: (max: number) => `Sygnatura może mieć najwyżej ${max} znaków`,
-      referenceOneLine: "Wpisz sygnaturę w jednym wierszu.",
-      chooseRule: "Wybierz regułę.",
-      otherDestination: "Wybierz kraj docelowy inny niż kraj pochodzenia albo wszystkie kraje docelowe.",
-      reasonRange: "Podaj powód o długości od 10 do 500 znaków.",
-      noticeRange: (min: number, max: number) => `Napisz komunikat o długości od ${min} do ${formatCount(max, "pl")} znaków`,
-      referenceRange: (max: number) => `Wpisz sygnaturę o długości od 1 do ${max} znaków`,
-      alreadyDeleted: "Ta reguła została już usunięta.",
-    },
-    unchanged: "Nic się nie zmieniło. Aby odnotować przegląd, zaktualizuj sygnaturę opinii prawnej.",
-  },
-  cs: {
-    errors: {
-      chooseCountry: "Vyberte zemi",
-      enterNotice: "Zadejte upozornění.",
-      noticeTooShort: (min: number) => `Napište upozornění o délce alespoň ${min} znaků`,
-      noticeTooLong: (max: number) => `Upozornění může mít nejvýše ${formatCount(max, "cs")} znaků`,
-      noticeOneParagraph: "Napište upozornění jako jeden odstavec bez zalomení řádků.",
-      enterReference: "Zadejte označení právního stanoviska.",
-      referenceTooLong: (max: number) => `Označení může mít nejvýše ${max} znaků`,
-      referenceOneLine: "Zadejte označení na jeden řádek.",
-      chooseRule: "Vyberte pravidlo.",
-      otherDestination: "Vyberte jinou cílovou zemi než zdrojovou, nebo všechny cílové země.",
-      reasonRange: "Uveďte důvod o délce 10 až 500 znaků.",
-      noticeRange: (min: number, max: number) => `Napište upozornění o délce ${min} až ${formatCount(max, "cs")} znaků`,
-      referenceRange: (max: number) => `Zadejte označení o délce 1 až ${max} znaků`,
-      alreadyDeleted: "Toto pravidlo už bylo smazáno.",
-    },
-    unchanged: "Nic se nezměnilo. Chcete-li zaznamenat kontrolu, aktualizujte označení právního stanoviska.",
-  },
-  de: {
-    errors: {
-      chooseCountry: "Land wählen",
-      enterNotice: "Geben Sie den Hinweis ein.",
-      noticeTooShort: (min: number) => `Schreiben Sie einen Hinweis mit mindestens ${min} Zeichen`,
-      noticeTooLong: (max: number) => `Der Hinweis darf höchstens ${formatCount(max, "de")} Zeichen haben`,
-      noticeOneParagraph: "Schreiben Sie den Hinweis als einen Absatz ohne Zeilenumbrüche.",
-      enterReference: "Geben Sie die Referenz des Rechtsgutachtens ein.",
-      referenceTooLong: (max: number) => `Die Referenz darf höchstens ${max} Zeichen haben`,
-      referenceOneLine: "Geben Sie die Referenz in einer Zeile ein.",
-      chooseRule: "Wählen Sie eine Regel.",
-      otherDestination: "Wählen Sie ein anderes Zielland als das Herkunftsland oder alle Zielländer.",
-      reasonRange: "Geben Sie einen Grund mit 10 bis 500 Zeichen an.",
-      noticeRange: (min: number, max: number) => `Schreiben Sie einen Hinweis mit ${min} bis ${formatCount(max, "de")} Zeichen`,
-      referenceRange: (max: number) => `Geben Sie eine Referenz mit 1 bis ${max} Zeichen ein`,
-      alreadyDeleted: "Diese Regel wurde bereits gelöscht.",
-    },
-    unchanged: "Nichts geändert. Um eine Prüfung festzuhalten, aktualisieren Sie die Referenz des Rechtsgutachtens.",
-  },
+  unchanged: "Nothing changed. To record a review, update the legal opinion reference.",
+};
+
+export const workforceHiringRulesMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./workforce-hiring-rules.lt"),
+  ar: () => import("./workforce-hiring-rules.ar"),
+  pl: () => import("./workforce-hiring-rules.pl"),
+  cs: () => import("./workforce-hiring-rules.cs"),
+  de: () => import("./workforce-hiring-rules.de"),
 });

@@ -1,96 +1,32 @@
 import { formatCount } from "@/lib/i18n/format";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/org-home.lt";
+import ar from "#translations/company/org-home.ar";
+import pl from "#translations/company/org-home.pl";
+import cs from "#translations/company/org-home.cs";
+import de from "#translations/company/org-home.de";
 
 // The address of an organisation, which says when it is suspended, and the first steps on its dashboard.
-export const orgHomeMessages = defineMessages({
-  en: {
-    title: "Organisation",
-    suspendedTitle: "This organisation is suspended",
-    suspendedDescription:
-      "Its vacancies, applicants and billing are not available. See the email we sent the owner and administrators for the reasons and how to respond.",
-    getSetUp: "Get set up",
-    doneOf: (done: number, total: number) => `${formatCount(done, "en")} of ${formatCount(total, "en")} done`,
-    firstStepsDone: "First steps done",
-    doneSr: " (done)",
-    createOrganisation: "Create your organisation",
-    twoStep: "Set up two-step verification",
-    publishVacancy: "Publish your first vacancy",
-    inviteMember: "Invite a team member",
-    choosePlan: "Choose a plan",
-  },
-  lt: {
-    title: "Organizacija",
-    suspendedTitle: "Ši organizacija sustabdyta",
-    suspendedDescription:
-      "Jos laisvos darbo vietos, kandidatai ir atsiskaitymai nepasiekiami. Priežastis ir kaip atsakyti rasite laiške, kurį išsiuntėme savininkui ir administratoriams.",
-    getSetUp: "Pirmieji žingsniai",
-    doneOf: (done: number, total: number) => `Atlikta: ${formatCount(done, "lt")} iš ${formatCount(total, "lt")}`,
-    firstStepsDone: "Atlikti pirmieji žingsniai",
-    doneSr: " (atlikta)",
-    createOrganisation: "Sukurkite organizaciją",
-    twoStep: "Įjunkite dviejų veiksmų patvirtinimą",
-    publishVacancy: "Paskelbkite pirmąją laisvą darbo vietą",
-    inviteMember: "Pakvieskite komandos narį",
-    choosePlan: "Pasirinkite planą",
-  },
-  ar: {
-    title: "المؤسسة",
-    suspendedTitle: "هذه المؤسسة معلّقة",
-    suspendedDescription:
-      "وظائفها الشاغرة والمتقدمون إليها والفوترة غير متاحة. راجع البريد الإلكتروني الذي أرسلناه إلى المالك والمسؤولين لمعرفة الأسباب وكيفية الرد.",
-    getSetUp: "ابدأ الإعداد",
-    doneOf: (done: number, total: number) => `تم ${formatCount(done, "ar")} من ${formatCount(total, "ar")}`,
-    firstStepsDone: "الخطوات الأولى المكتملة",
-    doneSr: " (تم)",
-    createOrganisation: "أنشئ مؤسستك",
-    twoStep: "فعّل التحقق بخطوتين",
-    publishVacancy: "انشر أول وظيفة شاغرة",
-    inviteMember: "ادعُ عضوًا إلى الفريق",
-    choosePlan: "اختر باقة",
-  },
-  pl: {
-    title: "Organizacja",
-    suspendedTitle: "Ta organizacja jest zawieszona",
-    suspendedDescription:
-      "Jej oferty pracy, kandydaci i rozliczenia są niedostępne. Przyczyny i sposób odpowiedzi znajdziesz w e-mailu wysłanym do właściciela i administratorów.",
-    getSetUp: "Pierwsze kroki",
-    doneOf: (done: number, total: number) => `Gotowe: ${formatCount(done, "pl")} z ${formatCount(total, "pl")}`,
-    firstStepsDone: "Ukończone pierwsze kroki",
-    doneSr: " (gotowe)",
-    createOrganisation: "Utwórz organizację",
-    twoStep: "Włącz weryfikację dwuetapową",
-    publishVacancy: "Opublikuj pierwszą ofertę pracy",
-    inviteMember: "Zaproś członka zespołu",
-    choosePlan: "Wybierz plan",
-  },
-  cs: {
-    title: "Organizace",
-    suspendedTitle: "Tato organizace je pozastavena",
-    suspendedDescription:
-      "Její pracovní nabídky, uchazeči a fakturace nejsou dostupné. Důvody a způsob, jak reagovat, najdete v e-mailu, který jsme poslali vlastníkovi a správcům.",
-    getSetUp: "První kroky",
-    doneOf: (done: number, total: number) => `Hotovo: ${formatCount(done, "cs")} z ${formatCount(total, "cs")}`,
-    firstStepsDone: "Dokončené první kroky",
-    doneSr: " (hotovo)",
-    createOrganisation: "Vytvořte organizaci",
-    twoStep: "Nastavte dvoufázové ověření",
-    publishVacancy: "Zveřejněte první pracovní nabídku",
-    inviteMember: "Pozvěte člena týmu",
-    choosePlan: "Vyberte tarif",
-  },
-  de: {
-    title: "Organisation",
-    suspendedTitle: "Diese Organisation ist gesperrt",
-    suspendedDescription:
-      "Ihre Stellenangebote, Bewerber und Abrechnung sind nicht verfügbar. Die Gründe und wie Sie reagieren können, finden Sie in der E-Mail, die wir an den Inhaber und die Administratoren gesendet haben.",
-    getSetUp: "Einrichtung",
-    doneOf: (done: number, total: number) => `${formatCount(done, "de")} von ${formatCount(total, "de")} erledigt`,
-    firstStepsDone: "Erledigte erste Schritte",
-    doneSr: " (erledigt)",
-    createOrganisation: "Organisation anlegen",
-    twoStep: "Zwei-Schritt-Verifizierung einrichten",
-    publishVacancy: "Erstes Stellenangebot veröffentlichen",
-    inviteMember: "Teammitglied einladen",
-    choosePlan: "Tarif wählen",
-  },
+export const en = {
+  title: "Organisation",
+  suspendedTitle: "This organisation is suspended",
+  suspendedDescription:
+    "Its vacancies, applicants and billing are not available. See the email we sent the owner and administrators for the reasons and how to respond.",
+  getSetUp: "Get set up",
+  doneOf: (done: number, total: number) => `${formatCount(done, "en")} of ${formatCount(total, "en")} done`,
+  firstStepsDone: "First steps done",
+  doneSr: " (done)",
+  createOrganisation: "Create your organisation",
+  twoStep: "Set up two-step verification",
+  publishVacancy: "Publish your first vacancy",
+  inviteMember: "Invite a team member",
+  choosePlan: "Choose a plan",
+};
+
+export const orgHomeMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./org-home.lt"),
+  ar: () => import("./org-home.ar"),
+  pl: () => import("./org-home.pl"),
+  cs: () => import("./org-home.cs"),
+  de: () => import("./org-home.de"),
 });

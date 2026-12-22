@@ -1,0 +1,55 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./submission-candidate";
+
+export default {
+  title: "Předložení kandidatury",
+  description:
+    "Náborové společnosti a agentury práce vás požádají o svolení, než vás předloží zaměstnavateli. Dokud to neschválíte, nic se nesdílí.",
+  feeDemandHint: "Pokud po vás společnost požaduje poplatek, otevřete její žádost a nahlaste požadavek na poplatek.",
+  emptyTitle: "Zatím žádné žádosti o předložení",
+  emptyDescription: "Když vás náborová společnost nebo agentura práce požádá o předložení na pracovní místo, žádost se zobrazí zde.",
+  waitingHeading: "Čekají na vaši odpověď",
+  noneWaiting: "Na vaši odpověď nečeká žádná žádost.",
+  from: (partner: string, place: string) => `Od: ${partner} · ${place}`,
+  answeredHeading: "Zodpovězené",
+  requestTitle: "Žádost o předložení",
+  proposedByLabel: "Navrhuje",
+  employerLabel: "Zaměstnavatel",
+  notNamed: "Zaměstnavatel neuvedl",
+  destination: "Místo práce",
+  startDate: "Datum nástupu",
+  notSet: "Nestanoveno",
+  workersNeeded: "Počet potřebných pracovníků",
+  answerBy: "Odpovězte do",
+  theEmployer: "zaměstnavatel",
+  proposedLine: (partner: string, place: string) => `Navrhuje: ${partner} · ${place}`,
+  allSubmissions: "Všechna předložení",
+  statusHeading: "Stav",
+  timeline: "Časová osa",
+  reasonFromEmployer: "Důvod od zaměstnavatele",
+  noteFromEmployer: "Poznámka od zaměstnavatele",
+  wouldLikeToSubmit: (partner: string) => `Společnost ${partner} vás chce předložit jako kandidáta na tuto práci.`,
+  requestHeading: "Žádost",
+  noteFrom: (partner: string) => `Poznámka od ${partner}`,
+  answerHeading: "Vaše odpověď",
+  alreadyProposed: (partner: string) =>
+    `Společnost ${partner} vás k tomuto požadavku už navrhla, takže tuto žádost můžete jen odmítnout.`,
+  approveIntro: (partner: string) =>
+    `Schvalte, aby vás společnost ${partner} mohla předložit: zaměstnavatel pak uvidí váš profil a dokumenty, které vyberete. Kdykoli se můžete stáhnout, čímž zaměstnavateli přístup ukončíte.`,
+  nextSteps: {
+    declined_by_candidate: "Tato žádost byla odmítnuta. Se zaměstnavatelem se nic nesdílelo.",
+    expired: "Na tuto žádost nebylo včas odpovězeno, a proto vypršela. Se zaměstnavatelem se nic nesdílelo.",
+    submitted: "Zaměstnavatel teď vidí váš profil a vybrané dokumenty. Kdykoli se můžete stáhnout.",
+    viewed: "Zaměstnavatel si prohlédl váš profil. Kdykoli se můžete stáhnout.",
+    shortlisted: "Zaměstnavatel vás zařadil do užšího výběru. Kdykoli se můžete stáhnout.",
+    interview: "Zaměstnavatel s vámi chce vést pohovor. Kdykoli se můžete stáhnout.",
+    offer: "Zaměstnavatel vám dává nabídku. Kdykoli se můžete stáhnout.",
+    hired: "Zaměstnavatel označil, že vás přijal. Stále se můžete stáhnout, čímž zaměstnavateli ukončíte přístup k vašim dokumentům.",
+    rejected: "Zaměstnavatel vás pro tento požadavek nevybral. Můžete se stáhnout a ukončit tak přístup ke svým dokumentům.",
+    withdrawn: "Toto předložení bylo staženo. Zaměstnavatel už nemůže otevírat vaše dokumenty.",
+  },
+  closedNextStep:
+    "Tato žádost už není otevřená, protože zaměstnavatel od tohoto partnera už kandidáty nepřijímá. Se zaměstnavatelem se nic nesdílelo.",
+  reportFeeDemand: (partner: string) => `Nahlásit požadavek na poplatek od ${partner}`,
+  trackerHeading: "Návrhy od náborových společností a agentur práce",
+} satisfies Translation<typeof en>;

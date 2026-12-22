@@ -2,6 +2,12 @@
   "name": "@chara-pinnacle/web",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#translations/*": {
+      "browser": "./lib/i18n/browser-translation.ts",
+      "default": "./lib/i18n/messages/*.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",

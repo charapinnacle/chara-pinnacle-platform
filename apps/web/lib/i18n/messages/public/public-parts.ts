@@ -1,110 +1,36 @@
 import { BRAND_NAME } from "@/lib/brand";
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/public/public-parts.lt";
+import ar from "#translations/public/public-parts.ar";
+import pl from "#translations/public/public-parts.pl";
+import cs from "#translations/public/public-parts.cs";
+import de from "#translations/public/public-parts.de";
 
 const B = BRAND_NAME;
 
 // The parts of the public pages: the immigration notice, a plan card, and the details of the company read from the settings.
-export const publicPartsMessages = defineMessages({
-  en: {
-    noImmigrationAdvice: `${B} gives no immigration, visa or legal advice.`,
-    readDisclaimer: "Read the disclaimer",
-    recommended: "Recommended",
-    perExclVat: (per: string) => `${per} excl. VAT`,
-    priceOnRequest: "Price on request",
-    detailsBeingCompleted: "These details are being completed.",
-    settings: {
-      legalEntity: "Legal entity",
-      address: "Address",
-      registrationNumber: "Registration number",
-      vatId: "VAT ID",
-      email: "Email",
-      privacyContact: "Privacy contact",
-      dataProtectionContact: "Data-protection contact",
-    },
+export const en = {
+  noImmigrationAdvice: `${B} gives no immigration, visa or legal advice.`,
+  readDisclaimer: "Read the disclaimer",
+  recommended: "Recommended",
+  perExclVat: (per: string) => `${per} excl. VAT`,
+  priceOnRequest: "Price on request",
+  detailsBeingCompleted: "These details are being completed.",
+  settings: {
+    legalEntity: "Legal entity",
+    address: "Address",
+    registrationNumber: "Registration number",
+    vatId: "VAT ID",
+    email: "Email",
+    privacyContact: "Privacy contact",
+    dataProtectionContact: "Data-protection contact",
   },
-  lt: {
-    noImmigrationAdvice: `${B} neteikia imigracijos, vizų ar teisinių konsultacijų.`,
-    readDisclaimer: "Skaityti atsakomybės apribojimą",
-    recommended: "Rekomenduojama",
-    perExclVat: (per: string) => `${per} be PVM`,
-    priceOnRequest: "Kaina pagal užklausą",
-    detailsBeingCompleted: "Šie duomenys dar pildomi.",
-    settings: {
-      legalEntity: "Juridinis asmuo",
-      address: "Adresas",
-      registrationNumber: "Registracijos numeris",
-      vatId: "PVM mokėtojo kodas",
-      email: "El. paštas",
-      privacyContact: "Kontaktas privatumo klausimais",
-      dataProtectionContact: "Kontaktas duomenų apsaugos klausimais",
-    },
-  },
-  ar: {
-    noImmigrationAdvice: `لا تقدّم ${B} أي استشارات بشأن الهجرة أو التأشيرات أو الشؤون القانونية.`,
-    readDisclaimer: "اقرأ إخلاء المسؤولية",
-    recommended: "موصى بها",
-    perExclVat: (per: string) => `${per} غير شامل ضريبة القيمة المضافة`,
-    priceOnRequest: "السعر عند الطلب",
-    detailsBeingCompleted: "يجري استكمال هذه البيانات.",
-    settings: {
-      legalEntity: "الكيان القانوني",
-      address: "العنوان",
-      registrationNumber: "رقم التسجيل",
-      vatId: "الرقم الضريبي",
-      email: "البريد الإلكتروني",
-      privacyContact: "جهة الاتصال بشأن الخصوصية",
-      dataProtectionContact: "جهة الاتصال بشأن حماية البيانات",
-    },
-  },
-  pl: {
-    noImmigrationAdvice: `${B} nie udziela porad imigracyjnych, wizowych ani prawnych.`,
-    readDisclaimer: "Przeczytaj zastrzeżenie",
-    recommended: "Polecany",
-    perExclVat: (per: string) => `${per} bez VAT`,
-    priceOnRequest: "Cena na zapytanie",
-    detailsBeingCompleted: "Te dane są w trakcie uzupełniania.",
-    settings: {
-      legalEntity: "Podmiot prawny",
-      address: "Adres",
-      registrationNumber: "Numer rejestrowy",
-      vatId: "Numer VAT",
-      email: "E-mail",
-      privacyContact: "Kontakt w sprawie prywatności",
-      dataProtectionContact: "Kontakt w sprawie ochrony danych",
-    },
-  },
-  cs: {
-    noImmigrationAdvice: `${B} neposkytuje imigrační, vízové ani právní poradenství.`,
-    readDisclaimer: "Přečtěte si prohlášení o vyloučení odpovědnosti",
-    recommended: "Doporučeno",
-    perExclVat: (per: string) => `${per} bez DPH`,
-    priceOnRequest: "Cena na vyžádání",
-    detailsBeingCompleted: "Tyto údaje se doplňují.",
-    settings: {
-      legalEntity: "Právnická osoba",
-      address: "Adresa",
-      registrationNumber: "Registrační číslo",
-      vatId: "DIČ",
-      email: "E-mail",
-      privacyContact: "Kontakt pro otázky soukromí",
-      dataProtectionContact: "Kontakt pro ochranu osobních údajů",
-    },
-  },
-  de: {
-    noImmigrationAdvice: `${B} bietet keine Einwanderungs-, Visa- oder Rechtsberatung.`,
-    readDisclaimer: "Haftungsausschluss lesen",
-    recommended: "Empfohlen",
-    perExclVat: (per: string) => `${per} zzgl. MwSt.`,
-    priceOnRequest: "Preis auf Anfrage",
-    detailsBeingCompleted: "Diese Angaben werden noch ergänzt.",
-    settings: {
-      legalEntity: "Rechtsträger",
-      address: "Anschrift",
-      registrationNumber: "Registernummer",
-      vatId: "USt-IdNr.",
-      email: "E-Mail",
-      privacyContact: "Kontakt für Fragen zur Privatsphäre",
-      dataProtectionContact: "Datenschutzkontakt",
-    },
-  },
+};
+
+export const publicPartsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./public-parts.lt"),
+  ar: () => import("./public-parts.ar"),
+  pl: () => import("./public-parts.pl"),
+  cs: () => import("./public-parts.cs"),
+  de: () => import("./public-parts.de"),
 });

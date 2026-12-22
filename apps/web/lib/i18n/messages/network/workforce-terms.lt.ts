@@ -1,0 +1,45 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./workforce-terms";
+
+export default {
+  termsFailure: "Nepavyko išsaugoti standartinių sąlygų",
+  termsSaved: "Standartinės sąlygos išsaugotos",
+  usualFee: "Įprastas mokestis",
+  percentage: "Procentai",
+  amount: "Suma",
+  percentPlaceholder: "Pavyzdžiui, 12.5",
+  amountPlaceholder: "Pavyzdžiui, 1500",
+  currency: "Valiuta",
+  chooseCurrency: "Pasirinkite valiutą",
+  noMatchingCurrency: "Atitinkančių valiutų nėra",
+  guarantee: "Garantinis laikotarpis (dienomis, neprivaloma)",
+  guaranteeDescription: "Nemokamas pakeitimas, jei įdarbintas asmuo per šį laikotarpį išeina; 0 – jei garantijos nėra.",
+  guaranteePlaceholder: "Pavyzdžiui, 90",
+  assignment: "Trumpiausias darbo laikotarpis (savaitėmis, neprivaloma)",
+  assignmentDescription: "Trumpiausias laikas, kuriam išnuomojate darbuotojus.",
+  assignmentPlaceholder: "Pavyzdžiui, 12",
+  note: "Kas įskaičiuota į mokestį (neprivaloma)",
+  noteDescription: (max: number) =>
+    `Pavyzdžiui, „Įskaičiuotas profesinis testas ir vizos tvarkymas“. Iki ${formatCount(max, "lt")} simbolių.`,
+  saving: "Išsaugoma...",
+  saveTerms: "Išsaugoti standartines sąlygas",
+  recordFailure: "Nepavyko išsaugoti veiklos rezultatų",
+  recordSaved: "Veiklos rezultatai išsaugoti",
+  placements: "Per pastaruosius 12 mėnesių įdarbinta darbuotojų (neprivaloma)",
+  placementsPlaceholder: "Pavyzdžiui, 120",
+  countriesPlaced: "Šalys, kuriose įdarbinote darbuotojus (neprivaloma)",
+  countryPlaceholder: "Įveskite šalį",
+  noMatchingCountry: "Atitinkančių šalių nėra",
+  noCountries: "Dar nepasirinkta jokių šalių.",
+  saveRecord: "Išsaugoti veiklos rezultatus",
+  errors: {
+    feeModelForKind: "Pasirinkite vieną iš čia siūlomų mokesčio modelių.",
+    currencyFromList: "Pasirinkite valiutą iš sąrašo.",
+    checkAmount: "Patikrinkite šio mokesčio modelio sumą.",
+    countriesFromList: "Pasirinkite šalis iš sąrašo.",
+    wholeNumber: "Įveskite sveikąjį skaičių, ne mažesnį nei 0.",
+    releaseOff: "Darbo jėgos profilio šiuo metu keisti negalima.",
+    suspended: "Ši organizacija sustabdyta, todėl jos profilio keisti negalima.",
+  },
+} satisfies Translation<typeof en>;

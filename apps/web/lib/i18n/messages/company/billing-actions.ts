@@ -1,160 +1,42 @@
 import { defineMessages } from "@/lib/i18n/messages";
+import lt from "#translations/company/billing-actions.lt";
+import ar from "#translations/company/billing-actions.ar";
+import pl from "#translations/company/billing-actions.pl";
+import cs from "#translations/company/billing-actions.cs";
+import de from "#translations/company/billing-actions.de";
 
 // What the billing actions answer when the checkout, the portal or the identifier is refused, by the reason the billing
 // function or the database gives; paymentsUnavailable also heads the notice where a plan or a boost cannot be paid yet.
-export const billingActionsMessages = defineMessages({
-  en: {
-    reasons: {
-      organization_suspended: "This organisation is suspended, so it cannot start a subscription.",
-      unknown_plan: "This plan cannot be bought online.",
-      plan_not_sold: "This plan cannot be bought online.",
-      plan_not_for_org_type: "This plan is for another type of company. Choose one of the plans on your billing page.",
-      terms_not_published: "The Subscription and Billing Terms are not available yet. Try again later.",
-      terms_version_mismatch: "The Subscription and Billing Terms changed. Reload this page to read the current version.",
-      trial_changed: "The free trial that applies to your company changed. Read the updated terms above, accept them again and continue.",
-      already_subscribed: "Your organisation already has a subscription. Use Manage billing to change it.",
-      no_customer: "There is no billing account to manage yet.",
-      portal_not_configured:
-        "Managing billing online is not available for your type of company yet. Contact us to change or cancel your plan.",
-    },
-    chooseBillingCountry: "Choose the billing country.",
-    checkVatId: "Check the VAT ID.",
-    checkRegistrationNumber: "Check the company registration number.",
-    identifierRequired: "Enter a VAT ID or a company registration number.",
-    identifierLocked: "The identifier cannot be changed once a payment has been started for the company.",
-    identifierSuspended: "This organisation is suspended, so its identifier cannot be changed.",
-    checkIdentifier: "Check the identifier.",
-    identifierNotSaved: "We could not save the identifier. Try again.",
-    billingFailure: "We could not start the checkout. Nothing was charged. Try again.",
-    paymentsUnavailable: "Online payment is not available yet.",
+export const en = {
+  reasons: {
+    organization_suspended: "This organisation is suspended, so it cannot start a subscription.",
+    unknown_plan: "This plan cannot be bought online.",
+    plan_not_sold: "This plan cannot be bought online.",
+    plan_not_for_org_type: "This plan is for another type of company. Choose one of the plans on your billing page.",
+    terms_not_published: "The Subscription and Billing Terms are not available yet. Try again later.",
+    terms_version_mismatch: "The Subscription and Billing Terms changed. Reload this page to read the current version.",
+    trial_changed: "The free trial that applies to your company changed. Read the updated terms above, accept them again and continue.",
+    already_subscribed: "Your organisation already has a subscription. Use Manage billing to change it.",
+    no_customer: "There is no billing account to manage yet.",
+    portal_not_configured:
+      "Managing billing online is not available for your type of company yet. Contact us to change or cancel your plan.",
   },
-  lt: {
-    reasons: {
-      organization_suspended: "Ši organizacija sustabdyta, todėl negali pradėti prenumeratos.",
-      unknown_plan: "Šio plano negalima įsigyti internetu.",
-      plan_not_sold: "Šio plano negalima įsigyti internetu.",
-      plan_not_for_org_type: "Šis planas skirtas kito tipo įmonėms. Pasirinkite vieną iš planų savo atsiskaitymų puslapyje.",
-      terms_not_published: "Prenumeratos ir atsiskaitymo sąlygos dar nepaskelbtos. Bandykite vėliau.",
-      terms_version_mismatch: "Prenumeratos ir atsiskaitymo sąlygos pasikeitė. Įkelkite šį puslapį iš naujo ir perskaitykite dabartinę versiją.",
-      trial_changed:
-        "Jūsų įmonei taikomas nemokamas bandomasis laikotarpis pasikeitė. Perskaitykite atnaujintas sąlygas aukščiau, sutikite su jomis dar kartą ir tęskite.",
-      already_subscribed: "Jūsų organizacija jau turi prenumeratą. Norėdami ją pakeisti, naudokite „Tvarkyti atsiskaitymą“.",
-      no_customer: "Kol kas nėra atsiskaitymo paskyros, kurią būtų galima tvarkyti.",
-      portal_not_configured:
-        "Jūsų tipo įmonėms atsiskaitymo tvarkymas internetu dar neprieinamas. Norėdami pakeisti arba atšaukti planą, susisiekite su mumis.",
-    },
-    chooseBillingCountry: "Pasirinkite atsiskaitymo šalį.",
-    checkVatId: "Patikrinkite PVM mokėtojo kodą.",
-    checkRegistrationNumber: "Patikrinkite įmonės registracijos numerį.",
-    identifierRequired: "Įveskite PVM mokėtojo kodą arba įmonės registracijos numerį.",
-    identifierLocked: "Kai įmonė pradeda mokėjimą, identifikatoriaus pakeisti nebegalima.",
-    identifierSuspended: "Ši organizacija sustabdyta, todėl jos identifikatoriaus pakeisti negalima.",
-    checkIdentifier: "Patikrinkite identifikatorių.",
-    identifierNotSaved: "Nepavyko išsaugoti identifikatoriaus. Bandykite dar kartą.",
-    billingFailure: "Nepavyko pradėti apmokėjimo. Mokestis nenuskaičiuotas. Bandykite dar kartą.",
-    paymentsUnavailable: "Mokėjimas internetu dar neprieinamas.",
-  },
-  ar: {
-    reasons: {
-      organization_suspended: "هذه المؤسسة معلّقة، لذا لا يمكنها بدء اشتراك.",
-      unknown_plan: "لا يمكن شراء هذه الباقة عبر الإنترنت.",
-      plan_not_sold: "لا يمكن شراء هذه الباقة عبر الإنترنت.",
-      plan_not_for_org_type: "هذه الباقة مخصصة لنوع آخر من الشركات. اختر إحدى الباقات في صفحة الفوترة.",
-      terms_not_published: "شروط الاشتراك والفوترة غير متاحة بعد. حاول مرة أخرى لاحقًا.",
-      terms_version_mismatch: "تغيّرت شروط الاشتراك والفوترة. أعد تحميل هذه الصفحة لقراءة النسخة الحالية.",
-      trial_changed: "تغيّرت الفترة التجريبية المجانية التي تنطبق على شركتك. اقرأ الشروط المحدّثة أعلاه، ووافق عليها مجددًا، ثم تابع.",
-      already_subscribed: "لدى مؤسستك اشتراك بالفعل. استخدم «إدارة الفوترة» لتغييره.",
-      no_customer: "لا يوجد حساب فوترة لإدارته بعد.",
-      portal_not_configured: "إدارة الفوترة عبر الإنترنت غير متاحة لنوع شركتك بعد. تواصل معنا لتغيير باقتك أو إلغائها.",
-    },
-    chooseBillingCountry: "اختر دولة الفوترة.",
-    checkVatId: "تحقق من رقم ضريبة القيمة المضافة.",
-    checkRegistrationNumber: "تحقق من رقم السجل التجاري.",
-    identifierRequired: "أدخل رقم ضريبة القيمة المضافة أو رقم السجل التجاري.",
-    identifierLocked: "لا يمكن تغيير المعرّف بعد بدء دفعة للشركة.",
-    identifierSuspended: "هذه المؤسسة معلّقة، لذا لا يمكن تغيير معرّفها.",
-    checkIdentifier: "تحقق من المعرّف.",
-    identifierNotSaved: "تعذّر حفظ المعرّف. حاول مرة أخرى.",
-    billingFailure: "تعذّر بدء عملية الدفع. لم يُخصم أي مبلغ. حاول مرة أخرى.",
-    paymentsUnavailable: "الدفع عبر الإنترنت غير متاح بعد.",
-  },
-  pl: {
-    reasons: {
-      organization_suspended: "Ta organizacja jest zawieszona, więc nie może rozpocząć subskrypcji.",
-      unknown_plan: "Tego planu nie można kupić online.",
-      plan_not_sold: "Tego planu nie można kupić online.",
-      plan_not_for_org_type: "Ten plan jest przeznaczony dla innego rodzaju firmy. Wybierz jeden z planów na stronie rozliczeń.",
-      terms_not_published: "Warunki subskrypcji i rozliczeń nie są jeszcze dostępne. Spróbuj ponownie później.",
-      terms_version_mismatch: "Warunki subskrypcji i rozliczeń się zmieniły. Odśwież stronę, aby przeczytać aktualną wersję.",
-      trial_changed:
-        "Bezpłatny okres próbny, który dotyczy twojej firmy, się zmienił. Przeczytaj zaktualizowane warunki powyżej, zaakceptuj je ponownie i kontynuuj.",
-      already_subscribed: "Twoja organizacja ma już subskrypcję. Aby ją zmienić, użyj opcji „Zarządzaj rozliczeniami”.",
-      no_customer: "Nie ma jeszcze konta rozliczeniowego do zarządzania.",
-      portal_not_configured:
-        "Zarządzanie rozliczeniami online nie jest jeszcze dostępne dla twojego rodzaju firmy. Skontaktuj się z nami, aby zmienić lub anulować plan.",
-    },
-    chooseBillingCountry: "Wybierz kraj rozliczenia.",
-    checkVatId: "Sprawdź numer VAT UE.",
-    checkRegistrationNumber: "Sprawdź numer rejestrowy firmy.",
-    identifierRequired: "Podaj numer VAT UE lub numer rejestrowy firmy.",
-    identifierLocked: "Po rozpoczęciu płatności przez firmę nie można już zmienić identyfikatora.",
-    identifierSuspended: "Ta organizacja jest zawieszona, więc nie można zmienić jej identyfikatora.",
-    checkIdentifier: "Sprawdź identyfikator.",
-    identifierNotSaved: "Nie udało się zapisać identyfikatora. Spróbuj ponownie.",
-    billingFailure: "Nie udało się rozpocząć płatności. Nic nie zostało pobrane. Spróbuj ponownie.",
-    paymentsUnavailable: "Płatności online nie są jeszcze dostępne.",
-  },
-  cs: {
-    reasons: {
-      organization_suspended: "Tato organizace je pozastavena, proto nemůže zahájit předplatné.",
-      unknown_plan: "Tento tarif nelze koupit online.",
-      plan_not_sold: "Tento tarif nelze koupit online.",
-      plan_not_for_org_type: "Tento tarif je určen pro jiný typ společnosti. Vyberte jeden z tarifů na své stránce fakturace.",
-      terms_not_published: "Podmínky předplatného a fakturace zatím nejsou k dispozici. Zkuste to později.",
-      terms_version_mismatch: "Podmínky předplatného a fakturace se změnily. Načtěte tuto stránku znovu a přečtěte si aktuální verzi.",
-      trial_changed:
-        "Zkušební období zdarma, které se na vaši společnost vztahuje, se změnilo. Přečtěte si aktualizované podmínky výše, znovu je přijměte a pokračujte.",
-      already_subscribed: "Vaše organizace už má předplatné. Ke změně použijte „Spravovat fakturaci“.",
-      no_customer: "Zatím neexistuje žádný fakturační účet ke správě.",
-      portal_not_configured:
-        "Správa fakturace online zatím pro váš typ společnosti není k dispozici. Chcete-li tarif změnit nebo zrušit, kontaktujte nás.",
-    },
-    chooseBillingCountry: "Vyberte fakturační zemi.",
-    checkVatId: "Zkontrolujte DIČ.",
-    checkRegistrationNumber: "Zkontrolujte registrační číslo společnosti.",
-    identifierRequired: "Zadejte DIČ nebo registrační číslo společnosti.",
-    identifierLocked: "Jakmile společnost zahájí platbu, identifikátor už nelze změnit.",
-    identifierSuspended: "Tato organizace je pozastavena, proto nelze její identifikátor změnit.",
-    checkIdentifier: "Zkontrolujte identifikátor.",
-    identifierNotSaved: "Identifikátor se nepodařilo uložit. Zkuste to znovu.",
-    billingFailure: "Platbu se nepodařilo zahájit. Nic nebylo účtováno. Zkuste to znovu.",
-    paymentsUnavailable: "Platba online zatím není k dispozici.",
-  },
-  de: {
-    reasons: {
-      organization_suspended: "Diese Organisation ist gesperrt und kann daher kein Abonnement abschließen.",
-      unknown_plan: "Dieser Tarif kann nicht online gebucht werden.",
-      plan_not_sold: "Dieser Tarif kann nicht online gebucht werden.",
-      plan_not_for_org_type: "Dieser Tarif ist für eine andere Art von Unternehmen. Wählen Sie einen der Tarife auf Ihrer Abrechnungsseite.",
-      terms_not_published: "Die Abonnement- und Abrechnungsbedingungen sind noch nicht verfügbar. Versuchen Sie es später erneut.",
-      terms_version_mismatch:
-        "Die Abonnement- und Abrechnungsbedingungen haben sich geändert. Laden Sie diese Seite neu, um die aktuelle Fassung zu lesen.",
-      trial_changed:
-        "Die kostenlose Testphase, die für Ihr Unternehmen gilt, hat sich geändert. Lesen Sie die aktualisierten Bedingungen oben, akzeptieren Sie sie erneut und fahren Sie fort.",
-      already_subscribed: "Ihre Organisation hat bereits ein Abonnement. Ändern Sie es über „Abrechnung verwalten“.",
-      no_customer: "Es gibt noch kein Abrechnungskonto, das verwaltet werden kann.",
-      portal_not_configured:
-        "Die Online-Verwaltung der Abrechnung ist für Ihre Art von Unternehmen noch nicht verfügbar. Kontaktieren Sie uns, um Ihren Tarif zu ändern oder zu kündigen.",
-    },
-    chooseBillingCountry: "Wählen Sie das Rechnungsland.",
-    checkVatId: "Prüfen Sie die USt-IdNr.",
-    checkRegistrationNumber: "Prüfen Sie die Handelsregisternummer.",
-    identifierRequired: "Geben Sie eine USt-IdNr. oder eine Handelsregisternummer ein.",
-    identifierLocked: "Die Kennung kann nicht mehr geändert werden, sobald für das Unternehmen eine Zahlung begonnen wurde.",
-    identifierSuspended: "Diese Organisation ist gesperrt, daher kann ihre Kennung nicht geändert werden.",
-    checkIdentifier: "Prüfen Sie die Kennung.",
-    identifierNotSaved: "Die Kennung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
-    billingFailure: "Der Bezahlvorgang konnte nicht gestartet werden. Es wurde nichts berechnet. Versuchen Sie es erneut.",
-    paymentsUnavailable: "Online-Zahlung ist noch nicht verfügbar.",
-  },
+  chooseBillingCountry: "Choose the billing country.",
+  checkVatId: "Check the VAT ID.",
+  checkRegistrationNumber: "Check the company registration number.",
+  identifierRequired: "Enter a VAT ID or a company registration number.",
+  identifierLocked: "The identifier cannot be changed once a payment has been started for the company.",
+  identifierSuspended: "This organisation is suspended, so its identifier cannot be changed.",
+  checkIdentifier: "Check the identifier.",
+  identifierNotSaved: "We could not save the identifier. Try again.",
+  billingFailure: "We could not start the checkout. Nothing was charged. Try again.",
+  paymentsUnavailable: "Online payment is not available yet.",
+};
+
+export const billingActionsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./billing-actions.lt"),
+  ar: () => import("./billing-actions.ar"),
+  pl: () => import("./billing-actions.pl"),
+  cs: () => import("./billing-actions.cs"),
+  de: () => import("./billing-actions.de"),
 });

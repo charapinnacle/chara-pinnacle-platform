@@ -1,0 +1,62 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./response-form";
+
+export default {
+  notSaved: "Jūsų pakeitimai neišsaugoti",
+  notSent: "Jūsų atsakymas neišsiųstas",
+  limitReached: "Pasiektas jūsų plano šio mėnesio atsakymų limitas.",
+  savedTermsMissing: "Pakeitimai išsaugoti, bet trūksta sąlygų",
+  sentTermsMissing: "Atsakymas išsiųstas, bet trūksta sąlygų",
+  saved: "Pakeitimai išsaugoti",
+  sent: "Atsakymas išsiųstas",
+  reload: "Perkrauti puslapį",
+  capacity: "Kiek darbuotojų galite pasiūlyti",
+  capacityDescription: (needed: number, max: number) =>
+    `Darbdaviui reikia: ${formatCount(needed, "lt")}. Galite pasiūlyti ne daugiau kaip ${formatCount(max, "lt")}.`,
+  availableFrom: "Prieinami nuo",
+  availableFromDescription: "Šiandien arba vėliau, per artimiausius 3 metus.",
+  timeline: "Terminai (neprivaloma)",
+  timelineDescription: (max: number) =>
+    `Kaip ir kada pateiktumėte darbuotojus. Iki ${formatCount(max, "lt")} ${plural("lt", max, { one: "simbolio", few: "simbolių", many: "simbolio", other: "simbolių" })}.`,
+  experience: "Susijusi patirtis",
+  experienceDescription: (count: string) => `Jūsų patirtis su šiomis profesijomis ir šia paskirties šalimi. ${count}.`,
+  skills: "Darbuotojų įgūdžiai (neprivaloma)",
+  language: "Kalba",
+  chooseLanguage: "Pasirinkite kalbą",
+  noLanguage: "Atitinkančios kalbos nėra",
+  languageDescription: "Paprastai paskirties šalies kalba.",
+  level: "Lygis, ne žemesnis nei",
+  chooseLevel: "Pasirinkite lygį",
+  minExperience: "Patirtis, ne mažiau kaip (metais)",
+  certificates: "Sertifikatai ir testai",
+  certificatesDescription: (max: number) =>
+    `Pavyzdžiui, „ISO 9606-1 suvirintojai, 3G ir 6G, išlaikę profesinį testą“. Iki ${formatCount(max, "lt")} ${plural("lt", max, { one: "simbolio", few: "simbolių", many: "simbolio", other: "simbolių" })}.`,
+  proposal: "Jūsų pasiūlymas",
+  notAParty: `${BRAND_NAME} nėra jokio susitarimo ar mokėjimo tarp jūsų ir darbdavio šalis. Darbdavys ir jūsų įmonė sutartį ir bet kokius mokėjimus suderina už platformos ribų.`,
+  feeModel: "Mokesčio modelis",
+  percentage: "Procentai",
+  amount: "Suma",
+  percentageDescription: "Daugiau nei 0 ir ne daugiau kaip 100, pavyzdžiui, 12.5.",
+  amountDescription: "Pavyzdžiui, 1500 arba 1500.50.",
+  currency: "Valiuta",
+  chooseCurrency: "Pasirinkite valiutą",
+  noCurrency: "Atitinkančios valiutos nėra",
+  feeIncludes: "Į mokestį įeina (neprivaloma)",
+  guarantee: "Garantinis laikotarpis (dienomis)",
+  guaranteeOptional: "Garantinis laikotarpis (dienomis, neprivaloma)",
+  guaranteeDescription: "Nemokamas pakeitimas, jei įdarbintas asmuo per šį laikotarpį išeina; 0 – jokio.",
+  assignment: "Komandiruotės trukmė (savaitėmis)",
+  assignmentOptional: "Komandiruotės trukmė (savaitėmis, neprivaloma)",
+  assignmentDescription: "Kiek laiko darbuotojai, būdami jūsų darbuotojais, dirbs pas darbdavį.",
+  leadTime: "Pasirengimo laikas (savaitėmis, neprivaloma)",
+  leadTimeDescription: "Nuo darbdavio pasirinkimo iki darbuotojų atvykimo.",
+  notes: "Pastabos (neprivaloma)",
+  notesDescription: (max: number) =>
+    `Visa kita, ką darbdavys turėtų žinoti apie jūsų pasiūlymą. Iki ${formatCount(max, "lt")} ${plural("lt", max, { one: "simbolio", few: "simbolių", many: "simbolio", other: "simbolių" })}.`,
+  sendingNew: "Dokumentas dar siunčiamas. Atsakymą galėsite išsiųsti, kai jis bus gautas.",
+  sendingEdit: "Dokumentas dar siunčiamas. Pakeitimus galėsite išsaugoti, kai jis bus gautas.",
+  save: "Išsaugoti pakeitimus",
+  send: "Siųsti atsakymą",
+} satisfies Translation<typeof en>;
