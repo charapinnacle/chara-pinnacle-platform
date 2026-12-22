@@ -138,12 +138,14 @@ export function seedManyApplications(workerId: string, company: Company, count: 
 }
 
 // NFR-U1 and NFR-U2: the state on screen has no serious WCAG 2.2 A/AA violation and no horizontal scroll at 1280 and 360 px.
-// A page whose end leaves a control under the sticky header is measured from the top instead.
+// A page whose end leaves a control under the sticky header is measured from the top instead: axe counts only the part of a
+// control that the header leaves uncovered. On a phone that is every page with the bar of the signed-in area.
 export async function expectAccessibleAtBothWidths(page: Page, { from = "end" }: { from?: "top" | "end" } = {}): Promise<void> {
   for (const [width, height] of [[1280, 900], [360, 800]] as const) {
     await page.setViewportSize({ width, height });
     // At the end of the page the sticky onboarding button covers no control that axe measures.
-    await page.evaluate((top) => window.scrollTo(0, top ? 0 : document.documentElement.scrollHeight), from === "top");
+    const top = from === "top" || (width === 360 && (await page.locator("[data-app-header]").count()) > 0);
+    await page.evaluate((toTop) => window.scrollTo(0, toTop ? 0 : document.documentElement.scrollHeight), top);
     expect(await overflow(page), `Horizontal overflow at ${width}px on ${page.url()}`).toBeLessThanOrEqual(0);
     await expectNoAxeViolations(page);
   }
