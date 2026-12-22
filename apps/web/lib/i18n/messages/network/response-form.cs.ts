@@ -1,0 +1,62 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./response-form";
+
+export default {
+  notSaved: "Vaše změny se neuložily",
+  notSent: "Vaše nabídka nebyla odeslána",
+  limitReached: "Dosáhli jste měsíčního limitu nabídek vašeho tarifu.",
+  savedTermsMissing: "Změny uloženy, chybí podmínky",
+  sentTermsMissing: "Nabídka odeslána, chybí podmínky",
+  saved: "Změny uloženy",
+  sent: "Nabídka odeslána",
+  reload: "Načíst stránku znovu",
+  capacity: "Počet pracovníků, které můžete dodat",
+  capacityDescription: (needed: number, max: number) =>
+    `Zaměstnavatel potřebuje: ${formatCount(needed, "cs")}. Můžete nabídnout nejvýše ${formatCount(max, "cs")}.`,
+  availableFrom: "K dispozici od",
+  availableFromDescription: "Dnes nebo později, v následujících 3 letech.",
+  timeline: "Časový plán (nepovinné)",
+  timelineDescription: (max: number) =>
+    `Jak a kdy byste pracovníky dodali. Nejvýše ${formatCount(max, "cs")} ${plural("cs", max, { one: "znak", few: "znaky", many: "znaku", other: "znaků" })}.`,
+  experience: "Relevantní zkušenosti",
+  experienceDescription: (count: string) => `Vaše zkušenosti s těmito profesemi a touto cílovou zemí. ${count}.`,
+  skills: "Dovednosti pracovníků (nepovinné)",
+  language: "Jazyk",
+  chooseLanguage: "Vyberte jazyk",
+  noLanguage: "Žádný odpovídající jazyk",
+  languageDescription: "Obvykle jazyk cílové země.",
+  level: "Úroveň, alespoň",
+  chooseLevel: "Vyberte úroveň",
+  minExperience: "Praxe, alespoň (roky)",
+  certificates: "Certifikáty a zkoušky",
+  certificatesDescription: (max: number) =>
+    `Například „svářeči ISO 9606-1, 3G a 6G, s odbornou zkouškou“. Nejvýše ${formatCount(max, "cs")} ${plural("cs", max, { one: "znak", few: "znaky", many: "znaku", other: "znaků" })}.`,
+  proposal: "Váš návrh",
+  notAParty: `${BRAND_NAME} není stranou žádné dohody ani platby mezi vámi a zaměstnavatelem. Zaměstnavatel a vaše společnost se na smlouvě a platbách dohodnou mimo platformu.`,
+  feeModel: "Model poplatku",
+  percentage: "Procenta",
+  amount: "Částka",
+  percentageDescription: "Více než 0 a nejvýše 100, například 12.5.",
+  amountDescription: "Například 1500 nebo 1500.50.",
+  currency: "Měna",
+  chooseCurrency: "Vyberte měnu",
+  noCurrency: "Žádná odpovídající měna",
+  feeIncludes: "Poplatek zahrnuje (nepovinné)",
+  guarantee: "Záruční doba (dny)",
+  guaranteeOptional: "Záruční doba (dny, nepovinné)",
+  guaranteeDescription: "Bezplatná náhrada, pokud přijatý pracovník během ní odejde; 0 bez záruky.",
+  assignment: "Délka přidělení (týdny)",
+  assignmentOptional: "Délka přidělení (týdny, nepovinné)",
+  assignmentDescription: "Jak dlouho zůstanou pracovníci u zaměstnavatele na vaší výplatní listině.",
+  leadTime: "Doba přípravy (týdny, nepovinné)",
+  leadTimeDescription: "Od výběru zaměstnavatelem po příjezd pracovníků.",
+  notes: "Poznámky (nepovinné)",
+  notesDescription: (max: number) =>
+    `Cokoli dalšího, co by měl zaměstnavatel o vašem návrhu vědět. Nejvýše ${formatCount(max, "cs")} ${plural("cs", max, { one: "znak", few: "znaky", many: "znaku", other: "znaků" })}.`,
+  sendingNew: "Dokument se ještě odesílá. Nabídku můžete odeslat, až dorazí.",
+  sendingEdit: "Dokument se ještě odesílá. Změny můžete uložit, až dorazí.",
+  save: "Uložit změny",
+  send: "Odeslat nabídku",
+} satisfies Translation<typeof en>;

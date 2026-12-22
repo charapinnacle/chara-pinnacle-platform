@@ -1,0 +1,40 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./job-order-filters";
+
+export default {
+  errors: {
+    workers: (max: number) => `أدخل عدد العمال من 1 إلى ${formatCount(max, "ar")}.`,
+    date: "أدخل التاريخ بالصيغة YYYY-MM-DD.",
+    workersOrder: "لا يمكن أن يكون الحد الأدنى لعدد العمال أعلى من الحد الأقصى.",
+    startOrder: "لا يمكن أن يكون أقرب تاريخ بدء بعد آخر تاريخ بدء.",
+    cursor: "رابط الصفحة غير صالح، لذا تُعرض الصفحة الأولى.",
+    destination: "اختر دولة الوجهة من القائمة.",
+    source: "اختر دولة المصدر من القائمة.",
+    occupation: "اختر مهنة من القائمة.",
+    industry: "اختر قطاعًا من القائمة.",
+    recruitment: "اختر الاستقدام المحلي أو الدولي.",
+  },
+  filterJobOrders: "تصفية طلبات العمالة",
+  destinationCountry: "دولة الوجهة",
+  anyDestination: "أي وجهة",
+  noMatchingCountry: "لا توجد دولة مطابقة",
+  occupation: "المهنة",
+  anyOccupation: "أي مهنة",
+  noMatchingOccupation: "لا توجد مهنة مطابقة",
+  sourceCountry: "دولة المصدر",
+  anySourceCountry: "أي دولة مصدر",
+  filtering: "جارٍ التصفية...",
+  showJobOrders: "عرض طلبات العمالة",
+  moreFilters: "مزيد من عوامل التصفية",
+  industry: "القطاع",
+  anyIndustry: "أي قطاع",
+  recruitmentType: "نوع الاستقدام",
+  localAndInternational: "محلي ودولي",
+  local: "محلي",
+  international: "دولي",
+  workersAtLeast: "العمال، على الأقل",
+  workersAtMost: "العمال، على الأكثر",
+  startsOnOrAfter: "يبدأ في هذا التاريخ أو بعده",
+  startsOnOrBefore: "يبدأ في هذا التاريخ أو قبله",
+} satisfies Translation<typeof en>;

@@ -1,95 +1,26 @@
 import { defineMessages } from "@/lib/i18n/messages";
 
 // The public Request Workers page: how an employer asks a staffing company for workers, and the fair recruitment it keeps to.
-export const requestWorkersMessages = defineMessages({
-  en: {
-    title: "Request workers",
-    lead: "Employers ask a staffing company for workers in one request: the occupation, how many workers, where and from when. The staffing company answers in a conversation on the platform.",
-    howHeading: "How a request works",
-    steps: [
-      "Open the profile of a staffing company, or of a recruitment company that offers staffing.",
-      "Choose Request workforce and fill in the occupation, the number of workers, the country and city, and the start date.",
-      "The platform saves a private draft requirement and invites the company to it. You complete and publish it when ready.",
-      "The company replies in the conversation, and responds with its offer once the requirement is published.",
-    ],
-    who: "Owners and administrators of an employer on a paid plan send requests. Each request counts as one message of the plan.",
-    findStaffing: "Find staffing partners",
-    fairHeading: "Fair recruitment",
-    fair: "Workers never pay recruitment fees or related costs. Staffing companies on the platform committed to this, and requests never ask for gender, age, nationality or other personal characteristics.",
-  },
-  lt: {
-    title: "Užsakyti darbuotojų",
-    lead: "Darbdaviai viena užklausa prašo laikinojo įdarbinimo įmonės darbuotojų: nurodo profesiją, darbuotojų skaičių, vietą ir pradžios datą. Laikinojo įdarbinimo įmonė atsako pokalbyje platformoje.",
-    howHeading: "Kaip veikia užklausa",
-    steps: [
-      "Atidarykite laikinojo įdarbinimo įmonės arba darbuotojus tiekiančios įdarbinimo agentūros profilį.",
-      "Pasirinkite „Prašyti darbuotojų“ ir nurodykite profesiją, darbuotojų skaičių, šalį ir miestą bei pradžios datą.",
-      "Platforma išsaugo privatų poreikio juodraštį ir pakviečia į jį įmonę. Kai būsite pasirengę, jį užbaigsite ir paskelbsite.",
-      "Įmonė atsako pokalbyje, o paskelbus poreikį pateikia savo atsakymą.",
-    ],
-    who: "Užklausas siunčia mokamą planą turinčio darbdavio savininkai ir administratoriai. Kiekviena užklausa skaičiuojama kaip viena plano žinutė.",
-    findStaffing: "Rasti laikinojo įdarbinimo partnerių",
-    fairHeading: "Sąžiningas įdarbinimas",
-    fair: "Darbuotojai niekada nemoka įdarbinimo mokesčių ar susijusių išlaidų. Platformoje veikiančios laikinojo įdarbinimo įmonės įsipareigojo to laikytis, o užklausose niekada neprašoma nurodyti lyties, amžiaus, pilietybės ar kitų asmeninių savybių.",
-  },
-  ar: {
-    title: "اطلب عمالًا",
-    lead: "يطلب أصحاب العمل عمالًا من شركة توريد عمالة في طلب واحد: المهنة وعدد العمال والمكان وتاريخ البدء. وترد شركة توريد العمالة في محادثة على المنصة.",
-    howHeading: "كيف يعمل الطلب",
-    steps: [
-      "افتح ملف شركة توريد عمالة، أو شركة استقدام تقدّم توريد العمالة.",
-      "اختر «طلب قوى عاملة» وأدخل المهنة وعدد العمال والبلد والمدينة وتاريخ البدء.",
-      "تحفظ المنصة مسودة خاصة لطلب الاحتياج وتدعو الشركة إليها. تُكملها وتنشرها عندما تكون جاهزًا.",
-      "ترد الشركة في المحادثة، وتقدّم عرضها بعد نشر طلب الاحتياج.",
-    ],
-    who: "يرسل الطلبات مالكو صاحب العمل المشترك في باقة مدفوعة ومسؤولوه. يُحتسب كل طلب رسالة واحدة من الباقة.",
-    findStaffing: "ابحث عن شركاء توريد العمالة",
-    fairHeading: "استقدام عادل",
-    fair: "لا يدفع العمال أبدًا رسوم استقدام أو تكاليف مرتبطة بها. التزمت شركات توريد العمالة على المنصة بذلك، ولا تطلب الطلبات أبدًا الجنس أو العمر أو الجنسية أو أي خصائص شخصية أخرى.",
-  },
-  pl: {
-    title: "Zamów pracowników",
-    lead: "Pracodawcy proszą agencję pracy tymczasowej o pracowników w jednej prośbie: zawód, liczba pracowników, miejsce i termin rozpoczęcia. Agencja odpowiada w rozmowie na platformie.",
-    howHeading: "Jak działa prośba",
-    steps: [
-      "Otwórz profil agencji pracy tymczasowej albo agencji rekrutacyjnej, która oferuje pracę tymczasową.",
-      "Wybierz „Poproś o pracowników” i podaj zawód, liczbę pracowników, kraj i miasto oraz datę rozpoczęcia.",
-      "Platforma zapisuje prywatny szkic zapotrzebowania i zaprasza do niego agencję. Uzupełniasz go i publikujesz, gdy jest gotowy.",
-      "Agencja odpowiada w rozmowie, a po opublikowaniu zapotrzebowania składa swoją odpowiedź.",
-    ],
-    who: "Prośby wysyłają właściciele i administratorzy pracodawcy z płatnym planem. Każda prośba liczy się jako jedna wiadomość w ramach planu.",
-    findStaffing: "Znajdź partnerów pracy tymczasowej",
-    fairHeading: "Uczciwa rekrutacja",
-    fair: "Pracownicy nigdy nie płacą opłat rekrutacyjnych ani związanych z nimi kosztów. Agencje pracy tymczasowej na platformie zobowiązały się do tego, a prośby nigdy nie dotyczą płci, wieku, narodowości ani innych cech osobistych.",
-  },
-  cs: {
-    title: "Poptat pracovníky",
-    lead: "Zaměstnavatelé žádají agenturu práce o pracovníky jedinou žádostí: povolání, počet pracovníků, místo a termín nástupu. Agentura práce odpoví v konverzaci na platformě.",
-    howHeading: "Jak žádost funguje",
-    steps: [
-      "Otevřete profil agentury práce nebo náborové společnosti, která nabízí agenturní zaměstnávání.",
-      "Zvolte Vyžádat pracovníky a vyplňte povolání, počet pracovníků, zemi a město a datum nástupu.",
-      "Platforma uloží soukromý koncept požadavku a pozve k němu společnost. Až budete připraveni, dokončíte ho a zveřejníte.",
-      "Společnost odpoví v konverzaci a po zveřejnění požadavku podá svou nabídku.",
-    ],
-    who: "Žádosti posílají vlastníci a správci zaměstnavatele s placeným tarifem. Každá žádost se počítá jako jedna zpráva tarifu.",
-    findStaffing: "Najít partnery z agentur práce",
-    fairHeading: "Férový nábor",
-    fair: "Pracovníci nikdy neplatí poplatky za nábor ani související náklady. Agentury práce na platformě se k tomu zavázaly a žádosti se nikdy neptají na pohlaví, věk, státní příslušnost ani jiné osobní charakteristiky.",
-  },
-  de: {
-    title: "Arbeitskräfte anfragen",
-    lead: "Arbeitgeber fragen bei einem Zeitarbeitsunternehmen mit einer einzigen Anfrage nach Arbeitskräften: Beruf, Anzahl, Ort und Beginn. Das Zeitarbeitsunternehmen antwortet in einer Unterhaltung auf der Plattform.",
-    howHeading: "So funktioniert eine Anfrage",
-    steps: [
-      "Öffnen Sie das Profil eines Zeitarbeitsunternehmens oder eines Personalvermittlers, der auch Arbeitnehmerüberlassung anbietet.",
-      "Wählen Sie „Arbeitskräfte anfragen“ und geben Sie Beruf, Anzahl der Arbeitskräfte, Land und Stadt sowie das Startdatum an.",
-      "Die Plattform speichert einen privaten Entwurf des Bedarfs und lädt das Unternehmen dazu ein. Sie vervollständigen und veröffentlichen ihn, wenn er fertig ist.",
-      "Das Unternehmen antwortet in der Unterhaltung und reicht sein Angebot ein, sobald der Bedarf veröffentlicht ist.",
-    ],
-    who: "Inhaber und Administratoren eines Arbeitgebers mit kostenpflichtigem Tarif senden Anfragen. Jede Anfrage zählt als eine Nachricht des Tarifs.",
-    findStaffing: "Zeitarbeitspartner finden",
-    fairHeading: "Faire Personalgewinnung",
-    fair: "Arbeitskräfte zahlen nie Vermittlungsgebühren oder damit verbundene Kosten. Die Zeitarbeitsunternehmen auf der Plattform haben sich dazu verpflichtet, und Anfragen fragen nie nach Geschlecht, Alter, Staatsangehörigkeit oder anderen persönlichen Merkmalen.",
-  },
+export const en = {
+  title: "Request workers",
+  lead: "Employers ask a staffing company for workers in one request: the occupation, how many workers, where and from when. The staffing company answers in a conversation on the platform.",
+  howHeading: "How a request works",
+  steps: [
+    "Open the profile of a staffing company, or of a recruitment company that offers staffing.",
+    "Choose Request workforce and fill in the occupation, the number of workers, the country and city, and the start date.",
+    "The platform saves a private draft requirement and invites the company to it. You complete and publish it when ready.",
+    "The company replies in the conversation, and responds with its offer once the requirement is published.",
+  ],
+  who: "Owners and administrators of an employer on a paid plan send requests. Each request counts as one message of the plan.",
+  findStaffing: "Find staffing partners",
+  fairHeading: "Fair recruitment",
+  fair: "Workers never pay recruitment fees or related costs. Staffing companies on the platform committed to this, and requests never ask for gender, age, nationality or other personal characteristics.",
+};
+
+export const requestWorkersMessages = await defineMessages(en, {
+  lt: () => import("./request-workers.lt"),
+  ar: () => import("./request-workers.ar"),
+  pl: () => import("./request-workers.pl"),
+  cs: () => import("./request-workers.cs"),
+  de: () => import("./request-workers.de"),
 });

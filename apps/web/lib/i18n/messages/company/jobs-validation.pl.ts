@@ -1,0 +1,30 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./jobs-validation";
+
+export default {
+  titleRequired: "Wpisz tytuł.",
+  titleTooShort: "Tytuł musi mieć co najmniej 5 znaków.",
+  titleTooLong: "Tytuł może mieć najwyżej 120 znaków.",
+  noControlCharacters: "Usuń znaki specjalne.",
+  descriptionRequired: "Wpisz opis.",
+  descriptionTooShort: "Opis musi mieć co najmniej 50 znaków.",
+  descriptionTooLong: "Opis może mieć najwyżej 10 000 znaków.",
+  selectOccupation: "Wybierz zawód z listy.",
+  selectIndustry: "Wybierz branżę z listy.",
+  selectCountry: "Wybierz kraj z listy.",
+  cityRequired: "Wpisz miasto.",
+  cityTooLong: "Nazwa miasta może mieć najwyżej 100 znaków.",
+  selectEmploymentType: "Wybierz rodzaj zatrudnienia.",
+  selectCurrency: "Wybierz walutę z listy.",
+  selectPayPeriod: "Wybierz okres wynagrodzenia.",
+  selectRecruitmentPreference: "Wybierz preferowanych kandydatów.",
+  requiredExperienceFormat: (max: number) => `Wpisz pełną liczbę lat od 0 do ${max} albo zostaw pole puste.`,
+  amountFormat: "Wpisz kwotę równą 0 lub większą, na przykład 2800 albo 2800.50.",
+  amountDecimals: (label: string) => `${label}: najwyżej 2 cyfry po kropce.`,
+  amountTooLarge: (label: string) => `${label}: najwyżej 9999999.99.`,
+  minimumSalary: "Wynagrodzenie minimalne",
+  maximumSalary: "Wynagrodzenie maksymalne",
+  salaryOrder: "Wynagrodzenie minimalne nie może być wyższe niż maksymalne.",
+  currencyWithSalary: "Gdy podajesz wynagrodzenie, wybierz walutę.",
+  payPeriodWithSalary: "Gdy podajesz wynagrodzenie, wybierz okres wynagrodzenia.",
+} satisfies Translation<typeof en>;

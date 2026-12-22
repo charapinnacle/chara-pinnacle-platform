@@ -1,0 +1,40 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./job-order-filters";
+
+export default {
+  errors: {
+    workers: (max: number) => `Įveskite darbuotojų skaičių nuo 1 iki ${formatCount(max, "lt")}.`,
+    date: "Įveskite datą formatu YYYY-MM-DD.",
+    workersOrder: "Mažiausias darbuotojų skaičius negali būti didesnis už didžiausią.",
+    startOrder: "Ankstyviausia pradžios data negali būti vėlesnė už vėliausią pradžios datą.",
+    cursor: "Puslapio nuoroda netinkama, todėl rodomas pirmasis puslapis.",
+    destination: "Pasirinkite paskirties šalį iš sąrašo.",
+    source: "Pasirinkite kilmės šalį iš sąrašo.",
+    occupation: "Pasirinkite profesiją iš sąrašo.",
+    industry: "Pasirinkite sektorių iš sąrašo.",
+    recruitment: "Pasirinkite vietinį arba tarptautinį įdarbinimą.",
+  },
+  filterJobOrders: "Filtruoti darbo užsakymus",
+  destinationCountry: "Paskirties šalis",
+  anyDestination: "Bet kuri paskirties šalis",
+  noMatchingCountry: "Atitinkančių šalių nėra",
+  occupation: "Profesija",
+  anyOccupation: "Bet kuri profesija",
+  noMatchingOccupation: "Atitinkančių profesijų nėra",
+  sourceCountry: "Kilmės šalis",
+  anySourceCountry: "Bet kuri kilmės šalis",
+  filtering: "Filtruojama...",
+  showJobOrders: "Rodyti darbo užsakymus",
+  moreFilters: "Daugiau filtrų",
+  industry: "Sektorius",
+  anyIndustry: "Bet kuris sektorius",
+  recruitmentType: "Įdarbinimo tipas",
+  localAndInternational: "Vietinis ir tarptautinis",
+  local: "Vietinis",
+  international: "Tarptautinis",
+  workersAtLeast: "Darbuotojų, mažiausiai",
+  workersAtMost: "Darbuotojų, daugiausiai",
+  startsOnOrAfter: "Pradžia ne anksčiau nei",
+  startsOnOrBefore: "Pradžia ne vėliau nei",
+} satisfies Translation<typeof en>;

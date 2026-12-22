@@ -1,0 +1,78 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./partners-directory";
+
+export default {
+  recruitment: {
+    title: "Rasti įdarbinimo partnerių",
+    lead: "Įdarbinimo agentūros, kurios įdarbina jūsų šaliai ir profesijoms. Rezultatai rikiuojami pagal atitinkamus filtrus ir pagal tai, kaip neseniai įmonė atnaujino profilį; jokia įmonė nemoka už aukštesnę vietą.",
+  },
+  staffing: {
+    title: "Rasti laikinojo įdarbinimo partnerių",
+    lead: "Laikinojo įdarbinimo įmonės ir įdarbinimo agentūros, kurios taip pat teikia darbuotojus, jūsų rinkoms, profesijoms ir laikinojo įdarbinimo tipams. Rezultatai rikiuojami pagal atitinkamus filtrus ir pagal tai, kaip neseniai įmonė atnaujino profilį; jokia įmonė nemoka už aukštesnę vietą. Rodomas tik per pastarąsias savaites patvirtintas prieinamumas.",
+  },
+  howRanked: "Kaip rikiuojami rezultatai",
+  ignored: "Kai kurios paieškos parinktys buvo ignoruotos",
+  directoryNames: { recruitment: "Rasti įdarbinimo partnerių", staffing: "Rasti laikinojo įdarbinimo partnerių" },
+  matchedFilters: {
+    destination: "paskirties šalis",
+    occupation: "profesija",
+    based_in: "būstinė",
+    sources_from: "kilmės šalis",
+    industry: "sektorius",
+    language: "kalba",
+    recruitment_type: "įdarbinimo tipas",
+    staffing_type: "laikinojo įdarbinimo tipas",
+    workforce_size: "darbo jėgos dydis",
+    capacity: "pajėgumai",
+    timeframe: "terminas",
+  },
+  listSeparator: ", ",
+  card: {
+    alsoOffersStaffing: "Įdarbinimo agentūra, taip pat teikia laikinojo įdarbinimo paslaugas",
+    basedIn: (country: string) => `Būstinė: ${country}`,
+    marketsServed: (countries: string) => `Aptarnaujamos rinkos: ${countries}`,
+    recruitsFor: (countries: string) => `Įdarbina šioms šalims: ${countries}`,
+    staffingTypes: (types: string) => `Laikinojo įdarbinimo tipai: ${types}`,
+    mainOccupations: (occupations: string) => `Pagrindinės profesijos: ${occupations}`,
+    signIn: "Prisijunkite",
+    toSeeWorkforceOf: (name: string) => `, kad matytumėte įmonės ${name} turimą darbo jėgą`,
+    toSeeWorkforce: ", kad matytumėte turimą darbo jėgą",
+    workforceOf: (name: string) => `Įmonės ${name} turima darbo jėga`,
+    workforceLine: (occupation: string, available: string, date: string) => `${occupation}: turima ${available}, patvirtinta <time>${date}</time>`,
+    capacityConfirmed: (date: string) => `Pajėgumai patvirtinti <time>${date}</time>`,
+    matches: (filters: string) => `Atitinka: ${filters}`,
+    signInToContact: "Prisijunkite ir susisiekite",
+    signInToContactName: (name: string) => ` su įmone ${name}`,
+  },
+  rateLimited: "Per daug paieškų. Palaukite minutę ir bandykite dar kartą.",
+  advanced: {
+    signInTitle: "Prisijunkite, kad galėtumėte filtruoti pagal darbo jėgos pajėgumus.",
+    signInStaffing: "Pajėgumai ir prieinamumas rodomi tik prisijungusioms įmonėms.",
+    signInRecruitment: "Pajėgumai, prieinamumas ir kelios kilmės šalys vienu metu skirti tik prisijungusioms įmonėms.",
+    signIn: "Prisijungti",
+    searchWithout: "Ieškoti be jų",
+    planTitle: "Šiems filtrams reikia plano su išplėstine partnerių paieška.",
+    planStaffing: "Pajėgumai ir prieinamumas į jūsų planą neįeina.",
+    planRecruitment: "Pajėgumai, prieinamumas ir kelios kilmės šalys vienu metu į jūsų planą neįeina.",
+  },
+  empty: {
+    noMatch: {
+      recruitment: "Jūsų paiešką atitinkančių įdarbinimo partnerių nėra",
+      staffing: "Jūsų paiešką atitinkančių laikinojo įdarbinimo partnerių nėra",
+    },
+    noneListed: { recruitment: "Įdarbinimo partnerių sąraše dar nėra", staffing: "Laikinojo įdarbinimo partnerių sąraše dar nėra" },
+    tryFewer: "Pabandykite naudoti mažiau filtrų arba kitą paskirties šalį.",
+    checkBack: "Užsukite netrukus.",
+    clearFilters: "Išvalyti filtrus",
+  },
+  shown: {
+    recruitment: (count: number) => `Rodoma įdarbinimo partnerių: ${count}`,
+    staffing: (count: number) => `Rodoma laikinojo įdarbinimo partnerių: ${count}`,
+  },
+  shownWithMore: {
+    recruitment: (count: number) => `Rodoma įdarbinimo partnerių: ${count}, daugiau kitame puslapyje`,
+    staffing: (count: number) => `Rodoma laikinojo įdarbinimo partnerių: ${count}, daugiau kitame puslapyje`,
+  },
+  showMore: "Rodyti daugiau partnerių",
+  backToFirst: "Grįžti į pirmąjį puslapį",
+} satisfies Translation<typeof en>;

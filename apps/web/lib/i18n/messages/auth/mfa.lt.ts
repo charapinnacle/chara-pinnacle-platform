@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./mfa";
+
+export default {
+  pageTitle: "Dviejų veiksmų patvirtinimas",
+  setUpTitle: "Nustatykite dviejų veiksmų patvirtinimą",
+  verifyTitle: "Patvirtinkite, kad tai jūs",
+  verifyDescription: "Norėdami tęsti, įveskite kodą iš autentifikavimo programėlės.",
+  lostDevice: (brand: string) =>
+    `Pametėte įrenginį? Naudokite atsarginį įrenginį, jei jį pridėjote. Kitu atveju kreipkitės į ${brand} pagalbos tarnybą: platformos administratorius, patikrinęs jūsų tapatybę, iš naujo nustatys dviejų veiksmų patvirtinimą, o tada jį vėl susikonfigūruosite.`,
+  onTitle: "Dviejų veiksmų patvirtinimas įjungtas",
+  onDescription: "Kiekvieną kartą prisijungiant jūsų paskyra prašo kodo iš autentifikavimo programėlės.",
+  added: (date: string) => ` · pridėta ${date}`,
+  addBackupHeading: "Pridėkite atsarginį įrenginį",
+  addBackupText: "Antrasis autentifikatorius kitame įrenginyje leis prisijungti, jei pamestumėte pirmąjį.",
+  continue: "Tęsti",
+  challengeDescription: (brand: string) => `Atidarykite autentifikavimo programėlę ir įveskite 6 skaitmenų kodą, kurį ji rodo ${brand}.`,
+  verifyAndContinue: "Patvirtinti ir tęsti",
+  verifying: "Tikrinama...",
+  couldNotVerify: "Nepavyko patikrinti kodo",
+  device: "Įrenginys",
+  deviceDescription: "Pasirinkite autentifikavimo programėlę, kuri rodo kodą.",
+  code: "Autentifikavimo kodas",
+  qrAlt: (brand: string) => `QR kodas, skirtas ${brand} pridėti prie autentifikavimo programėlės. Jei negalite jo nuskaityti, naudokite žemiau pateiktą sąrankos raktą.`,
+  cantScan: "Nepavyksta nuskaityti?",
+  setupKey: "Vietoj to įveskite šį sąrankos raktą programėlėje:",
+  installApp: "Įdiekite nemokamą autentifikavimo programėlę.",
+  appFor: (app: string) => `${app}, skirta `,
+  opensInNewTab: " (atsidaro naujame skirtuke)",
+  scan: "Programėlėje bakstelėkite + ir nuskaitykite QR kodą.",
+  enterCode: "Įveskite 6 skaitmenų kodą, kurį rodo programėlė.",
+  shownUnder: (brand: string) => `Programėlėje rodomas prie ${brand}.`,
+  backupAdded: "Atsarginis įrenginys pridėtas",
+  couldNotStart: "Nepavyko pradėti sąrankos",
+  firstIntro:
+    "Nemokama autentifikavimo programėle, pavyzdžiui, Google Authenticator, Microsoft Authenticator arba „iPhone“ programėle „Slaptažodžiai“, nuskaitote QR kodą ir įvedate jos rodomą kodą. Už tokią programėlę mokėti niekada nereikia.",
+  deviceName: "Įrenginio pavadinimas",
+  deviceNameDescription: "Iki 32 simbolių, pavyzdžiui, jūsų antrojo telefono pavadinimas.",
+  starting: "Pradedama...",
+  showQr: "Rodyti QR kodą",
+  addBackup: "Pridėti atsarginį įrenginį",
+} satisfies Translation<typeof en>;

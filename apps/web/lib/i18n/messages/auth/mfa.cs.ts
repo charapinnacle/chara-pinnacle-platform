@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./mfa";
+
+export default {
+  pageTitle: "Dvoufázové ověření",
+  setUpTitle: "Nastavte dvoufázové ověření",
+  verifyTitle: "Ověřte, že jste to vy",
+  verifyDescription: "Pro pokračování zadejte kód z ověřovací aplikace.",
+  lostDevice: (brand: string) =>
+    `Ztratili jste zařízení? Použijte záložní zařízení, pokud jste ho přidali. Jinak kontaktujte podporu ${brand}: administrátor platformy po ověření vaší totožnosti obnoví dvoufázové ověření a vy si ho pak nastavíte znovu.`,
+  onTitle: "Dvoufázové ověření je zapnuté",
+  onDescription: "Váš účet při každém přihlášení žádá kód z ověřovací aplikace.",
+  added: (date: string) => ` · přidáno ${date}`,
+  addBackupHeading: "Přidejte záložní zařízení",
+  addBackupText: "Druhá ověřovací aplikace na jiném zařízení vám umožní přihlásit se, pokud ztratíte to první.",
+  continue: "Pokračovat",
+  challengeDescription: (brand: string) => `Otevřete ověřovací aplikaci a zadejte šestimístný kód, který zobrazuje pro ${brand}.`,
+  verifyAndContinue: "Ověřit a pokračovat",
+  verifying: "Ověřování...",
+  couldNotVerify: "Kód se nepodařilo ověřit",
+  device: "Zařízení",
+  deviceDescription: "Vyberte ověřovací aplikaci, která kód zobrazuje.",
+  code: "Ověřovací kód",
+  qrAlt: (brand: string) => `QR kód pro přidání ${brand} do ověřovací aplikace. Pokud ho nemůžete naskenovat, použijte níže uvedený klíč.`,
+  cantScan: "Nejde naskenovat?",
+  setupKey: "Zadejte v aplikaci tento klíč:",
+  installApp: "Nainstalujte si bezplatnou ověřovací aplikaci.",
+  appFor: (app: string) => `${app} pro `,
+  opensInNewTab: " (otevře se na nové kartě)",
+  scan: "V aplikaci klepněte na + a naskenujte QR kód.",
+  enterCode: "Zadejte šestimístný kód, který aplikace zobrazí.",
+  shownUnder: (brand: string) => `V aplikaci se zobrazuje pod názvem ${brand}.`,
+  backupAdded: "Záložní zařízení bylo přidáno",
+  couldNotStart: "Nastavení se nepodařilo spustit",
+  firstIntro:
+    "QR kód naskenujete bezplatnou ověřovací aplikací, například Google Authenticator, Microsoft Authenticator nebo aplikací Hesla na iPhonu, a pak zadáte zobrazený kód. Nikdy za ni nemusíte platit.",
+  deviceName: "Název zařízení",
+  deviceNameDescription: "Až 32 znaků, například název vašeho druhého telefonu.",
+  starting: "Spouštění...",
+  showQr: "Zobrazit QR kód",
+  addBackup: "Přidat záložní zařízení",
+} satisfies Translation<typeof en>;

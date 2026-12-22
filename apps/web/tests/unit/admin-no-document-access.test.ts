@@ -57,11 +57,12 @@ function offences(text: string): string[] {
   return FORBIDDEN.filter((word) => text.includes(word));
 }
 
-// The retention labels are keyed by the retention entity, one of which is deleted_worker_documents: text, not access.
-const RETENTION_LABELS = "lib/i18n/messages/admin/retention-policies.ts";
+// The retention labels, in every language, are keyed by the retention entity, one of which is deleted_worker_documents:
+// text, not access.
+const RETENTION_LABELS = /^lib\/i18n\/messages\/admin\/retention-policies(\.\w\w)?\.ts$/;
 
 function allowed(file: string, word: string): boolean {
-  if (file === RETENTION_LABELS) return word === "worker_documents";
+  if (RETENTION_LABELS.test(file)) return word === "worker_documents";
   return (file === PARTNER_EVIDENCE || file === COMPLAINT_FILES) && word === "document-url";
 }
 

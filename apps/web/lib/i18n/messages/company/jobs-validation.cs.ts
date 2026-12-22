@@ -1,0 +1,30 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./jobs-validation";
+
+export default {
+  titleRequired: "Zadejte název.",
+  titleTooShort: "Název musí mít alespoň 5 znaků.",
+  titleTooLong: "Název může mít nejvýše 120 znaků.",
+  noControlCharacters: "Odstraňte speciální znaky.",
+  descriptionRequired: "Zadejte popis.",
+  descriptionTooShort: "Popis musí mít alespoň 50 znaků.",
+  descriptionTooLong: "Popis může mít nejvýše 10 000 znaků.",
+  selectOccupation: "Vyberte povolání ze seznamu.",
+  selectIndustry: "Vyberte odvětví ze seznamu.",
+  selectCountry: "Vyberte zemi ze seznamu.",
+  cityRequired: "Zadejte město.",
+  cityTooLong: "Název města může mít nejvýše 100 znaků.",
+  selectEmploymentType: "Vyberte typ zaměstnání.",
+  selectCurrency: "Vyberte měnu ze seznamu.",
+  selectPayPeriod: "Vyberte období výplaty.",
+  selectRecruitmentPreference: "Vyberte preferované uchazeče.",
+  requiredExperienceFormat: (max: number) => `Zadejte celý počet let od 0 do ${max}, nebo pole nechte prázdné.`,
+  amountFormat: "Zadejte částku 0 nebo vyšší, například 2800 nebo 2800.50.",
+  amountDecimals: (label: string) => `${label}: nejvýše 2 číslice za tečkou.`,
+  amountTooLarge: (label: string) => `${label}: nejvýše 9999999.99.`,
+  minimumSalary: "Minimální mzda",
+  maximumSalary: "Maximální mzda",
+  salaryOrder: "Minimální mzda nemůže být vyšší než maximální.",
+  currencyWithSalary: "Když zadáte mzdu, vyberte měnu.",
+  payPeriodWithSalary: "Když zadáte mzdu, vyberte období výplaty.",
+} satisfies Translation<typeof en>;

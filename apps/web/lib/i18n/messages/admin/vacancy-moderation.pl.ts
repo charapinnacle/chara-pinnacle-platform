@@ -1,0 +1,60 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./vacancy-moderation";
+
+export default {
+  title: "Moderacja ofert pracy",
+  intro: "Znajdź ofertę pracy, aby ją ukryć lub ponownie pokazać. Każda decyzja wymaga uzasadnienia.",
+  searchLabel: "Szukaj ofert pracy",
+  searchHint: "Część tytułu, część nazwy organizacji lub identyfikator oferty.",
+  noneFound: "Nie znaleziono ofert pracy",
+  loadFailed: "Nie udało się wczytać ofert pracy",
+  resultsCaption: "Oferty pracy",
+  resultColumns: ["Oferta pracy", "Organizacja", "Status", "Widoczność", "Utworzono"],
+  statuses: { draft: "Wersja robocza", open: "Otwarta", paused: "Wstrzymana", closed: "Zamknięta", filled: "Obsadzona" },
+  backToSearch: "Wróć do wyszukiwania ofert pracy",
+  vacancy: "Oferta pracy",
+  vacancyNote: "W brzmieniu pracodawcy. Kandydaci nie są tu pokazywani.",
+  details: {
+    organisation: "Organizacja",
+    vacancyId: "Identyfikator oferty",
+    status: "Status",
+    visibility: "Widoczność",
+    place: "Miejsce",
+    created: "Utworzono",
+    description: "Opis",
+  },
+  history: "Historia moderacji",
+  historyNote: "Ostatnie 20 decyzji, od najnowszych.",
+  neverHidden: "Ta oferta pracy nigdy nie była ukryta.",
+  historyCaption: "Historia moderacji, od najnowszych",
+  historyColumns: ["Czas", "Działanie", "Powody"],
+  historyActions: { job_hidden: "Ukryta", job_unhidden: "Ponownie widoczna" },
+  hiddenWithSuspension: "Ukryta z powodu zawieszenia",
+  suspendedNote:
+    "Organizacja jest zawieszona, więc ta oferta pracy nie jest publiczna. Stanie się ponownie widoczna po przywróceniu organizacji.",
+  unhideNote: "Oferta znów staje się publiczna, jeśli jest otwarta. Jej organizacja nie otrzymuje e-maila.",
+  hideNote:
+    "Oferta od razu znika z widoku publicznego i nie przyjmuje nowych aplikacji. Właściciel i administratorzy organizacji otrzymują e-mailem powody i informację, jak się odwołać.",
+  dialog: {
+    hide: {
+      open: "Ukryj tę ofertę pracy",
+      title: "Ukrywanie oferty pracy",
+      confirm: "Ukryj ofertę",
+      description: "Wymagane, od 10 do 2000 znaków. Właściciel i administratorzy organizacji otrzymują e-mailem powody.",
+      done: "Oferta pracy została ukryta",
+    },
+    unhide: {
+      open: "Pokaż ponownie tę ofertę pracy",
+      title: "Ponowne pokazanie oferty pracy",
+      confirm: "Pokaż ofertę",
+      description: "Wymagane, od 10 do 2000 znaków. Zostanie zapisane w rejestrze. E-mail nie jest wysyłany.",
+      done: "Oferta pracy jest znów widoczna",
+    },
+  },
+  notSaved: "Zmiana nie została zapisana",
+  statement: "Uzasadnienie",
+  alreadyHidden: "Ta oferta pracy jest już ukryta.",
+  notHidden: "Ta oferta pracy nie jest ukryta.",
+  hiddenWithOrganisation: "Ta oferta pracy jest ukryta z powodu zawieszenia jej organizacji.",
+  reasonLength: "Podaj powód o długości od 10 do 2000 znaków.",
+} satisfies Translation<typeof en>;

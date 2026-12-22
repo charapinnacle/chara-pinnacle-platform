@@ -1,0 +1,40 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./job-order-filters";
+
+export default {
+  errors: {
+    workers: (max: number) => `Zadejte počet pracovníků od 1 do ${formatCount(max, "cs")}.`,
+    date: "Zadejte datum ve formátu YYYY-MM-DD.",
+    workersOrder: "Minimální počet pracovníků nemůže být vyšší než maximální.",
+    startOrder: "Nejdřívější datum nástupu nemůže být později než nejpozdější datum nástupu.",
+    cursor: "Odkaz na stránku není platný, proto se zobrazuje první stránka.",
+    destination: "Vyberte cílovou zemi ze seznamu.",
+    source: "Vyberte zdrojovou zemi ze seznamu.",
+    occupation: "Vyberte profesi ze seznamu.",
+    industry: "Vyberte odvětví ze seznamu.",
+    recruitment: "Vyberte místní nebo mezinárodní nábor.",
+  },
+  filterJobOrders: "Filtrovat náborové zakázky",
+  destinationCountry: "Cílová země",
+  anyDestination: "Jakákoli cílová země",
+  noMatchingCountry: "Žádná odpovídající země",
+  occupation: "Profese",
+  anyOccupation: "Jakákoli profese",
+  noMatchingOccupation: "Žádná odpovídající profese",
+  sourceCountry: "Zdrojová země",
+  anySourceCountry: "Jakákoli zdrojová země",
+  filtering: "Filtruje se...",
+  showJobOrders: "Zobrazit náborové zakázky",
+  moreFilters: "Další filtry",
+  industry: "Odvětví",
+  anyIndustry: "Jakékoli odvětví",
+  recruitmentType: "Typ náboru",
+  localAndInternational: "Místní i mezinárodní",
+  local: "Místní",
+  international: "Mezinárodní",
+  workersAtLeast: "Pracovníci, nejméně",
+  workersAtMost: "Pracovníci, nejvýše",
+  startsOnOrAfter: "Nástup nejdříve",
+  startsOnOrBefore: "Nástup nejpozději",
+} satisfies Translation<typeof en>;

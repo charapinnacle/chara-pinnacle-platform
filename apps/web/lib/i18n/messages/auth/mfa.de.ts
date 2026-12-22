@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./mfa";
+
+export default {
+  pageTitle: "Bestätigung in zwei Schritten",
+  setUpTitle: "Bestätigung in zwei Schritten einrichten",
+  verifyTitle: "Bestätigen Sie, dass Sie es sind",
+  verifyDescription: "Geben Sie einen Code aus Ihrer Authenticator-App ein, um fortzufahren.",
+  lostDevice: (brand: string) =>
+    `Gerät verloren? Verwenden Sie Ihr Ersatzgerät, falls Sie eines hinzugefügt haben. Wenden Sie sich andernfalls an den Support von ${brand}: Eine Plattform-Administration setzt Ihre Bestätigung in zwei Schritten nach Prüfung Ihrer Identität zurück, und Sie richten sie dann neu ein.`,
+  onTitle: "Bestätigung in zwei Schritten ist aktiv",
+  onDescription: "Ihr Konto fragt bei jeder Anmeldung nach einem Code aus einer Authenticator-App.",
+  added: (date: string) => ` · hinzugefügt am ${date}`,
+  addBackupHeading: "Ersatzgerät hinzufügen",
+  addBackupText: "Ein zweiter Authenticator auf einem anderen Gerät ermöglicht die Anmeldung, falls Sie das erste verlieren.",
+  continue: "Weiter",
+  challengeDescription: (brand: string) => `Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code ein, den sie für ${brand} anzeigt.`,
+  verifyAndContinue: "Bestätigen und weiter",
+  verifying: "Wird geprüft...",
+  couldNotVerify: "Der Code konnte nicht geprüft werden",
+  device: "Gerät",
+  deviceDescription: "Wählen Sie die Authenticator-App, die den Code anzeigt.",
+  code: "Authentifizierungscode",
+  qrAlt: (brand: string) => `QR-Code, um ${brand} zu Ihrer Authenticator-App hinzuzufügen. Falls Sie ihn nicht scannen können, verwenden Sie den Einrichtungsschlüssel unten.`,
+  cantScan: "Scannen nicht möglich?",
+  setupKey: "Geben Sie stattdessen diesen Einrichtungsschlüssel in der App ein:",
+  installApp: "Installieren Sie eine kostenlose Authenticator-App.",
+  appFor: (app: string) => `${app} für `,
+  opensInNewTab: " (öffnet in neuem Tab)",
+  scan: "Tippen Sie in der App auf + und scannen Sie den QR-Code.",
+  enterCode: "Geben Sie den 6-stelligen Code ein, den die App anzeigt.",
+  shownUnder: (brand: string) => `In der App unter ${brand} angezeigt.`,
+  backupAdded: "Ersatzgerät hinzugefügt",
+  couldNotStart: "Die Einrichtung konnte nicht gestartet werden",
+  firstIntro:
+    "Sie scannen einen QR-Code mit einer kostenlosen Authenticator-App wie Google Authenticator, Microsoft Authenticator oder der Passwörter-App auf dem iPhone und geben dann den angezeigten Code ein. Sie müssen nie dafür bezahlen.",
+  deviceName: "Gerätename",
+  deviceNameDescription: "Bis zu 32 Zeichen, zum Beispiel der Name Ihres zweiten Telefons.",
+  starting: "Wird gestartet...",
+  showQr: "QR-Code anzeigen",
+  addBackup: "Ersatzgerät hinzufügen",
+} satisfies Translation<typeof en>;

@@ -1,0 +1,55 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./org-forms";
+
+export default {
+  couldNotCreate: "Společnost se nepodařilo vytvořit",
+  created: "Vaše společnost byla vytvořena.",
+  similarName: `Na platformě ${BRAND_NAME} už existuje organizace s podobným názvem.`,
+  continue: "Pokračovat",
+  legalName: "Oficiální název společnosti",
+  displayName: "Zobrazovaný název (nepovinné)",
+  displayNameForPartners: "Název, který vidí zaměstnavatelé a další společnosti. Výchozí je oficiální název.",
+  displayNameForCandidates: "Název, který vidí uchazeči. Výchozí je oficiální název.",
+  displayNameOnProfile: "Název, který zaměstnavatelé vidí ve vašem profilu. Výchozí je oficiální název.",
+  displayNameOnVacancies: "Název, který uchazeči vidí ve vašich nabídkách práce. Výchozí je oficiální název.",
+  countryBased: "Země sídla",
+  country: "Země",
+  chooseCountry: "Vyberte zemi",
+  industry: "Obor",
+  chooseIndustry: "Vyberte obor",
+  industryNoMatch: "Žádná shoda. Napište „Jiné“ a uveďte vlastní obor.",
+  yourIndustry: "Váš obor",
+  yourIndustryHint: "Několika slovy, například inspekce drony. Podle toho seznam rozšiřujeme.",
+  website: "Web (nepovinné)",
+  about: "O vaší společnosti",
+  aboutOptional: "O vaší společnosti (nepovinné)",
+  aboutForOnboarding: (min: number, count: string) =>
+    `Alespoň ${min} znaků: co děláte a pro koho. Prostý text; zalomení řádků se zachovají. ${count}.`,
+  aboutForEmployers: (min: number, count: string) =>
+    `Alespoň ${min} znaků, zobrazí se zaměstnavatelům ve vašem profilu. Zalomení řádků se zachovají. ${count}.`,
+  aboutForCandidates: (count: string) => `Prostý text, zobrazí se uchazečům ve vašich nabídkách práce. Zalomení řádků se zachovají. ${count}.`,
+  identifierPartner: "Registrační číslo společnosti, DIČ nebo jiný identifikátor",
+  identifierEmployer: "Registrační číslo společnosti nebo DIČ (nepovinné, dokud si nevyberete tarif)",
+  identifierHelp:
+    "Podle něj poskytujeme každé společnosti jedno zkušební období zdarma. 4 až 32 písmen a číslic, například DE123456789 (DIČ) nebo HRB12345 (obchodní rejstřík); mezery, tečky, pomlčky a lomítka se ignorují.",
+  partnerIdentifierHelp:
+    "Náš tým ho zkontroluje, než vaši společnost zařadí do seznamu. 4 až 32 písmen a číslic, například DE123456789 (DIČ) nebo HRB12345 (obchodní rejstřík); mezery, tečky, pomlčky a lomítka se ignorují.",
+  identifierKind: "Typ identifikátoru",
+  chooseType: "Vyberte typ",
+  companyDetails: "Údaje o společnosti",
+  companyType: (type: string) => `Typ společnosti: <strong>${type}</strong>. Zvolili jste ho při registraci; opravit ho může jen náš tým.`,
+  registration: "Registrace",
+  company: "Společnost",
+  creating: "Vytváří se společnost...",
+  couldNotSave: "Profil společnosti se nepodařilo uložit",
+  legalNameLocked: "Nelze ho změnit, jakmile byla pro společnost zahájena platba.",
+  legalNameOpen: "Lze ho měnit, dokud pro společnost nebyla zahájena platba.",
+  city: "Město (nepovinné)",
+  cityHint: "Nejprve vyberte zemi: pole Město pak nabídne její města a přijme i jakékoli město, které napíšete.",
+  typeCity: "Napište město",
+  noSuggestion: "Žádný návrh",
+  saved: "Profil společnosti uložen",
+  saving: "Ukládá se...",
+  saveProfile: "Uložit profil",
+} satisfies Translation<typeof en>;

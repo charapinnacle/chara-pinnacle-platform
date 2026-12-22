@@ -1,0 +1,55 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./org-forms";
+
+export default {
+  couldNotCreate: "Nie udało się utworzyć firmy",
+  created: "Firma została utworzona.",
+  similarName: `W serwisie ${BRAND_NAME} istnieje już organizacja o podobnej nazwie.`,
+  continue: "Dalej",
+  legalName: "Nazwa prawna firmy",
+  displayName: "Nazwa wyświetlana (opcjonalnie)",
+  displayNameForPartners: "Nazwa widoczna dla pracodawców i innych firm. Domyślnie jest to nazwa prawna.",
+  displayNameForCandidates: "Nazwa widoczna dla kandydatów. Domyślnie jest to nazwa prawna.",
+  displayNameOnProfile: "Nazwa, którą pracodawcy widzą w twoim profilu. Domyślnie jest to nazwa prawna.",
+  displayNameOnVacancies: "Nazwa, którą kandydaci widzą w twoich ofertach pracy. Domyślnie jest to nazwa prawna.",
+  countryBased: "Kraj siedziby",
+  country: "Kraj",
+  chooseCountry: "Wybierz kraj",
+  industry: "Branża",
+  chooseIndustry: "Wybierz branżę",
+  industryNoMatch: "Brak wyników. Wpisz „Inne”, aby podać własną branżę.",
+  yourIndustry: "Twoja branża",
+  yourIndustryHint: "W kilku słowach, na przykład inspekcje dronami. Na tej podstawie rozbudowujemy listę.",
+  website: "Strona internetowa (opcjonalnie)",
+  about: "O twojej firmie",
+  aboutOptional: "O twojej firmie (opcjonalnie)",
+  aboutForOnboarding: (min: number, count: string) =>
+    `Co najmniej ${min} znaków: czym się zajmujesz i dla kogo. Zwykły tekst; podziały wierszy są zachowywane. ${count}.`,
+  aboutForEmployers: (min: number, count: string) =>
+    `Co najmniej ${min} znaków, widoczne dla pracodawców w twoim profilu. Podziały wierszy są zachowywane. ${count}.`,
+  aboutForCandidates: (count: string) => `Zwykły tekst, widoczny dla kandydatów w twoich ofertach pracy. Podziały wierszy są zachowywane. ${count}.`,
+  identifierPartner: "Numer rejestrowy firmy, numer VAT lub inny identyfikator",
+  identifierEmployer: "Numer rejestrowy firmy lub numer VAT (opcjonalnie do czasu wyboru planu)",
+  identifierHelp:
+    "Na jego podstawie każda firma otrzymuje jeden bezpłatny okres próbny. Od 4 do 32 liter i cyfr, na przykład DE123456789 (VAT) lub HRB12345 (rejestr firm); spacje, kropki, łączniki i ukośniki są pomijane.",
+  partnerIdentifierHelp:
+    "Nasz zespół sprawdza go przed umieszczeniem firmy w katalogu. Od 4 do 32 liter i cyfr, na przykład DE123456789 (VAT) lub HRB12345 (rejestr firm); spacje, kropki, łączniki i ukośniki są pomijane.",
+  identifierKind: "Rodzaj identyfikatora",
+  chooseType: "Wybierz rodzaj",
+  companyDetails: "Dane firmy",
+  companyType: (type: string) => `Rodzaj firmy: <strong>${type}</strong>. Wybrano go podczas rejestracji; poprawić go może tylko nasz zespół.`,
+  registration: "Rejestracja",
+  company: "Firma",
+  creating: "Tworzenie firmy...",
+  couldNotSave: "Nie udało się zapisać profilu firmy",
+  legalNameLocked: "Nie można jej zmienić po rozpoczęciu płatności za firmę.",
+  legalNameOpen: "Można ją zmienić do czasu rozpoczęcia płatności za firmę.",
+  city: "Miasto (opcjonalnie)",
+  cityHint: "Najpierw wybierz kraj: pole Miasto podpowie wtedy jego miasta i przyjmie każde wpisane miasto.",
+  typeCity: "Wpisz miasto",
+  noSuggestion: "Brak podpowiedzi",
+  saved: "Profil firmy zapisany",
+  saving: "Zapisywanie...",
+  saveProfile: "Zapisz profil",
+} satisfies Translation<typeof en>;

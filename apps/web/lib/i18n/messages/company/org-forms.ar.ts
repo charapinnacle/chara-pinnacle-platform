@@ -1,0 +1,55 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./org-forms";
+
+export default {
+  couldNotCreate: "تعذّر إنشاء الشركة",
+  created: "تم إنشاء شركتك.",
+  similarName: `توجد بالفعل مؤسسة باسم مشابه على ${BRAND_NAME}.`,
+  continue: "متابعة",
+  legalName: "الاسم القانوني للشركة",
+  displayName: "الاسم المعروض (اختياري)",
+  displayNameForPartners: "الاسم الذي يراه أصحاب العمل والشركات الأخرى. يُستخدم الاسم القانوني إذا تركته فارغًا.",
+  displayNameForCandidates: "الاسم الذي يراه المرشحون. يُستخدم الاسم القانوني إذا تركته فارغًا.",
+  displayNameOnProfile: "الاسم الذي يراه أصحاب العمل في ملفك. يُستخدم الاسم القانوني إذا تركته فارغًا.",
+  displayNameOnVacancies: "الاسم الذي يراه المرشحون في وظائفك. يُستخدم الاسم القانوني إذا تركته فارغًا.",
+  countryBased: "دولة المقر",
+  country: "الدولة",
+  chooseCountry: "اختر دولة",
+  industry: "القطاع",
+  chooseIndustry: "اختر قطاعًا",
+  industryNoMatch: "لا توجد نتائج مطابقة. اكتب «أخرى» لتسمية قطاعك.",
+  yourIndustry: "قطاعك",
+  yourIndustryHint: "ببضع كلمات، مثل الفحص بالطائرات المسيّرة. نستخدمه لتوسيع القائمة.",
+  website: "الموقع الإلكتروني (اختياري)",
+  about: "نبذة عن شركتك",
+  aboutOptional: "نبذة عن شركتك (اختياري)",
+  aboutForOnboarding: (min: number, count: string) =>
+    `${min} حرفًا على الأقل: ما تقدمه ولمن. نص عادي، ويُحتفظ بفواصل الأسطر. ${count}.`,
+  aboutForEmployers: (min: number, count: string) =>
+    `${min} حرفًا على الأقل، تظهر لأصحاب العمل في ملفك. يُحتفظ بفواصل الأسطر. ${count}.`,
+  aboutForCandidates: (count: string) => `نص عادي يظهر للمرشحين في وظائفك. يُحتفظ بفواصل الأسطر. ${count}.`,
+  identifierPartner: "رقم السجل التجاري أو رقم ضريبة القيمة المضافة أو معرّف آخر",
+  identifierEmployer: "رقم السجل التجاري أو رقم ضريبة القيمة المضافة (اختياري حتى تختار باقة)",
+  identifierHelp:
+    "نستخدمه لمنح كل شركة فترة تجريبية مجانية واحدة. من 4 إلى 32 حرفًا ورقمًا، مثل DE123456789 (ضريبة القيمة المضافة) أو HRB12345 (السجل التجاري)؛ تُتجاهل المسافات والنقاط والشرطات والخطوط المائلة.",
+  partnerIdentifierHelp:
+    "يتحقق فريقنا منه قبل إدراج شركتك. من 4 إلى 32 حرفًا ورقمًا، مثل DE123456789 (ضريبة القيمة المضافة) أو HRB12345 (السجل التجاري)؛ تُتجاهل المسافات والنقاط والشرطات والخطوط المائلة.",
+  identifierKind: "نوع المعرّف",
+  chooseType: "اختر النوع",
+  companyDetails: "بيانات الشركة",
+  companyType: (type: string) => `نوع الشركة: <strong>${type}</strong>. اخترته عند التسجيل، ولا يمكن تصحيحه إلا من قِبل فريقنا.`,
+  registration: "التسجيل",
+  company: "الشركة",
+  creating: "جارٍ إنشاء الشركة...",
+  couldNotSave: "تعذّر حفظ ملف الشركة",
+  legalNameLocked: "لا يمكن تغييره بعد بدء عملية دفع للشركة.",
+  legalNameOpen: "يمكن تغييره إلى أن تبدأ عملية دفع للشركة.",
+  city: "المدينة (اختياري)",
+  cityHint: "اختر الدولة أولًا: عندها يقترح حقل المدينة مدنها، ويقبل أي مدينة تكتبها.",
+  typeCity: "اكتب اسم مدينة",
+  noSuggestion: "لا توجد اقتراحات",
+  saved: "تم حفظ ملف الشركة",
+  saving: "جارٍ الحفظ...",
+  saveProfile: "حفظ الملف",
+} satisfies Translation<typeof en>;

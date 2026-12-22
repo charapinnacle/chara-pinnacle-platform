@@ -1,0 +1,55 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./org-forms";
+
+export default {
+  couldNotCreate: "Nepavyko sukurti įmonės",
+  created: "Jūsų įmonė sukurta.",
+  similarName: `Platformoje ${BRAND_NAME} jau yra organizacija panašiu pavadinimu.`,
+  continue: "Tęsti",
+  legalName: "Juridinis įmonės pavadinimas",
+  displayName: "Rodomas pavadinimas (neprivaloma)",
+  displayNameForPartners: "Pavadinimas, kurį mato darbdaviai ir kitos įmonės. Jei jo nenurodysite, bus rodomas juridinis pavadinimas.",
+  displayNameForCandidates: "Pavadinimas, kurį mato kandidatai. Jei jo nenurodysite, bus rodomas juridinis pavadinimas.",
+  displayNameOnProfile: "Pavadinimas, kurį darbdaviai mato jūsų profilyje. Jei jo nenurodysite, bus rodomas juridinis pavadinimas.",
+  displayNameOnVacancies: "Pavadinimas, kurį kandidatai mato jūsų darbo skelbimuose. Jei jo nenurodysite, bus rodomas juridinis pavadinimas.",
+  countryBased: "Šalis, kurioje įsikūrusi įmonė",
+  country: "Šalis",
+  chooseCountry: "Pasirinkite šalį",
+  industry: "Veiklos sritis",
+  chooseIndustry: "Pasirinkite veiklos sritį",
+  industryNoMatch: "Nėra atitikmenų. Įveskite „Kita“ ir nurodykite savo veiklos sritį.",
+  yourIndustry: "Jūsų veiklos sritis",
+  yourIndustryHint: "Keliais žodžiais, pavyzdžiui, apžiūra dronais. Pagal tai papildome sąrašą.",
+  website: "Svetainė (neprivaloma)",
+  about: "Apie jūsų įmonę",
+  aboutOptional: "Apie jūsų įmonę (neprivaloma)",
+  aboutForOnboarding: (min: number, count: string) =>
+    `Bent ${min} simbolių: ką darote ir kam. Paprastas tekstas; eilučių lūžiai išsaugomi. ${count}.`,
+  aboutForEmployers: (min: number, count: string) =>
+    `Bent ${min} simbolių, rodoma darbdaviams jūsų profilyje. Eilučių lūžiai išsaugomi. ${count}.`,
+  aboutForCandidates: (count: string) => `Paprastas tekstas, rodomas kandidatams jūsų darbo skelbimuose. Eilučių lūžiai išsaugomi. ${count}.`,
+  identifierPartner: "Įmonės registracijos numeris, PVM mokėtojo kodas arba kitas identifikatorius",
+  identifierEmployer: "Įmonės registracijos numeris arba PVM mokėtojo kodas (neprivaloma, kol nepasirinkote plano)",
+  identifierHelp:
+    "Pagal jį kiekvienai įmonei suteikiame vieną nemokamą bandomąjį laikotarpį. Nuo 4 iki 32 raidžių ir skaitmenų, pavyzdžiui, DE123456789 (PVM) arba HRB12345 (įmonių registras); tarpai, taškai, brūkšneliai ir pasvirieji brūkšniai nepaisomi.",
+  partnerIdentifierHelp:
+    "Mūsų komanda jį patikrina prieš įtraukdama jūsų įmonę į sąrašą. Nuo 4 iki 32 raidžių ir skaitmenų, pavyzdžiui, DE123456789 (PVM) arba HRB12345 (įmonių registras); tarpai, taškai, brūkšneliai ir pasvirieji brūkšniai nepaisomi.",
+  identifierKind: "Identifikatoriaus tipas",
+  chooseType: "Pasirinkite tipą",
+  companyDetails: "Įmonės duomenys",
+  companyType: (type: string) => `Įmonės tipas: <strong>${type}</strong>. Jį pasirinkote registruodamiesi; pataisyti jį gali tik mūsų komanda.`,
+  registration: "Registracija",
+  company: "Įmonė",
+  creating: "Kuriama įmonė...",
+  couldNotSave: "Nepavyko išsaugoti įmonės profilio",
+  legalNameLocked: "Jo negalima keisti, kai už įmonę jau pradėtas mokėjimas.",
+  legalNameOpen: "Jį galima keisti, kol už įmonę nepradėtas mokėjimas.",
+  city: "Miestas (neprivaloma)",
+  cityHint: "Pirmiausia pasirinkite šalį: tada laukas „Miestas“ pasiūlys jos miestus ir priims bet kurį įvestą miestą.",
+  typeCity: "Įveskite miestą",
+  noSuggestion: "Pasiūlymų nėra",
+  saved: "Įmonės profilis išsaugotas",
+  saving: "Išsaugoma...",
+  saveProfile: "Išsaugoti profilį",
+} satisfies Translation<typeof en>;

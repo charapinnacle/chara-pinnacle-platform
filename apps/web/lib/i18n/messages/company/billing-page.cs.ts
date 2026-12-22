@@ -1,0 +1,78 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./billing-page";
+
+export default {
+  checkoutTitle: "Potvrďte tarif",
+  checkout: "Platba",
+  beforeYouContinue: "Než budete pokračovat",
+  cardOnProvider: `Kartu zadáváte na stránce našeho poskytovatele plateb. ${BRAND_NAME} nikdy nevidí ani neukládá údaje vaší karty.`,
+  changingPlanSoon: "Změna tarifu online bude možná, jakmile budou nastaveny platby.",
+  subscribingSoon: "Níže můžete tarify porovnat. Předplatné online bude možné, jakmile budou nastaveny platby.",
+  contactToStart: "Chcete-li začít hned, <link>kontaktujte nás</link>.",
+  identifier: {
+    heading: "Identifikátor společnosti",
+    fallbackKind: "Identifikátor",
+    recorded: (kind: string, identifier: string) => `${kind}: <id>${identifier}</id>.`,
+    decides: "Rozhoduje o tom, zda může mít vaše společnost zkušební období zdarma. Byl zaznamenán spolu s údaji o společnosti.",
+    locked: "Jakmile společnost zahájí platbu, nelze ho změnit.",
+    correctOnProfile: "<link>Opravte ho v profilu společnosti</link>.",
+    recordedEditable: (kind: string, identifier: string) => `Zaznamenáno: ${kind} <id>${identifier}</id>.`,
+    explain:
+      "Identifikátor vaší společnosti rozhoduje o tom, zda může mít zkušební období zdarma. Zaznamenejte ho zde, nebo ho zadejte při výběru tarifu.",
+  },
+  summary: {
+    heading: "Aktuální tarif",
+    plan: "Tarif",
+    status: "Stav",
+    noActivePlan: "Žádný aktivní tarif",
+    freePlan: "Bezplatný tarif",
+    noSubscription: "Žádné předplatné",
+    freePlanPartner: "Bezplatný tarif. Profil vaší společnosti zůstává beze změny a nic z toho, co jste zadali, se nemaže.",
+    freePlanEmployer: "Bezplatný tarif s přístupem pouze ke čtení k dřívějším uchazečům.",
+  },
+  choices: {
+    heading: "Vyberte tarif",
+    firstPaymentAtOnce: "První platba ihned",
+    firstPaymentOn: (date: string) => `První platba: ${date}`,
+    freeMonthRan: (date: string) => `Váš první měsíc zdarma trval do ${date} a nic nebylo účtováno. Chcete-li pokračovat, vyberte tarif.`,
+    freeMonthUntil: (date: string) => `Váš první měsíc je zdarma do ${date} a nic nebylo účtováno. Chcete-li pokračovat i potom, vyberte tarif.`,
+    noSubscription: "Nemáte aktivní předplatné a nic nebylo účtováno.",
+    chooseThisPlan: "Vybrat tento tarif",
+    startTrial: (days: number) => `Zahájit ${days}denní zkušební období zdarma`,
+    subscribe: "Předplatit",
+    noFreeTrial: "Bez zkušebního období zdarma",
+    chooseNamed: (plan: string) => `Vybrat tarif ${plan}`,
+    startTrialOf: (days: number, plan: string) => `Zahájit ${days}denní zkušební období zdarma pro tarif ${plan}`,
+    subscribeTo: (plan: string) => `Předplatit tarif ${plan}`,
+  },
+  actions: {
+    heading: "Tarif, daňové údaje a faktury",
+    provider: `Spravujete je na stránce našeho poskytovatele plateb. ${BRAND_NAME} nikdy nevidí ani neukládá údaje vaší karty.`,
+    changeTaxDetails: "Změnit daňové údaje",
+    viewInvoices: "Zobrazit faktury",
+  },
+  usage: {
+    heading: "Využití",
+    notIncluded: "Není součástí vašeho tarifu",
+    limitReached: "Limit vyčerpán",
+    overLimit: "Limit překročen",
+    upgrade: "Přejít na vyšší tarif",
+    upgradeNamed: (name: string) => `Přejít na vyšší tarif (${name})`,
+    overLimitNotEnforced: "To je víc, než zahrnuje váš tarif. V tuto chvíli se nic neblokuje.",
+    overLimitKept: {
+      active_jobs: "Stávající nabídky práce zůstávají otevřené. Další nelze otevřít, dokud využití neklesne pod limit.",
+      members: "Stávající členové zůstávají. Další nelze pozvat, dokud využití neklesne pod limit.",
+      markets: "Obsluhované země zůstávají ve vašem profilu. Další nelze přidat, dokud využití neklesne pod limit.",
+      listed_occupations: "Uvedené profese zůstávají ve vašem profilu. Další nelze přidat, dokud využití neklesne pod limit.",
+      workforce_listings: "Vaše nabídky zůstávají. Další nelze přidat, dokud využití neklesne pod limit.",
+      active_requirements: "Otevřené požadavky zůstávají otevřené. Další nelze zveřejnit ani znovu otevřít, dokud využití neklesne pod limit.",
+    },
+  },
+  pastDue: {
+    paymentFailedOn: (date: string) => `Platba se nezdařila <time>${date}</time>.`,
+    graceEnded: "Ochranná lhůta skončila. Aktualizujte platební metodu hned teď.",
+    updateBefore: (date: string) => `Aktualizujte platební metodu do <time>${date}</time>, abyste si tarif ponechali.`,
+    updatePaymentMethod: "Aktualizovat platební metodu",
+  },
+} satisfies Translation<typeof en>;
