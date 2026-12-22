@@ -189,6 +189,7 @@ const config = defineConfig({
         "**/partner-boosts.spec.ts",
         "**/workforce-corridors.spec.ts",
         "**/chara-match.spec.ts",
+        "**/languages.spec.ts",
       ],
     },
     {
@@ -813,13 +814,23 @@ const config = defineConfig({
       testMatch: "**/chara-match.spec.ts",
       dependencies: ["partner-boosts-release"],
     },
+    // The pages in the other languages set release_languages for the whole database, which adds the language switcher to
+    // every page and every language to the sitemap, so they follow CHARA Match and come before the sitemap.
+    {
+      name: "languages-release",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: "**/languages.spec.ts",
+      // One worker: the switch is set back when a worker ends, while another may still need it.
+      workers: 1,
+      dependencies: ["chara-match-release"],
+    },
     // The sitemap is compared with every public vacancy of the database, so no other spec may open or close one while
     // these tests run: they follow every other project.
     {
       name: "sitemap",
       use: { ...devices["Desktop Chrome"] },
       testMatch: "**/search-engine-sitemap.spec.ts",
-      dependencies: ["chara-match-release"],
+      dependencies: ["languages-release"],
     },
     // The load times of the performance smoke are measured when no other spec loads the server: last of all.
     {
