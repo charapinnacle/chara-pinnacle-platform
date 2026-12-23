@@ -1,6 +1,7 @@
 "use client";
 
 import { LogoutButton } from "@/components/auth/logout-button";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { SidebarLinks, type SidebarItem } from "@/components/layout/sidebar-link";
 import { SiteMenu } from "@/components/layout/site-menu";
 
@@ -17,7 +18,7 @@ type PhoneMenuProps = {
 };
 
 // The menu of the signed-in area and the console below 1024 px, where the sidebar is not shown: its links over the whole
-// screen, and the account with the way out at the foot. An account link that is already among the pages is left out.
+// screen, and the account with the languages and the way out at the foot. An account link that is already among the pages is left out.
 export function PhoneMenu({ homeHref, label, items, name, roleLabel, accountItems = [], children }: PhoneMenuProps) {
   const further = accountItems.filter(({ href }) => !items.some((item) => item.href === href));
   return (
@@ -39,6 +40,7 @@ export function PhoneMenu({ homeHref, label, items, name, roleLabel, accountItem
             </div>
           ) : null}
           {further.length > 0 ? <SidebarLinks items={further} linkClassName="min-h-11 text-base" /> : null}
+          <LanguageSwitcher />
           <LogoutButton className="w-full" />
         </div>
       </div>

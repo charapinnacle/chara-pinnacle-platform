@@ -12,6 +12,7 @@ export const en = {
   notSetYet: "Not set yet",
   nameDescription: "Shown in your account menu and to your team.",
   emailAddress: "Email address",
+  languageDescription: "The language of the pages in this browser.",
   none: "None",
   security: "Sign-in and security",
   password: "Password",

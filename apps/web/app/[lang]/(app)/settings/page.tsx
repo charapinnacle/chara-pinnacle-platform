@@ -4,6 +4,7 @@ import { LinkButton } from "@/components/layout/link-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { DisplayNameForm } from "@/components/settings/display-name-form";
+import { LanguageChoice } from "@/components/settings/language-choice";
 import { SettingsRow, SettingsSection } from "@/components/settings/settings-section";
 import { getAccountName } from "@/lib/dal/account";
 import { getDeletionStatus } from "@/lib/dal/account-closure";
@@ -13,8 +14,9 @@ import { requireUser } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
 import { asLocale } from "@/lib/i18n/locale";
 import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
 import { settingsMessages } from "@/lib/i18n/messages/worker/settings";
-import { dataExportPath, homePath, mfaPath, notificationSettingsPath } from "@/lib/routes";
+import { dataExportPath, homePath, mfaPath, notificationSettingsPath, settingsPath } from "@/lib/routes";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/settings">): Promise<Metadata> {
   return { title: navigationMessages((await params).lang).app.settings, robots: { index: false } };
@@ -36,6 +38,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   ]);
   const t = settingsMessages(lang);
   const nav = navigationMessages(lang).app;
+  const orgQuery = typeof org === "string" ? `?org=${encodeURIComponent(org)}` : "";
 
   return (
     <div className="grid w-full max-w-3xl gap-section">
@@ -62,6 +65,11 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
           </SettingsRow>
         )}
         <SettingsRow label={t.emailAddress} description={user.email ? <span dir="ltr">{user.email}</span> : t.none} />
+        {released.includes("release_languages") ? (
+          <SettingsRow label={siteMessages(lang).language} description={t.languageDescription}>
+            <LanguageChoice lang={asLocale(lang)} path={`${settingsPath(lang)}${orgQuery}`} />
+          </SettingsRow>
+        ) : null}
       </SettingsSection>
 
       <SettingsSection id="settings-security" title={t.security}>
@@ -91,7 +99,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
           description={t.emailsDescription}
           action={
             <LinkButton
-              href={typeof org === "string" ? `${notificationSettingsPath(lang)}?org=${encodeURIComponent(org)}` : notificationSettingsPath(lang)}
+              href={`${notificationSettingsPath(lang)}${orgQuery}`}
               variant="secondary"
             >
               {t.manageEmails}

@@ -7,6 +7,7 @@ export default {
   notSetYet: "Jeszcze nie ustawiono",
   nameDescription: "Widoczne w menu konta i dla twojego zespołu.",
   emailAddress: "Adres e-mail",
+  languageDescription: "Język stron w tej przeglądarce.",
   none: "Brak",
   security: "Logowanie i bezpieczeństwo",
   password: "Hasło",

@@ -7,6 +7,7 @@ export default {
   notSetYet: "لم يُحدَّد بعد",
   nameDescription: "يظهر في قائمة حسابك ولفريقك.",
   emailAddress: "البريد الإلكتروني",
+  languageDescription: "لغة الصفحات في هذا المتصفح.",
   none: "لا يوجد",
   security: "تسجيل الدخول والأمان",
   password: "كلمة المرور",

@@ -7,6 +7,7 @@ export default {
   notSetYet: "Zatím nenastaveno",
   nameDescription: "Zobrazuje se v nabídce účtu a vašemu týmu.",
   emailAddress: "E-mailová adresa",
+  languageDescription: "Jazyk stránek v tomto prohlížeči.",
   none: "Žádná",
   security: "Přihlášení a zabezpečení",
   password: "Heslo",

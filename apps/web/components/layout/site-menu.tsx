@@ -46,9 +46,9 @@ export function SiteMenu({ homeHref, className = "xl:hidden", children }: { home
   }
 
   // A link of the panel opens its page. Log out of the signed-in area says that it failed in a toast, which the open
-  // dialog would cover.
+  // dialog would cover. A button that opens a panel of the menu (the languages) leaves it open.
   function onClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target instanceof Element && event.target.closest("a, button[type='button']")) event.currentTarget.close();
+    if (event.target instanceof Element && event.target.closest("a, button[type='button']:not([aria-expanded])")) event.currentTarget.close();
   }
 
   const label = (
