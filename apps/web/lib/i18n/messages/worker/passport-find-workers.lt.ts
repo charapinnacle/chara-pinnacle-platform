@@ -48,6 +48,5 @@ export default {
     "Darbdaviai ir įdarbinimo agentūros matys jūsų kortelę be jūsų vardo, nuotraukos, kontaktinių duomenų ir dokumentų. Ją galite išjungti bet kada, o kartą per metus paklausime, ar ji turi likti.",
   consentWording: "Sutikimo tekstas",
   documentVersion: (title: string, version: number) => `${title}, ${version} versija`,
-  draft: "Juodraštis",
   confirm: "Patvirtinti",
 } satisfies Translation<typeof en>;

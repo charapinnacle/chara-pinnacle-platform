@@ -24,7 +24,6 @@ export default {
   readRequired: (title: string) => `Norėdami tęsti, patvirtinkite, kad perskaitėte dokumentą „${title}“.`,
   ageRequired: "Norėdami sukurti paskyrą, patvirtinkite, kad jums yra 18 ar daugiau metų.",
   version: (version: string, date: string) => `Versija ${version} · ${date}`,
-  draft: "Projektas",
   fullTextOf: (title: string) => `– dokumentas „${title}“ (atsidaro naujame skirtuke)`,
   partnerDraftNotice:
     "Projektas – teisininkai dar nepatvirtino. Kai kurie toliau pateikti partnerių dokumentai yra projektai; sutinkate su rodoma versija.",

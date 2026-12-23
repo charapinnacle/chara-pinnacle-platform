@@ -24,7 +24,6 @@ export default {
   readRequired: (title: string) => `أكّد أنك قرأت «${title}» للمتابعة.`,
   ageRequired: "أكّد أن عمرك 18 عامًا أو أكثر لإنشاء حساب.",
   version: (version: string, date: string) => `الإصدار ${version} · ${date}`,
-  draft: "مسودة",
   fullTextOf: (title: string) => `من «${title}» (يفتح في علامة تبويب جديدة)`,
   partnerDraftNotice: "مسودة - لم يعتمدها المستشار القانوني بعد. بعض وثائق الشركاء أدناه مسودات؛ أنت توافق على النسخة المعروضة.",
   englishOnly: "الوثائق باللغة الإنجليزية. النص الإنجليزي هو النص المُلزِم.",

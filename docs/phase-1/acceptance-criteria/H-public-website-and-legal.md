@@ -259,7 +259,7 @@
 
 - Given a version with is_draft = true and another with is_draft = false
 - When each legal page is opened
-- Then neither page shows a draft banner, a "· Draft" mark in the change log or index, or a "DRAFT:" prefix in the title; both show their version and date. The draft mark stays in the admin console. The sign-up form shows no Draft badge either.
+- Then neither page shows a draft banner, a "· Draft" mark in the change log or index, or a "DRAFT:" prefix in the title; both show their version and date. The draft mark stays in the admin console. The sign-up form, the consent page, the checkout and the commitment show no Draft badge either.
 
 **AC4 · Publish a new version** (database test (pgTAP))
 

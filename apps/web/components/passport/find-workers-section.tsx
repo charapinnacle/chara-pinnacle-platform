@@ -2,7 +2,6 @@
 
 import { useId, useState, useTransition } from "react";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
-import { StatusBadge } from "@/components/feedback/status-badge";
 import { toast, toastError, toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
@@ -38,7 +37,7 @@ export function ConsentWording({ body }: { body: string }) {
   );
 }
 
-export type VisibilityConsent = { slug: string; version: number; title: string; body: string; isDraft: boolean };
+export type VisibilityConsent = { slug: string; version: number; title: string; body: string };
 
 type FindWorkersSectionProps = {
   optedIn: boolean;
@@ -312,11 +311,10 @@ export function FindWorkersSection({
           >
             <ConsentWording body={consent.body} />
           </div>
-          <p className="flex flex-wrap items-center gap-2 text-small">
+          <p className="text-small">
             <LegalLink lang={lang} slug={consent.slug} newTabLabel={formsMessages(lang).opensInNewTab}>
               {t.documentVersion(displayTitle(consent.title), consent.version)}
             </LegalLink>
-            {consent.isDraft ? <StatusBadge status="warning">{t.draft}</StatusBadge> : null}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirming(false)}>

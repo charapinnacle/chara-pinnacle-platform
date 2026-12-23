@@ -48,6 +48,5 @@ export default {
     "Pracodawcy i agencje rekrutacyjne zobaczą twoją kartę bez imienia i nazwiska, zdjęcia, danych kontaktowych i dokumentów. Możesz ją wyłączyć w dowolnym momencie, a raz w roku zapytamy cię, czy ma pozostać.",
   consentWording: "Treść zgody",
   documentVersion: (title: string, version: number) => `${title}, wersja ${version}`,
-  draft: "Wersja robocza",
   confirm: "Potwierdź",
 } satisfies Translation<typeof en>;

@@ -65,7 +65,7 @@ export async function FindWorkersPreview({ countries, languages, occupations, in
         fullProfile={mine.fullProfile}
         consent={
           document
-            ? { slug: VISIBILITY_CONSENT_SLUG, version: document.version, title: document.title, body: document.body, isDraft: document.isDraft }
+            ? { slug: VISIBILITY_CONSENT_SLUG, version: document.version, title: document.title, body: document.body }
             : null
         }
       />

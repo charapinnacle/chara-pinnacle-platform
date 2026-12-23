@@ -52,7 +52,6 @@ export const en = {
     "Employers and recruitment companies will see your card without your name, photo, contact details or documents. You can turn it off at any time, and we ask you once a year whether it should stay.",
   consentWording: "Consent wording",
   documentVersion: (title: string, version: number) => `${title}, version ${version}`,
-  draft: "Draft",
   confirm: "Confirm",
 };
 

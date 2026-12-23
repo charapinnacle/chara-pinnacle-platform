@@ -15,7 +15,6 @@ export default {
     member:
       "Właściciel musi zaakceptować zobowiązanie „płaci pracodawca”, zanim będzie można odpowiadać na zlecenia rekrutacyjne lub zgłaszać kandydatów.",
   },
-  draft: "Projekt",
   version: (version: number, date: string) => `Wersja ${version} · ${date}`,
   whatChanged: "Co się zmieniło:",
   fullTextOf: (title: string) => `– dokument „${title}” (otwiera się w nowej karcie)`,

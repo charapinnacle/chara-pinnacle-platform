@@ -371,7 +371,7 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).toContain(">Commitments</h1>");
     expect(html).toContain("Workers never pay fees to get a job through Chara Pinnacle. Every recruitment and staffing company");
     expect(html).toContain("Draft - not yet approved by legal counsel.");
-    expect(html).toMatch(/<h2 id="commitment-title"[^>]*>Employer-pays commitment<span[^>]*>Draft<\/span><\/h2>/);
+    expect(html).toMatch(/<h2 id="commitment-title"[^>]*>Employer-pays commitment<\/h2>/);
     expect(html).toContain("Version 0 · ");
     expect(html).toMatch(/<h3[^>]*>What this document will cover<\/h3>/);
     expect(html).not.toContain("What changed:");

@@ -24,7 +24,6 @@ export default {
   readRequired: (title: string) => `Bestätigen Sie, dass Sie das Dokument „${title}“ gelesen haben, um fortzufahren.`,
   ageRequired: "Bestätigen Sie, dass Sie mindestens 18 Jahre alt sind, um ein Konto zu erstellen.",
   version: (version: string, date: string) => `Version ${version} · ${date}`,
-  draft: "Entwurf",
   fullTextOf: (title: string) => `des Dokuments „${title}“ (öffnet in neuem Tab)`,
   partnerDraftNotice:
     "Entwurf - noch nicht von der Rechtsberatung freigegeben. Einige der folgenden Partnerdokumente sind Entwürfe; Sie akzeptieren die angezeigte Fassung.",

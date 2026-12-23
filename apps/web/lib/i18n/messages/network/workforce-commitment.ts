@@ -20,7 +20,6 @@ export const en = {
     memberOutdated: "Your owner needs to accept the updated commitment before you can respond to job orders or submit candidates.",
     member: "Your owner needs to accept the employer-pays commitment before you can respond to job orders or submit candidates.",
   },
-  draft: "Draft",
   version: (version: number, date: string) => `Version ${version} · ${date}`,
   whatChanged: "What changed:",
   fullTextOf: (title: string) => `of the ${title} (opens in a new tab)`,

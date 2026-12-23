@@ -15,7 +15,6 @@ export default {
     member:
       "Kad galėtumėte teikti atsakymus į darbo užsakymus ar pateikti kandidatus, jūsų įmonės savininkas turi priimti įsipareigojimą „moka darbdavys“.",
   },
-  draft: "Projektas",
   version: (version: number, date: string) => `Versija ${version} · ${date}`,
   whatChanged: "Kas pasikeitė:",
   fullTextOf: (title: string) => `– dokumentas „${title}“ (atsidaro naujame skirtuke)`,

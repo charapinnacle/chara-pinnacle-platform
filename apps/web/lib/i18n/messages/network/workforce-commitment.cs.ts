@@ -15,7 +15,6 @@ export default {
     member:
       "Než budete moci podávat nabídky na náborové zakázky nebo předkládat kandidáty, musí vlastník přijmout závazek „platí zaměstnavatel“.",
   },
-  draft: "Návrh",
   version: (version: number, date: string) => `Verze ${version} · ${date}`,
   whatChanged: "Co se změnilo:",
   fullTextOf: (title: string) => `– dokument „${title}“ (otevře se na nové kartě)`,
