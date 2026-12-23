@@ -46,7 +46,7 @@ Before every release that changes a page or a text, and before go-live:
    ```
    (`settings.json` is the export of `private.settings` of `docs/runbooks/plan-limits.md`, `release.json` that of `docs/runbooks/security-checklist.md` section 2; the same gate checks the plan limits, the sold plans, the administrators and the legal texts.)
 3. The Trust & Safety page still says that paying for a plan does not make an organisation verified or move its vacancies up in search results (a Vitest test, `public-pages.test.tsx`, fails when the sentence goes).
-4. The published Cookie Policy says that only strictly necessary cookies are used (no analytics, no advertising; the site sets no cookie for a visitor without a session, a browser test checks it; the only cookies set without a session come after a sign-up or reset-request action, `chara_pending_email` and for a minute `chara_prefill_email`, D84, and are strictly necessary), and no page promises a feature of a later phase. Both are read by the reviewer; the legal texts are FR-H3.
+4. The published Cookie Policy matches the cookie inventory of section 6 (no analytics, no advertising; opening a page sets no cookie for a visitor without a session, a browser test checks it; without a session, cookies come only after the visitor switches language, signs up, starts Google sign-in or asks for a password reset), and no page promises a feature of a later phase. Both are read by the reviewer; the legal texts are FR-H3.
 5. The CI job `e2e` is green: `public-pages.spec.ts` (all pages server-rendered, locale redirect and unknown pages, shared layout, keyboard, 360 px, no cookie, open vacancies only), `public-pages-content.spec.ts` (settings on the pages, axe on the 19 pages and For employers), `public-header.spec.ts` (the header by role, the menu panel), `home-product.spec.ts`, `home-layout.spec.ts`, `employers-page.spec.ts` and `public-pages-failure.spec.ts` (failed read of the settings).
 
 ## 4. KPI: accessibility violations
@@ -56,3 +56,21 @@ Target: 0 violations of impact serious or critical on the 19 public pages (Home,
 ## 5. Quarterly content review (step Maintain)
 
 Owner: Marketing / Platform, as named in the SOP; CHARA writes the name of the person into the go-live checklist and into the calendar entry of the review. Each quarter the owner reads the seven pages of section 3 item 1 and the Pricing page against the product (no text may describe a feature that does not exist), checks the seven settings of section 2, checks that the "Coming in a later phase" items of the header Menu are still text tagged "Not yet available" and removes an item once it is built (D90), and records the date and the result. A change of text is a normal release (section 3). This review is a calendar task, not something the platform can enforce.
+
+## 6. Cookie inventory
+
+Every cookie and browser storage the site sets, in the columns that section 4 of the Cookie Policy asks for. Read from the code on 2026-12-23, not from a scan of the live site. A change that adds, renames or removes one, or changes its lifetime, updates this table in the same pull request. All are first-party; all cookies have `Path=/`, `SameSite=Lax` and, over https, `Secure`.
+
+| Name | Purpose | Set when | Category | Duration | Data | Readable by scripts |
+|---|---|---|---|---|---|---|
+| `chara_lang` | Opens the addresses without a language, and the return from Google sign-in or an email link, in the chosen language | The visitor switches language, signs up, starts Google sign-in or asks for a password reset | Preference | 1 year | Language code (`en`, `lt`, `ar`, `pl`, `cs`, `de`) | No |
+| `sb-<project>-auth-token`, also in numbered parts (`.0`, `.1`) | Keeps the person signed in | Sign-in, session refresh | Necessary | 7 days, removed at logout | Session tokens and account data | Yes (ARCHITECTURE.md section 6.2) |
+| `sb-<project>-auth-token…-code-verifier` | Ties an email link or the Google sign-in to the browser that asked for it | Sign-up, Google sign-in, password reset | Necessary | 7 days at most | One-time codes | Yes |
+| `chara_seen` | Ends a session after 8 hours without a request | Requests of a signed-in person | Necessary | 7 days | Time of the last request | No |
+| `chara_pending_email` | Shows the masked address and resends the email on the check-your-email pages | Sign-up, password reset | Necessary | 30 minutes | Email address, purpose, time sent | No |
+| `chara_prefill_email` | Fills the form again after "Use a different address" | That button | Necessary | 1 minute | Same as `chara_pending_email` | No |
+| `chara_invitation` | Returns a person who registered from an invitation to it | Sign-up from an invitation link | Necessary | 7 days | Invitation token | No |
+| `chara_welcome` | Shows the welcome screen once | Last step of onboarding | Necessary | 10 minutes | Account id | No |
+| `chara:requirement-draft:<user>:<organisation>` (session storage, not a cookie) | Keeps a half-filled requirement form | Filling in a new requirement | Necessary | Until the tab closes, the form is saved or the person logs out | Values of the form | Yes |
+
+Consent: the site shows no consent banner. The categories are the engineering reading; legal counsel confirms them, and in particular whether `chara_lang`, a preference kept for a year, needs consent or only a notice. The published Cookie Policy (version 1) still has a placeholder where this inventory belongs; publishing it is a new version of the document (`docs/runbooks/legal-documents.md`).
