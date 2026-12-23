@@ -9,6 +9,7 @@ import { uniqueToken } from "./support/organizations";
 import { setPartnerRelease } from "./support/partners";
 import { seedAllButCv, signIn } from "./support/passport";
 import { fillReport, sendReport } from "./support/reports";
+import { collectBodies } from "./support/response-bodies";
 import { addMember, newTeam, newVisitor, signInAtAal1, type Team } from "./support/team";
 import type { TestUser } from "./support/test-user";
 import { expect, test } from "./support/test";
@@ -109,13 +110,7 @@ test.describe("Contact requests (FR-Q3)", () => {
     const token = `osprey${uniqueToken()}`;
     const first = await visibleWorker(token);
     const second = await visibleWorker(token);
-    const responses: Promise<{ url: string; body: string }>[] = [];
-    page.on("response", (response) => {
-      if (!baseURL || !response.url().startsWith(baseURL)) return;
-      // A response still streaming when the page is left never ends; its body is given up after 20 s.
-      const body = Promise.race([response.text().catch(() => ""), new Promise<string>((resolve) => setTimeout(() => resolve(""), 20_000))]);
-      responses.push(body.then((text) => ({ url: response.url(), body: text })));
-    });
+    const bodies = collectBodies(page, baseURL);
 
     await signInAtAal1(page, member, searchUrl(acme.slug, token));
     await expect(cards(page)).toHaveCount(2);
@@ -164,7 +159,7 @@ test.describe("Contact requests (FR-Q3)", () => {
 
     const html = await page.content();
     for (const hidden of [FIRST, LAST, first.id, second.id, first.email, second.email]) expect(html).not.toContain(hidden);
-    for (const { url, body } of await Promise.all(responses)) {
+    for (const { url, body } of await bodies()) {
       for (const hidden of [FIRST, LAST, first.id, second.id, first.email]) expect(body, url).not.toContain(hidden);
     }
     await expectAccessibleAtBothWidths(page);

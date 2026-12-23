@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { Response } from "@playwright/test";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { execute, literal } from "./support/db";
 import { pickDate, shownDate } from "./support/date-picker";
@@ -7,6 +6,7 @@ import { waitForHydration } from "./support/hydration";
 import { createCommittedUser } from "./support/login";
 import { seedAllButCv } from "./support/passport";
 import { partnerWithCompany, pickWithKeys, setPartnerRelease } from "./support/partners";
+import { collectBodies } from "./support/response-bodies";
 import { newTeam, newVisitor, signInAtAal1, signInAtAal2, type Team } from "./support/team";
 import type { TestUser } from "./support/test-user";
 import { expect, test } from "./support/test";
@@ -97,10 +97,7 @@ test.describe("CHARA Match (section 9.3)", () => {
 
   test("an employer finds matches by keyboard, reads the network and why each matched, never a worker's name", async ({ page, baseURL }) => {
     test.setTimeout(240_000);
-    const responses: Response[] = [];
-    page.on("response", (response) => {
-      if (baseURL && response.url().startsWith(baseURL)) responses.push(response);
-    });
+    const bodies = collectBodies(page, baseURL);
     await signInAtAal1(page, acme.owner, matchUrl(acme.slug));
     await expect(page.getByRole("heading", { name: "CHARA Match", level: 1 })).toBeVisible();
 
@@ -143,9 +140,8 @@ test.describe("CHARA Match (section 9.3)", () => {
 
     const html = await page.content();
     for (const hidden of [FIRST, LAST, ...workers.flatMap((worker) => [worker.id, worker.email])]) expect(html).not.toContain(hidden);
-    for (const response of responses) {
-      const body = await response.text().catch(() => "");
-      for (const hidden of [FIRST, LAST, ...workers.map((worker) => worker.email)]) expect(body, response.url()).not.toContain(hidden);
+    for (const { url, body } of await bodies()) {
+      for (const hidden of [FIRST, LAST, ...workers.map((worker) => worker.email)]) expect(body, url).not.toContain(hidden);
     }
   });
 

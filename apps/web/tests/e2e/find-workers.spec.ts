@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Page, Response } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { expectNoAxeViolations } from "./support/axe";
 import { execute, literal, query } from "./support/db";
@@ -9,6 +9,7 @@ import { logIn } from "./support/login-page";
 import { uniqueToken } from "./support/organizations";
 import { seedAllButCv, signIn } from "./support/passport";
 import { setPartnerRelease } from "./support/partners";
+import { collectBodies } from "./support/response-bodies";
 import { enforceLimits, newTeam, newVisitor, restoreLimits, signInAtAal1, signInAtAal2, type Team } from "./support/team";
 import type { TestUser } from "./support/test-user";
 import { expect, test } from "./support/test";
@@ -101,10 +102,7 @@ test.describe("Find Workers (FR-Q2)", () => {
 
   test("AC10, NFR-S9: an admin searches by keyboard; cards show the fields, what they matched and the rule, never a name", async ({ page, baseURL }) => {
     test.setTimeout(240_000);
-    const responses: Response[] = [];
-    page.on("response", (response) => {
-      if (baseURL && response.url().startsWith(baseURL)) responses.push(response);
-    });
+    const bodies = collectBodies(page, baseURL);
     // Until billing is live every plan has every feature; Starter's filters are locked once the limits apply.
     enforceLimits();
     await signInAtAal1(page, acme.owner, searchUrl(acme.slug));
@@ -139,9 +137,8 @@ test.describe("Find Workers (FR-Q2)", () => {
 
     const html = await page.content();
     for (const hidden of [FIRST, LAST, nepal.id, nigeria.id, nepal.email, nigeria.email]) expect(html).not.toContain(hidden);
-    for (const response of responses) {
-      const body = await response.text().catch(() => "");
-      for (const hidden of [FIRST, LAST, nepal.id, nigeria.id, nepal.email]) expect(body, response.url()).not.toContain(hidden);
+    for (const { url, body } of await bodies()) {
+      for (const hidden of [FIRST, LAST, nepal.id, nigeria.id, nepal.email]) expect(body, url).not.toContain(hidden);
     }
     await expectAccessibleAtBothWidths(page);
     await page.setViewportSize({ width: 1280, height: 900 });
