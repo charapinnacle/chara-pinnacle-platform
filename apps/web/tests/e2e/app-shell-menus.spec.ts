@@ -261,7 +261,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await expect(legal.getByRole("link", { name: "All legal documents" })).toHaveAttribute("href", "/en/legal");
     await legal.getByRole("link", { name: "All legal documents" }).click();
     await expect(page).toHaveURL("/en/legal");
-    await expect(page.getByRole("main").getByRole("link")).toHaveCount(10);
+    await expect(page.getByRole("main").getByRole("listitem").getByRole("link")).toHaveCount(10);
     await expect(page.getByRole("main").locator('a[href="/en/legal/subscription-and-billing-terms"]')).toHaveCount(0);
 
     await page.goto("/en/pricing");
