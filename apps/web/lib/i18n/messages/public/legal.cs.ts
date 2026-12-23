@@ -4,6 +4,7 @@ import type { en } from "./legal";
 export default {
   indexLead: "Aktuální verze každého dokumentu s datem zveřejnění.",
   indexEnglishOnly: "Právní dokumenty jsou k dispozici pouze v angličtině. Závazné je anglické znění.",
+  cityNamesCredit: "Názvy měst z <link>GeoNames</link>, CC BY 4.0",
   documentEnglishOnly: "Tento dokument je k dispozici pouze v angličtině. Závazné je anglické znění.",
   rankingEnglishOnly: "Tato stránka je k dispozici pouze v angličtině.",
   versionPublished: (version: number, date: string) => `Verze ${version} · Zveřejněno ${date}`,

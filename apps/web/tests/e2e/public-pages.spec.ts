@@ -124,7 +124,9 @@ test.describe("the public pages", () => {
       await expect(page.getByRole("heading", { name: "All legal documents", level: 1 })).toBeVisible();
     }
     const main = page.getByRole("main");
-    await expect(main.getByRole("link")).toHaveCount(11);
+    await expect(main.getByRole("listitem").getByRole("link")).toHaveCount(11);
+    // The credit of the city names, which their licence (CC BY 4.0) asks for.
+    await expect(main.getByRole("link", { name: "GeoNames" })).toHaveAttribute("href", "https://www.geonames.org");
     await expect(main.getByRole("link", { name: "Imprint" })).toHaveAttribute("href", "/en/imprint");
     for (const slug of LEGAL_SLUGS) {
       await expect(main.locator(`a[href="/en/legal/${slug}"]`), slug).toHaveCount(1);

@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/i18n/format";
 import { asLocale } from "@/lib/i18n/locale";
 import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 import { legalMessages } from "@/lib/i18n/messages/public/legal";
+import { rich } from "@/lib/i18n/rich";
 import {
   BILLING_TERMS_PATH,
   legalGroups,
@@ -68,6 +69,10 @@ export default async function LegalIndexPage({ params }: PageProps<"/[lang]/lega
           </ul>
         </ContentSection>
       ))}
+      {/* GeoNames licenses the city names of the City suggestions under CC BY 4.0, which asks for this credit. */}
+      <p className="text-caption text-muted-foreground">
+        {rich(t.cityNamesCredit, { link: (chunk) => <TextLink href="https://www.geonames.org">{chunk}</TextLink> })}
+      </p>
     </ContentPage>
   );
 }
