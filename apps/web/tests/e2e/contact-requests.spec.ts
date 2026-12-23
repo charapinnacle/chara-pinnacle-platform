@@ -1,4 +1,4 @@
-import type { Page, Response } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { signInStaff } from "./support/admin";
 import { expectAccessibleAtBothWidths } from "./support/applications";
 import { expectNoAxeViolations } from "./support/axe";
@@ -109,9 +109,12 @@ test.describe("Contact requests (FR-Q3)", () => {
     const token = `osprey${uniqueToken()}`;
     const first = await visibleWorker(token);
     const second = await visibleWorker(token);
-    const responses: Response[] = [];
+    const responses: Promise<{ url: string; body: string }>[] = [];
     page.on("response", (response) => {
-      if (baseURL && response.url().startsWith(baseURL)) responses.push(response);
+      if (!baseURL || !response.url().startsWith(baseURL)) return;
+      // A response still streaming when the page is left never ends; its body is given up after 20 s.
+      const body = Promise.race([response.text().catch(() => ""), new Promise<string>((resolve) => setTimeout(() => resolve(""), 20_000))]);
+      responses.push(body.then((text) => ({ url: response.url(), body: text })));
     });
 
     await signInAtAal1(page, member, searchUrl(acme.slug, token));
@@ -161,9 +164,8 @@ test.describe("Contact requests (FR-Q3)", () => {
 
     const html = await page.content();
     for (const hidden of [FIRST, LAST, first.id, second.id, first.email, second.email]) expect(html).not.toContain(hidden);
-    for (const response of responses) {
-      const body = await response.text().catch(() => "");
-      for (const hidden of [FIRST, LAST, first.id, second.id, first.email]) expect(body, response.url()).not.toContain(hidden);
+    for (const { url, body } of await Promise.all(responses)) {
+      for (const hidden of [FIRST, LAST, first.id, second.id, first.email]) expect(body, url).not.toContain(hidden);
     }
     await expectAccessibleAtBothWidths(page);
   });
