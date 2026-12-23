@@ -36,11 +36,13 @@ export function preferredLang(request: NextRequest): Locale {
 
 // Switching language is following a link from one of our pages in one language to a page in another (the language
 // switcher); that language is kept as the choice. Not every page seen: while release_languages is off every page is
-// English, and keeping that would outlast the release. A prefetch is not a visit.
+// English, and keeping that would outlast the release. Only a whole page the person opens counts: the switcher's links are
+// plain ones, while the browser also fetches pages in the background. Next.js takes next-router-prefetch off the request
+// before the proxy, so sec-fetch-dest tells them apart; a browser too old to send it still keeps its choice.
 export function rememberSwitch(request: NextRequest, response: NextResponse): void {
   const lang = request.nextUrl.pathname.split("/")[1] ?? "";
   if (!isLocale(lang) || request.cookies.get(NAME)?.value === lang) return;
-  if (request.headers.has("next-router-prefetch") || request.headers.get("sec-purpose")?.includes("prefetch")) return;
+  if ((request.headers.get("sec-fetch-dest") ?? "document") !== "document" || request.headers.get("sec-purpose")?.includes("prefetch")) return;
   const from = URL.parse(request.headers.get("referer") ?? "");
   if (!from || from.origin !== request.nextUrl.origin) return;
   const previous = from.pathname.split("/")[1] ?? "";

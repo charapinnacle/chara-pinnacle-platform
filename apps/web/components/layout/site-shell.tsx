@@ -13,7 +13,7 @@ export function SiteShell({
   children: React.ReactNode;
   headerActions?: React.ReactNode;
   footerLinks?: React.ReactNode;
-  homeHref?: string;
+  homeHref: string;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
