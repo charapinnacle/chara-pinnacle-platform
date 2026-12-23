@@ -34,12 +34,12 @@ function Switcher({ placement = "above", compact = false, className }: Props) {
       label={
         <>
           <span className="sr-only">{siteMessages(lang).language}: </span>
-          {compact ? <span aria-hidden>{lang.toUpperCase()}</span> : null}
-          <span className={cn(compact && "sr-only")}>{localeNames[lang]}</span>
+          {compact ? <span aria-hidden translate="no">{lang.toUpperCase()}</span> : null}
+          <span translate="no" className={cn(compact && "sr-only")}>{localeNames[lang]}</span>
         </>
       }
     >
-      <ul className="grid gap-1">
+      <ul translate="no" className="grid gap-1">
         {locales.map((code) => (
           <li key={code}>
             <a
