@@ -5,7 +5,6 @@ import type { en } from "./site";
 export default {
   description: `تربط ${BRAND_NAME} بين العمال وأصحاب العمل وشركات الاستقدام وشركات توريد العمالة.`,
   skipToContent: "الانتقال إلى المحتوى الرئيسي",
-  cityNamesCredit: "أسماء المدن من <link>GeoNames</link>، بترخيص CC BY 4.0",
   language: "اللغة",
   somethingWentWrong: "حدث خطأ ما",
   pageNotLoaded: "تعذّر تحميل هذه الصفحة",

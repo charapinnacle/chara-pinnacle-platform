@@ -6,7 +6,7 @@ import { SiteShell } from "@/components/layout/site-shell";
 export default async function AuthLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   return (
-    <SiteShell lang={lang} homeHref={`/${lang}`} languages={<LanguageSwitcher />}>
+    <SiteShell homeHref={`/${lang}`} languages={<LanguageSwitcher />}>
       <PageContainer layout="centered">
         {/* A wide card (the two-step setup) takes the page on its own: the brand panel is for logging in and signing up. */}
         <div className="group/auth grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start xl:gap-20 lg:has-data-wide:grid-cols-1">

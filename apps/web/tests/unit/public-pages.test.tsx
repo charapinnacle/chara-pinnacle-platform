@@ -236,6 +236,7 @@ describe("the index of legal documents", () => {
     expect(html).toContain(">Terms of Service</a>");
     expect(html).toContain("Version 2 · Published 1 October 2026");
     expect(html).not.toContain("English only");
+    expect(html).toContain('href="https://www.geonames.org">GeoNames</a>, CC BY 4.0');
   });
 
   it("names the documents in the page's language and says that only the English text exists and binds", async () => {
@@ -243,5 +244,6 @@ describe("the index of legal documents", () => {
     expect(html).toContain("Wszystkie dokumenty prawne");
     expect(html).toContain("Dokumenty prawne są dostępne tylko w języku angielskim. Wiążąca jest wersja angielska.");
     expect(html).toContain("Wersja 2 · Opublikowano 1 października 2026");
+    expect(html).toContain("Nazwy miast z <a");
   });
 });

@@ -11,7 +11,6 @@ import de from "#translations/common/site.de";
 export const en = {
   description: `${BRAND_NAME} connects workers, employers, recruitment companies and staffing companies.`,
   skipToContent: "Skip to main content",
-  cityNamesCredit: "City names from <link>GeoNames</link>, CC BY 4.0",
   language: "Language",
   somethingWentWrong: "Something went wrong",
   pageNotLoaded: "This page could not be loaded",

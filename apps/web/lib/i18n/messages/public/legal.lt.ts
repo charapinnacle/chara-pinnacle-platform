@@ -4,6 +4,7 @@ import type { en } from "./legal";
 export default {
   indexLead: "Dabartinė kiekvieno dokumento versija su paskelbimo data.",
   indexEnglishOnly: "Teisiniai dokumentai pateikiami tik anglų kalba. Privalomas yra tekstas anglų kalba.",
+  cityNamesCredit: "Miestų pavadinimai iš <link>GeoNames</link>, CC BY 4.0",
   documentEnglishOnly: "Šis dokumentas pateikiamas tik anglų kalba. Privalomas yra tekstas anglų kalba.",
   rankingEnglishOnly: "Šis puslapis pateikiamas tik anglų kalba.",
   versionPublished: (version: number, date: string) => `Versija ${version} · Paskelbta ${date}`,

@@ -10,6 +10,7 @@ import de from "#translations/public/legal.de";
 export const en = {
   indexLead: "The current version of every document, with the date it was published.",
   indexEnglishOnly: "The legal documents are available in English only. The English text is binding.",
+  cityNamesCredit: "City names from <link>GeoNames</link>, CC BY 4.0",
   documentEnglishOnly: "This document is available in English only. The English text is binding.",
   rankingEnglishOnly: "This page is available in English only.",
   versionPublished: (version: number, date: string) => `Version ${version} · Published ${date}`,

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./support/axe";
 import { newCompany, seedJob } from "./support/jobs";
 import { uniqueToken } from "./support/organizations";
-import { FOOTER_ALL_LABELS, HEADER_LABELS, HOME_SECTION_HEADINGS } from "./support/public-pages";
+import { FOOTER_LABELS, HEADER_LABELS, HOME_SECTION_HEADINGS } from "./support/public-pages";
 import { waitForHydration } from "./support/hydration";
 import { expect, test } from "./support/test";
 
@@ -193,7 +193,7 @@ test.describe("the home page (U73)", () => {
     ] as const) {
       await expect(footer.getByRole("list", { name: title }).getByRole("link")).toHaveText([...links]);
     }
-    await expect(footer.getByRole("link")).toHaveText(FOOTER_ALL_LABELS);
+    await expect(footer.getByRole("link")).toHaveText(FOOTER_LABELS);
     const lefts = await footer.getByRole("list").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().left)));
     expect(new Set(lefts).size).toBe(3);
     await expect(footer.getByText(`© ${new Date().getFullYear()} Chara Pinnacle`)).toBeVisible();

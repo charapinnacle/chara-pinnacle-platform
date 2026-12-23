@@ -147,11 +147,9 @@ describe("the footer", () => {
   });
 
   it("keeps the logo and the copyright line when a page gives it no links", () => {
-    const markup = html(<SiteFooter lang="en" />);
+    const markup = html(<SiteFooter />);
     expect(markup).toContain("Chara Pinnacle");
     expect(markup).toContain(`© ${new Date().getFullYear()} Chara Pinnacle`);
-    expect(textOf(markup)).toContain("City names from GeoNames , CC BY 4.0");
-    expect(markup).toContain('<a href="https://www.geonames.org"');
     expect(markup).not.toContain("<nav");
   });
 });
