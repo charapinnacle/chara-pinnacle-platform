@@ -16,7 +16,6 @@ export default {
     member:
       "Ihr Inhaber muss die Verpflichtung „Arbeitgeber zahlt“ akzeptieren, bevor Sie Angebote auf Personalaufträge abgeben oder Kandidaten vorschlagen können.",
   },
-  draft: "Entwurf",
   version: (version: number, date: string) => `Version ${version} · ${date}`,
   whatChanged: "Was sich geändert hat:",
   fullTextOf: (title: string) => `des Dokuments „${title}“ (öffnet in neuem Tab)`,

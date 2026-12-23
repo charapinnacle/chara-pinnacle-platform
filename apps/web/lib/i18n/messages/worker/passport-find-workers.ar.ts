@@ -47,6 +47,5 @@ export default {
     "سيرى أصحاب العمل وشركات الاستقدام بطاقتك دون اسمك أو صورتك أو بيانات الاتصال بك أو مستنداتك. يمكنك إيقافها في أي وقت، وسنسألك مرة كل عام عمّا إذا كان يجب أن تبقى.",
   consentWording: "نص الموافقة",
   documentVersion: (title: string, version: number) => `${title}، الإصدار ${version}`,
-  draft: "مسودة",
   confirm: "تأكيد",
 } satisfies Translation<typeof en>;

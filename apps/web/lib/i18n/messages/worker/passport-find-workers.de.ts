@@ -48,6 +48,5 @@ export default {
     "Arbeitgeber und Personalvermittler sehen Ihre Karte ohne Ihren Namen, Ihr Foto, Ihre Kontaktdaten oder Dokumente. Sie können sie jederzeit ausschalten, und wir fragen Sie einmal im Jahr, ob sie bleiben soll.",
   consentWording: "Wortlaut der Einwilligung",
   documentVersion: (title: string, version: number) => `${title}, Version ${version}`,
-  draft: "Entwurf",
   confirm: "Bestätigen",
 } satisfies Translation<typeof en>;

@@ -142,11 +142,10 @@ describe("the consent rows (U67, FR-A8, FR-A9)", () => {
     expect(link).toContain('target="_blank"');
   });
 
-  it("marks a version 0 or a DRAFT title with a neutral Draft badge, and a published document with none", () => {
-    expect(consent(document("privacy-policy", "DRAFT: Privacy Policy", 0))).toMatch(/border-neutral-border[^>]*>Draft</);
-    expect(consent(document("privacy-policy", "Privacy Policy", 0))).toContain(">Draft<");
-    expect(consent(document("privacy-policy", "DRAFT: Privacy Policy", 3))).toContain(">Draft<");
-    expect(consent(document("privacy-policy", "Privacy Policy", 3))).not.toContain(">Draft<");
+  it("shows the version and no Draft badge, whatever the state of the text", () => {
+    const html = consent(document("privacy-policy", "DRAFT: Privacy Policy", 0));
+    expect(html).toContain("Version 0 · 4 October 2026");
+    expect(html).not.toMatch(/draft/i);
   });
 
   it("asks to have read the Privacy Policy and to accept the contracts", () => {
@@ -188,7 +187,8 @@ describe("the consent rows (U67, FR-A8, FR-A9)", () => {
       return <ConsentSection control={form.control} name="accepted.terms" id="consent-terms" document={document("terms", "DRAFT: Terms of Service", 0)} />;
     }
     const html = renderToStaticMarkup(<Harness />);
-    expect(html).toMatch(/<h2[^>]*>Terms of Service.*Draft/);
+    expect(html).toMatch(/<h2[^>]*>Terms of Service<\/h2>/);
+    expect(html).not.toContain("Draft");
     expect(html).toContain("Version 0 · 4 October 2026");
     expect(html).toContain("Changed the notice period.");
     expect(html).toMatch(/<a[^>]*href="\/en\/legal\/terms"[^>]*>Read the full text/);

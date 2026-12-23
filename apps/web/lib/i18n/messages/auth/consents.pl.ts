@@ -24,7 +24,6 @@ export default {
   readRequired: (title: string) => `Potwierdź zapoznanie się z dokumentem „${title}”, aby kontynuować.`,
   ageRequired: "Potwierdź, że masz co najmniej 18 lat, aby założyć konto.",
   version: (version: string, date: string) => `Wersja ${version} · ${date}`,
-  draft: "Projekt",
   fullTextOf: (title: string) => `– dokument „${title}” (otwiera się w nowej karcie)`,
   partnerDraftNotice:
     "Projekt – jeszcze niezatwierdzony przez prawników. Niektóre z poniższych dokumentów dla partnerów są projektami; akceptujesz wyświetloną wersję.",

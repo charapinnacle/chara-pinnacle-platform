@@ -24,7 +24,6 @@ export default {
   readRequired: (title: string) => `Pro pokračování potvrďte, že jste si přečetli dokument „${title}“.`,
   ageRequired: "Pro vytvoření účtu potvrďte, že vám je alespoň 18 let.",
   version: (version: string, date: string) => `Verze ${version} · ${date}`,
-  draft: "Návrh",
   fullTextOf: (title: string) => `– dokument „${title}“ (otevře se na nové kartě)`,
   partnerDraftNotice:
     "Návrh – dosud neschváleno právníky. Některé níže uvedené dokumenty pro partnery jsou návrhy; souhlasíte se zobrazenou verzí.",

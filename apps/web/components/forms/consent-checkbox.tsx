@@ -3,7 +3,6 @@
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { CheckboxField } from "@/components/forms/checkbox-field";
 import { LegalLink } from "@/components/forms/text-link";
-import { StatusBadge } from "@/components/feedback/status-badge";
 import { formatDate } from "@/lib/i18n/format";
 import { consentMessages } from "@/lib/i18n/messages/auth/consents";
 import { formsMessages } from "@/lib/i18n/messages/common/forms";
@@ -13,7 +12,6 @@ import {
   ageConfirmationLabel,
   consentLabel,
   displayTitle,
-  isDraftDocument,
   type LegalDocumentSummary,
 } from "@/lib/validation/consents";
 
@@ -54,12 +52,7 @@ export function ConsentCheckbox<T extends FieldValues>({
       compact
       className="py-1.5"
       accessibleName={label}
-      meta={
-        <>
-          <span>{t.version(String(document.version), formatDate(document.publishedAt, lang))}</span>
-          {isDraftDocument(document) ? <StatusBadge className="px-1.5 py-0 text-caption">{t.draft}</StatusBadge> : null}
-        </>
-      }
+      meta={<span>{t.version(String(document.version), formatDate(document.publishedAt, lang))}</span>}
     >
       <span>
         {label.slice(0, at)}

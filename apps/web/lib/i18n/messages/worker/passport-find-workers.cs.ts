@@ -48,6 +48,5 @@ export default {
     "Zaměstnavatelé a náborové společnosti uvidí vaši kartu bez vašeho jména, fotografie, kontaktních údajů a dokumentů. Kdykoli ji můžete vypnout a jednou ročně se vás zeptáme, zda má zůstat.",
   consentWording: "Znění souhlasu",
   documentVersion: (title: string, version: number) => `${title}, verze ${version}`,
-  draft: "Koncept",
   confirm: "Potvrdit",
 } satisfies Translation<typeof en>;

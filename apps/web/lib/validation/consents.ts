@@ -25,7 +25,7 @@ export type LegalDocumentSummary = {
 
 const DRAFT_PREFIX = /^DRAFT:\s*/i;
 
-// The stored title keeps its DRAFT: prefix (the legal pages show it); a form shows the plain title and a Draft badge.
+// The stored title keeps its DRAFT: prefix (the legal pages show it); a form shows the plain title.
 export function displayTitle(title: string): string {
   return title.replace(DRAFT_PREFIX, "");
 }

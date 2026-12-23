@@ -30,7 +30,6 @@ export const en = {
   readRequired: (title: string) => `Confirm that you have read the ${title} to continue.`,
   ageRequired: "Confirm that you are 18 or older to create an account.",
   version: (version: string, date: string) => `Version ${version} · ${date}`,
-  draft: "Draft",
   fullTextOf: (title: string) => `of the ${title} (opens in a new tab)`,
   partnerDraftNotice:
     "Draft - not yet approved by legal counsel. Some of the partner documents below are drafts; you accept the version shown.",
