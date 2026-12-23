@@ -7,7 +7,7 @@ import { SiteShell } from "@/components/layout/site-shell";
 import { SkipLink } from "@/components/layout/skip-link";
 import { BRAND_NAME } from "@/lib/brand";
 import { geist, notoArabic } from "@/lib/fonts";
-import { pathLocale, textDirection } from "@/lib/i18n/locale";
+import { pageTranslate, pathLocale, textDirection } from "@/lib/i18n/locale";
 import { siteMessages } from "@/lib/i18n/messages/common/site";
 import { LangProvider } from "@/lib/i18n/use-lang";
 import "./globals.css";
@@ -17,7 +17,7 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
   const lang = pathLocale(usePathname() ?? "");
   const t = siteMessages(lang);
   return (
-    <html lang={lang} dir={textDirection(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
+    <html lang={lang} dir={textDirection(lang)} translate={pageTranslate(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
       <body>
         <title>{`${t.somethingWentWrong} — ${BRAND_NAME}`}</title>
         <LangProvider lang={lang} released={false}>

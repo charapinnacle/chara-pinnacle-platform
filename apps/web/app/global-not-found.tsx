@@ -8,7 +8,7 @@ import { SkipLink } from "@/components/layout/skip-link";
 import { BRAND_NAME } from "@/lib/brand";
 import { geist, notoArabic } from "@/lib/fonts";
 import { releasedSwitches } from "@/lib/dal/release";
-import { defaultLocale, textDirection, type Locale } from "@/lib/i18n/locale";
+import { defaultLocale, pageTranslate, textDirection, type Locale } from "@/lib/i18n/locale";
 import { siteMessages } from "@/lib/i18n/messages/common/site";
 import { requestLang } from "@/lib/i18n/server";
 import "./globals.css";
@@ -29,7 +29,7 @@ export default async function GlobalNotFound() {
   const lang = await pageLang();
   const t = siteMessages(lang);
   return (
-    <html lang={lang} dir={textDirection(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
+    <html lang={lang} dir={textDirection(lang)} translate={pageTranslate(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
       <body>
         <SkipLink lang={lang} />
         <SiteShell homeHref={`/${lang}`}>

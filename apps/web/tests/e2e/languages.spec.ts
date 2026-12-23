@@ -57,6 +57,9 @@ for (const lang of others) {
         await expect(page).toHaveURL(`/${lang}${path}`);
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(page.locator("html")).toHaveAttribute("dir", textDirection(lang));
+        // Else a browser that always translates the language turns the page back into English.
+        await expect(page.locator("html")).toHaveAttribute("translate", "no");
+        await expect(page.locator('head meta[name="google"]')).toHaveAttribute("content", "notranslate");
         await expect(page.getByRole("link", { name: siteMessages(lang).skipToContent })).toBeAttached();
         await expectNoAxeViolations(page);
         expect(await overflow(page), `${path} is wider than the screen`).toBeLessThanOrEqual(0);

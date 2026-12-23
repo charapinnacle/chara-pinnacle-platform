@@ -23,6 +23,12 @@ export function asLocale(value: string | null | undefined): Locale {
   return value && isLocale(value) ? value : defaultLocale;
 }
 
+// A browser set to "Always translate Lithuanian" turns the page a visitor just chose back into English, so our own
+// translations are closed to it. English stays open: a visitor of a language we do not offer translates that page.
+export function pageTranslate(lang: Locale): "no" | undefined {
+  return lang === defaultLocale ? undefined : "no";
+}
+
 export function textDirection(lang: Locale): "ltr" | "rtl" {
   return lang === "ar" ? "rtl" : "ltr";
 }

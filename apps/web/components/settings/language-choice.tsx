@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function LanguageChoice({ lang, path }: { lang: Locale; path: string }) {
   return (
     <nav aria-label={siteMessages(lang).language}>
-      <ul className="flex flex-wrap gap-2">
+      <ul translate="no" className="flex flex-wrap gap-2">
         {locales.map((code) => (
           <li key={code}>
             <a

@@ -8,7 +8,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { releasedSwitches } from "@/lib/dal/release";
 import { env } from "@/lib/env";
 import { geist, notoArabic } from "@/lib/fonts";
-import { asLocale, defaultLocale, localizedPath, locales, textDirection } from "@/lib/i18n/locale";
+import { asLocale, defaultLocale, localizedPath, locales, pageTranslate, textDirection } from "@/lib/i18n/locale";
 import { siteMessages } from "@/lib/i18n/messages/common/site";
 import { LangProvider } from "@/lib/i18n/use-lang";
 import { absoluteUrl } from "@/lib/seo/metadata";
@@ -48,8 +48,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   // out, as in the canonical address.
   const path = pathname.split("?")[0];
   return (
-    <html lang={lang} dir={textDirection(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
+    <html lang={lang} dir={textDirection(lang)} translate={pageTranslate(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
       <body>
+        {pageTranslate(lang) === "no" ? <meta name="google" content="notranslate" /> : null}
         {languagesReleased
           ? [...locales, "x-default" as const].map((hrefLang) => (
               <link
