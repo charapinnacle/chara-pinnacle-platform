@@ -22,7 +22,7 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
         <title>{`${t.somethingWentWrong} — ${BRAND_NAME}`}</title>
         <LangProvider lang={lang} released={false}>
           <SkipLink lang={lang} />
-          <SiteShell lang={lang} homeHref={`/${lang}`}>
+          <SiteShell homeHref={`/${lang}`}>
             <PageContainer layout="centered" className="max-w-3xl">
               <LoadError title={t.somethingWentWrong} retry={retry} homeHref={`/${lang}`} />
             </PageContainer>

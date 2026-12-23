@@ -5,7 +5,6 @@ import type { en } from "./site";
 export default {
   description: `${BRAND_NAME} łączy pracowników, pracodawców, agencje rekrutacyjne i agencje pracy tymczasowej.`,
   skipToContent: "Przejdź do treści głównej",
-  cityNamesCredit: "Nazwy miast z <link>GeoNames</link>, CC BY 4.0",
   language: "Język",
   somethingWentWrong: "Coś poszło nie tak",
   pageNotLoaded: "Nie udało się wczytać tej strony",

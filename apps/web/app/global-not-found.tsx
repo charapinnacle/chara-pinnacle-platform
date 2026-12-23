@@ -32,7 +32,7 @@ export default async function GlobalNotFound() {
     <html lang={lang} dir={textDirection(lang)} className={`${geist.variable} ${notoArabic.variable}`}>
       <body>
         <SkipLink lang={lang} />
-        <SiteShell lang={lang} homeHref={`/${lang}`}>
+        <SiteShell homeHref={`/${lang}`}>
           <PageContainer layout="centered">
             <AuthCard title={t.pageNotFound}>
               <TextLink standalone="flush" href={`/${lang}`}>

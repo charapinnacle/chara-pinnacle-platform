@@ -5,7 +5,6 @@ import type { en } from "./site";
 export default {
   description: `${BRAND_NAME} verbindet Arbeitskräfte, Arbeitgeber, Personalvermittler und Zeitarbeitsunternehmen.`,
   skipToContent: "Zum Hauptinhalt springen",
-  cityNamesCredit: "Städtenamen von <link>GeoNames</link>, CC BY 4.0",
   language: "Sprache",
   somethingWentWrong: "Etwas ist schiefgelaufen",
   pageNotLoaded: "Diese Seite konnte nicht geladen werden",

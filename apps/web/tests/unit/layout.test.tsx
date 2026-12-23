@@ -27,7 +27,7 @@ describe("skip link and landmarks (NFR-U1)", () => {
     const html = renderToStaticMarkup(
       <>
         <SkipLink lang="en" />
-        <SiteShell lang="en">content</SiteShell>
+        <SiteShell>content</SiteShell>
       </>,
     );
     expect(html).toContain('href="#main-content"');

@@ -5,7 +5,6 @@ import type { en } from "./site";
 export default {
   description: `${BRAND_NAME} propojuje pracovníky, zaměstnavatele, náborové společnosti a agentury práce.`,
   skipToContent: "Přejít na hlavní obsah",
-  cityNamesCredit: "Názvy měst z <link>GeoNames</link>, CC BY 4.0",
   language: "Jazyk",
   somethingWentWrong: "Něco se pokazilo",
   pageNotLoaded: "Tuto stránku se nepodařilo načíst",

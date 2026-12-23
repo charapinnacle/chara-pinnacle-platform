@@ -5,7 +5,6 @@ import type { en } from "./site";
 export default {
   description: `${BRAND_NAME} sujungia darbuotojus, darbdavius, įdarbinimo agentūras ir laikinojo įdarbinimo įmones.`,
   skipToContent: "Pereiti prie pagrindinio turinio",
-  cityNamesCredit: "Miestų pavadinimai iš <link>GeoNames</link>, CC BY 4.0",
   language: "Kalba",
   somethingWentWrong: "Kažkas nepavyko",
   pageNotLoaded: "Šio puslapio nepavyko įkelti",
