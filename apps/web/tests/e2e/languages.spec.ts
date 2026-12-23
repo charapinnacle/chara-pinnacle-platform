@@ -133,6 +133,20 @@ test("the language switcher opens the same page in the language chosen, which th
   await expect(page).toHaveURL("/ar");
 });
 
+test("a page opened in another language than the country's keeps it at the logo, and no language is kept unless chosen", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-vercel-ip-country": "LT" });
+  const kept = async () => (await page.context().cookies()).find(({ name }) => name === "chara_lang")?.value;
+  await page.goto("/en/jobs");
+  const logo = page.getByRole("banner").getByRole("link", { name: "Chara Pinnacle" });
+  await waitForHydration(logo);
+  await logo.click();
+  await expect(page).toHaveURL("/en");
+  expect(await page.evaluate(async () => (await fetch("/lt")).status)).toBe(200);
+  expect(await kept()).toBeUndefined();
+  await page.goto("/");
+  await expect(page).toHaveURL("/lt");
+});
+
 test("on a phone the languages are in the menu, which stays open while one is chosen, on the public and the signed-in pages", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const chooseArabic = async () => {

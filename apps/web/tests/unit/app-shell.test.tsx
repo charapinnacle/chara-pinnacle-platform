@@ -386,7 +386,7 @@ describe("the layout of the signed-in area", () => {
   it("gives a suspended account the way out and nothing else, and the public home as home", async () => {
     userMock.mockResolvedValue({ ...user, accountKind: "worker", suspended: true });
     const props = await shell();
-    expect(props.homeHref).toBe("/");
+    expect(props.homeHref).toBe("/en");
     expect(props.headerActions?.props.accountKind).toBeNull();
     expect(organizationsMock).not.toHaveBeenCalled();
   });
@@ -394,7 +394,7 @@ describe("the layout of the signed-in area", () => {
   it("does the same for an account whose kind is not committed yet", async () => {
     userMock.mockResolvedValue({ ...user, accountKind: null });
     const props = await shell();
-    expect(props.homeHref).toBe("/");
+    expect(props.homeHref).toBe("/en");
     expect(props.headerActions?.props.accountKind).toBeNull();
   });
 

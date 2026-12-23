@@ -120,7 +120,7 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[lan
       ? companyDashboardPath(lang, firstOrganization.partnerSegment)
       : accountKind
         ? homePath(lang, accountKind)
-        : "/";
+        : `/${lang}`;
 
   return (
     <AppShell

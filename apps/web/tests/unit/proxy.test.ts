@@ -84,7 +84,9 @@ describe("proxy", () => {
     expect(kept(await visit("/en/jobs", { referer: `${origin}/en` }))).toBeNull();
     expect(kept(await visit("/en/jobs", {}))).toBeNull();
     expect(kept(await visit("/en/jobs", { referer: "https://evil.example/lt/jobs" }))).toBeNull();
-    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, "next-router-prefetch": "1" }))).toBeNull();
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, "sec-fetch-dest": "document" }))).toBe("en");
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, "sec-fetch-dest": "empty" }))).toBeNull();
+    expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, "sec-fetch-dest": "document", "sec-purpose": "prefetch" }))).toBeNull();
     expect(kept(await visit("/en/jobs", { referer: `${origin}/lt/jobs`, cookie: "chara_lang=en" }))).toBeNull();
   });
 
