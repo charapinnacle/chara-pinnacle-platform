@@ -47,7 +47,7 @@ const names = {
   industries: {},
 };
 const vacancies = [{ id: "44444444-4444-4444-8444-444444444444", title: "Welder MIG/MAG" }];
-const context = { lang: "en", slug: "acme", names, canManage: true, partnerSegment: null, requirementId: null, requirementCountry: null, vacancies };
+const context = { lang: "en" as const, slug: "acme", names, canManage: true, partnerSegment: null, requirementId: null, requirementCountry: null, vacancies };
 
 const render = async (element: React.ReactNode) => {
   const { prelude } = await prerender(element);
@@ -68,7 +68,7 @@ describe("the Find Workers results (FR-Q2 AC6, AC10, AC12)", () => {
       nextCursor: "ab12",
       cursorIgnored: false,
     });
-    const { filters } = parseFindWorkersParams({ occupation: "7212", destination: "DE" });
+    const { filters } = parseFindWorkersParams({ occupation: "7212", destination: "DE" }, "en");
     const html = await render(<FindWorkersResults organizationId="org" filters={filters} context={context} languages={names.languages} />);
     expect(html).toMatch(/role="status" aria-live="polite"[^>]*>1 worker shown\. More are on the next page\./);
     expect(html).toContain("Welders and flame cutters");
@@ -92,7 +92,7 @@ describe("the Find Workers results (FR-Q2 AC6, AC10, AC12)", () => {
       cursorIgnored: false,
     });
     contactsMock.mockResolvedValue(new Map([[other.card_id, { requestId: "33333333-3333-4333-8333-333333333333", status: "pending", sentAt: "2027-02-10T09:00:00+00:00", canSend: false }]]));
-    const { filters } = parseFindWorkersParams({});
+    const { filters } = parseFindWorkersParams({}, "en");
     const html = await render(<FindWorkersResults organizationId="org" filters={filters} context={context} languages={{}} />);
     expect(contactsMock).toHaveBeenCalledWith("org", [card.card_id, other.card_id]);
     expect(html).not.toContain("Matched on");
@@ -110,7 +110,7 @@ describe("the Find Workers results (FR-Q2 AC6, AC10, AC12)", () => {
       nextCursor: null,
       cursorIgnored: false,
     });
-    const { filters } = parseFindWorkersParams({});
+    const { filters } = parseFindWorkersParams({}, "en");
     const html = await render(<FindWorkersResults organizationId="org" filters={filters} context={context} languages={{}} />);
     expect(html).not.toContain("Send contact request");
   });
@@ -118,7 +118,7 @@ describe("the Find Workers results (FR-Q2 AC6, AC10, AC12)", () => {
   it("offers Clear filters when nothing matches, keeping the requirement", async () => {
     searchMock.mockResolvedValue({ state: "found", results: [], nextCursor: null, cursorIgnored: false });
     const requirement = "33333333-3333-4333-8333-333333333333";
-    const { filters } = parseFindWorkersParams({ q: "welder", requirement });
+    const { filters } = parseFindWorkersParams({ q: "welder", requirement }, "en");
     const html = await render(
       <FindWorkersResults organizationId="org" filters={filters} context={{ ...context, requirementId: requirement }} languages={{}} />,
     );

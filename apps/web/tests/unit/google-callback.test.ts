@@ -6,6 +6,8 @@ const signOutMock = vi.fn();
 const throttledMock = vi.hoisted(() => vi.fn());
 const currentUserMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
+vi.mock("@/lib/i18n/lang-cookie", () => ({ rememberLang: async () => undefined, rememberedLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal/rate-limit", () => ({ isThrottled: throttledMock }));
 vi.mock("@/lib/dal/session", async () => {

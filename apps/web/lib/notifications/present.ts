@@ -1,8 +1,13 @@
 import type { Database } from "@chara-pinnacle/db-types";
-import { applicationStatusLabels } from "@/lib/applications/presentation";
-import { employerSubmissionLabels, isPipelineSubmissionStage } from "@/lib/submissions/presentation";
+import { applicationStatusLabel, applicationStatusLabels } from "@/lib/applications/presentation";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { isPipelineSubmissionStage } from "@/lib/submissions/presentation";
 import { formatDate } from "@/lib/i18n/format";
-import { changedFieldsText } from "@/lib/requirements/change-fields";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { siteMessages } from "@/lib/i18n/messages/common/site";
+import { notificationTextMessages } from "@/lib/i18n/messages/worker/notification-texts";
+import { changedFieldsIn } from "@/lib/requirements/versions";
 import {
   appealPath,
   applicantPath,
@@ -31,7 +36,7 @@ import {
   submissionPath,
   workforceProfilePath,
 } from "@/lib/routes";
-import { infoStepLabels, infoStepSchema } from "@/lib/validation/partner-review";
+import { infoStepSchema } from "@/lib/validation/partner-review";
 
 type AccountKind = Database["public"]["Enums"]["account_kind"];
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
@@ -57,14 +62,13 @@ export type PresentedNotification = {
 
 type Context = { lang: string; accountKind: AccountKind | null };
 
+type Texts = ReturnType<typeof notificationTextMessages>;
+type KindLabel = keyof Texts["kinds"];
+
 // The list shows only the keys it names, as text, like the email templates.
 function text(payload: Record<string, unknown>, key: string): string | undefined {
   const value = payload[key];
   return typeof value === "string" && value !== "" ? value : typeof value === "number" ? String(value) : undefined;
-}
-
-function countOf(count: number, one: string, other: string): string {
-  return `${count} ${count === 1 ? one : other}`;
 }
 
 function documentName(slug: string): string {
@@ -84,12 +88,15 @@ function decisionId(payload: Record<string, unknown>): number | null {
 
 // A hidden or shown again message or contact request (V73), named by its kind, never its text: a hidden one links to the
 // decision with its reasons and appeal, one shown again to where it is read.
-const sentItemKinds: Record<string, string> = { message: "message", contact_request: "contact request" };
+type SentItemType = "message" | "contact_request";
+
+function isSentItemType(value: string | undefined): value is SentItemType {
+  return value === "message" || value === "contact_request";
+}
 
 function sentItem(payload: Record<string, unknown>, lang: string, slug: string | undefined) {
   const type = text(payload, "target_type");
-  const kind = type ? sentItemKinds[type] : undefined;
-  if (!type || !kind) return null;
+  if (!isSentItemType(type)) return null;
   const decision = decisionId(payload);
   const unhidden = text(payload, "decision") === "unhide";
   const href =
@@ -100,22 +107,21 @@ function sentItem(payload: Record<string, unknown>, lang: string, slug: string |
         : slug
           ? orgContactRequestsPath(lang, slug)
           : null;
-  return { kind, href };
+  return { type, href };
 }
 
 // A hidden or unhidden job order, response or submission of the recipient's organisation (V57): its kind as the
 // organisation calls it, its title as the organisation knows it, and the page where it reads the decision.
-const moderatedItemKinds: Record<string, string> = {
-  requirement: "requirement",
-  partner_response: "response to",
-  candidate_submission: "candidate submission for",
-};
+type ModeratedItemType = "requirement" | "partner_response" | "candidate_submission";
+
+function isModeratedItemType(value: string | undefined): value is ModeratedItemType {
+  return value === "requirement" || value === "partner_response" || value === "candidate_submission";
+}
 
 function moderatedItem(payload: Record<string, unknown>, lang: string, slug: string | undefined) {
   const type = text(payload, "target_type");
   const id = text(payload, "target_id");
-  const kind = type ? moderatedItemKinds[type] : undefined;
-  if (!type || !kind) return null;
+  if (!isModeratedItemType(type)) return null;
   const href =
     !slug || !id
       ? null
@@ -124,7 +130,7 @@ function moderatedItem(payload: Record<string, unknown>, lang: string, slug: str
         : type === "partner_response"
           ? responsePath(lang, slug, id)
           : partnerSubmissionsPath(lang, slug);
-  return { kind, title: text(payload, "title") ?? "a job order", href };
+  return { type, title: text(payload, "title"), href };
 }
 
 // The requirement a closing reminder names, on the page of the recipient's organisation.
@@ -161,8 +167,12 @@ function requirementSubmissionsHref(lang: string, payload: Record<string, unknow
   return slug && id && /^[0-9a-f-]{36}$/.test(id) ? requirementSubmissionsPath(lang, slug, id) : null;
 }
 
-function proposedCandidate(payload: Record<string, unknown>): string {
-  return payload.to_partner === true ? "A candidate you proposed" : `A candidate proposed by ${text(payload, "partner_name") ?? "a partner"}`;
+// A candidate the partner itself proposed (to_partner) or one proposed by the partner it names, and the requirement's title.
+function proposedCandidate(payload: Record<string, unknown>, sentences: Texts["submissionApproved"], byPartner: string): string {
+  const title = text(payload, "title");
+  if (payload.to_partner === true) return title ? sentences.own(title) : sentences.ownUntitled;
+  const partner = text(payload, "partner_name") ?? byPartner;
+  return title ? sentences.by(partner, title) : sentences.byUntitled(partner);
 }
 
 // The conversation a connection notice names (V71), in the inbox of the recipient's organisation (slug) or the worker's own.
@@ -176,183 +186,206 @@ function licencePath(lang: string, payload: Record<string, unknown>): string | n
   return slug ? `${workforceProfilePath(lang, slug)}#licences-heading` : null;
 }
 
+const RESPONSE_DECISIONS = ["shortlisted", "selected", "declined", "submissions_allowed"] as const;
+
+function responseDecision(value: string | undefined): (typeof RESPONSE_DECISIONS)[number] | "other" {
+  return RESPONSE_DECISIONS.find((decision) => decision === value) ?? "other";
+}
+
+type Scope = Context & { locale: Locale; t: Texts };
+
 // A presenter names its own kindLabel when the kind is filed by what it is about, as a change to a requirement is filed
 // with the recipient's response once there is one, and with the invitation otherwise.
 type Presenter = (
   payload: Record<string, unknown>,
-  context: Context,
-) => Omit<PresentedNotification, "kindLabel"> & { kindLabel?: string };
+  scope: Scope,
+) => Omit<PresentedNotification, "kindLabel"> & { kindLabel?: KindLabel };
 
-const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
+const PRESENTERS: Record<string, { label: KindLabel; present: Presenter }> = {
   application_received: {
-    label: "New application",
-    present: (payload, { lang }) => {
+    label: "newApplication",
+    present: (payload, { lang, t }) => {
       const slug = text(payload, "org_slug");
       const id = text(payload, "application_id");
+      const job = text(payload, "job_title");
       return {
-        title: `New application for ${text(payload, "job_title") ?? "your vacancy"}`,
+        title: job ? t.applicationReceived(job) : t.applicationReceivedUntitled,
         href: slug && id ? applicantPath(lang, slug, id) : null,
       };
     },
   },
   status_changed: {
-    label: "Application update",
-    present: (payload, { lang }) => {
+    label: "applicationUpdate",
+    present: (payload, { lang, locale, t }) => {
       const status = text(payload, "status");
-      const job = text(payload, "job_title") ?? "your application";
+      const job = text(payload, "job_title");
       const id = text(payload, "application_id");
       // FR-O5 AC9: a submission's stage, named by the partner that proposed the candidate.
       const submissionId = text(payload, "submission_id");
       if (submissionId) {
-        const partner = text(payload, "partner_name") ?? "a recruitment company";
+        const partner = text(payload, "partner_name") ?? t.fallback.byRecruitmentCompany;
+        const sentences = t.submission;
         return {
           title: isPipelineSubmissionStage(status)
-            ? `Your submission by ${partner} for ${job} is now ${employerSubmissionLabels[status]}`
-            : `There is an update on your submission by ${partner} for ${job}`,
+            ? job
+              ? sentences.stage(partner, job, submissionLabels(lang).employer[status])
+              : sentences.stageUntitled(partner, submissionLabels(lang).employer[status])
+            : job
+              ? sentences.update(partner, job)
+              : sentences.updateUntitled(partner),
           href: /^[0-9a-f-]{36}$/.test(submissionId) ? submissionPath(lang, submissionId) : null,
         };
       }
+      const sentences = t.application;
       return {
         title:
           status === "withdrawn"
-            ? `You withdrew your application for ${job}`
+            ? job
+              ? sentences.withdrawn(job)
+              : sentences.withdrawnUntitled
             : isApplicationStatus(status)
-              ? `Your application for ${job} is now ${applicationStatusLabels[status]}`
-              : `There is an update on your application for ${job}`,
+              ? job
+                ? sentences.stage(job, applicationStatusLabel(status, locale))
+                : sentences.stageUntitled(applicationStatusLabel(status, locale))
+              : job
+                ? sentences.update(job)
+                : sentences.updateUntitled,
         href: id ? applicationPath(lang, id) : null,
       };
     },
   },
   vacancy_hidden: {
-    label: "Moderation",
-    present: (payload, { lang }) => {
+    label: "moderation",
+    present: (payload, { lang, t }) => {
       const slug = text(payload, "org_slug");
       const id = text(payload, "job_id");
+      const job = text(payload, "job_title");
       return {
-        title: `${text(payload, "job_title") ?? "A vacancy"} was hidden by moderation`,
+        title: job ? t.vacancyHidden(job) : t.vacancyHiddenUntitled,
         href: slug && id ? jobPath(lang, slug, id) : null,
       };
     },
   },
   trial_ending: {
-    label: "Billing",
-    present: (payload, { lang }) => {
+    label: "billing",
+    present: (payload, { lang, locale, t }) => {
       const slug = text(payload, "org_slug");
       const ends = text(payload, "trial_ends_at");
       return {
-        title: ends ? `Your trial ends on ${formatDate(ends)}` : "Your trial ends soon",
+        title: ends ? t.trialEndsOn(formatDate(ends, locale)) : t.trialEndsSoon,
         href: slug ? billingPath(lang, slug) : null,
       };
     },
   },
   payment_failed: {
-    label: "Billing",
-    present: (payload, { lang }) => {
+    label: "billing",
+    present: (payload, { lang, t }) => {
       const slug = text(payload, "org_slug");
-      return { title: "A payment for your subscription failed", href: slug ? billingPath(lang, slug) : null };
+      return { title: t.paymentFailed, href: slug ? billingPath(lang, slug) : null };
     },
   },
+  // The documents are in English, so their names are too.
   legal_version: {
-    label: "Legal",
-    present: (payload, { lang }) => {
+    label: "legal",
+    present: (payload, { lang, t }) => {
       const slug = text(payload, "document_slug");
       return {
-        title: slug ? `New version of the ${documentName(slug)}` : "A legal document has a new version",
+        title: slug ? t.legalVersion(documentName(slug)) : t.legalVersionUntitled,
         href: slug ? `/${lang}/legal/${encodeURIComponent(slug)}` : null,
       };
     },
   },
   mfa_reset: {
-    label: "Security",
-    present: (_payload, { lang }) => ({ title: "Your two-step verification was reset", href: mfaPath(lang) }),
+    label: "security",
+    present: (_payload, { lang, t }) => ({ title: t.mfaReset, href: mfaPath(lang) }),
   },
   deletion_requested: {
-    label: "Account",
-    present: (payload, { lang }) => {
+    label: "account",
+    present: (payload, { lang, locale, t }) => {
       const on = text(payload, "erases_on");
       return {
-        title: on ? `Your account will be deleted on ${formatDate(on)}` : "Your account is set to be deleted",
+        title: on ? t.deletionOn(formatDate(on, locale)) : t.deletionSet,
         href: settingsPath(lang),
       };
     },
   },
   // An organisation suspended while release 2a is on is led to the decision and its appeal (FR-S1).
   account_suspended: {
-    label: "Account",
-    present: (payload, { lang }) => {
+    label: "account",
+    present: (payload, { lang, t }) => {
       const decision = decisionId(payload);
       const org = text(payload, "org_name");
       return decision
-        ? { title: `${org ?? "Your organisation"} was suspended`, href: appealPath(lang, decision) }
-        : { title: "Your account was suspended", href: `/${lang}/suspended` };
+        ? { title: org ? t.orgSuspended(org) : t.orgSuspendedUntitled, href: appealPath(lang, decision) }
+        : { title: t.accountSuspended, href: `/${lang}/suspended` };
     },
   },
   account_reinstated: {
-    label: "Account",
-    present: (_payload, { lang, accountKind }) => ({ title: "Your account was reinstated", href: homePath(lang, accountKind) }),
+    label: "account",
+    present: (_payload, { lang, accountKind, t }) => ({ title: t.accountReinstated, href: homePath(lang, accountKind) }),
   },
   account_exists: {
-    label: "Security",
-    present: () => ({ title: "Someone tried to sign up with your email address", href: null }),
+    label: "security",
+    present: (_payload, { t }) => ({ title: t.accountExists, href: null }),
   },
   partner_approved: {
-    label: "Partner review",
-    present: (payload, { lang }) => ({
-      title: `${text(payload, "org_name") ?? "Your company"} is now listed in the partner directories`,
-      href: employerDashboardPath(lang),
-    }),
+    label: "partnerReview",
+    present: (payload, { lang, t }) => {
+      const org = text(payload, "org_name");
+      return { title: org ? t.partnerApproved(org) : t.partnerApprovedUntitled, href: employerDashboardPath(lang) };
+    },
   },
   partner_info_requested: {
-    label: "Partner review",
-    present: (payload, { lang }) => {
+    label: "partnerReview",
+    present: (payload, { lang, t }) => {
       const step = infoStepSchema.safeParse(payload.info_step);
       return {
-        title: step.success
-          ? `Our team needs more information about ${infoStepLabels[step.data]}`
-          : "Our team needs more information about your company",
+        title: step.success ? t.infoRequested[step.data] : t.infoRequested.other,
         // The dashboard shows the team's message with the way back to onboarding; the reopened step page does not show it.
         href: employerDashboardPath(lang),
       };
     },
   },
   partner_declined: {
-    label: "Partner review",
-    present: (payload, { lang }) => ({
-      title: `${text(payload, "org_name") ?? "Your company"} was not listed in the partner directories`,
-      href: employerDashboardPath(lang),
-    }),
+    label: "partnerReview",
+    present: (payload, { lang, t }) => {
+      const org = text(payload, "org_name");
+      return { title: org ? t.partnerDeclined(org) : t.partnerDeclinedUntitled, href: employerDashboardPath(lang) };
+    },
   },
   licence_expiring: {
-    label: "Licences",
-    present: (payload, { lang }) => {
+    label: "licences",
+    present: (payload, { lang, locale, t }) => {
       const country = text(payload, "country_name");
       const value = text(payload, "valid_until");
-      const until = value && !Number.isNaN(Date.parse(value)) ? value : undefined;
+      const until = value && !Number.isNaN(Date.parse(value)) ? formatDate(value, locale) : undefined;
+      const sentences = t.licence;
       return {
-        title: `Your licence${country ? ` for ${country}` : ""} expires ${until ? `on ${formatDate(until)}` : "soon"}`,
+        title: country
+          ? until
+            ? sentences.expiresOnFor(country, until)
+            : sentences.expiresSoonFor(country)
+          : until
+            ? sentences.expiresOn(until)
+            : sentences.expiresSoon,
         href: licencePath(lang, payload),
       };
     },
   },
   partner_licence_expired: {
-    label: "Licences",
-    present: (payload, { lang }) => {
+    label: "licences",
+    present: (payload, { lang, t }) => {
       const country = text(payload, "country_name");
-      return { title: `Your licence${country ? ` for ${country}` : ""} has expired`, href: licencePath(lang, payload) };
+      return { title: country ? t.licence.expiredFor(country) : t.licence.expired, href: licencePath(lang, payload) };
     },
   },
   listing_confirmation_due: {
-    label: "Availability",
-    present: (payload, { lang }) => {
+    label: "availability",
+    present: (payload, { lang, t }) => {
       const total = Number(text(payload, "total"));
       const slug = text(payload, "org_slug");
       return {
-        title:
-          total === 1
-            ? "1 availability listing needs confirming"
-            : total > 1
-              ? `${total} availability listings need confirming`
-              : "Some availability listings need confirming",
+        title: total >= 1 ? t.listings.count(total) : t.listings.some,
         href: slug ? `${workforceProfilePath(lang, slug)}#availability-heading` : null,
       };
     },
@@ -360,9 +393,9 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // V54: the digest also names the company's new named job orders; one job order alone links a partner follower to its
   // job order page, everything else the company page (a candidate never gets a job order link, decision 3.1).
   followed_company_activity: {
-    label: "Followed companies",
-    present: (payload, { lang }) => {
-      const org = text(payload, "org_name") ?? "A company you follow";
+    label: "followedCompanies",
+    present: (payload, { lang, t }) => {
+      const org = text(payload, "org_name") ?? t.fallback.followedCompany;
       const total = Number(text(payload, "total")) || 0;
       const vacancies = Array.isArray(payload.vacancies) ? (payload.vacancies as Record<string, unknown>[]) : [];
       const first = vacancies[0] ? text(vacancies[0], "job_title") : undefined;
@@ -373,27 +406,20 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
       const slug = text(payload, "org_slug");
       const partnerSlug = text(payload, "partner_slug");
       const companyHref = slug ? companyPagePath(lang, slug) : null;
+      const sentences = t.followed;
       if (jobOrderTotal > 0 && total > 0) {
-        return {
-          title: `${org} published ${countOf(total, "new vacancy", "new vacancies")} and ${countOf(jobOrderTotal, "new job order", "new job orders")}`,
-          href: companyHref,
-        };
+        return { title: sentences.both(org, total, jobOrderTotal), href: companyHref };
       }
       if (jobOrderTotal > 0) {
         const one = jobOrderTotal === 1;
         return {
-          title: one && firstJobOrder ? `${org} published a new job order: ${firstJobOrder}` : `${org} published ${jobOrderTotal} new job orders`,
+          title: one && firstJobOrder ? sentences.jobOrder(org, firstJobOrder) : sentences.jobOrders(org, jobOrderTotal),
           href:
             one && partnerSlug && jobOrderId && /^[0-9a-f-]{36}$/.test(jobOrderId) ? jobOrderPath(lang, partnerSlug, jobOrderId) : companyHref,
         };
       }
       return {
-        title:
-          total === 1 && first
-            ? `${org} published a new vacancy: ${first}`
-            : total > 1
-              ? `${org} published ${total} new vacancies`
-              : `${org} published new vacancies`,
+        title: total === 1 && first ? sentences.vacancy(org, first) : total > 1 ? sentences.vacancies(org, total) : sentences.some(org),
         href: companyHref,
       };
     },
@@ -401,27 +427,34 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // The affected company reads the decision on its profile; a reporter reads the outcome of the report (FR-S1 step Inform);
   // the appellant reads the outcome of the appeal on the decision page (step Appeal).
   moderation_decision: {
-    label: "Moderation",
-    present: (payload, { lang }) => {
+    label: "moderation",
+    present: (payload, { lang, locale, t }) => {
       const reference = text(payload, "reference");
       if (reference) {
         return {
-          title: `Your report ${reference} was closed`,
+          title: t.reportClosed(reference),
           href: myReportsPath(lang),
           // A reporter may contest a decision not to act (DSA Art. 20); until it is decided how, the route is the
           // Complaints and Dispute Process (OPEN_QUESTIONS.md L12).
           ...(text(payload, "outcome") === "dismissed"
-            ? { secondary: { lead: "If you disagree with this outcome, see the", label: "Complaints and Dispute Process", href: `/${lang}/legal/complaints-and-dispute-process` } }
+            ? {
+                secondary: {
+                  lead: t.disagreeLead,
+                  label: navigationMessages(locale).documents.complaintsAndDisputeProcess,
+                  href: `/${lang}/legal/complaints-and-dispute-process`,
+                },
+              }
             : {}),
         };
       }
       const outcome = text(payload, "appeal_outcome");
       if (outcome) {
         const decision = decisionId(payload);
-        const sentKind = sentItemKinds[text(payload, "target_type") ?? ""];
-        const about = sentKind ? `your ${sentKind}` : text(payload, "title");
+        const type = text(payload, "target_type");
+        const title = text(payload, "title");
+        const appeal = isSentItemType(type) ? t.appeal[type] : title ? t.appeal.titled(title) : t.appeal.plain;
         return {
-          title: `${about ? `Your appeal about ${about}` : "Your appeal"} was decided: ${outcome === "restored" ? "the decision was reversed" : "the decision was upheld"}`,
+          title: t.appeal.decided(appeal, outcome === "restored" ? t.appeal.reversed : t.appeal.upheld),
           href: decision ? appealPath(lang, decision) : null,
         };
       }
@@ -429,30 +462,39 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
       const unhidden = text(payload, "decision") === "unhide";
       const sent = sentItem(payload, lang, slug);
       if (sent) {
-        return { title: unhidden ? `Your ${sent.kind} is shown again` : `Your ${sent.kind} was hidden by moderation`, href: sent.href };
+        return { title: (unhidden ? t.sentShown : t.sentHidden)[sent.type], href: sent.href };
       }
       const item = moderatedItem(payload, lang, slug);
       if (item) {
         return {
-          title: unhidden ? `Your ${item.kind} ${item.title} is shown again` : `Your ${item.kind} ${item.title} was hidden by moderation`,
+          title: item.title
+            ? (unhidden ? t.moderatedShown : t.moderatedHidden)[item.type](item.title)
+            : (unhidden ? t.moderatedShownUntitled : t.moderatedHiddenUntitled)[item.type],
           href: item.href,
         };
       }
       return {
-        title: unhidden ? "Your public profile is shown again" : "Your public profile was hidden by moderation",
+        title: unhidden ? t.profileShown : t.profileHidden,
         href: slug ? `${workforceProfilePath(lang, slug)}${unhidden ? "" : "#moderation-heading"}` : null,
       };
     },
   },
   // A partner's reminder names its invitation (V43) and links there; the employer's links to the requirement to extend it.
   requirement_closing_soon: {
-    label: "Workforce requirements",
-    present: (payload, { lang }) => {
+    label: "workforceRequirements",
+    present: (payload, { lang, locale, t }) => {
       const title = text(payload, "title");
       const value = text(payload, "closes_on");
-      const closes = value && !Number.isNaN(Date.parse(value)) ? formatDate(value) : undefined;
+      const closes = value && !Number.isNaN(Date.parse(value)) ? formatDate(value, locale) : undefined;
+      const sentences = t.closing;
       return {
-        title: `${title ? `"${title}"` : "A workforce requirement"} closes ${closes ? `on ${closes}` : "soon"}`,
+        title: title
+          ? closes
+            ? sentences.onTitled(title, closes)
+            : sentences.soonTitled(title)
+          : closes
+            ? sentences.on(closes)
+            : sentences.soon,
         href: text(payload, "invitation_id")
           ? invitationHref(lang, payload)
           : text(payload, "response_id")
@@ -463,42 +505,43 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   },
   // FR-M2 step Edit: the fields, never their values; the link lands on the changes of the invitation or response page.
   requirement_changed: {
-    label: "Invitations",
-    present: (payload, { lang }) => {
+    label: "invitations",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
-      const employer = text(payload, "employer_name");
-      const fields = changedFieldsText(payload.changed_fields);
+      const employer = text(payload, "employer_name") ?? t.fallback.theEmployer;
+      const fields = changedFieldsIn(payload.changed_fields, asLocale(lang));
       const responded = text(payload, "response_id") !== undefined;
       const href = responded ? responseHref(lang, payload) : invitationHref(lang, payload);
+      const change = title ? t.changed.titled(employer, title) : t.changed.untitled(employer);
       return {
-        title: `${employer ?? "The employer"} changed ${title ? `"${title}"` : "a workforce requirement"}${fields ? `: ${fields}` : ""}`,
+        title: fields ? t.changed.withFields(change, fields) : change,
         href: href ? `${href}#changes` : null,
-        ...(responded ? { kindLabel: "Responses" } : {}),
+        ...(responded ? { kindLabel: "responses" as const } : {}),
       };
     },
   },
   requirement_closed: {
-    label: "Invitations",
-    present: (payload, { lang }) => {
+    label: "invitations",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
       const responded = text(payload, "response_id") !== undefined;
-      const subject = title ? `"${title}"` : `A workforce requirement you ${responded ? "responded to" : "are invited to"}`;
+      const reason = text(payload, "close_reason") === "filled" ? "filled" : "closed";
       return {
-        title: `${subject} ${text(payload, "close_reason") === "filled" ? "is filled" : "is closed"}`,
+        title: title ? t.closed.titled[reason](title) : (responded ? t.closed.responded : t.closed.invited)[reason],
         href: responded ? responseHref(lang, payload) : invitationHref(lang, payload),
-        ...(responded ? { kindLabel: "Responses" } : {}),
+        ...(responded ? { kindLabel: "responses" as const } : {}),
       };
     },
   },
   // NFR-S11: the generated title and the destination, never the employer; the link is the recipient's own company page.
   job_order_match: {
-    label: "Job orders",
-    present: (payload, { lang }) => {
+    label: "jobOrders",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
       const slug = text(payload, "org_slug");
       const id = text(payload, "requirement_id");
       return {
-        title: title ? `New job order: ${title}` : "A new job order fits your company",
+        title: title ? t.jobOrderMatch(title) : t.jobOrderMatchUntitled,
         href: slug && id && /^[0-9a-f-]{36}$/.test(id) ? jobOrderPath(lang, slug, id) : null,
       };
     },
@@ -506,64 +549,59 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // The invitation reveals the employer to the invited partner (decision 3.2), so the item names it with the requirement's
   // title; the link is the recipient's own invitation page.
   invitation_received: {
-    label: "Invitations",
-    present: (payload, { lang }) => {
+    label: "invitations",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
-      const employer = text(payload, "employer_name");
+      const employer = text(payload, "employer_name") ?? t.fallback.anEmployer;
       return {
-        title: `${employer ?? "An employer"} invited your company to ${title ? `"${title}"` : "a workforce requirement"}`,
+        title: title ? t.invited.titled(employer, title) : t.invited.untitled(employer),
         href: invitationHref(lang, payload),
       };
     },
   },
   invitation_withdrawn: {
-    label: "Invitations",
-    present: (payload, { lang }) => {
+    label: "invitations",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
-      const employer = text(payload, "employer_name");
+      const employer = text(payload, "employer_name") ?? t.fallback.theEmployer;
       return {
-        title: `${employer ?? "The employer"} withdrew the invitation to ${title ? `"${title}"` : "a workforce requirement"}`,
+        title: title ? t.invitationWithdrawn.titled(employer, title) : t.invitationWithdrawn.untitled(employer),
         href: invitationHref(lang, payload),
       };
     },
   },
   // FR-O2 step Submit and FR-N2 step Withdraw, to the employer: the partner's name and the requirement's own title.
   response_received: {
-    label: "Responses",
-    present: (payload, { lang }) => {
+    label: "responses",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
+      const partner = text(payload, "partner_name") ?? t.fallback.aPartner;
       return {
-        title: `${text(payload, "partner_name") ?? "A partner"} responded to ${title ? `"${title}"` : "your workforce requirement"}`,
+        title: title ? t.responseReceived.titled(partner, title) : t.responseReceived.untitled(partner),
         href: requirementResponsesHref(lang, payload),
       };
     },
   },
   response_withdrawn: {
-    label: "Responses",
-    present: (payload, { lang }) => {
+    label: "responses",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
+      const partner = text(payload, "partner_name") ?? t.fallback.aPartner;
       return {
-        title: `${text(payload, "partner_name") ?? "A partner"} withdrew its response to ${title ? `"${title}"` : "your workforce requirement"}`,
+        title: title ? t.responseWithdrawn.titled(partner, title) : t.responseWithdrawn.untitled(partner),
         href: requirementResponsesHref(lang, payload),
       };
     },
   },
   // FR-O3 step Inform, to the partner: its own decision only, the requirement as the partner knows it.
   response_decided: {
-    label: "Responses",
-    present: (payload, { lang }) => {
+    label: "responses",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
-      const employer = text(payload, "employer_name") ?? "The employer";
-      const requirement = title ? `"${title}"` : "a workforce requirement";
-      const sentences: Record<string, string> = {
-        shortlisted: `${employer} shortlisted your response to ${requirement}`,
-        selected: `${employer} selected your company for ${requirement}`,
-        declined: `${employer} declined your response to ${requirement}`,
-        submissions_allowed: `${employer} allows your company to submit candidates for ${requirement}`,
-      };
-      const decision = text(payload, "decision");
+      const employer = text(payload, "employer_name") ?? t.fallback.theEmployer;
+      const decision = responseDecision(text(payload, "decision"));
       return {
-        title: decision && Object.hasOwn(sentences, decision) ? sentences[decision] : `${employer} decided your response to ${requirement}`,
+        title: title ? t.responseDecided.titled[decision](employer, title) : t.responseDecided.untitled[decision](employer),
         href: responseHref(lang, payload),
       };
     },
@@ -571,30 +609,38 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // FR-P4 AC5: messages stayed unread for the delay; the other party and the context, never a message text. The
   // conversation opens in the inbox of the recipient's organisation, or the candidate's own.
   new_message: {
-    label: "Messages",
-    present: (payload, { lang, accountKind }) => {
-      const sender = text(payload, "sender_name") ?? "The other party";
+    label: "messages",
+    present: (payload, { lang, accountKind, t }) => {
+      const sender = text(payload, "sender_name") ?? t.fallback.otherParty;
       const title = text(payload, "context_title");
       const count = Number(text(payload, "unread"));
-      const unread = Number.isInteger(count) && count > 0 ? countOf(count, "unread message", "unread messages") : "new messages";
+      const counted = Number.isInteger(count) && count > 0;
       const id = text(payload, "conversation_id");
       const slug = text(payload, "org_slug");
       const conversation = id && /^[0-9a-f-]{36}$/.test(id) ? id : null;
       const inbox = slug ?? (accountKind === "worker" ? null : undefined);
+      const sentences = t.newMessages;
       return {
-        title: `${sender} sent you ${unread}${title ? ` about "${title}"` : ""}`,
+        title: counted
+          ? title
+            ? sentences.countAbout(sender, count, title)
+            : sentences.count(sender, count)
+          : title
+            ? sentences.freshAbout(sender, title)
+            : sentences.fresh(sender),
         href: conversation && inbox !== undefined ? conversationPath(lang, inbox, conversation) : null,
       };
     },
   },
   // FR-O4 step Invite, to the candidate: the partner asks to propose them; the request page answers it.
   submission_request: {
-    label: "Submissions",
-    present: (payload, { lang }) => {
+    label: "submissions",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
+      const partner = text(payload, "partner_name") ?? t.fallback.aRecruitmentCompany;
       const id = text(payload, "submission_id");
       return {
-        title: `${text(payload, "partner_name") ?? "A recruitment company"} would like to propose you for ${title ? `"${title}"` : "a job"}`,
+        title: title ? t.submissionRequest.titled(partner, title) : t.submissionRequest.untitled(partner),
         href: id && /^[0-9a-f-]{36}$/.test(id) ? submissionPath(lang, id) : null,
       };
     },
@@ -602,36 +648,34 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // FR-O4 steps Approve and Withdraw, to the partner and the employer: never the candidate. The partner reads "a candidate
   // you proposed" rather than its own name (to_partner).
   submission_approved: {
-    label: "Submissions",
-    present: (payload, { lang }) => {
-      const title = text(payload, "title");
-      return {
-        title: `${proposedCandidate(payload)} was submitted for ${title ? `"${title}"` : "a workforce requirement"}`,
-        href: requirementSubmissionsHref(lang, payload),
-      };
-    },
+    label: "submissions",
+    present: (payload, { lang, t }) => ({
+      title: proposedCandidate(payload, t.submissionApproved, t.fallback.byPartner),
+      href: requirementSubmissionsHref(lang, payload),
+    }),
   },
   submission_withdrawn: {
-    label: "Submissions",
-    present: (payload, { lang }) => {
-      const title = text(payload, "title");
-      return {
-        title: `${proposedCandidate(payload)} withdrew from ${title ? `"${title}"` : "a workforce requirement"}`,
-        href: requirementSubmissionsHref(lang, payload),
-      };
-    },
+    label: "submissions",
+    present: (payload, { lang, t }) => ({
+      title: proposedCandidate(payload, t.submissionWithdrawn, t.fallback.byPartner),
+      href: requirementSubmissionsHref(lang, payload),
+    }),
   },
   // FR-O5 AC10, to the partner: the stage its candidate reached, never the candidate, the note or the reason.
   submission_stage_changed: {
-    label: "Submissions",
-    present: (payload, { lang }) => {
+    label: "submissions",
+    present: (payload, { lang, t }) => {
       const title = text(payload, "title");
       const status = text(payload, "status");
-      const requirement = title ? `"${title}"` : "a workforce requirement";
+      const sentences = t.submissionStage;
       return {
         title: isPipelineSubmissionStage(status)
-          ? `A candidate you submitted for ${requirement} is now ${employerSubmissionLabels[status]}`
-          : `The stage of a candidate you submitted for ${requirement} changed`,
+          ? title
+            ? sentences.titled(title, submissionLabels(lang).employer[status])
+            : sentences.untitled(submissionLabels(lang).employer[status])
+          : title
+            ? sentences.changedTitled(title)
+            : sentences.changed,
         href: requirementSubmissionsHref(lang, payload),
       };
     },
@@ -639,95 +683,95 @@ const PRESENTERS: Record<string, { label: string; present: Presenter }> = {
   // FR-Q1 AC8: the yearly question whether the Find Workers card should stay; only the date to answer by.
   // V70: the company that asks and the vacancy it offers, never the message (FR-Q3 step Notify).
   contact_request_received: {
-    label: "Contact requests",
-    present: (payload, { lang }) => {
-      const organization = text(payload, "org_name") ?? "A company";
+    label: "contactRequests",
+    present: (payload, { lang, t }) => {
+      const organization = text(payload, "org_name") ?? t.fallback.aCompany;
       const job = text(payload, "job_title");
       return {
-        title: `${organization} would like to contact you${job ? ` about "${job}"` : ""}`,
+        title: job ? t.contactRequest.titled(organization, job) : t.contactRequest.untitled(organization),
         href: contactRequestsPath(lang),
       };
     },
   },
   // V70: the worker's answer without the worker's name (NFR-S9); the name is on the organisation's requests page.
   contact_request_decided: {
-    label: "Contact requests",
-    present: (payload, { lang }) => {
+    label: "contactRequests",
+    present: (payload, { lang, t }) => {
       const decision = text(payload, "decision");
       const slug = text(payload, "org_slug");
       return {
-        title:
-          decision === "accepted"
-            ? "A worker accepted your contact request"
-            : decision === "declined"
-              ? "A worker declined your contact request"
-              : "A worker answered your contact request",
+        title: decision === "accepted" ? t.contactDecided.accepted : decision === "declined" ? t.contactDecided.declined : t.contactDecided.other,
         href: slug ? orgContactRequestsPath(lang, slug) : null,
       };
     },
   },
   // V71: an employer's inquiry to the partner, by the employer's name; never the text (FR-P2 AC11).
   inquiry_received: {
-    label: "Inquiries",
-    present: (payload, { lang }) => ({
-      title: `${text(payload, "org_name") ?? "An employer"} sent you an inquiry`,
+    label: "inquiries",
+    present: (payload, { lang, t }) => ({
+      title: t.inquiry(text(payload, "org_name") ?? t.fallback.anEmployer),
       href: connectionConversationHref(lang, payload, text(payload, "org_slug") ?? null),
     }),
   },
   // V71: what the employer asks the staffing partner for: occupation, number of workers and destination.
   workforce_request_received: {
-    label: "Workforce requests",
-    present: (payload, { lang }) => {
+    label: "workforceRequests",
+    present: (payload, { lang, t }) => {
       const quantity = text(payload, "quantity");
       const occupation = text(payload, "occupation");
       const country = text(payload, "country_name");
-      const need = occupation ? `${quantity ? `${quantity} × ` : ""}${occupation}${country ? ` in ${country}` : ""}` : null;
+      const workers = occupation ? `${quantity ? `${quantity} × ` : ""}${occupation}` : null;
+      const need = workers && country ? t.workforceRequest.needIn(workers, country) : workers;
+      const organization = text(payload, "org_name") ?? t.fallback.anEmployer;
       return {
-        title: `${text(payload, "org_name") ?? "An employer"} requests workers${need ? `: ${need}` : ""}`,
+        title: need ? t.workforceRequest.withNeed(organization, need) : t.workforceRequest.plain(organization),
         href: connectionConversationHref(lang, payload, text(payload, "org_slug") ?? null),
       };
     },
   },
   // V71: a company invites the worker to apply to a vacancy; the Apply button is on the invitation in the conversation.
   job_invitation: {
-    label: "Invitations to apply",
-    present: (payload, { lang }) => {
+    label: "invitationsToApply",
+    present: (payload, { lang, t }) => {
       const job = text(payload, "job_title");
+      const organization = text(payload, "org_name") ?? t.fallback.aCompany;
       return {
-        title: `${text(payload, "org_name") ?? "A company"} invites you to apply${job ? ` to "${job}"` : ""}`,
+        title: job ? t.jobInvitation.titled(organization, job) : t.jobInvitation.untitled(organization),
         href: connectionConversationHref(lang, payload, null),
       };
     },
   },
   visibility_confirmation: {
-    label: "Find Workers",
-    present: (payload, { lang }) => {
+    label: "findWorkers",
+    present: (payload, { lang, locale, t }) => {
       const by = text(payload, "respond_by");
       return {
-        title: by
-          ? `Please confirm by ${formatDate(by)} that your card should stay in Find Workers`
-          : "Please confirm that your card should stay in Find Workers",
+        title: by ? t.visibility.by(formatDate(by, locale)) : t.visibility.plain,
         href: findWorkersCardPath(lang),
       };
     },
   },
   data_export_ready: {
-    label: "Account",
-    present: (payload, { lang }) => {
+    label: "account",
+    present: (payload, { lang, locale, t }) => {
       const until = text(payload, "expires_at");
       return {
-        title: until ? `Your data is ready to download until ${formatDate(until)}` : "Your data is ready to download",
+        title: until ? t.dataExport.until(formatDate(until, locale)) : t.dataExport.plain,
         href: dataExportPath(lang),
       };
     },
   },
 };
 
-// A kind this version of the site does not know yet (a later release added it) still shows, without a link.
+// A kind this version of the site does not know yet (a later release added it) still shows, without a link. The sentences
+// are in the language of the page; the names and titles from the payload stay as they were written.
 export function presentNotification(item: Pick<NotificationItem, "kind" | "payload">, context: Context): PresentedNotification {
+  const locale = asLocale(context.lang);
+  const t = notificationTextMessages(locale);
   const entry = PRESENTERS[item.kind];
-  if (!entry) return { title: "You have a new notification", kindLabel: "Notification", href: null };
-  return { kindLabel: entry.label, ...entry.present(item.payload, context) };
+  if (!entry) return { title: t.unknown, kindLabel: siteMessages(locale).notification, href: null };
+  const { kindLabel, ...presented } = entry.present(item.payload, { ...context, locale, t });
+  return { kindLabel: t.kinds[kindLabel ?? entry.label], ...presented };
 }
 
 export const presentedKinds: readonly string[] = Object.keys(PRESENTERS);

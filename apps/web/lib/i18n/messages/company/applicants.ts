@@ -1,0 +1,127 @@
+import { formatCount } from "@/lib/i18n/format";
+import { defineMessages, plural } from "@/lib/i18n/messages";
+import lt from "#translations/company/applicants.lt";
+import ar from "#translations/company/applicants.ar";
+import pl from "#translations/company/applicants.pl";
+import cs from "#translations/company/applicants.cs";
+import de from "#translations/company/applicants.de";
+
+// The applicant pages as the server renders them: the list, one applicant, a submitted candidate and the report page, with
+// the table, the profile as submitted, the shared documents, the internal notes and the shortlisting prompt.
+export const en = {
+  title: "Applicants",
+  applicantTitle: "Applicant",
+  reportTitle: "Report a profile",
+  submissionTitle: "Submitted candidate",
+  csvNotInPlan: "Your plan does not include the CSV export.",
+  frozen: "Your organisation has no active paid plan. Applicant changes and the CSV export are disabled until a plan is chosen.",
+  stageBlocked: "Your organisation has no active paid plan, so the stage cannot be changed.",
+  source: "Source",
+  directApplications: "Direct applications",
+  partnerSubmissions: "Partner submissions",
+  submittedForRequirements: (organization: string) => `Candidates partners submitted for the workforce requirements of ${organization}`,
+  workforceRequirements: "Workforce requirements",
+  view: "View",
+  list: "List",
+  board: "Board",
+  allVacanciesOf: (organization: string) => `All vacancies of ${organization}`,
+  vacancies: "Vacancies",
+  changeStageOfSelected: "Change stage of selected applicants",
+  noApplicationsYet: "No applications yet",
+  applicationsAppearHere: "Applications appear here as candidates apply.",
+  backToVacancy: "Back to the vacancy",
+  backToVacancies: "Back to vacancies",
+  noApplicantsMatch: "No applicants match this filter",
+  clearFilter: "Clear filter",
+  pagination: "Pagination",
+  previousPage: "Previous page",
+  pageOf: (page: number, last: number) => `Page ${page} of ${last}`,
+  nextPage: "Next page",
+  stage: "Stage",
+  applied: "Applied",
+  submitted: "Submitted",
+  finalStage: (stage: string) => `${stage} is a final stage. No further stage can be chosen.`,
+  history: "History",
+  stageToStage: (from: string, to: string) => `${from} to ${to}`,
+  actors: { candidate: "Candidate", employer: "Your organisation", system: "System" },
+  teamMember: "Team member",
+  visibleToCandidate: "Visible to the candidate",
+  visibleToCandidateNotPartner: "Visible to the candidate, not to the partner",
+  reportProfile: "Report this profile",
+  reportDescription:
+    "Trust & Safety receive the vacancy, your organisation and what you write here. They do not receive the name of the candidate or any document.",
+  report: "Report",
+  candidate: "Candidate",
+  withdrawn: "The candidate withdrew this submission. Their profile and documents are no longer shared with your organisation.",
+  noteFrom: (partner: string) => `Note from ${partner}`,
+  backToSubmitted: "Back to the submitted candidates",
+  table: {
+    select: "Select",
+    candidate: "Candidate",
+    vacancy: "Vacancy",
+    completeness: "Completeness (%)",
+    completenessShort: "Completeness",
+    documents: "Documents",
+    sortBy: {
+      stage: "Sort by Stage",
+      applied: "Sort by Applied date",
+      completeness: "Sort by Completeness (%)",
+      documents: "Sort by Documents",
+    },
+  },
+  notes: {
+    heading: "Internal notes",
+    visibleApplication: "Visible to your organisation only. The candidate never sees them.",
+    visibleSubmission: "Internal, not visible to the candidate or the partner.",
+    blocked: "Your organisation has no active paid plan, so notes cannot be added. The notes written before stay readable.",
+    none: "No internal notes yet.",
+    note: "Internal note",
+    older: "Show older notes",
+    newest: "Back to the newest notes",
+  },
+  profile: {
+    heading: "Profile as submitted",
+    submittedOn: (date: string) => `Submitted <time>${date}</time>`,
+    changed: "Profile changed since this application was submitted",
+    availableNow: "Available now",
+    availableFrom: (date: string) => `Available from ${date}`,
+    notAvailable: "Not available",
+    headline: "Headline",
+    occupation: "Occupation",
+    country: "Country",
+    city: "City",
+    experience: "Experience",
+    availability: "Availability",
+    skills: "Skills",
+    languages: "Languages",
+    preferredCountries: "Preferred countries",
+    workAuthorization: "Work authorization",
+    years: (count: number) => `${formatCount(count, "en")} ${plural("en", count, { one: "year", other: "years" })}`,
+    validUntil: (country: string, date: string) => `${country}, valid until ${date}`,
+    coverNote: "Cover note",
+  },
+  documents: {
+    heading: "Documents",
+    shareEndedApplication: "This document is no longer available. The candidate no longer shares documents with this application.",
+    shareEndedSubmission: "This document is no longer available. The candidate no longer shares documents with this submission.",
+    none: "No documents were shared",
+    noneApplication: "The candidate applied without sharing a CV or a certificate.",
+    noneSubmission: "The candidate approved the submission without sharing a CV or a certificate.",
+    expires: (date: string) => `Expires ${date}`,
+    checking: "The file is still being checked",
+  },
+  shortlisting: {
+    member:
+      "Upgrade to shortlist applicants. Your plan does not include shortlisting, so applicants cannot be moved to Shortlisted. Contact an owner or admin of your organisation to upgrade the plan.",
+    admin:
+      "<link>Upgrade to shortlist applicants</link>. Your plan does not include shortlisting, so applicants cannot be moved to Shortlisted.",
+  },
+};
+
+export const applicantsMessages = defineMessages(en, { lt, ar, pl, cs, de }, {
+  lt: () => import("./applicants.lt"),
+  ar: () => import("./applicants.ar"),
+  pl: () => import("./applicants.pl"),
+  cs: () => import("./applicants.cs"),
+  de: () => import("./applicants.de"),
+});

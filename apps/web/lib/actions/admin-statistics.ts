@@ -3,7 +3,7 @@
 import type { NetworkStatistics } from "@/lib/admin/network-statistics";
 import { networkStatistics } from "@/lib/dal/admin";
 import { requirePlatformRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { requestLang } from "@/lib/i18n/server";
 import { networkStatisticsSchema, type NetworkStatisticsForm } from "@/lib/validation/admin";
 
 export type NetworkStatisticsAnswer = { ok: true; statistics: NetworkStatistics } | { ok: false };
@@ -11,8 +11,9 @@ export type NetworkStatisticsAnswer = { ok: true; statistics: NetworkStatistics 
 // The partner network section of the statistics page (FR-S2). A refusal or a failure of the database is a failure the
 // page shows with a retry; only the code of the cause is logged.
 export async function networkStatisticsAction(input: NetworkStatisticsForm): Promise<NetworkStatisticsAnswer> {
-  await requirePlatformRole(defaultLocale, ["admin"]);
-  const parsed = networkStatisticsSchema.safeParse(input);
+  const lang = await requestLang();
+  await requirePlatformRole(lang, ["admin"]);
+  const parsed = networkStatisticsSchema(lang).safeParse(input);
   if (!parsed.success) return { ok: false };
   try {
     return { ok: true, statistics: await networkStatistics(parsed.data) };

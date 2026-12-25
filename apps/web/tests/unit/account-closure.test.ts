@@ -6,6 +6,7 @@ const rpcMock = vi.fn();
 const singleMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireUser: requireUserMock }));
 vi.mock("@/lib/supabase/server", () => ({

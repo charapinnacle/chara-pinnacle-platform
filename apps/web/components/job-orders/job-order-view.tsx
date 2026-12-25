@@ -1,20 +1,18 @@
 import { TextLink } from "@/components/forms/text-link";
 import type { JobOrder } from "@/lib/dal/job-orders";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { jobOrderMessages } from "@/lib/i18n/messages/network/job-orders";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
 import { reasonOf, responsesText } from "@/lib/job-orders/presentation";
 import { formatSalary } from "@/lib/jobs/presentation";
 import { monthsText, workersText, yearsText } from "@/lib/requirements/presentation";
-import { employmentTypeLabels, recruitmentPreferenceLabels } from "@/lib/validation/job";
-import { partnerNeedLabels } from "@/lib/validation/requirement";
 
 type Names = { countries: Map<string, string>; industries: Map<string, string> };
 
-function yesNo(value: boolean | null): string {
-  return value ? "Yes" : "No";
-}
-
-function dateOf(value: string): React.ReactNode {
-  return <time dateTime={value}>{formatDate(value)}</time>;
+function dateOf(value: string, lang: Locale): React.ReactNode {
+  return <time dateTime={value}>{formatDate(value, lang)}</time>;
 }
 
 // A job order as get_job_order returns it to this partner, and nothing more (NFR-S11): every field of an eligible
@@ -26,23 +24,25 @@ export function JobOrderView({
 }: {
   order: JobOrder;
   names: Names;
-  context: { lang: string; slug: string; canManage: boolean };
+  context: { lang: Locale; slug: string; canManage: boolean };
 }) {
+  const { lang } = context;
+  const t = jobOrderMessages(lang).view;
   const country = names.countries.get(order.countryCode) ?? order.countryCode;
   if (!order.eligible) {
     return (
       <section aria-labelledby="job-order-title-only-heading" className="grid gap-4">
         <h2 id="job-order-title-only-heading" className="text-h2">
-          Only the title is shown to your company
+          {t.titleOnly}
         </h2>
         <dl className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
           <div className="grid content-start gap-0.5 bg-card p-card">
-            <dt className="text-small text-muted-foreground">Destination</dt>
+            <dt className="text-small text-muted-foreground">{t.destination}</dt>
             <dd className="font-medium break-words">{country}</dd>
           </div>
           <div className="grid content-start gap-0.5 bg-card p-card">
-            <dt className="text-small text-muted-foreground">Number of workers</dt>
-            <dd className="font-medium">{workersText(order.workersNeeded)}</dd>
+            <dt className="text-small text-muted-foreground">{t.numberOfWorkers}</dt>
+            <dd className="font-medium">{workersText(order.workersNeeded, lang)}</dd>
           </div>
         </dl>
         <ul className="grid gap-2 text-body">
@@ -60,32 +60,34 @@ export function JobOrderView({
   }
 
   const destinations = order.countries.map((code) => names.countries.get(code) ?? code).join(", ");
-  const responses = responsesText(order.responseCount, order.responsesFewerThan);
+  const responses = responsesText(order.responseCount, order.responsesFewerThan, lang);
+  const fields = jobFieldMessages(lang);
+  const yesNo = (value: boolean | null) => (value ? t.yes : t.no);
   const details: (readonly [string, React.ReactNode])[] = [
-    ["Number of workers", workersText(order.workersNeeded)],
-    ["Destination", order.cityRegion ? `${order.cityRegion}, ${country}` : country],
-    ...(order.countries.length > 1 ? [["All destination countries", destinations] as const] : []),
-    ["Industry", order.industryCode ? (names.industries.get(order.industryCode) ?? order.industryCode) : "Not stated"],
-    ["Start date", order.startDate ? dateOf(order.startDate) : "Not stated"],
-    ["Project duration", order.durationMonths === null ? "Permanent or open-ended" : monthsText(order.durationMonths)],
-    ["Employment type", order.employmentType ? employmentTypeLabels[order.employmentType] : "Not stated"],
-    ["Experience", order.experienceYears === null ? "Not stated" : yearsText(order.experienceYears)],
-    ["Salary or budget", formatSalary(order) ?? "Not stated"],
-    ["Accommodation", yesNo(order.accommodation)],
-    ["Work permit support", yesNo(order.workPermitSupport)],
-    ["Visa support", yesNo(order.visaSupport)],
-    ["Recruitment", order.recruitmentPreference ? recruitmentPreferenceLabels[order.recruitmentPreference] : "Not stated"],
-    ["Workforce partners", order.partnerNeed ? partnerNeedLabels[order.partnerNeed] : "Not stated"],
-    ...(order.publishedOn ? [["Published on", dateOf(order.publishedOn)] as const] : []),
-    ...(order.closesOn ? [["Open until", dateOf(order.closesOn)] as const] : []),
-    ...(responses ? [["Responses", responses] as const] : []),
+    [t.numberOfWorkers, workersText(order.workersNeeded, lang)],
+    [t.destination, order.cityRegion ? `${order.cityRegion}, ${country}` : country],
+    ...(order.countries.length > 1 ? [[t.allDestinationCountries, destinations] as const] : []),
+    [t.industry, order.industryCode ? (names.industries.get(order.industryCode) ?? order.industryCode) : t.notStated],
+    [t.startDate, order.startDate ? dateOf(order.startDate, lang) : t.notStated],
+    [t.projectDuration, order.durationMonths === null ? t.permanent : monthsText(order.durationMonths, lang)],
+    [t.employmentType, order.employmentType ? fields.employmentTypes[order.employmentType] : t.notStated],
+    [t.experience, order.experienceYears === null ? t.notStated : yearsText(order.experienceYears, lang)],
+    [t.salary, formatSalary(order, lang) ?? t.notStated],
+    [t.accommodation, yesNo(order.accommodation)],
+    [t.workPermit, yesNo(order.workPermitSupport)],
+    [t.visa, yesNo(order.visaSupport)],
+    [t.recruitment, order.recruitmentPreference ? fields.recruitment[order.recruitmentPreference] : t.notStated],
+    [t.partners, order.partnerNeed ? requirementLabels(lang).partnerNeeds[order.partnerNeed] : t.notStated],
+    ...(order.publishedOn ? [[t.publishedOn, dateOf(order.publishedOn, lang)] as const] : []),
+    ...(order.closesOn ? [[t.openUntil, dateOf(order.closesOn, lang)] as const] : []),
+    ...(responses ? [[t.responses, responses] as const] : []),
   ];
 
   return (
     <div className="grid content-start gap-10">
       <section aria-labelledby="job-order-occupations-heading" className="grid gap-3">
         <h2 id="job-order-occupations-heading" className="text-h2">
-          Occupations
+          {t.occupations}
         </h2>
         <ul className="grid gap-px overflow-hidden rounded-xl border bg-border">
           {order.occupations.map((occupation) => (
@@ -93,7 +95,7 @@ export function JobOrderView({
               <span className="font-medium break-words">
                 {occupation.code} · {occupation.name}
               </span>
-              <span className="tabular-nums text-muted-foreground">{workersText(occupation.quantity)}</span>
+              <span className="tabular-nums text-muted-foreground">{workersText(occupation.quantity, lang)}</span>
             </li>
           ))}
         </ul>
@@ -111,7 +113,7 @@ export function JobOrderView({
       {order.skills ? (
         <section aria-labelledby="job-order-skills-heading" className="grid gap-3">
           <h2 id="job-order-skills-heading" className="text-h2">
-            Skills
+            {t.skills}
           </h2>
           <p className="max-w-[65ch] leading-7 break-words whitespace-pre-line">{order.skills}</p>
         </section>

@@ -166,7 +166,6 @@ describe("the submission components", () => {
   it("the approval form lists the documents, the consent with the sharing notice and the button", () => {
     const html = renderToStaticMarkup(
       <ApproveRequestForm
-        lang="en"
         submissionId={ID}
         recipient="Acme Bau"
         documents={[{ id: "0a1b2c3d-0000-4000-8000-0000000000d1", title: "Passport scan", type: "certificate" }]}
@@ -187,7 +186,7 @@ describe("the submission components", () => {
   });
 
   it("the approval form without documents still approves", () => {
-    const html = renderToStaticMarkup(<ApproveRequestForm lang="en" submissionId={ID} recipient="the employer" documents={[]} documentsMax={10} />);
+    const html = renderToStaticMarkup(<ApproveRequestForm submissionId={ID} recipient={null} documents={[]} documentsMax={10} />);
     expect(html).toContain("You have no documents yet. You can still approve");
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Approve and share<\/button>/);
   });
@@ -208,11 +207,11 @@ describe("the submission components", () => {
   });
 
   it("the badge says the status in the reader's words", () => {
-    expect(renderToStaticMarkup(<SubmissionStatusBadge status="awaiting_candidate" view="partner" />)).toContain("Awaiting candidate");
-    expect(renderToStaticMarkup(<SubmissionStatusBadge status="awaiting_candidate" view="candidate" />)).toContain("Waiting for your answer");
-    expect(renderToStaticMarkup(<SubmissionStatusBadge status="expired" view="candidate" />)).toContain("Expired");
-    expect(renderToStaticMarkup(<SubmissionStatusBadge status="expired" view="candidate" closed />)).toContain("Closed");
-    expect(renderToStaticMarkup(<SubmissionStatusBadge status="expired" view="partner" closed />)).toContain("Closed");
+    expect(renderToStaticMarkup(<SubmissionStatusBadge lang="en" status="awaiting_candidate" view="partner" />)).toContain("Awaiting candidate");
+    expect(renderToStaticMarkup(<SubmissionStatusBadge lang="en" status="awaiting_candidate" view="candidate" />)).toContain("Waiting for your answer");
+    expect(renderToStaticMarkup(<SubmissionStatusBadge lang="en" status="expired" view="candidate" />)).toContain("Expired");
+    expect(renderToStaticMarkup(<SubmissionStatusBadge lang="en" status="expired" view="candidate" closed />)).toContain("Closed");
+    expect(renderToStaticMarkup(<SubmissionStatusBadge lang="en" status="expired" view="partner" closed />)).toContain("Closed");
   });
 
   it("reports the fee demand on the submission itself, whether or not the partner's profile is public (FR-J3 AC8, V57)", () => {

@@ -7,16 +7,14 @@ import { cn } from "@/lib/utils";
 
 type AdminNavProps = {
   entries: readonly { label: string; href: string; exact?: true }[];
-  // The plan editor uses the same grid for its own pages (Plans, Overrides).
-  label?: string;
-  className?: string;
+  label: string;
 };
 
-export function AdminNav({ entries, label = "Administration", className }: AdminNavProps) {
+export function AdminNav({ entries, label }: AdminNavProps) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label={label} className={className}>
+    <nav aria-label={label}>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {entries.map(({ label: text, href, exact }) => {
           const current = isCurrent(pathname, { match: href, exact });

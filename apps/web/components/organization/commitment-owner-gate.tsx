@@ -10,6 +10,9 @@ import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
 import { LegalLink } from "@/components/forms/text-link";
 import { formatDate } from "@/lib/i18n/format";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { workforceCommitmentMessages } from "@/lib/i18n/messages/network/workforce-commitment";
+import { useLang } from "@/lib/i18n/use-lang";
 import type { CommitmentBlock } from "@/lib/validation/commitment";
 
 // The form (React Hook Form, the resolver and the schema) is fetched when the dialog opens, not with the dashboard.
@@ -29,11 +32,14 @@ type CommitmentOwnerGateProps = {
 
 export function CommitmentOwnerGate({ slug, commitment, title, legalSlug, reason, reasonId }: CommitmentOwnerGateProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = workforceCommitmentMessages(lang);
   const [open, setOpen] = useState(commitment.outdated);
+  const date = formatDate(commitment.publishedAt, lang);
 
   function accepted() {
     setOpen(false);
-    toast({ title: "Commitment accepted", description: "Your company can respond to job orders and submit candidates again." });
+    toast({ title: t.accepted, description: t.acceptedDescription });
     router.refresh();
   }
 
@@ -44,32 +50,31 @@ export function CommitmentOwnerGate({ slug, commitment, title, legalSlug, reason
           {reason}
         </p>
         <FormButton type="button" variant="secondary" className="mt-3 w-auto" onClick={() => setOpen(true)}>
-          Review and accept
+          {t.reviewAndAccept}
         </FormButton>
       </Notice>
       <ModalDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={commitment.outdated ? "The employer-pays commitment has changed" : "Accept the employer-pays commitment"}
+        title={commitment.outdated ? t.changedTitle : t.acceptTitle}
       >
         <div className="grid gap-2 text-body leading-relaxed">
           <p className="text-small text-muted-foreground">
-            {title}, version {commitment.version} · {formatDate(commitment.publishedAt)}
-            {commitment.isDraft ? " · Draft - not yet approved by legal counsel" : ""}
+            {(commitment.isDraft ? t.metaDraft : t.meta)(title, commitment.version, date)}
           </p>
           {commitment.outdated ? (
             <p>
-              <span className="font-medium">What changed:</span> {commitment.changeSummary}
+              <span className="font-medium">{t.whatChanged}</span> {commitment.changeSummary}
             </p>
           ) : null}
-          <p>Until you accept it, your company cannot respond to job orders or submit candidates.</p>
-          <LegalLink slug={legalSlug} newTabLabel={`of the ${title} (opens in a new tab)`} standalone>
-            Read the full text
+          <p>{t.untilAccepted}</p>
+          <LegalLink lang={lang} slug={legalSlug} newTabLabel={t.fullTextOf(title)} standalone>
+            {formsMessages(lang).readFullText}
           </LegalLink>
         </div>
         {open ? <CommitmentForm slug={slug} version={commitment.version} onAccepted={accepted} /> : null}
         <FormButton type="button" variant="secondary" className="w-auto justify-self-start" onClick={() => setOpen(false)}>
-          Not now
+          {t.notNow}
         </FormButton>
       </ModalDialog>
     </>

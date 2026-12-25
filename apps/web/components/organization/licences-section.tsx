@@ -18,26 +18,18 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { FormField, InputField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { deleteLicence, getEvidenceDownload, saveLicence, startEvidenceUpload } from "@/lib/actions/licences";
-import { BRAND_NAME } from "@/lib/brand";
 import type { PartnerLicence } from "@/lib/dal/licences";
 import type { ReferenceItem } from "@/lib/dal/reference";
 import { USABLE_SCAN_STATUSES, formatFileSize } from "@/lib/documents/presentation";
 import { formatDate } from "@/lib/i18n/format";
+import { workforceLicencesMessages } from "@/lib/i18n/messages/network/workforce-licences";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import { createLazyClient } from "@/lib/supabase/lazy-browser";
 import { cn } from "@/lib/utils";
-import {
-  LICENCE_STAFF_ONLY,
-  evidenceAccept,
-  evidenceFormSchema,
-  evidenceStatusLabels,
-  licenceFormSchema,
-  type LicenceInput,
-} from "@/lib/validation/licences";
+import { evidenceAccept, evidenceFormSchema, licenceFormSchema, type LicenceInput } from "@/lib/validation/licences";
 
 const EVIDENCE_BUCKET = "partner-documents";
-const SAVE_FAILED = "Could not save the licence";
-const FILE_NOT_SENT = "The licence is saved, but the file was not sent. Edit the licence to upload the file again.";
 
 const ids = {
   country: "licence-country",
@@ -77,6 +69,8 @@ export function LicencesSection({
   initialCountry,
   profilePath,
 }: LicencesSectionProps) {
+  const lang = useLang();
+  const t = workforceLicencesMessages(lang);
   const router = useRouter();
   const [editing, setEditing] = useState<PartnerLicence | "new" | null>(canManage && initialCountry ? "new" : null);
   const [deleting, setDeleting] = useState<PartnerLicence | null>(null);
@@ -87,7 +81,7 @@ export function LicencesSection({
   };
   const addButton = canManage ? (
     <FormButton type="button" className="w-full sm:w-auto" onClick={() => setEditing("new")}>
-      Add a licence
+      {t.addLicence}
     </FormButton>
   ) : null;
 
@@ -96,50 +90,50 @@ export function LicencesSection({
       {licences.length === 0 ? (
         <EmptyState
           flat
-          title="No licences added yet"
-          description={
-            canManage
-              ? "Add one for each country you work in."
-              : "Your owner or an administrator adds the licences of your company."
-          }
+          title={t.emptyTitle}
+          description={canManage ? t.emptyManage : t.emptyMember}
         >
           {addButton}
         </EmptyState>
       ) : (
         <>
           {addButton ? <div>{addButton}</div> : null}
-          <ul className="grid gap-4" aria-label="Licences">
+          <ul className="grid gap-4" aria-label={t.listLabel}>
             {licences.map((licence) => (
               <li key={licence.id} className="grid gap-3 rounded-xl border bg-card p-4 sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-h3 break-words">{nameOf(licence.country)}</h3>
-                  {licence.status === "expired" ? <StatusBadge status="danger">Expired</StatusBadge> : null}
+                  {licence.status === "expired" ? <StatusBadge status="danger">{t.expired}</StatusBadge> : null}
                 </div>
                 <dl className="grid gap-2 text-body sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-                  <dt className="text-small font-semibold">Issuing authority</dt>
+                  <dt className="text-small font-semibold">{t.issuingAuthority}</dt>
                   <dd className="break-words">{licence.issuingAuthority}</dd>
-                  <dt className="text-small font-semibold">Licence or registration number</dt>
-                  <dd className="break-all">{licence.licenceNumber}</dd>
-                  <dt className="text-small font-semibold">Valid until</dt>
-                  <dd>{formatDate(licence.validUntil)}</dd>
-                  <dt className="text-small font-semibold">Supporting document</dt>
+                  <dt className="text-small font-semibold">{t.licenceNumber}</dt>
+                  <dd className="break-all">
+                    <span dir="ltr">{licence.licenceNumber}</span>
+                  </dd>
+                  <dt className="text-small font-semibold">{t.validUntil}</dt>
+                  <dd>{formatDate(licence.validUntil, lang)}</dd>
+                  <dt className="text-small font-semibold">{t.supportingDocument}</dt>
                   <dd>
                     {licence.evidence
-                      ? `${formatFileSize(licence.evidence.sizeBytes)} - ${evidenceStatusLabels[licence.evidence.status]}`
-                      : "None"}
+                      ? `${formatFileSize(licence.evidence.sizeBytes, lang)} - ${t.evidenceStatus[licence.evidence.status]}`
+                      : t.none}
                   </dd>
                 </dl>
-                <p className="text-small text-muted-foreground">{LICENCE_STAFF_ONLY}</p>
+                <p className="text-small text-muted-foreground">{t.staffOnly}</p>
                 {canManage ? (
                   <div className="flex flex-wrap gap-2">
                     {licence.evidence && (USABLE_SCAN_STATUSES as readonly string[]).includes(licence.evidence.status) ? (
                       <DownloadEvidence slug={slug} licenceId={licence.id} country={nameOf(licence.country)} />
                     ) : null}
                     <FormButton type="button" variant="secondary" onClick={() => setEditing(licence)}>
-                      Edit<span className="sr-only"> the licence for {nameOf(licence.country)}</span>
+                      {t.edit}
+                      <span className="sr-only">{t.theLicenceFor(nameOf(licence.country))}</span>
                     </FormButton>
                     <FormButton type="button" variant="secondary" onClick={() => setDeleting(licence)}>
-                      Delete<span className="sr-only"> the licence for {nameOf(licence.country)}</span>
+                      {t.delete}
+                      <span className="sr-only">{t.theLicenceFor(nameOf(licence.country))}</span>
                     </FormButton>
                   </div>
                 ) : null}
@@ -148,7 +142,7 @@ export function LicencesSection({
           </ul>
         </>
       )}
-      <ModalDialog wide open={editing !== null} onClose={close} title={editing === "new" ? "Add a licence" : "Edit the licence"}>
+      <ModalDialog wide open={editing !== null} onClose={close} title={editing === "new" ? t.addLicence : t.editTitle}>
         {editing ? (
           <LicenceForm
             slug={slug}
@@ -168,7 +162,7 @@ export function LicencesSection({
       <ModalDialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title={deleting ? `Delete the licence for ${nameOf(deleting.country)}?` : ""}
+        title={deleting ? t.deleteTitle(nameOf(deleting.country)) : ""}
       >
         {deleting ? (
           <DeleteLicence
@@ -197,8 +191,10 @@ type LicenceFormProps = {
 // A failed save keeps the dialog open with every value; the file is sent only after the entry is saved, straight to
 // Storage through the URL the Server Action obtained.
 function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYears, onClose, onSaved }: LicenceFormProps) {
-  const schema = licenceFormSchema({ countries, patterns, maxYears, savedValidUntil: licence?.validUntil }).and(
-    z.object({ file: evidenceFormSchema }),
+  const lang = useLang();
+  const t = workforceLicencesMessages(lang);
+  const schema = licenceFormSchema({ countries, patterns, maxYears, savedValidUntil: licence?.validUntil }, lang).and(
+    z.object({ file: evidenceFormSchema(lang) }),
   );
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -214,7 +210,7 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
   });
   const { control, formState, handleSubmit } = form;
   const file = useWatch({ control, name: "file" });
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: SAVE_FAILED });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.saveFailed });
 
   function onSubmit() {
     return submit(
@@ -224,22 +220,22 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
         if (!saved.licenceId) return saved;
         if (!file) return { saved: true };
         const started = await startEvidenceUpload(slug, saved.licenceId, { name: file.name, size: file.size, type: file.type });
-        if (!started.upload) return { fileNotSent: started.message ?? FILE_NOT_SENT };
+        if (!started.upload) return { fileNotSent: started.message ?? t.fileNotSent };
         const supabase = await createLazyClient();
         const { error } = await supabase.storage
           .from(EVIDENCE_BUCKET)
           .uploadToSignedUrl(started.upload.path, started.upload.token, file, { contentType: file.type });
-        return error ? { fileNotSent: FILE_NOT_SENT } : { saved: true };
+        return error ? { fileNotSent: t.fileNotSent } : { saved: true };
       },
       (result) => {
         if (result.saved) {
           onSaved();
-          toast({ title: "Licence saved" });
+          toast({ title: t.licenceSaved });
         } else if (result.fileNotSent) {
           onSaved();
-          toastError("The file was not sent", result.fileNotSent);
+          toastError(t.fileNotSentTitle, result.fileNotSent);
         } else if (result.message) {
-          toastError(SAVE_FAILED, result.message);
+          toastError(t.saveFailed, result.message);
         }
       },
     );
@@ -247,33 +243,31 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
 
   return (
     <form noValidate className="grid gap-6" onSubmit={handleSubmit(onSubmit)}>
-      <p className="-mt-2 text-body leading-relaxed text-muted-foreground">
-        The licence or registration your company holds in one country. {LICENCE_STAFF_ONLY}.
-      </p>
+      <p className="-mt-2 text-body leading-relaxed text-muted-foreground">{t.formIntro}</p>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={ids} />
       <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
         <ComboboxField
           control={control}
           name="country"
           id={ids.country}
-          label="Country"
-          placeholder="Choose a country"
+          label={t.country}
+          placeholder={t.chooseCountry}
           options={toOptions(countries)}
-          emptyText="No matching country"
+          emptyText={t.noMatchingCountry}
         />
-        <InputField control={control} name="validUntil" id={ids.validUntil} label="Valid until" type="date" />
+        <InputField control={control} name="validUntil" id={ids.validUntil} label={t.validUntil} type="date" />
         <InputField
           control={control}
           name="issuingAuthority"
           id={ids.issuingAuthority}
-          label="Issuing authority"
-          placeholder="For example, the labour ministry"
+          label={t.issuingAuthority}
+          placeholder={t.authorityPlaceholder}
         />
         <InputField
           control={control}
           name="licenceNumber"
           id={ids.licenceNumber}
-          label="Licence or registration number"
+          label={t.licenceNumber}
           autoComplete="off"
         />
       </div>
@@ -281,12 +275,8 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
         control={control}
         name="file"
         id={ids.file}
-        label="Supporting document (optional)"
-        description={
-          licence?.evidence
-            ? `PDF, JPG or PNG, up to 15 MB. A new file replaces the current one. Only ${BRAND_NAME} staff open it.`
-            : `PDF, JPG or PNG, up to 15 MB. Only ${BRAND_NAME} staff open it.`
-        }
+        label={t.documentOptional}
+        description={licence?.evidence ? t.fileHintReplace : t.fileHint}
       >
         {(field) => (
           <div
@@ -300,14 +290,14 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
             </span>
             <span aria-hidden className="grid min-w-0 gap-0.5">
               <span className="truncate text-body font-medium">
-                {file ? file.name : licence?.evidence ? "Current document kept" : "Choose a file or drop it here"}
+                {file ? file.name : licence?.evidence ? t.currentDocumentKept : t.chooseOrDrop}
               </span>
               <span className="text-small text-muted-foreground">
                 {file
-                  ? `${formatFileSize(file.size)} · choose again to replace it`
+                  ? t.chooseAgain(formatFileSize(file.size, lang))
                   : licence?.evidence
-                    ? `${formatFileSize(licence.evidence.sizeBytes)} · choose a file to replace it`
-                    : "Click to browse your files"}
+                    ? t.chooseToReplace(formatFileSize(licence.evidence.sizeBytes, lang))
+                    : t.clickToBrowse}
               </span>
             </span>
             {/* The native input covers the box, so a click or a dropped file reaches it and its label stays its name. */}
@@ -328,15 +318,15 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
       </FormField>
       <div className="rounded-xl border bg-secondary/40 px-4">
         <CheckboxField control={control} name="confirmed" id={ids.confirmed}>
-          I confirm that this entry is accurate
+          {t.confirmAccurate}
         </CheckboxField>
       </div>
       <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
         <FormButton type="button" variant="secondary" className="sm:w-auto" disabled={formState.isSubmitting} onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" className="sm:w-auto sm:min-w-40" busy={formState.isSubmitting}>
-          {formState.isSubmitting ? "Saving..." : "Save licence"}
+          {formState.isSubmitting ? t.saving : t.saveLicence}
         </FormButton>
       </div>
     </form>
@@ -344,7 +334,8 @@ function LicenceForm({ slug, licence, initialCountry, countries, patterns, maxYe
 }
 
 function DownloadEvidence({ slug, licenceId, country }: { slug: string; licenceId: string; country: string }) {
-  const download = useActionCall("Could not download the file");
+  const t = workforceLicencesMessages(useLang());
+  const download = useActionCall(t.downloadFailed);
   return (
     <FormButton
       type="button"
@@ -355,10 +346,11 @@ function DownloadEvidence({ slug, licenceId, country }: { slug: string; licenceI
           const result = await getEvidenceDownload(slug, licenceId);
           if (result.url) window.location.assign(result.url);
           return result;
-        }, "Your download is starting")
+        }, t.downloadStarting)
       }
     >
-      Download<span className="sr-only"> the document for {country}</span>
+      {t.download}
+      <span className="sr-only">{t.theDocumentFor(country)}</span>
     </FormButton>
   );
 }
@@ -366,16 +358,14 @@ function DownloadEvidence({ slug, licenceId, country }: { slug: string; licenceI
 type DeleteLicenceProps = { slug: string; licence: PartnerLicence; onClose: () => void; onDeleted: () => void };
 
 function DeleteLicence({ slug, licence, onClose, onDeleted }: DeleteLicenceProps) {
-  const remove = useActionCall("Could not delete the licence");
+  const t = workforceLicencesMessages(useLang());
+  const remove = useActionCall(t.deleteFailed);
   return (
     <>
-      <p className="text-body leading-relaxed">
-        The entry is removed now. Its supporting document is kept out of reach for the retention period of replaced evidence, then
-        deleted. This cannot be undone.
-      </p>
+      <p className="text-body leading-relaxed">{t.deleteBody}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton
           type="button"
@@ -384,7 +374,7 @@ function DeleteLicence({ slug, licence, onClose, onDeleted }: DeleteLicenceProps
           onClick={() =>
             remove.run(
               () => deleteLicence(slug, licence.id),
-              "Licence deleted",
+              t.licenceDeleted,
               () => {
                 onClose();
                 onDeleted();
@@ -392,7 +382,7 @@ function DeleteLicence({ slug, licence, onClose, onDeleted }: DeleteLicenceProps
             )
           }
         >
-          Delete licence
+          {t.deleteLicence}
         </FormButton>
       </div>
     </>

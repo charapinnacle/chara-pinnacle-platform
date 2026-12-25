@@ -371,7 +371,7 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).toContain(">Commitments</h1>");
     expect(html).toContain("Workers never pay fees to get a job through Chara Pinnacle. Every recruitment and staffing company");
     expect(html).toContain("Draft - not yet approved by legal counsel.");
-    expect(html).toMatch(/<h2 id="commitment-title"[^>]*>Employer-pays commitment<span[^>]*>Draft<\/span><\/h2>/);
+    expect(html).toMatch(/<h2 id="commitment-title"[^>]*>Employer-pays commitment<\/h2>/);
     expect(html).toContain("Version 0 · ");
     expect(html).toMatch(/<h3[^>]*>What this document will cover<\/h3>/);
     expect(html).not.toContain("What changed:");
@@ -697,7 +697,7 @@ describe("the partner journey of onboarding (FR-J1)", () => {
     expect(html).not.toContain("candidates");
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Save profile<\/button>/);
     expect(html).toContain(">Company identifier</h2>");
-    expect(html).toContain(": CS201904512. You correct it here.");
+    expect(html).toContain(': <span dir="ltr">CS201904512</span>. You correct it here.');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Save identifier<\/button>/);
     expect(html).not.toMatch(/readonly/i);
     billingMock.mockResolvedValue({ identifier: "CS201904512", identifier_kind: "registration_number", identifier_locked: true });

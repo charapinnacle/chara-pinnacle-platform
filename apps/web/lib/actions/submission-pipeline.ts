@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { requestDocumentLink } from "@/lib/dal/applicant-review";
 import type { StageRefusal } from "@/lib/dal/applicants";
 import {
@@ -14,78 +13,81 @@ import {
   type SubmissionBulkItem,
 } from "@/lib/dal/submission-pipeline";
 import { requireOrgRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { submissionRefusalMessages } from "@/lib/i18n/messages/network/submission-refusals";
+import { documentFileMessages } from "@/lib/i18n/messages/worker/documents-files";
+import { requestLang } from "@/lib/i18n/server";
 import { employerSubmissionPath } from "@/lib/routes";
 import {
   SUBMISSION_REASON_MIN_CHARS,
   submissionBulkInputSchema,
-  submissionNoteInputSchema,
+  submissionNoteInputSchemaIn,
   submissionStageInputSchema,
   type SubmissionBulkInput,
   type SubmissionNoteInput,
   type SubmissionStageInput,
 } from "@/lib/validation/submission-pipeline";
-import { DOCUMENT_RATE_LIMITED } from "@/lib/validation/documents";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 import { slugSchema } from "@/lib/validation/team";
 
 type ActionResult = { errors?: FieldErrors; message?: string; done?: true };
 
-const NOT_FOUND = "This candidate could not be found.";
+function messagesIn(lang: Locale) {
+  return submissionRefusalMessages(lang).pipeline;
+}
 
 // The organisation of the address, with the caller's role checked (owners and admins at aal2), and the submission must be
 // one of its approved ones, so the role and the two-step check are those of the employer that owns it.
-async function resolveSubmission(slug: string, submissionId: string) {
+async function resolveSubmission(slug: string, submissionId: string, lang: Locale) {
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedId = z.uuid().safeParse(submissionId);
   if (!parsedSlug.success || !parsedId.success) return null;
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "member", { hideFromOutsiders: true });
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "member", { hideFromOutsiders: true });
   const submission = await getEmployerSubmission(parsedId.data);
   return submission?.organizationId === organization.id ? { organization, submission } : null;
 }
 
-function refusalMessage(refusal: StageRefusal): ActionResult {
+function refusalMessage(refusal: StageRefusal, lang: Locale): ActionResult {
+  const t = messagesIn(lang);
   switch (refusal.kind) {
     case "already_moved":
-      return { message: "This candidate was already moved or withdrew. Reload to see the current stage." };
+      return { message: t.alreadyMoved };
     case "not_found":
-      return { message: NOT_FOUND };
+      return { message: t.notFound };
     case "blocked":
-      return {
-        message:
-          refusal.reason === "organization_suspended"
-            ? "Your organisation is suspended, so stages cannot be changed."
-            : "Your organisation has no active paid plan, so stages cannot be changed.",
-      };
+      return { message: refusal.reason === "organization_suspended" ? t.suspended : t.noPlan };
     case "shortlisting_not_in_plan":
-      return { message: "Your plan does not include shortlisting." };
+      return { message: t.noShortlisting };
     case "note_too_long":
-      return { errors: { note: `The reason must be ${SUBMISSION_REASON_MIN_CHARS} to 1,000 characters long.` } };
+      return { errors: { note: t.reasonLength(SUBMISSION_REASON_MIN_CHARS) } };
     case "failed":
-      return { message: GENERIC_FAILURE };
+      return { message: errorMessages(lang).genericFailure };
   }
 }
 
 export async function changeSubmissionStage(slug: string, submissionId: string, input: SubmissionStageInput): Promise<ActionResult> {
-  const target = await resolveSubmission(slug, submissionId);
-  if (!target) return { message: NOT_FOUND };
-  const parsed = submissionStageInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const target = await resolveSubmission(slug, submissionId, lang);
+  if (!target) return { message: messagesIn(lang).notFound };
+  const parsed = submissionStageInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const refusal = await setSubmissionStatus(target.submission.id, parsed.data.status, parsed.data.note);
-  revalidatePath(employerSubmissionPath(defaultLocale, target.organization.slug, target.submission.id));
-  return refusal ? refusalMessage(refusal) : { done: true };
+  revalidatePath(employerSubmissionPath(lang, target.organization.slug, target.submission.id));
+  return refusal ? refusalMessage(refusal, lang) : { done: true };
 }
 
-function itemMessage({ errorCode }: SubmissionBulkItem): string {
+function itemMessage({ errorCode }: SubmissionBulkItem, lang: Locale): string {
+  const t = messagesIn(lang);
   switch (errorCode) {
     case "CHARA_INVALID_TRANSITION":
-      return "Skipped: this move is not allowed from its stage, or the candidate withdrew";
+      return t.skippedTransition;
     case "CHARA_NOT_FOUND":
-      return "Skipped: this candidate could not be found";
+      return t.skippedNotFound;
     case "CHARA_FEATURE_NOT_IN_PLAN":
-      return "Skipped: your plan does not include shortlisting";
+      return t.skippedShortlisting;
     default:
-      return GENERIC_FAILURE;
+      return errorMessages(lang).genericFailure;
   }
 }
 
@@ -97,56 +99,66 @@ export async function bulkChangeSubmissionStage(
   slug: string,
   input: SubmissionBulkInput,
 ): Promise<ActionResult & { summary?: SubmissionBulkSummary }> {
+  const lang = await requestLang();
   const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) return { message: NOT_FOUND };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "member", { hideFromOutsiders: true });
-  if (organization.suspended) return refusalMessage({ kind: "blocked", reason: "organization_suspended" });
-  const parsed = submissionBulkInputSchema.safeParse(input);
+  if (!parsedSlug.success) return { message: messagesIn(lang).notFound };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "member", { hideFromOutsiders: true });
+  if (organization.suspended) return refusalMessage({ kind: "blocked", reason: "organization_suspended" }, lang);
+  const parsed = submissionBulkInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const outcome = await bulkSetSubmissionStatus(parsed.data.submissionIds, parsed.data.status, parsed.data.note);
-  if ("refusal" in outcome) return refusalMessage(outcome.refusal);
+  if ("refusal" in outcome) return refusalMessage(outcome.refusal, lang);
   return {
     summary: {
       moved: outcome.items.filter((item) => item.ok).map((item) => item.submissionId),
-      skipped: outcome.items.filter((item) => !item.ok).map((item) => ({ id: item.submissionId, message: itemMessage(item) })),
+      skipped: outcome.items.filter((item) => !item.ok).map((item) => ({ id: item.submissionId, message: itemMessage(item, lang) })),
     },
   };
 }
 
-const noteRefusals = {
-  not_found: NOT_FOUND,
-  read_only_free_plan: "Your organisation has no active paid plan, so notes cannot be added.",
-  organization_suspended: "Your organisation is suspended, so notes cannot be added.",
-  invalid: "The note could not be saved. Check it and try again.",
-  rate_limited: "Too many changes were made today. Try again tomorrow.",
-  failed: GENERIC_FAILURE,
-} as const;
+function noteRefusals(lang: Locale) {
+  const t = messagesIn(lang);
+  return {
+    not_found: t.notFound,
+    read_only_free_plan: t.noteNoPlan,
+    organization_suspended: t.noteSuspended,
+    invalid: t.noteInvalid,
+    rate_limited: submissionRefusalMessages(lang).tooManyChanges,
+    failed: errorMessages(lang).genericFailure,
+  };
+}
 
 export async function addSubmissionInternalNote(slug: string, submissionId: string, input: SubmissionNoteInput): Promise<ActionResult> {
-  const parsed = submissionNoteInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = submissionNoteInputSchemaIn(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  const target = await resolveSubmission(slug, submissionId);
-  if (!target) return { message: NOT_FOUND };
+  const target = await resolveSubmission(slug, submissionId, lang);
+  if (!target) return { message: messagesIn(lang).notFound };
   const refusal = await addSubmissionNote(target.submission.id, parsed.data.body);
-  if (refusal) return { message: noteRefusals[refusal] };
-  revalidatePath(employerSubmissionPath(defaultLocale, target.organization.slug, target.submission.id));
+  if (refusal) return { message: noteRefusals(lang)[refusal] };
+  revalidatePath(employerSubmissionPath(lang, target.organization.slug, target.submission.id));
   return { done: true };
 }
 
-const documentRefusals = {
-  unavailable: "This document is no longer available.",
-  not_scanned: "This file is still being checked and cannot be opened yet.",
-  rate_limited: DOCUMENT_RATE_LIMITED,
-  failed: GENERIC_FAILURE,
-} as const;
+function documentRefusals(lang: Locale) {
+  const t = messagesIn(lang);
+  return {
+    unavailable: t.documentUnavailable,
+    not_scanned: t.documentNotScanned,
+    rate_limited: documentFileMessages(lang).rateLimited,
+    failed: errorMessages(lang).genericFailure,
+  };
+}
 
 // Only a document of this submission's share (the list the page shows) is asked for, for submission_review (FR-O5 AC6).
 export async function openSubmissionDocument(slug: string, submissionId: string, documentId: string): Promise<{ url?: string; message?: string }> {
+  const lang = await requestLang();
+  const refusals = documentRefusals(lang);
   const parsedDocument = z.uuid().safeParse(documentId);
-  const target = parsedDocument.success ? await resolveSubmission(slug, submissionId) : null;
-  if (!parsedDocument.success || !target) return { message: documentRefusals.unavailable };
+  const target = parsedDocument.success ? await resolveSubmission(slug, submissionId, lang) : null;
+  if (!parsedDocument.success || !target) return { message: refusals.unavailable };
   const shared = await listSubmissionDocuments(target.submission.id);
-  if (!shared.some((document) => document.id === parsedDocument.data)) return { message: documentRefusals.unavailable };
+  if (!shared.some((document) => document.id === parsedDocument.data)) return { message: refusals.unavailable };
   const link = await requestDocumentLink(parsedDocument.data, "submission_review");
-  return "url" in link ? { url: link.url } : { message: documentRefusals[link.refusal] };
+  return "url" in link ? { url: link.url } : { message: refusals[link.refusal] };
 }

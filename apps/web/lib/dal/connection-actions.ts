@@ -7,6 +7,7 @@ import { getMyOrganizations } from "@/lib/dal/organizations";
 import { getCountries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
+import type { Locale } from "@/lib/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
 
 const connectionSchema = z.object({
@@ -28,12 +29,12 @@ const connectionSchema = z.object({
 });
 
 // The connections of a conversation keyed by their typed message, for the cards of the thread (FR-P2 AC5, AC10; SOP step
-// Track). Country codes are named from the code list.
-export async function listConversationConnections(conversationId: string): Promise<Record<string, ConversationConnection>> {
+// Track). Country codes are named from the code list, in lang.
+export async function listConversationConnections(conversationId: string, lang: Locale): Promise<Record<string, ConversationConnection>> {
   const supabase = await createClient();
   const [{ data, error }, countries] = await Promise.all([
     supabase.rpc("list_conversation_connections", { p_conversation: conversationId }),
-    getCountries(),
+    getCountries(lang),
   ]);
   if (error) throw new Error("The actions of the conversation could not be loaded", { cause: error });
   const countryName = (code: string | null) => (code ? (countries.find((country) => country.code === code)?.name ?? code) : null);

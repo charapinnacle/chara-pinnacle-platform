@@ -1,0 +1,53 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./dashboard-worker";
+
+export default {
+  availability: "Galimybė pradėti darbą",
+  availableNow: "Galima pradėti iš karto",
+  availableFrom: (date: string) => `Galima pradėti nuo ${date}`,
+  notAvailable: "Šiuo metu negalima pradėti",
+  notSet: "Nenurodyta",
+  changeAvailability: "Keisti, kada galite pradėti",
+  setAvailability: "Nurodyti, kada galite pradėti",
+  findWorkers: "Darbuotojų paieška",
+  visibleInFindWorkers: "Matoma darbuotojų paieškoje",
+  confirmBy: (date: string) => `Iki ${date} patvirtinkite, kad jūsų kortelė turi likti matoma.`,
+  confirmOrTurnOff: "Patvirtinti arba išjungti",
+  turnOff: "Išjungti",
+  notVisibleInFindWorkers: "Nematoma darbuotojų paieškoje",
+  hiddenWhileSuspended: "Jūsų kortelė paslėpta, kol jūsų paskyra sustabdyta arba šalinama.",
+  letEmployersFind: "Leiskite darbdaviams ir įdarbinimo agentūroms rasti jūsų kortelę be jūsų vardo.",
+  learnMore: "Sužinoti daugiau<hidden> apie darbuotojų paiešką</hidden>",
+  answerContactRequests: "Atsakyti į kontakto užklausas",
+  seeContactRequests: "Peržiūrėti kontakto užklausas",
+  contactRequestsNotCounted: "Nepavyko suskaičiuoti jūsų kontakto užklausų",
+  noContactRequests: "Kontakto užklausų dar negavote.",
+  contactRequestsReceived: (count: number) => `Gautos kontakto užklausos: ${formatCount(count, "lt")}.`,
+  contactRequestsWaiting: (count: number, pending: number) =>
+    `Gautos kontakto užklausos: ${formatCount(count, "lt")}, laukia jūsų atsakymo: ${formatCount(pending, "lt")}.`,
+  applications: "Paraiškos",
+  updated: (relative: string) => `Atnaujinta ${relative}`,
+  viewAllApplications: "Žiūrėti visas paraiškas",
+  searchJobs: "Ieškoti darbo",
+  updatePassport: "Atnaujinti CHARA Passport",
+  addSkills: "Pridėti įgūdžių",
+  profileCompletion: "Profilio užpildymas",
+  findWorkersCardNotLoaded: "Nepavyko įkelti jūsų darbuotojų paieškos kortelės",
+  submissionRequestsNotCounted: "Nepavyko suskaičiuoti kandidatūrų prašymų",
+  submissionRequests: "Kandidatūrų prašymai",
+  waitingForYourAnswer: "Laukia jūsų atsakymo",
+  savedJobsNotCounted: "Nepavyko suskaičiuoti išsaugotų darbo skelbimų",
+  savedJobs: "Išsaugoti darbo skelbimai",
+  followedNotCounted: "Nepavyko suskaičiuoti stebimų įmonių",
+  followedCompanies: "Stebimos įmonės",
+  applicationsNotLoaded: "Nepavyko įkelti jūsų paraiškų",
+  noApplicationsYet: "Paraiškų dar nėra",
+  addOccupationFirst:
+    "Pradėkite nuo profesijos įrašymo į savo CHARA Passport: jos reikia teikiant paraišką, o darbdaviai ją mato pirmiausia.",
+  completePassport: "Užpildykite savo CHARA Passport",
+  passportReady:
+    "Jūsų CHARA Passport paruoštas. Raskite jums tinkantį darbo skelbimą ir pateikite paraišką: kiekvienas jos etapo pasikeitimas bus matomas čia.",
+  browseVacancies: "Naršyti darbo skelbimus",
+  applicationsByStage: "Paraiškos pagal etapus",
+} satisfies Translation<typeof en>;

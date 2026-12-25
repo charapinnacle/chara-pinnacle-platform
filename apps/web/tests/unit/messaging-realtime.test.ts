@@ -41,6 +41,7 @@ vi.mock("@/lib/supabase/lazy-browser", () => ({
   }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/reference", () => ({ getCountries: async () => [{ code: "DE", name: "Germany" }] }));
 
 const { listenOnTopic } = await import("@/lib/realtime/topic");

@@ -1,10 +1,8 @@
 import * as z from "zod";
 import type { Database } from "@chara-pinnacle/db-types";
+import { countryName, industryName } from "@/lib/corridors/presentation";
+import type { Locale } from "@/lib/i18n/locale";
 import { employmentTypes, salaryPeriods } from "@/lib/validation/job";
-
-// What the visibility switch says it does (FR-K5 AC9).
-export const COMPANY_PAGE_DESCRIPTION =
-  "Shows your company details, open vacancies and named job orders to everyone. Anonymous job orders are never shown.";
 
 type PageRow = Database["public"]["Functions"]["get_company_page"]["Returns"][number];
 type MemberRole = Database["public"]["Enums"]["member_role"];
@@ -36,6 +34,7 @@ const jobOrderSchema = z.object({
 export type CompanyJobOrder = {
   id: string | null;
   title: string;
+  countryCode: string;
   country: string;
   workersNeeded: number;
   publishedOn: string;
@@ -45,6 +44,7 @@ export type CompanyVacancy = {
   id: string;
   title: string;
   city: string;
+  countryCode: string;
   country: string;
   employmentType: z.infer<typeof vacancySchema>["employment_type"];
   salaryMin: number | null;
@@ -85,6 +85,7 @@ export function companyPageFrom(row: Omit<PageRow, "viewer_role" | "viewer_partn
         id: vacancy.id,
         title: vacancy.title,
         city: vacancy.city,
+        countryCode: vacancy.country_code,
         country: vacancy.country,
         employmentType: vacancy.employment_type,
         salaryMin: vacancy.salary_min,
@@ -100,10 +101,23 @@ export function companyPageFrom(row: Omit<PageRow, "viewer_role" | "viewer_partn
       .map((jobOrder) => ({
         id: jobOrder.id ?? null,
         title: jobOrder.title,
+        countryCode: jobOrder.country_code,
         country: jobOrder.country,
         workersNeeded: jobOrder.workers_needed,
         publishedOn: jobOrder.published_on,
       })),
+  };
+}
+
+// The page with its countries and industry named in the page's language (the database names them in English); the
+// company's own texts, its vacancies' titles and cities stay as written.
+export function companyPageIn(page: CompanyPage, lang: Locale): CompanyPage {
+  return {
+    ...page,
+    basedIn: { ...page.basedIn, name: countryName(page.basedIn.code, page.basedIn.name, lang) },
+    industry: page.industry ? { ...page.industry, name: industryName(page.industry.code, page.industry.name, lang) } : null,
+    vacancies: page.vacancies.map((vacancy) => ({ ...vacancy, country: countryName(vacancy.countryCode, vacancy.country, lang) })),
+    jobOrders: page.jobOrders.map((jobOrder) => ({ ...jobOrder, country: countryName(jobOrder.countryCode, jobOrder.country, lang) })),
   };
 }
 

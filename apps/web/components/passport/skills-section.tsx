@@ -5,23 +5,28 @@ import { FormButton } from "@/components/forms/form-button";
 import { usePassportForm } from "@/components/passport/use-passport-form";
 import { ListRow } from "@/components/passport/list-row";
 import { addSkill, removeSkill } from "@/lib/actions/passport";
+import { passportSectionsMessages } from "@/lib/i18n/messages/worker/passport-sections";
+import { passportValidationMessages } from "@/lib/i18n/messages/worker/passport-validation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { skillSuggestions } from "@/lib/passport/skill-suggestions";
-import { SKILL_DUPLICATE_MESSAGE, skillFormSchema, validateSkill } from "@/lib/validation/passport";
+import { skillFormSchema, validateSkill } from "@/lib/validation/passport";
 
 type Skill = { id: string; name: string };
 
 export function SkillsSection({ skills, max }: { skills: Skill[]; max: number }) {
+  const lang = useLang();
+  const t = passportSectionsMessages(lang).skills;
   const names = skills.map(({ name }) => name);
   const { form, onSubmit } = usePassportForm(
-    skillFormSchema,
+    skillFormSchema(lang),
     { skill: "" },
     async (values) => {
-      const checked = validateSkill(names, values.skill, max);
+      const checked = validateSkill(names, values.skill, max, lang);
       if (checked.status === "refused") return { errors: { skill: checked.message } };
-      if (checked.status === "duplicate") return { errors: { skill: SKILL_DUPLICATE_MESSAGE } };
+      if (checked.status === "duplicate") return { errors: { skill: passportValidationMessages(lang).skillDuplicate } };
       return addSkill(values);
     },
-    { failureTitle: "Could not add the skill", saved: "Skill added", resetOnSuccess: true },
+    { failureTitle: t.failed, saved: t.added, resetOnSuccess: true },
   );
   const taken = new Set(names.map((name) => name.toLowerCase()));
   const options = skillSuggestions
@@ -31,11 +36,11 @@ export function SkillsSection({ skills, max }: { skills: Skill[]; max: number })
   return (
     <div className="grid gap-5">
       {skills.length === 0 ? (
-        <p className="text-body text-muted-foreground">You have not added any skills yet</p>
+        <p className="text-body text-muted-foreground">{t.none}</p>
       ) : (
         <ul className="grid gap-2">
           {skills.map((skill) => (
-            <ListRow key={skill.id} name={skill.name} removed="Skill removed" remove={() => removeSkill(skill.id)}>
+            <ListRow key={skill.id} name={skill.name} removed={t.removed} remove={() => removeSkill(skill.id)}>
               {skill.name}
             </ListRow>
           ))}
@@ -46,13 +51,13 @@ export function SkillsSection({ skills, max }: { skills: Skill[]; max: number })
           freeText
           control={form.control}
           name="skill"
-          label="Skills"
-          description="Pick a suggestion or type your own, one skill at a time."
-          placeholder="For example Welding"
+          label={t.label}
+          description={t.hint}
+          placeholder={t.placeholder}
           options={options}
         />
         <FormButton type="submit" variant="secondary" busy={form.formState.isSubmitting}>
-          Add skill
+          {t.add}
         </FormButton>
       </form>
     </div>

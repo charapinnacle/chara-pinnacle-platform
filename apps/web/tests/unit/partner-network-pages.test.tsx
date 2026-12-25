@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PartnerBand } from "@/components/home/partner-band";
-import { partnerNetworkCopy, partnerSteps } from "@/lib/public/partner-network";
-import { employerSteps, workerSteps } from "@/lib/public/steps";
+import { locales } from "@/lib/i18n/locale";
+import { howItWorksMessages } from "@/lib/i18n/messages/public/how-it-works";
+import { partnerNetworkMessages } from "@/lib/i18n/messages/public/partner-network";
 
 const releasedSwitches = vi.hoisted(() => vi.fn());
 const getCurrentUser = vi.hoisted(() => vi.fn());
@@ -23,8 +24,13 @@ function keysWithNumbers(strings: Record<string, string>): string[] {
   return Object.entries(strings).flatMap(([key, text]) => (/\d/.test(text) ? [key] : []));
 }
 
-const stepStrings = (name: string, steps: readonly { title: string; text: string }[]) =>
-  Object.fromEntries(steps.flatMap(({ title, text }, index) => [[`${name}.${index}.title`, title], [`${name}.${index}.text`, text]]));
+// Every text of a message module by its path; a text with parameters is read with words in their place.
+function strings(value: unknown, path = ""): [string, string][] {
+  if (typeof value === "string") return [[path, value]];
+  if (typeof value === "function") return [[path, String(value(...Array<string>(value.length).fill("x")))]];
+  if (value && typeof value === "object") return Object.entries(value).flatMap(([key, item]) => strings(item, path ? `${path}.${key}` : key));
+  return [];
+}
 
 async function renderHowItWorks(): Promise<string> {
   const page = await HowItWorksPage({ params: Promise.resolve({ lang: "en" }) } as Parameters<typeof HowItWorksPage>[0]);
@@ -45,14 +51,11 @@ describe("the content check of the partner network pages (FR-L5 AC8)", () => {
     ]);
   });
 
-  it("finds no number in the copy of the home section, How it works and the partner sections of For employers", () => {
+  it.each(locales)("finds no number in the %s copy of the home section, How it works and the partner sections of For employers", (lang) => {
     expect(
-      keysWithNumbers({
-        ...partnerNetworkCopy,
-        ...stepStrings("partnerSteps", partnerSteps),
-        ...stepStrings("workerSteps", workerSteps),
-        ...stepStrings("employerSteps", employerSteps),
-      }),
+      keysWithNumbers(
+        Object.fromEntries([...strings(partnerNetworkMessages(lang), "partnerNetwork"), ...strings(howItWorksMessages(lang), "howItWorks")]),
+      ),
     ).toEqual([]);
   });
 

@@ -12,6 +12,7 @@ const userMock = vi.hoisted(() => vi.fn());
 const throttledMock = vi.hoisted(() => vi.fn());
 const rolesMock = vi.hoisted(() => vi.fn(async (): Promise<string[]> => []));
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/rate-limit", () => ({ isThrottled: throttledMock }));
 vi.mock("@/lib/dal/session", async () => {

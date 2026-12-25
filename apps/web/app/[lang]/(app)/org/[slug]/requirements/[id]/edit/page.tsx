@@ -12,28 +12,35 @@ import { getItemModeration } from "@/lib/dal/item-moderation";
 import { isReleased } from "@/lib/dal/release";
 import { getMultiCountryPlan, getRequirement, toRequirementFormInput } from "@/lib/dal/requirements";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { requirementPageTexts } from "@/lib/i18n/messages/network/requirement-pages";
 import { isRequirementEditable } from "@/lib/requirements/presentation";
+import { requirementRefusalMessages } from "@/lib/requirements/refusal";
 import { billingPath, requirementPath, requirementsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
-export const metadata: Metadata = { title: "Edit workforce requirement", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/edit">): Promise<Metadata> {
+  return { title: requirementPageTexts(asLocale((await params).lang)).editRequirement, robots: { index: false } };
+}
 
 // Owners and admins at aal2 correct a requirement with the form it was created with, in any status but Closed and
 // Filled, which are final; saving keeps the status.
 export default async function EditRequirementPage({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/edit">) {
-  const { lang, slug, id } = await params;
+  const { lang: pageLang, slug, id } = await params;
+  const lang = asLocale(pageLang);
+  const t = requirementPageTexts(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { user, organization } = await requireOrgRole(lang, slug, "admin", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer") notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Edit workforce requirement" subject="workforce requirements" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.editRequirement} subject="workforce requirements" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const [requirement, occupations, industries, countries, currencies, agencyWorkRules, multiCountry] = await Promise.all([
     getRequirement(organization.id, parsedId.data),
     getOccupations(),
-    getIndustries(),
-    getCountries(),
-    getCurrencies(),
+    getIndustries(lang),
+    getCountries(lang),
+    getCurrencies(lang),
     getAgencyWorkRules(),
     getMultiCountryPlan(organization.id),
   ]);
@@ -45,21 +52,21 @@ export default async function EditRequirementPage({ params }: PageProps<"/[lang]
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Edit workforce requirement"
+        title={t.editRequirement}
         description={
           !editable
             ? requirement.title
             : requirement.status === "draft"
-              ? `${requirement.title}. Saving keeps the status.`
-              : `${requirement.title}. Saving keeps the status, and the partners you invited are told which fields changed.`
+              ? t.editDescription(requirement.title)
+              : t.editDescriptionNotify(requirement.title)
         }
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Workforce requirements", href: requirementsPath(lang, slug) },
+              { label: t.requirements, href: requirementsPath(lang, slug) },
               { label: requirement.title, href: requirementHref },
-              { label: "Edit" },
+              { label: t.editCrumb },
             ]}
           />
         }
@@ -74,23 +81,22 @@ export default async function EditRequirementPage({ params }: PageProps<"/[lang]
           currencies={currencies}
           multiCountry={multiCountry}
           billingHref={billingPath(lang, slug)}
-        agencyWorkRules={agencyWorkRules}
+          agencyWorkRules={agencyWorkRules}
           edit={{ requirementId: requirement.id, values: toRequirementFormInput(requirement), expectedUpdatedAt: requirement.updatedAt, status: requirement.status }}
         />
       ) : (
         <Notice tone="info" role="status">
           {hidden ? (
             <>
-              This workforce requirement was hidden by moderation, so it cannot be changed.{" "}
-              <TextLink href={requirementHref}>See the reasons and how to appeal</TextLink>
+              {t.hiddenNotice} <TextLink href={requirementHref}>{t.seeReasons}</TextLink>
             </>
           ) : (
-            "This workforce requirement is closed or filled, so it can no longer be changed."
+            requirementRefusalMessages(lang).final
           )}
         </Notice>
       )}
       <TextLink standalone href={requirementHref}>
-        {editable ? "Cancel and go back to the workforce requirement" : "Go back to the workforce requirement"}
+        {editable ? t.cancelBack : t.goBack}
       </TextLink>
     </div>
   );

@@ -4,19 +4,11 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-rea
 import { useEffect, useRef, useState } from "react";
 import { controlClassName } from "@/components/forms/control-class";
 import { addDays, addMonths, daysInMonth, isoDate, monthGrid, parseIsoDate, todayIso, type Day } from "@/lib/date-picker";
-import { formatDate } from "@/lib/i18n/format";
+import { calendarNames, formatDate } from "@/lib/i18n/format";
+import { textDirection } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { cn } from "@/lib/utils";
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS = [
-  ["Mo", "Monday"],
-  ["Tu", "Tuesday"],
-  ["We", "Wednesday"],
-  ["Th", "Thursday"],
-  ["Fr", "Friday"],
-  ["Sa", "Saturday"],
-  ["Su", "Sunday"],
-] as const;
 
 type DatePickerProps = {
   id: string;
@@ -49,10 +41,15 @@ export function DatePicker({
   inputRef,
   min,
   max,
-  placeholder = "Select a date",
+  placeholder,
   "aria-invalid": invalid,
   "aria-describedby": describedBy,
 }: DatePickerProps) {
+  const lang = useLang();
+  const t = formsMessages(lang);
+  const { months, weekdays } = calendarNames(lang);
+  // The arrow keys follow the screen: in an RTL page the next day is to the left.
+  const forward = textDirection(lang) === "rtl" ? -1 : 1;
   const [own, setOwn] = useState(defaultValue);
   const value = controlled ?? own;
   const chosen = parseIsoDate(value);
@@ -107,8 +104,8 @@ export function DatePicker({
 
   function onGridKey(event: React.KeyboardEvent) {
     const moves: Record<string, () => Day> = {
-      ArrowLeft: () => addDays(focus, -1),
-      ArrowRight: () => addDays(focus, 1),
+      ArrowLeft: () => addDays(focus, -forward),
+      ArrowRight: () => addDays(focus, forward),
       ArrowUp: () => addDays(focus, -7),
       ArrowDown: () => addDays(focus, 7),
       PageUp: () => addMonths(focus, -1),
@@ -156,42 +153,42 @@ export function DatePicker({
       >
         <CalendarDays aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <span aria-hidden className={cn("min-w-0 flex-1 truncate", !chosen && "text-muted-foreground")}>
-          {chosen ? formatDate(value) : placeholder}
+          {chosen ? formatDate(value, lang) : (placeholder ?? t.selectDate)}
         </span>
         <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       <span id={valueId} className="sr-only">
-        {chosen ? formatDate(value) : "No date chosen"}
+        {chosen ? formatDate(value, lang) : t.noDateChosen}
       </span>
       {open ? (
         <div
           role="dialog"
-          aria-label="Choose a date"
+          aria-label={t.chooseDate}
           className="absolute start-0 z-30 mt-2 w-full min-w-[19rem] max-w-[22rem] rounded-xl border bg-card p-3 shadow-card"
         >
           <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label="Previous month"
+              aria-label={t.previousMonth}
               className="grid size-9 place-items-center rounded-lg hover:bg-secondary"
               onClick={() => setFocus(addMonths(focus, -1))}
             >
-              <ChevronLeft aria-hidden className="size-4" />
+              <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             </button>
             <select
-              aria-label="Month"
+              aria-label={t.month}
               value={focus.m}
               onChange={(event) => setView(focus.y, Number(event.target.value))}
               className="h-9 min-w-0 flex-1 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-small font-semibold hover:bg-secondary"
             >
-              {MONTHS.map((month, index) => (
+              {months.map((month, index) => (
                 <option key={month} value={index + 1}>
                   {month}
                 </option>
               ))}
             </select>
             <select
-              aria-label="Year"
+              aria-label={t.year}
               value={focus.y}
               onChange={(event) => setView(Number(event.target.value), focus.m)}
               className="h-9 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-small font-semibold tabular-nums hover:bg-secondary"
@@ -204,17 +201,17 @@ export function DatePicker({
             </select>
             <button
               type="button"
-              aria-label="Next month"
+              aria-label={t.nextMonth}
               className="grid size-9 place-items-center rounded-lg hover:bg-secondary"
               onClick={() => setFocus(addMonths(focus, 1))}
             >
-              <ChevronRight aria-hidden className="size-4" />
+              <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </button>
           </div>
-          <div ref={grid} role="grid" aria-label={`${MONTHS[focus.m - 1]} ${focus.y}`} className="mt-2 grid gap-1" onKeyDown={onGridKey}>
+          <div ref={grid} role="grid" aria-label={`${months[focus.m - 1]} ${focus.y}`} className="mt-2 grid gap-1" onKeyDown={onGridKey}>
             <div role="row" className="grid grid-cols-7">
-              {WEEKDAYS.map(([short, long]) => (
-                <span key={short} role="columnheader" aria-label={long} className="py-1 text-center text-caption font-medium text-muted-foreground">
+              {weekdays.map(({ short, long }) => (
+                <span key={long} role="columnheader" aria-label={long} className="py-1 text-center text-caption font-medium text-muted-foreground">
                   {short}
                 </span>
               ))}
@@ -233,7 +230,7 @@ export function DatePicker({
                         type="button"
                         tabIndex={isFocus ? 0 : -1}
                         disabled={!enabled}
-                        aria-label={formatDate(iso)}
+                        aria-label={formatDate(iso, lang)}
                         aria-current={iso === today ? "date" : undefined}
                         onClick={() => pick(iso)}
                         onFocus={() => (isFocus ? undefined : setFocus(day))}
@@ -259,14 +256,14 @@ export function DatePicker({
               onClick={() => pick(today)}
               className="rounded-lg px-3 py-1.5 text-small font-medium hover:bg-secondary disabled:text-muted-foreground"
             >
-              Today
+              {t.today}
             </button>
             <button
               type="button"
               onClick={() => pick("")}
               className="rounded-lg px-3 py-1.5 text-small font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
-              Clear
+              {t.clear}
             </button>
           </div>
         </div>

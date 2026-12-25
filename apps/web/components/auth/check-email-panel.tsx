@@ -6,7 +6,9 @@ import { toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
 import { textLinkVariants } from "@/components/forms/text-link";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { useLang } from "@/lib/i18n/use-lang";
 import type { ResendAnswer } from "@/lib/pending-email";
 import { isRedirectError } from "@/lib/redirect-error";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,8 @@ function useCooldown(initial: number) {
 // button that needs no address and shows its cooldown, and a way back to the form. The button stays focusable while it waits
 // (aria-disabled), so the cooldown can be read from the keyboard; the result is announced in a polite live region.
 export function CheckEmailPanel({ initialCooldown, resend, changeAddress }: CheckEmailPanelProps) {
+  const lang = useLang();
+  const t = accountMessages(lang).checkEmail;
   const { remaining, restart } = useCooldown(initialCooldown);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
@@ -57,11 +61,11 @@ export function CheckEmailPanel({ initialCooldown, resend, changeAddress }: Chec
       const result = await resend();
       restart(result.cooldown);
       if (result.message) setOutcome({ tone: "error", text: result.message });
-      else if (result.sent) setOutcome({ tone: "info", text: "We sent the email again." });
+      else if (result.sent) setOutcome({ tone: "info", text: t.sentAgain });
     } catch (error) {
       if (isRedirectError(error)) return;
-      setOutcome({ tone: "error", text: GENERIC_FAILURE });
-      toastNetworkError("Could not send the email");
+      setOutcome({ tone: "error", text: errorMessages(lang).genericFailure });
+      toastNetworkError(t.couldNotSend);
     } finally {
       setSending(false);
     }
@@ -91,12 +95,12 @@ export function CheckEmailPanel({ initialCooldown, resend, changeAddress }: Chec
         }
       >
         {sending ? <Spinner /> : null}
-        {sending ? "Sending..." : waiting ? `Resend in ${remaining} s` : "Resend email"}
+        {sending ? t.sending : waiting ? t.resendIn(remaining) : t.resend}
       </FormButton>
-      <p className="text-center text-small text-muted-foreground">Not there? Check your spam or promotions folder.</p>
+      <p className="text-center text-small text-muted-foreground">{t.spam}</p>
       <form action={changeAddress} className="grid">
         <button type="submit" className={cn("cursor-pointer", textLinkVariants({ tone: "primary", standalone: "center" }))}>
-          Use a different address
+          {t.differentAddress}
         </button>
       </form>
     </div>

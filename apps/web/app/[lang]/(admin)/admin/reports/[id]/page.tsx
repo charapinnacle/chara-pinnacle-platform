@@ -4,10 +4,13 @@ import { Suspense } from "react";
 import { ReportView } from "@/components/admin/report-view";
 import { LoadingSkeleton } from "@/components/feedback/loading-skeleton";
 import { getReport } from "@/lib/dal/admin-reports";
+import { reportsMessages } from "@/lib/i18n/messages/admin/reports";
 import { requirePlatformRole } from "@/lib/dal/session";
 import { reportIdSchema } from "@/lib/validation/report";
 
-export const metadata: Metadata = { title: "Report", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/admin/reports/[id]">): Promise<Metadata> {
+  return { title: reportsMessages((await params).lang).report, robots: { index: false } };
+}
 
 // Trust & Safety decide; a Platform Administrator reads the same page without the decision.
 export default async function ReportPage({ params }: PageProps<"/[lang]/admin/reports/[id]">) {

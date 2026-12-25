@@ -1,0 +1,30 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./jobs-validation";
+
+export default {
+  titleRequired: "Įveskite pavadinimą.",
+  titleTooShort: "Pavadinime turi būti bent 5 simboliai.",
+  titleTooLong: "Pavadinime gali būti ne daugiau kaip 120 simbolių.",
+  noControlCharacters: "Pašalinkite specialiuosius simbolius.",
+  descriptionRequired: "Įveskite aprašymą.",
+  descriptionTooShort: "Aprašyme turi būti bent 50 simbolių.",
+  descriptionTooLong: "Aprašyme gali būti ne daugiau kaip 10 000 simbolių.",
+  selectOccupation: "Pasirinkite profesiją iš sąrašo.",
+  selectIndustry: "Pasirinkite sektorių iš sąrašo.",
+  selectCountry: "Pasirinkite šalį iš sąrašo.",
+  cityRequired: "Įveskite miestą.",
+  cityTooLong: "Miesto pavadinime gali būti ne daugiau kaip 100 simbolių.",
+  selectEmploymentType: "Pasirinkite įdarbinimo tipą.",
+  selectCurrency: "Pasirinkite valiutą iš sąrašo.",
+  selectPayPeriod: "Pasirinkite mokėjimo laikotarpį.",
+  selectRecruitmentPreference: "Pasirinkite pageidaujamus kandidatus.",
+  requiredExperienceFormat: (max: number) => `Įveskite sveikąjį metų skaičių nuo 0 iki ${max} arba palikite lauką tuščią.`,
+  amountFormat: "Įveskite 0 arba didesnę sumą, pavyzdžiui, 2800 arba 2800.50.",
+  amountDecimals: (label: string) => `${label}: ne daugiau kaip 2 skaitmenys po taško.`,
+  amountTooLarge: (label: string) => `${label}: ne daugiau kaip 9999999.99.`,
+  minimumSalary: "Minimalus atlyginimas",
+  maximumSalary: "Maksimalus atlyginimas",
+  salaryOrder: "Minimalus atlyginimas negali būti didesnis už maksimalų.",
+  currencyWithSalary: "Įvedę atlyginimą, pasirinkite valiutą.",
+  payPeriodWithSalary: "Įvedę atlyginimą, pasirinkite mokėjimo laikotarpį.",
+} satisfies Translation<typeof en>;

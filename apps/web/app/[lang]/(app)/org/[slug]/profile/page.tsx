@@ -12,7 +12,6 @@ import { LogoSection } from "@/components/organization/logo-section";
 import { OrgLogo } from "@/components/organization/org-logo";
 import { ProfileForm } from "@/components/organization/profile-form";
 import { organizationCrumb } from "@/lib/app/navigation";
-import { organizationTypeLabels } from "@/lib/contact-requests/presentation";
 import { getBillingState } from "@/lib/dal/billing";
 import { followerCountText } from "@/lib/connections/access";
 import { getCompanyPageEnabled } from "@/lib/dal/company-page";
@@ -23,10 +22,16 @@ import { getPartnerReview } from "@/lib/dal/partner-review";
 import { getCountries, getIndustries } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { orgProfileMessages } from "@/lib/i18n/messages/company/org-profile";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
 import { billingPath, companyPagePath } from "@/lib/routes";
-import { identifierKindLabels } from "@/lib/validation/organization";
+import { identifierKindLabelIn } from "@/lib/validation/organization";
 
-export const metadata: Metadata = { title: "Company profile", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/profile">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: orgProfileMessages(lang).title, robots: { index: false } };
+}
 
 // The company details an owner or admin entered at registration (FR-A2, FR-J1), at aal2 like every other page that changes
 // the organisation. An employer's identifier is shown only: the owner records it on the billing page, where it decides the
@@ -35,16 +40,18 @@ export const metadata: Metadata = { title: "Company profile", robots: { index: f
 // the identifier of a listed company returns it to review (FR-J4 AC9, the trigger organizations_return_to_review), a
 // change of the display name, website or description does not.
 export default async function OrganizationProfilePage({ params }: PageProps<"/[lang]/org/[slug]/profile">) {
-  const { lang, slug } = await params;
+  const { lang: pageLang, slug } = await params;
+  const lang = asLocale(pageLang);
+  const t = orgProfileMessages(lang);
   const { organization } = await requireOrgRole(lang, slug, "admin", { hideFromOutsiders: true, partner: "either" });
   const partner = organization.type !== "employer";
   if (partner && !(await isReleased("release_partner_directories"))) notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Company profile" subject="details" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.title} subject="details" />;
   const [profile, billing, countries, industries, companyPageReleased, review, logoPath] = await Promise.all([
     getOrganizationProfile(organization.id),
     getBillingState(organization.id),
-    getCountries(),
-    getIndustries(),
+    getCountries(lang),
+    getIndustries(lang),
     isReleased("release_partner_directories"),
     partner ? getPartnerReview(organization.id) : null,
     getOwnLogoPath(organization.id),
@@ -55,29 +62,25 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
     : [null, null];
   if (!profile) notFound();
   const identifier = billing.identifier
-    ? `${identifierKindLabels[billing.identifier_kind ?? ""] ?? "Identifier"}: ${billing.identifier}.`
-    : "No company registration number or VAT number is recorded yet.";
+    ? `${identifierKindLabelIn(billing.identifier_kind ?? "", lang) ?? t.identifierFallback}: ${billing.identifier}.`
+    : t.noIdentifier;
   const listed = review !== null && review.listedAt !== null && review.status !== "declined";
   const owner = organization.role === "owner";
   const countryName = countries.find((country) => country.code === profile.country)?.name;
   const links: [string, string][] = [
-    ["logo", "Company logo"],
-    ["details", "Company details"],
-    ...(companyPageEnabled !== null ? ([["company-page", "Company page"]] as [string, string][]) : []),
-    ["identifier", "Company identifier"],
+    ["logo", t.sections.logo],
+    ["details", t.sections.details],
+    ...(companyPageEnabled !== null ? ([["company-page", t.sections.companyPage]] as [string, string][]) : []),
+    ["identifier", t.sections.identifier],
   ];
   const card = "scroll-mt-6 gap-4 rounded-2xl";
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Company profile"
-        description={
-          partner
-            ? "Employers see the display name, website and description on your profile. The legal name is not shown."
-            : "Candidates see the display name, country, industry and website on your vacancies. The legal name is not shown."
-        }
-        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Company profile" }]} />}
+        title={t.title}
+        description={partner ? t.descriptionPartner : t.descriptionEmployer}
+        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.title }]} />}
       />
 
       <Card padding="lg" elevated className="flex flex-row flex-wrap items-center gap-4 rounded-2xl">
@@ -85,22 +88,21 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
         <div className="grid min-w-0 flex-1 gap-0.5">
           <p className="text-h3 wrap-anywhere">{organization.displayName}</p>
           <p className="text-body text-muted-foreground">
-            {[organizationTypeLabels[organization.type], [profile.city, countryName].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+            {[formsMessages(lang).organizationTypes[organization.type], [profile.city, countryName].filter(Boolean).join(", ")]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </Card>
 
       {listed ? (
-        <Notice tone="info">
-          Changing the legal name or the company identifier sends {organization.displayName} back to review; it stays listed
-          until our team has decided. The display name, website and description change at once.
-        </Notice>
+        <Notice tone="info">{t.listedNotice(organization.displayName)}</Notice>
       ) : null}
 
       <div className="grid items-start gap-page xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <nav aria-label="Profile sections" className="hidden xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:block">
+        <nav aria-label={t.profileSections} className="hidden xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1 xl:block">
           <Card padding="lg" elevated className="gap-1 rounded-2xl">
-            <p className="text-small font-medium text-muted-foreground">On this page</p>
+            <p className="text-small font-medium text-muted-foreground">{t.onThisPage}</p>
             <ul className="grid">
               {links.map(([id, label]) => (
                 <li key={id}>
@@ -119,7 +121,7 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
           </Card>
           <Card as="section" id="details" aria-labelledby="details-heading" padding="lg" elevated className={card}>
             <h2 id="details-heading" className="text-h2">
-              Company details
+              {t.sections.details}
             </h2>
             <ProfileForm
               slug={slug}
@@ -133,31 +135,31 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
           {companyPageEnabled !== null ? (
             <Card as="section" id="company-page" aria-labelledby="company-page-heading" padding="lg" elevated className={card}>
               <h2 id="company-page-heading" className="text-h2">
-                Company page
+                {t.sections.companyPage}
               </h2>
               <CompanyPageSwitch slug={slug} enabled={companyPageEnabled} pageHref={companyPagePath(lang, slug)} />
               {followers ? (
                 <p className="text-body text-muted-foreground">
-                  {followerCountText(followers)}. Only the number is shown: no one sees who follows your company.
+                  {followerCountText(followers, lang)}. {t.onlyNumber}
                 </p>
               ) : null}
             </Card>
           ) : null}
           <Card as="section" id="identifier" aria-labelledby="identifier-heading" padding="lg" elevated className={card}>
             <h2 id="identifier-heading" className="text-h2">
-              Company identifier
+              {t.sections.identifier}
             </h2>
             <p className="text-body text-muted-foreground">
               {identifier}{" "}
               {billing.identifier_locked
-                ? "It cannot be changed once a payment has been started for the company."
+                ? t.identifierLocked
                 : partner
                   ? owner
-                    ? "You correct it here."
-                    : "The owner corrects it on this page."
+                    ? t.youCorrectHere
+                    : t.ownerCorrectsHere
                   : owner
-                    ? "You record or correct it on the billing page."
-                    : "The owner records or corrects it on the billing page."}
+                    ? t.youRecordOnBilling
+                    : t.ownerRecordsOnBilling}
             </p>
             {!billing.identifier_locked && owner && partner ? (
               <LegalEntityForm
@@ -167,7 +169,7 @@ export default async function OrganizationProfilePage({ params }: PageProps<"/[l
             ) : null}
             {!billing.identifier_locked && owner && !partner ? (
               <TextLink standalone href={billingPath(lang, slug)}>
-                Go to billing
+                {t.goToBilling}
               </TextLink>
             ) : null}
           </Card>

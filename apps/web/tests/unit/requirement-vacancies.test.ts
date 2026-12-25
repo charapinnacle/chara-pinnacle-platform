@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { VACANCIES_MESSAGES, vacanciesRefusal } from "@/lib/requirements/refusal";
-import { canCreateVacancies, draftVacanciesText, moreVacanciesText } from "@/lib/requirements/vacancies";
+import { requirementRefusalTexts } from "@/lib/i18n/messages/network/requirement-refusals";
+import { requirementVacancyTexts } from "@/lib/i18n/messages/network/requirement-vacancies";
+import { vacanciesRefusal } from "@/lib/requirements/refusal";
+import { canCreateVacancies, createdVacanciesText } from "@/lib/requirements/vacancies";
+
+const VACANCIES_MESSAGES = requirementRefusalTexts("en").vacancies;
 
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
@@ -8,6 +12,7 @@ const releasedMock = vi.hoisted(() => vi.fn());
 const revalidateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -94,13 +99,13 @@ describe("createRequirementVacancies (FR-M1 AC10)", () => {
 
 describe("vacanciesRefusal", () => {
   it("names every invalid state as not open and leaves an unknown error a fault", () => {
-    expect(vacanciesRefusal({ message: "CHARA_INVALID_STATE", details: "paused" })).toEqual({ kind: "message", message: VACANCIES_MESSAGES.notOpen });
-    expect(vacanciesRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" })).toEqual({
+    expect(vacanciesRefusal({ message: "CHARA_INVALID_STATE", details: "paused" }, "en")).toEqual({ kind: "message", message: VACANCIES_MESSAGES.notOpen });
+    expect(vacanciesRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" }, "en")).toEqual({
       kind: "message",
       message: "Workforce requirements cannot be changed at the moment.",
     });
-    expect(vacanciesRefusal({ message: "CHARA_INVALID_INPUT", details: "start_date" })).toEqual({ kind: "fault" });
-    expect(vacanciesRefusal({ message: "boom", code: "XX000" })).toEqual({ kind: "fault" });
+    expect(vacanciesRefusal({ message: "CHARA_INVALID_INPUT", details: "start_date" }, "en")).toEqual({ kind: "fault" });
+    expect(vacanciesRefusal({ message: "boom", code: "XX000" }, "en")).toEqual({ kind: "fault" });
   });
 });
 
@@ -111,9 +116,9 @@ describe("vacancy texts", () => {
   });
 
   it("counts drafts and asks before a further copy", () => {
-    expect(draftVacanciesText(1)).toBe("1 draft vacancy");
-    expect(draftVacanciesText(2)).toBe("2 draft vacancies");
-    expect(moreVacanciesText(1, 2)).toBe("This requirement already has 1 linked vacancy. 2 draft vacancies will be added, one per occupation.");
-    expect(moreVacanciesText(4, 1)).toBe("This requirement already has 4 linked vacancies. 1 draft vacancy will be added, one per occupation.");
+    expect(createdVacanciesText(1, "en")).toBe("1 draft vacancy created. Check and publish each one.");
+    expect(createdVacanciesText(2, "en")).toBe("2 draft vacancies created. Check and publish each one.");
+    expect(requirementVacancyTexts("en").more(1, 2)).toBe("This requirement already has 1 linked vacancy. 2 draft vacancies will be added, one per occupation.");
+    expect(requirementVacancyTexts("en").more(4, 1)).toBe("This requirement already has 4 linked vacancies. 1 draft vacancy will be added, one per occupation.");
   });
 });

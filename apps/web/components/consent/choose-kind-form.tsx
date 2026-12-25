@@ -1,7 +1,10 @@
 "use client";
 
 import { useForm, useWatch } from "react-hook-form";
-import { accountChoiceOptions, KIND_IS_FINAL } from "@/components/forms/account-kind-options";
+import { accountChoiceOptions } from "@/components/forms/account-kind-options";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { ConsentForm } from "@/components/consent/consent-form";
 import { PartnerDraftNotice } from "@/components/consent/partner-draft-notice";
@@ -16,6 +19,7 @@ type ChooseKindFormProps = {
 
 // The kind is only picked here; the consent form below is the form that submits, once its documents are accepted.
 export function ChooseKindForm({ documents, attestationWording }: ChooseKindFormProps) {
+  const lang = useLang();
   const { control } = useForm<{ kind?: AccountChoice }>({ defaultValues: {} });
   const kind = useWatch({ control, name: "kind" });
   const shown = (kind && documents[kind]) || [];
@@ -25,9 +29,9 @@ export function ChooseKindForm({ documents, attestationWording }: ChooseKindForm
         control={control}
         name="kind"
         id="onboarding-kind"
-        legend={`I want to use ${BRAND_NAME} as`}
-        description={KIND_IS_FINAL}
-        options={accountChoiceOptions(documents)}
+        legend={consentMessages(lang).useAs(BRAND_NAME)}
+        description={formsMessages(lang).kindIsFinal}
+        options={accountChoiceOptions(documents, lang)}
       />
       {kind ? (
         <>
@@ -36,7 +40,7 @@ export function ChooseKindForm({ documents, attestationWording }: ChooseKindForm
             key={kind}
             documents={shown}
             attestationWording={attestationWording}
-            submitLabel="Create my account"
+            submitLabel={consentMessages(lang).createMyAccount}
             onAccept={(entries) => chooseAccountKind(kind, entries)}
           />
         </>

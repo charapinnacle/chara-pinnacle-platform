@@ -1,0 +1,40 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./requirement-pages";
+
+export default {
+  requirements: "Požadavky na pracovní sílu",
+  requirement: "Požadavek na pracovní sílu",
+  postRequirement: "Přidat požadavek na pracovní sílu",
+  editRequirement: "Upravit požadavek na pracovní sílu",
+  listDescription: (name: string) => `${name}. Popište jednou potřebu skupiny pracovníků; uchazeči se na ni nehlásí.`,
+  emptyTitle: "Zatím žádné požadavky na pracovní sílu",
+  emptyCreate: "Přidejte požadavek na skupinu pracovníků. Uloží se jako koncept a partneři ho neuvidí.",
+  emptyMember: "Požadavky na pracovní sílu vaší společnosti přidává vlastník nebo správce.",
+  created: (date: string) => `Vytvořeno ${date}`,
+  editTitle: (title: string) => `Upravit<sr>: ${title}</sr>`,
+  showMore: "Zobrazit další požadavky na pracovní sílu",
+  backToNewest: "Zpět na nejnovější požadavky na pracovní sílu",
+  newDescription: (name: string) => `${name}. Požadavek se uloží jako koncept a partneři ho neuvidí.`,
+  moderationEffect: "Není na burze náborových zakázek a partneři na něj nemohou podávat nabídky ani k němu navrhovat kandidáty",
+  changeHistory: "Historie změn",
+  historyIntro: "Každá uložená změna od zveřejnění s hodnotami před a po. Partneři, které jste pozvali, se dozvědí, co se změnilo.",
+  historyEmpty: "Od zveřejnění žádné změny.",
+  editDescription: (title: string) => `${title}. Uložením se stav nezmění.`,
+  editDescriptionNotify: (title: string) =>
+    `${title}. Uložením se stav nezmění a partneři, které jste pozvali, se dozvědí, která pole se změnila.`,
+  editCrumb: "Upravit",
+  hiddenNotice: "Tento požadavek na pracovní sílu skryla moderace, takže ho nelze měnit.",
+  seeReasons: "Zobrazit důvody a postup odvolání",
+  cancelBack: "Zrušit a vrátit se na požadavek na pracovní sílu",
+  goBack: "Vrátit se na požadavek na pracovní sílu",
+  findPartners: "Najít partnery pro tento požadavek",
+  findPartnersCrumb: "Najít partnery",
+  partnersLead: (countries: string) =>
+    `Partneři v katalogu, kteří obsluhují alespoň jednu cílovou zemi a uvádějí alespoň jednu profesi tohoto požadavku. Cílové země: ${countries}. Jsou seřazeni podle počtu splněných kritérií a poté podle toho, jak nedávno aktualizovali svůj profil.`,
+  notTold: "Partneři se nedozví, že byli navrženi.",
+  howOrdered: "Jak se návrhy řadí",
+  notSuggested: "Partneři se navrhují pro požadavky, které partnery potřebují a nejsou uzavřené ani obsazené.",
+  backToRequirement: "Zpět na požadavek",
+  tooManySearches: "Příliš mnoho vyhledávání. Počkejte minutu a zkuste to znovu.",
+  draftPreview: "Tento požadavek je koncept. Tyto návrhy jsou jen náhled; zveřejněte požadavek, abyste mohli spolupracovat s partnery.",
+} satisfies Translation<typeof en>;

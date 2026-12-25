@@ -1,7 +1,9 @@
 import * as z from "zod";
-import { BRAND_NAME } from "@/lib/brand";
 import { countryInSentence } from "@/lib/i18n/format";
-import { checkFile, acceptedExtensions } from "@/lib/validation/documents";
+import type { Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { workforceLicencesMessages } from "@/lib/i18n/messages/network/workforce-licences";
+import { acceptedExtensions, checkFileIn } from "@/lib/validation/documents";
 import type { LicenceStatus } from "@/lib/validation/licence-status";
 import { dateWithin, parseDate, todayUtc } from "@/lib/validation/passport";
 
@@ -12,7 +14,6 @@ const NUMBER_MIN = 3;
 const NUMBER_MAX = 64;
 const CONTROL_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 
-export const LICENCE_STAFF_ONLY = `Seen only by ${BRAND_NAME} staff until verification is available`;
 export const evidenceAccept = acceptedExtensions;
 
 // What the form needs to know besides the field values: the country list, the number formats per country and the date
@@ -36,52 +37,43 @@ function matchesFormat(pattern: string, value: string): boolean {
   }
 }
 
-function text(min: number, max: number, empty: string, length: string) {
+function text(min: number, max: number, empty: string, length: string, plainText: string) {
   return z
     .string({ error: empty })
     .trim()
     .min(1, { error: empty, abort: true })
     .min(min, { error: length })
     .max(max, { error: length })
-    .refine((value) => !CONTROL_CHARACTER.test(value), { error: "Use one line of plain text." });
+    .refine((value) => !CONTROL_CHARACTER.test(value), { error: plainText });
 }
 
-export function licenceFormSchema(rules: LicenceRules) {
+export function licenceFormSchema(rules: LicenceRules, lang: Locale) {
+  const t = workforceLicencesMessages(lang).errors;
   const today = rules.today ?? todayUtc();
   const nameOf = (code: string) => rules.countries.find((country) => country.code === code)?.name;
   return z
     .object({
       country: z
-        .string({ error: "Choose a country." })
+        .string({ error: t.chooseCountry })
         .trim()
         .toUpperCase()
-        .refine((code) => nameOf(code) !== undefined, { error: "Choose a country from the list." }),
-      issuingAuthority: text(
-        AUTHORITY_MIN,
-        AUTHORITY_MAX,
-        "Enter the issuing authority.",
-        `The issuing authority has ${AUTHORITY_MIN} to ${AUTHORITY_MAX} characters.`,
-      ),
-      licenceNumber: text(
-        NUMBER_MIN,
-        NUMBER_MAX,
-        "Enter the licence or registration number.",
-        `The number has ${NUMBER_MIN} to ${NUMBER_MAX} characters.`,
-      ),
-      validUntil: z.string({ error: "Enter the valid-until date." }).trim(),
-      confirmed: z.boolean().refine((value) => value, { error: "Confirm that this entry is accurate." }),
+        .refine((code) => nameOf(code) !== undefined, { error: t.countryFromList }),
+      issuingAuthority: text(AUTHORITY_MIN, AUTHORITY_MAX, t.enterAuthority, t.authorityLength(AUTHORITY_MIN, AUTHORITY_MAX), t.plainText),
+      licenceNumber: text(NUMBER_MIN, NUMBER_MAX, t.enterNumber, t.numberLength(NUMBER_MIN, NUMBER_MAX), t.plainText),
+      validUntil: z.string({ error: t.enterValidUntil }).trim(),
+      confirmed: z.boolean().refine((value) => value, { error: t.confirmAccurate }),
     })
     .check((context) => {
       const { country, licenceNumber, validUntil } = context.value;
       const dateMessage =
         validUntil === ""
-          ? "Enter the valid-until date."
+          ? t.enterValidUntil
           : parseDate(validUntil) === null
-            ? "Choose a valid date."
+            ? t.validDate
             : rules.maxYears !== undefined &&
                 validUntil !== rules.savedValidUntil &&
                 !dateWithin(validUntil, today, rules.maxYears * 12)
-              ? `Choose today or a later date, up to ${rules.maxYears} years ahead.`
+              ? t.dateWithinYears(rules.maxYears)
               : null;
       if (dateMessage) context.issues.push({ code: "custom", input: validUntil, path: ["validUntil"], message: dateMessage });
       const pattern = rules.patterns[country];
@@ -91,7 +83,8 @@ export function licenceFormSchema(rules: LicenceRules) {
           code: "custom",
           input: licenceNumber,
           path: ["licenceNumber"],
-          message: `This does not match the usual format of licence numbers in ${countryInSentence(country, name)}`,
+          // English names the country after "in", with "the" where it takes one; the other languages name it as a label.
+          message: t.numberFormat(lang === "en" ? countryInSentence(country, name) : name),
         });
       }
     });
@@ -100,9 +93,9 @@ export function licenceFormSchema(rules: LicenceRules) {
 export type LicenceInput = z.input<ReturnType<typeof licenceFormSchema>>;
 
 // The optional evidence file: the form holds the File, the Server Action receives its size and type only.
-export const evidenceFormSchema = z.instanceof(File).check(checkFile).optional();
-export const evidenceFileSchema = z.object({ name: z.string(), size: z.number(), type: z.string() }).check(checkFile);
-export type EvidenceFile = z.input<typeof evidenceFileSchema>;
+export const evidenceFormSchema = byLang((lang) => z.instanceof(File).check(checkFileIn(lang)).optional());
+export const evidenceFileSchema = byLang((lang) => z.object({ name: z.string(), size: z.number(), type: z.string() }).check(checkFileIn(lang)));
+export type EvidenceFile = z.input<ReturnType<typeof evidenceFileSchema>>;
 
 export const licenceIdSchema = z.uuid();
 
@@ -121,7 +114,7 @@ export function parseLicencePatterns(value: string | undefined): Record<string, 
   return parsed.success ? parsed.data : {};
 }
 
-export { evidenceStatusLabels, type EvidenceStatus, type LicenceStatus } from "@/lib/validation/licence-status";
+export { type EvidenceStatus, type LicenceStatus } from "@/lib/validation/licence-status";
 
 // Expired entries first (they need the partner's attention), then by valid-until date and country.
 export function sortLicences<T extends { status: LicenceStatus; validUntil: string; country: string }>(items: T[]): T[] {

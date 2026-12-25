@@ -12,6 +12,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ getCurrentUser: getCurrentUserMock }));
 vi.mock("@/lib/jobs/vacancy-log", () => ({ logVacancy: logMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const { requireLogin } = await import("@/lib/actions/vacancy");
 

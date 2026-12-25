@@ -4,17 +4,18 @@ import { CheckEmailPanel } from "@/components/auth/check-email-panel";
 import { ResendForm } from "@/components/auth/resend-form";
 import { AuthCard, cardDividerClassName } from "@/components/layout/auth-card";
 import { changeSignupAddress, resendSignupEmail } from "@/lib/actions/auth";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
 import { cooldownLeft, maskEmail, pendingEmail } from "@/lib/pending-email";
 
-export const metadata: Metadata = { title: "Check your email" };
-
-const SENT =
-  "If the address can be used for a new account, we have sent a confirmation link. The link is valid for 24 hours and works once. Confirm your email address before you log in.";
+export async function generateMetadata({ params }: PageProps<"/[lang]/verify-email">): Promise<Metadata> {
+  return { title: accountMessages((await params).lang).verify.title };
+}
 
 // After sign-up the address comes from the cookie the sign-up set, so the page offers a plain Resend button; a person who
 // arrives without it (a bookmark, another browser, an expired link) is asked for the address, as before.
-export default async function VerifyEmailPage({ searchParams }: PageProps<"/[lang]/verify-email">) {
-  const { error } = await searchParams;
+export default async function VerifyEmailPage({ params, searchParams }: PageProps<"/[lang]/verify-email">) {
+  const [{ lang }, { error }] = await Promise.all([params, searchParams]);
+  const t = accountMessages(lang).verify;
   const invalidLink = error === "invalid_link";
   const pending = invalidLink ? null : await pendingEmail("signup");
   if (pending) {
@@ -22,12 +23,10 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/[lan
       // True for every address (D89): a new account gets the confirmation link, an existing one an email with a sign-in link.
       <AuthCard
         icon={Mail}
-        title="Check your email"
-        description={`We have sent an email to ${maskEmail(pending.email)}. It contains the next step: a confirmation link for a new account, or a sign-in link if you already have one.`}
+        title={t.title}
+        description={t.sentTo(maskEmail(pending.email))}
       >
-        <p className="text-center text-small text-muted-foreground text-balance">
-          A confirmation link is valid for 24 hours and works once. Confirm your email address before you log in.
-        </p>
+        <p className="text-center text-small text-muted-foreground text-balance">{t.linkValid}</p>
         <CheckEmailPanel
           initialCooldown={cooldownLeft(pending.sentAt)}
           resend={resendSignupEmail}
@@ -39,8 +38,8 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/[lan
   return (
     <AuthCard
       icon={Mail}
-      title={invalidLink ? "This link is invalid or has expired." : "Check your email"}
-      description={invalidLink ? "Enter your email address to request a new confirmation link." : SENT}
+      title={invalidLink ? t.invalidLink : t.title}
+      description={invalidLink ? t.enterEmail : t.sent}
     >
       <div className={cardDividerClassName}>
         <ResendForm />

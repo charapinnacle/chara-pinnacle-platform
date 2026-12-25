@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./mfa";
+
+export default {
+  pageTitle: "Weryfikacja dwuetapowa",
+  setUpTitle: "Skonfiguruj weryfikację dwuetapową",
+  verifyTitle: "Potwierdź, że to Ty",
+  verifyDescription: "Podaj kod z aplikacji uwierzytelniającej, aby kontynuować.",
+  lostDevice: (brand: string) =>
+    `Zgubione urządzenie? Użyj urządzenia zapasowego, jeśli je dodano. W przeciwnym razie skontaktuj się z pomocą ${brand}: administrator platformy po sprawdzeniu Twojej tożsamości zresetuje weryfikację dwuetapową, a potem skonfigurujesz ją ponownie.`,
+  onTitle: "Weryfikacja dwuetapowa jest włączona",
+  onDescription: "Przy każdym logowaniu Twoje konto prosi o kod z aplikacji uwierzytelniającej.",
+  added: (date: string) => ` · dodano ${date}`,
+  addBackupHeading: "Dodaj urządzenie zapasowe",
+  addBackupText: "Drugi uwierzytelniacz na innym urządzeniu pozwoli Ci się zalogować, jeśli zgubisz pierwsze.",
+  continue: "Dalej",
+  challengeDescription: (brand: string) => `Otwórz aplikację uwierzytelniającą i podaj 6-cyfrowy kod, który pokazuje dla ${brand}.`,
+  verifyAndContinue: "Zweryfikuj i kontynuuj",
+  verifying: "Weryfikowanie...",
+  couldNotVerify: "Nie udało się zweryfikować kodu",
+  device: "Urządzenie",
+  deviceDescription: "Wybierz aplikację uwierzytelniającą, która pokazuje kod.",
+  code: "Kod uwierzytelniający",
+  qrAlt: (brand: string) => `Kod QR do dodania ${brand} w aplikacji uwierzytelniającej. Jeśli nie możesz go zeskanować, użyj klucza konfiguracji poniżej.`,
+  cantScan: "Nie możesz zeskanować?",
+  setupKey: "Wpisz w aplikacji ten klucz konfiguracji:",
+  installApp: "Zainstaluj bezpłatną aplikację uwierzytelniającą.",
+  appFor: (app: string) => `${app} na `,
+  opensInNewTab: " (otwiera się w nowej karcie)",
+  scan: "W aplikacji stuknij + i zeskanuj kod QR.",
+  enterCode: "Podaj 6-cyfrowy kod pokazany w aplikacji.",
+  shownUnder: (brand: string) => `Widoczny w aplikacji pod nazwą ${brand}.`,
+  backupAdded: "Dodano urządzenie zapasowe",
+  couldNotStart: "Nie udało się rozpocząć konfiguracji",
+  firstIntro:
+    "Skanujesz kod QR bezpłatną aplikacją uwierzytelniającą, np. Google Authenticator, Microsoft Authenticator lub aplikacją Hasła na iPhonie, a potem podajesz pokazany kod. Nigdy nie musisz za nią płacić.",
+  deviceName: "Nazwa urządzenia",
+  deviceNameDescription: "Do 32 znaków, np. nazwa Twojego drugiego telefonu.",
+  starting: "Uruchamianie...",
+  showQr: "Pokaż kod QR",
+  addBackup: "Dodaj urządzenie zapasowe",
+} satisfies Translation<typeof en>;

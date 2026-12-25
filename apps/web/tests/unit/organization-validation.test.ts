@@ -20,7 +20,7 @@ const valid: OrganizationFormInput = {
 };
 
 function parse(overrides: Partial<OrganizationFormInput>) {
-  return organizationInputSchema.safeParse({ ...valid, ...overrides });
+  return organizationInputSchema("en").safeParse({ ...valid, ...overrides });
 }
 
 function errorsFor(overrides: Partial<OrganizationFormInput>) {
@@ -126,7 +126,7 @@ describe("organization input schema", () => {
   });
 
   it("always states the employer type, whatever is submitted", () => {
-    const result = organizationInputSchema.safeParse({ ...valid, type: "recruitment_company" });
+    const result = organizationInputSchema("en").safeParse({ ...valid, type: "recruitment_company" });
     expect(result.success && result.data.type).toBe("employer");
   });
 
@@ -158,12 +158,12 @@ describe("organization input schema", () => {
 describe("organization profile schema", () => {
   const profile = { legalName: "Acme Bau GmbH", displayName: "", country: "de", city: "", industry: "f", industryOther: "", website: "", description: "" };
   const profileErrors = (overrides: Record<string, unknown>) => {
-    const result = organizationProfileSchema.safeParse({ ...profile, ...overrides });
+    const result = organizationProfileSchema("en").safeParse({ ...profile, ...overrides });
     return result.success ? {} : fieldErrors(result.error);
   };
 
   it("applies the registration rules to the company details and has no identifier", () => {
-    expect(organizationProfileSchema.parse({ ...profile, identifier: "DE123456789" })).toEqual({ ...profile, country: "DE", industry: "F" });
+    expect(organizationProfileSchema("en").parse({ ...profile, identifier: "DE123456789" })).toEqual({ ...profile, country: "DE", industry: "F" });
     expect(Object.keys(profileErrors({ legalName: " A ", displayName: "d".repeat(201), country: "DEU", industry: " ", website: "ftp://x.example" })).sort()).toEqual([
       "country",
       "displayName",
@@ -178,12 +178,12 @@ describe("organization profile schema", () => {
 
   it("keeps the description as typed inside, trims its ends and allows it to be empty", () => {
     const text = "We build halls.\n\n  Founded in 1999.";
-    expect(organizationProfileSchema.parse({ ...profile, description: `  \n${text}\n ` }).description).toBe(text);
-    expect(organizationProfileSchema.parse({ ...profile, description: " \n " }).description).toBe("");
+    expect(organizationProfileSchema("en").parse({ ...profile, description: `  \n${text}\n ` }).description).toBe(text);
+    expect(organizationProfileSchema("en").parse({ ...profile, description: " \n " }).description).toBe("");
   });
 
   it("takes an optional city of up to 100 characters, trimmed", () => {
-    expect(organizationProfileSchema.parse({ ...profile, city: " Hamburg " }).city).toBe("Hamburg");
+    expect(organizationProfileSchema("en").parse({ ...profile, city: " Hamburg " }).city).toBe("Hamburg");
     expect(profileErrors({ city: "c".repeat(100) })).toEqual({});
     expect(Object.keys(profileErrors({ city: "c".repeat(101) }))).toEqual(["city"]);
   });
@@ -199,31 +199,31 @@ describe("partner Company step schema (FR-J1 AC12)", () => {
   const partner = { ...valid, industry: "", identifier: "CS 2019-04512", identifierKind: "registration_number", description: about };
 
   it("requires the identifier and its kind, and normalises the identifier", () => {
-    const empty = partnerOrganizationInputSchema.safeParse({ ...partner, identifier: "", identifierKind: "" });
+    const empty = partnerOrganizationInputSchema("en").safeParse({ ...partner, identifier: "", identifierKind: "" });
     expect(empty.success ? {} : fieldErrors(empty.error)).toEqual({
       identifier: "Enter the registration number, VAT number or other identifier of your company.",
     });
-    const noKind = partnerOrganizationInputSchema.safeParse({ ...partner, identifierKind: "" });
+    const noKind = partnerOrganizationInputSchema("en").safeParse({ ...partner, identifierKind: "" });
     expect(noKind.success ? {} : fieldErrors(noKind.error)).toEqual({ identifierKind: "Choose the type of identifier." });
-    const parsed = partnerOrganizationInputSchema.parse(partner);
+    const parsed = partnerOrganizationInputSchema("en").parse(partner);
     expect(parsed).toMatchObject({ identifier: "CS201904512", identifierKind: "registration_number", description: about, industry: "" });
     expect(parsed).not.toHaveProperty("type");
   });
 
   it("requires a description of at least 50 characters and no industry", () => {
     for (const description of ["", "  ", "We recruit welders."]) {
-      const short = partnerOrganizationInputSchema.safeParse({ ...partner, description });
+      const short = partnerOrganizationInputSchema("en").safeParse({ ...partner, description });
       expect(short.success ? {} : fieldErrors(short.error), JSON.stringify(description)).toEqual({
         description: "Describe your company in at least 50 characters.",
       });
     }
-    expect(partnerOrganizationInputSchema.parse({ ...partner, description: ` ${"a".repeat(50)} ` }).description).toHaveLength(50);
-    expect(partnerOrganizationInputSchema.safeParse({ ...partner, industry: "" }).success).toBe(true);
+    expect(partnerOrganizationInputSchema("en").parse({ ...partner, description: ` ${"a".repeat(50)} ` }).description).toHaveLength(50);
+    expect(partnerOrganizationInputSchema("en").safeParse({ ...partner, industry: "" }).success).toBe(true);
   });
 
   it("keeps a description of up to 2000 characters, trimmed, and refuses a longer one", () => {
-    expect(partnerOrganizationInputSchema.parse({ ...partner, description: ` ${"a".repeat(2000)} ` }).description).toHaveLength(2000);
-    const long = partnerOrganizationInputSchema.safeParse({ ...partner, description: "a".repeat(2001) });
+    expect(partnerOrganizationInputSchema("en").parse({ ...partner, description: ` ${"a".repeat(2000)} ` }).description).toHaveLength(2000);
+    const long = partnerOrganizationInputSchema("en").safeParse({ ...partner, description: "a".repeat(2001) });
     expect(long.success ? {} : fieldErrors(long.error)).toEqual({
       description: "The description can have at most 2000 characters.",
     });
@@ -231,9 +231,9 @@ describe("partner Company step schema (FR-J1 AC12)", () => {
 
   it("refuses control characters in the description but keeps tabs and line breaks", () => {
     const text = "Nurses\tand carers for hospitals and care homes.\r\nSince 2019, in Germany.";
-    expect(partnerOrganizationInputSchema.parse({ ...partner, description: text }).description).toBe(text);
+    expect(partnerOrganizationInputSchema("en").parse({ ...partner, description: text }).description).toBe(text);
     for (const control of ["\u0000", "\u0007", "\u001b", "\u007f"]) {
-      const result = partnerOrganizationInputSchema.safeParse({ ...partner, description: `${about}${control}` });
+      const result = partnerOrganizationInputSchema("en").safeParse({ ...partner, description: `${about}${control}` });
       expect(result.success ? {} : fieldErrors(result.error), JSON.stringify(control)).toEqual({
         description: "Remove the control characters from the description.",
       });
@@ -241,7 +241,7 @@ describe("partner Company step schema (FR-J1 AC12)", () => {
   });
 
   it("lets the employer form leave the identifier empty, as in Phase 1", () => {
-    expect(companyStepSchema(false).safeParse({ ...partner, industry: "C", identifier: "", identifierKind: "" }).success).toBe(true);
-    expect(companyStepSchema(true).safeParse({ ...partner, identifier: "", identifierKind: "" }).success).toBe(false);
+    expect(companyStepSchema(false, "en").safeParse({ ...partner, industry: "C", identifier: "", identifierKind: "" }).success).toBe(true);
+    expect(companyStepSchema(true, "en").safeParse({ ...partner, identifier: "", identifierKind: "" }).success).toBe(false);
   });
 });

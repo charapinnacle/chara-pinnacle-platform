@@ -4,7 +4,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { cache } from "react";
 import * as z from "zod";
 import type { ApplyRefusal } from "@/lib/applications/apply-refusal";
-import { type EventActorRole, eventActorLabels, isApplicationStatus } from "@/lib/applications/presentation";
+import { type EventActorRole, eventActorRoles, isApplicationStatus } from "@/lib/applications/presentation";
 import { stageTotals, type StageTotals } from "@/lib/dashboard/stage-counts";
 import { logFault } from "@/lib/fault";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +47,7 @@ const timelineEvent = z.object({
   created_at: z.string(),
   to_status: z.custom<ApplicationStatus>(isApplicationStatus),
   note: z.string().nullable(),
-  actor_role: z.enum(Object.keys(eventActorLabels) as [EventActorRole, ...EventActorRole[]]),
+  actor_role: z.enum(eventActorRoles),
 });
 
 type TimelineEvent = {

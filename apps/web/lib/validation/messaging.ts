@@ -1,8 +1,9 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
-import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { messagingValidationMessages } from "@/lib/i18n/messages/network/messaging-validation";
 import { characters } from "@/lib/utils";
-import { CONTROL_CHARACTER, LINE_BREAKS_AND_TABS, NO_CONTROL_CHARACTERS } from "@/lib/validation/job";
+import { CONTROL_CHARACTER, LINE_BREAKS_AND_TABS } from "@/lib/validation/job";
 import { slugSchema } from "@/lib/validation/team";
 
 export type ConversationContext = Database["public"]["Enums"]["conversation_context"];
@@ -10,22 +11,17 @@ export type ConversationContext = Database["public"]["Enums"]["conversation_cont
 // The bound of the check on messages.body; the setting message_body_max_chars may only lower it (V63).
 const MESSAGE_MAX_CHARS = 4_000;
 
-const MESSAGE_REQUIRED = "Write a message.";
-
-function messageTooLongText(max: number): string {
-  return `A message has at most ${formatCount(max)} characters.`;
-}
-
 // The rule of send_message: CR LF taken as a line feed, trimmed, 1 to max characters, no control character but line feed
-// and tab. The database stays the authority.
-export function messageSchema(max: number) {
+// and tab, with its messages in lang. The database stays the authority.
+export function messageSchema(max: number, lang: Locale) {
+  const t = messagingValidationMessages(lang);
   return z.object({
     body: z
       .string()
       .transform((value) => value.replace(/\r\n?/g, "\n").trim())
-      .refine((value) => value.length > 0, { error: MESSAGE_REQUIRED })
-      .refine((value) => characters(value) <= max, { error: messageTooLongText(max) })
-      .refine((value) => !CONTROL_CHARACTER.test(value.replace(LINE_BREAKS_AND_TABS, "")), { error: NO_CONTROL_CHARACTERS }),
+      .refine((value) => value.length > 0, { error: t.required })
+      .refine((value) => characters(value) <= max, { error: t.tooLong(max) })
+      .refine((value) => !CONTROL_CHARACTER.test(value.replace(LINE_BREAKS_AND_TABS, "")), { error: t.noControlCharacters }),
   });
 }
 

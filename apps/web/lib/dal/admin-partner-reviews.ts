@@ -74,6 +74,7 @@ export type PartnerReviewDetail = {
   createdAt: string;
   ownerEmail: string | null;
   links: { id: string; legalName: string; displayName: string; type: Enums["organization_type"]; sameType: boolean }[];
+  // Codes, named in the page's language by the view; the occupations are the English names of the database.
   sourcesFrom: string[];
   servesMarkets: string[];
   occupations: string[];
@@ -94,7 +95,7 @@ const linksSchema = z.array(
     same_type: z.boolean(),
   }),
 );
-const geographiesSchema = z.array(z.object({ scope: z.enum(["sources_from", "serves_market"]), name: z.string() }));
+const geographiesSchema = z.array(z.object({ scope: z.enum(["sources_from", "serves_market"]), country_code: z.string() }));
 const labelledSchema = z.array(z.object({ code: z.string(), label: z.string().optional(), name: z.string().optional() }));
 const serviceTypesSchema = z.array(z.enum(["staffing", "temporary", "contract", "project", "permanent"]));
 const commitmentSchema = z.object({
@@ -189,11 +190,11 @@ export const getPartnerReviewDetail = cache(async (id: string): Promise<PartnerR
       type: link.type,
       sameType: link.same_type,
     })),
-    sourcesFrom: geographies.filter((item) => item.scope === "sources_from").map((item) => item.name),
-    servesMarkets: geographies.filter((item) => item.scope === "serves_market").map((item) => item.name),
+    sourcesFrom: geographies.filter((item) => item.scope === "sources_from").map((item) => item.country_code),
+    servesMarkets: geographies.filter((item) => item.scope === "serves_market").map((item) => item.country_code),
     occupations: names(labelledSchema.parse(row.occupations)),
-    industries: names(labelledSchema.parse(row.industries)),
-    languages: names(labelledSchema.parse(row.languages)),
+    industries: labelledSchema.parse(row.industries).map((item) => item.code),
+    languages: labelledSchema.parse(row.languages).map((item) => item.code),
     serviceTypes: serviceTypesSchema.parse(row.service_types),
     commitment: {
       current: commitment.current,

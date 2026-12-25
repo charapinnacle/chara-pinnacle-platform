@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CorridorView } from "@/components/corridors/corridor-view";
-import { corridorPath, parseCorridorSlug } from "@/lib/corridors/presentation";
+import { corridorPath, countryName, parseCorridorSlug } from "@/lib/corridors/presentation";
 import { getCorridor } from "@/lib/dal/corridors";
 import { isReleased } from "@/lib/dal/release";
+import { asLocale } from "@/lib/i18n/locale";
 import { corridorPageMetadata } from "@/lib/seo/metadata";
 
 async function readCorridor(slug: string) {
@@ -16,7 +17,14 @@ async function readCorridor(slug: string) {
 export async function generateMetadata({ params }: PageProps<"/[lang]/corridors/[corridor]">): Promise<Metadata> {
   const { lang, corridor } = await params;
   const read = await readCorridor(corridor);
-  return read ? corridorPageMetadata(lang, read.corridor) : {};
+  if (!read) return {};
+  // The database names the countries in English; the title and the description name them in the page's language.
+  const { source_country, source_name, destination_country, destination_name } = read.corridor;
+  return corridorPageMetadata(lang, {
+    ...read.corridor,
+    source_name: countryName(source_country, source_name, asLocale(lang)),
+    destination_name: countryName(destination_country, destination_name, asLocale(lang)),
+  });
 }
 
 // One corridor (brief section 18) at /corridors/ph-de; the upper-case spelling redirects there. A corridor with fewer
@@ -29,5 +37,5 @@ export default async function CorridorPage({ params }: PageProps<"/[lang]/corrid
   const { address, corridor } = read;
   if (!address.canonical) permanentRedirect(corridorPath(lang, address.source, address.destination));
   const directories = await isReleased("release_partner_directories");
-  return <CorridorView lang={lang} corridor={corridor} directories={directories} />;
+  return <CorridorView lang={asLocale(lang)} corridor={corridor} directories={directories} />;
 }

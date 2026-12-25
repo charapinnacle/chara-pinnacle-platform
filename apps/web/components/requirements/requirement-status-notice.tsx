@@ -1,10 +1,14 @@
 import { Notice } from "@/components/forms/notice";
 import type { Requirement } from "@/lib/dal/requirements";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { requirementDetailTexts } from "@/lib/i18n/messages/network/requirement-details";
+import { requirementLabels } from "@/lib/i18n/messages/network/requirement-labels";
+import { rich } from "@/lib/i18n/rich";
 import { isClosingSoon } from "@/lib/requirements/lifecycle";
-import { closeReasonTexts, requirementStatusNotices } from "@/lib/requirements/presentation";
 
 type RequirementStatusNoticeProps = {
+  lang: Locale;
   requirement: Pick<Requirement, "status" | "closesOn" | "closeReason" | "statusChangedAt">;
   today: string;
   reminderDays: number;
@@ -13,31 +17,30 @@ type RequirementStatusNoticeProps = {
 // The status of a requirement, what it means for partners and the date that matters next (FR-M2 AC12, NFR-U4): the
 // closing date of an open or paused requirement (both close on it, except a pause from a lapse), a warning once it closes within the reminder period,
 // and when and why a closed or filled one ended.
-export function RequirementStatusNotice({ requirement, today, reminderDays }: RequirementStatusNoticeProps) {
+export function RequirementStatusNotice({ lang, requirement, today, reminderDays }: RequirementStatusNoticeProps) {
+  const t = requirementDetailTexts(lang).notice;
+  const labels = requirementLabels(lang);
   const { status, closesOn, closeReason, statusChangedAt } = requirement;
   const soon = (status === "open" || status === "paused") && closesOn !== null && isClosingSoon(closesOn, today, reminderDays);
   const closes = closesOn ? (
-    <p>
-      Closes on <time dateTime={closesOn}>{formatDate(closesOn)}</time>
-    </p>
+    <p>{rich(t.closesOn(formatDate(closesOn, lang)), { time: (chunk) => <time dateTime={closesOn}>{chunk}</time> })}</p>
   ) : null;
   return (
     <Notice tone={soon ? "warning" : "info"} role="status">
-      <p className="font-medium">{requirementStatusNotices[status]}</p>
+      <p className="font-medium">{labels.statusNotices[status]}</p>
       {status === "open" ? closes : null}
-      {soon && status === "open" ? <p>Extend it if you still need workers; partners can respond until then.</p> : null}
+      {soon && status === "open" ? <p>{t.extendHint}</p> : null}
       {status === "paused" ? (
         <>
           {closes}
-          <p>
-            A requirement you paused also closes on that date unless you extend it. One paused because your subscription ended stays
-            paused until you reopen it.
-          </p>
+          <p>{t.pausedNote}</p>
         </>
       ) : null}
       {(status === "closed" || status === "filled") && closeReason ? (
         <p>
-          {closeReasonTexts[closeReason]} on <time dateTime={statusChangedAt}>{formatDate(statusChangedAt)}</time>.
+          {rich(labels.closeReasons[closeReason](formatDate(statusChangedAt, lang)), {
+            time: (chunk) => <time dateTime={statusChangedAt}>{chunk}</time>,
+          })}
         </p>
       ) : null}
     </Notice>

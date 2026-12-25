@@ -27,7 +27,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 
 describe("the usage bars (FR-G5 AC7, AC12)", () => {
   const render = (usage: Usage[], upgradeHref: string | null = "#plan-actions") =>
-    renderToStaticMarkup(<UsageSection usage={usage} upgradeHref={upgradeHref} />);
+    renderToStaticMarkup(<UsageSection lang="en" usage={usage} upgradeHref={upgradeHref} />);
 
   it("gives each bar the role, the label, the value and the maximum, and the figures in words", () => {
     const html = render([
@@ -85,7 +85,7 @@ describe("the plan summary (FR-G5 AC1, AC4, AC5, AC9)", () => {
   it("shows the plan name from the record, the status in words and the dates", () => {
     const html = text(
       renderToStaticMarkup(
-        <PlanSummary subscription={subscription({ status: "trialing", trialEndsAt: "2026-11-04T00:00:00Z" })} plan={BASIC} />,
+        <PlanSummary lang="en" subscription={subscription({ status: "trialing", trialEndsAt: "2026-11-04T00:00:00Z" })} plan={BASIC} />,
       ),
     );
     expect(html).toContain("Plan Basic Status Trial");
@@ -94,7 +94,7 @@ describe("the plan summary (FR-G5 AC1, AC4, AC5, AC9)", () => {
   });
 
   it("shows No active plan with the read-only free plan and a way to choose, for a lapsed organisation", () => {
-    const html = renderToStaticMarkup(<PlanSummary subscription={subscription({ status: "canceled" })} plan={BASIC} />);
+    const html = renderToStaticMarkup(<PlanSummary lang="en" subscription={subscription({ status: "canceled" })} plan={BASIC} />);
     expect(text(html)).toContain("Plan No active plan");
     expect(text(html)).toContain("Free plan with read-only access to past applicants.");
     expect(html).toContain('href="#plans"');
@@ -102,13 +102,13 @@ describe("the plan summary (FR-G5 AC1, AC4, AC5, AC9)", () => {
   });
 
   it("tells a lapsed partner that its profile and everything it entered stay (FR-R1)", () => {
-    const html = text(renderToStaticMarkup(<PlanSummary subscription={subscription({ status: "canceled" })} plan={undefined} partner />));
+    const html = text(renderToStaticMarkup(<PlanSummary lang="en" subscription={subscription({ status: "canceled" })} plan={undefined} partner />));
     expect(html).toContain("Free plan. Your company profile stays as it is and nothing you entered is deleted.");
     expect(html).not.toContain("applicants");
   });
 
   it("shows the free plan and No subscription for an organisation that never subscribed", () => {
-    const html = text(renderToStaticMarkup(<PlanSummary subscription={null} plan={undefined} />));
+    const html = text(renderToStaticMarkup(<PlanSummary lang="en" subscription={null} plan={undefined} />));
     expect(html).toContain("Plan Free plan Status No subscription");
     expect(html).not.toContain("Choose a plan");
   });
@@ -116,7 +116,7 @@ describe("the plan summary (FR-G5 AC1, AC4, AC5, AC9)", () => {
 
 describe("the plan choices (FR-G5 AC9)", () => {
   const render = (offerTrial: boolean) =>
-    renderToStaticMarkup(<PlanChoices plans={[BASIC, PROFESSIONAL]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial={offerTrial} />);
+    renderToStaticMarkup(<PlanChoices lang="en" plans={[BASIC, PROFESSIONAL]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial={offerTrial} />);
 
   it("offers a trial of the length of the plan record to an organisation that never subscribed", () => {
     const html = render(true);
@@ -135,7 +135,7 @@ describe("the plan choices (FR-G5 AC9)", () => {
 
   it("offers the plans during the free first month, with the day of the first payment and no second trial", () => {
     const html = renderToStaticMarkup(
-      <PlanChoices
+      <PlanChoices lang="en"
         plans={[BASIC, PROFESSIONAL]}
         checkoutHref={(code) => `/x?plan=${code}`}
         offerTrial={false}
@@ -151,21 +151,21 @@ describe("the plan choices (FR-G5 AC9)", () => {
 
   it("says that a free first month has run out and that a plan chosen then is paid at once", () => {
     const html = renderToStaticMarkup(
-      <PlanChoices plans={[BASIC]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial={false} freeMonthEnds="2026-11-04T09:30:00Z" freeMonthOver />,
+      <PlanChoices lang="en" plans={[BASIC]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial={false} freeMonthEnds="2026-11-04T09:30:00Z" freeMonthOver />,
     );
     expect(html).toContain("Your free first month ran until 4 Nov 2026, and no payment was taken. Choose a plan to continue.");
     expect(html).toContain("First payment at once");
   });
 
   it("lists the plans with their prices and no way to buy while online payments are not set up", () => {
-    const html = renderToStaticMarkup(<PlanChoices plans={[BASIC, PROFESSIONAL]} checkoutHref={null} offerTrial />);
+    const html = renderToStaticMarkup(<PlanChoices lang="en" plans={[BASIC, PROFESSIONAL]} checkoutHref={null} offerTrial />);
     expect(text(html)).toContain("EUR 39.00 per month excl. VAT");
     expect(html).not.toContain("href=");
   });
 
   it("offers no trial for a plan whose record has none", () => {
     const html = renderToStaticMarkup(
-      <PlanChoices plans={[{ ...BASIC, trialDays: 0 }]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial />,
+      <PlanChoices lang="en" plans={[{ ...BASIC, trialDays: 0 }]} checkoutHref={(code) => `/x?plan=${code}`} offerTrial />,
     );
     expect(html).toContain("Subscribe to Basic");
   });
@@ -175,7 +175,7 @@ describe("the portal controls (FR-G5 AC8)", () => {
   const upgrade: PlanChange = { kind: "upgrade", label: "Upgrade to Professional", plan: PROFESSIONAL };
 
   it("shows the plan change, Manage billing, Change tax details and View invoices for a live plan", () => {
-    const html = renderToStaticMarkup(<PlanActions slug="acme" changes={[upgrade]} live />);
+    const html = renderToStaticMarkup(<PlanActions lang="en" slug="acme" changes={[upgrade]} live />);
     for (const label of ["Upgrade to Professional", "Manage billing", "Change tax details", "View invoices"]) {
       expect(html).toContain(`>${label}</button>`);
     }
@@ -183,7 +183,7 @@ describe("the portal controls (FR-G5 AC8)", () => {
   });
 
   it("shows only View invoices for a lapsed organisation", () => {
-    const html = renderToStaticMarkup(<PlanActions slug="acme" changes={[]} live={false} />);
+    const html = renderToStaticMarkup(<PlanActions lang="en" slug="acme" changes={[]} live={false} />);
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).toContain(">View invoices</button>");
   });

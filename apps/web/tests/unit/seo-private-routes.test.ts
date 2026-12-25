@@ -26,6 +26,8 @@ describe("which paths are private (FR-H5 AC6, AC7)", () => {
     "/en/mfa",
     "/en/forbidden",
     "/en/jobs/6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11/apply",
+    "/ar/dashboard/worker",
+    "/lt/jobs/6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11/apply",
     "/auth/callback",
     "/api/health",
   ])("%s is private", (pathname) => {

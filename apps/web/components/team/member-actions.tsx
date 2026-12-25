@@ -5,15 +5,17 @@ import { FormButton } from "@/components/forms/form-button";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { changeMemberRole, removeMember } from "@/lib/actions/team";
+import { orgTeamMessages } from "@/lib/i18n/messages/company/org-team";
+import { useLang } from "@/lib/i18n/use-lang";
 import type { InvitableRole } from "@/lib/validation/team";
-import { BRAND_NAME } from "@/lib/brand";
 
 type MemberActionsProps = { slug: string; userId: string; name: string; role: InvitableRole };
 
 export function MemberActions({ slug, userId, name, role }: MemberActionsProps) {
   const [confirming, setConfirming] = useState(false);
-  const roleCall = useActionCall("Could not change the role");
-  const removeCall = useActionCall("Could not remove the member");
+  const t = orgTeamMessages(useLang());
+  const roleCall = useActionCall(t.couldNotChangeRole);
+  const removeCall = useActionCall(t.couldNotRemove);
   const target = role === "member" ? "admin" : "member";
 
   return (
@@ -25,31 +27,30 @@ export function MemberActions({ slug, userId, name, role }: MemberActionsProps) 
         onClick={() =>
           roleCall.run(
             () => changeMemberRole({ slug, userId, role: target }),
-            target === "admin" ? `${name} is now an administrator` : `${name} is now a member`,
+            target === "admin" ? t.nowAdmin(name) : t.nowMember(name),
           )
         }
       >
-        {target === "admin" ? "Make administrator" : "Make member"}
-        <span className="sr-only normal-case"> for {name}</span>
+        {target === "admin" ? t.makeAdmin : t.makeMember}
+        <span className="sr-only normal-case">{t.forName(name)}</span>
       </FormButton>
       <FormButton type="button" variant="secondary" onClick={() => setConfirming(true)}>
-        Remove<span className="sr-only normal-case"> {name}</span>
+        {t.remove}
+        <span className="sr-only normal-case">{t.removeName(name)}</span>
       </FormButton>
-      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title={`Remove ${name}?`}>
-        <p className="text-body leading-relaxed">
-          {name} loses access to this organisation at once and is signed out of {BRAND_NAME}.
-        </p>
+      <ModalDialog open={confirming} onClose={() => setConfirming(false)} title={t.removeTitle(name)}>
+        <p className="text-body leading-relaxed">{t.removeBody(name)}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirming(false)}>
-            Cancel
+            {t.cancel}
           </FormButton>
           <FormButton
             type="button"
             variant="destructive"
             busy={removeCall.pending}
-            onClick={() => removeCall.run(() => removeMember({ slug, userId }), `${name} was removed`, () => setConfirming(false))}
+            onClick={() => removeCall.run(() => removeMember({ slug, userId }), t.removed(name), () => setConfirming(false))}
           >
-            Remove member
+            {t.removeMember}
           </FormButton>
         </div>
       </ModalDialog>

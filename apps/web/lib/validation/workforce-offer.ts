@@ -1,6 +1,9 @@
 import * as z from "zod";
 import type { Database } from "@chara-pinnacle/db-types";
 import type { Noun } from "@/lib/chips";
+import type { Locale } from "@/lib/i18n/locale";
+import { workforceOfferMessages } from "@/lib/i18n/messages/network/workforce-offer";
+import { workforceOfferLabels } from "@/lib/i18n/messages/network/workforce-offer-labels";
 import type { PartnerType } from "@/lib/validation/sign-up";
 
 type ServiceType = Database["public"]["Enums"]["partner_service_type"];
@@ -12,70 +15,48 @@ export const recruitmentTypes = ["local", "international", "both"] as const sati
 export const staffingTypes = ["temporary", "contract", "project"] as const satisfies readonly ServiceType[];
 export const sizeBands = ["1_49", "50_249", "250_999", "1000_plus"] as const satisfies readonly SizeBand[];
 
-export const recruitmentTypeLabels: Record<RecruitmentType, string> = {
-  local: "Local",
-  international: "International",
-  both: "Local and international",
-};
+// English, for the tests; a page reads workforceOfferLabels(lang).
+const english = workforceOfferLabels("en");
 
-export const staffingTypeLabels: Record<Exclude<ServiceType, "staffing">, string> = {
-  temporary: "Temporary",
-  contract: "Contract",
-  project: "Project",
-  permanent: "Permanent",
-};
+export const occupationNoun: Noun = english.occupationNoun;
 
-export const sizeBandLabels: Record<SizeBand, string> = {
-  "1_49": "1 to 49 people",
-  "50_249": "50 to 249 people",
-  "250_999": "250 to 999 people",
-  "1000_plus": "1,000 people or more",
-};
-
-export const occupationNoun: Noun = { one: "occupation", other: "occupations" };
-export const industryNoun: Noun = { one: "industry", other: "industries" };
-export const languageNoun: Noun = { one: "language", other: "languages" };
-
-const FROM_LIST = "Choose from the list.";
-const STAFFING_TYPE_REQUIRED = "Choose at least one staffing type.";
-
-const codeList = (pattern: RegExp, normalise: (code: string) => string) =>
+const codeList = (pattern: RegExp, normalise: (code: string) => string, fromList: string) =>
   z
-    .array(z.string().trim().transform(normalise).pipe(z.string().regex(pattern, { error: FROM_LIST })))
+    .array(z.string().trim().transform(normalise).pipe(z.string().regex(pattern, { error: fromList })))
     .transform((codes) => [...new Set(codes)]);
 
 // The founded year is typed; empty means not given.
 const YEAR = /^\d{4}$/;
-const foundedYear = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || YEAR.test(value), { error: "Enter a year, for example 2015." })
-  .refine((value) => !YEAR.test(value) || (Number(value) >= 1800 && Number(value) <= new Date().getFullYear()), {
-    error: () => `Enter a year between 1800 and ${new Date().getFullYear()}.`,
-  });
 
 // What you offer (FR-K2). A staffing company names at least one staffing type; a recruitment company ticks "We also
 // supply staff" to name staffing types, and then at least one [d2.4].
-export function workforceOfferSchema(type: PartnerType) {
+export function workforceOfferSchema(type: PartnerType, lang: Locale) {
+  const t = workforceOfferMessages(lang).errors;
   return z
     .object({
-      occupations: codeList(/^\d{4}$/, (code) => code).refine((codes) => codes.length > 0, {
-        error: "Choose at least one occupation.",
+      occupations: codeList(/^\d{4}$/, (code) => code, t.fromList).refine((codes) => codes.length > 0, {
+        error: t.occupationRequired,
       }),
-      industries: codeList(/^[A-Z]$/, (code) => code.toUpperCase()),
-      languages: codeList(/^[a-z]{2}$/, (code) => code.toLowerCase()),
+      industries: codeList(/^[A-Z]$/, (code) => code.toUpperCase(), t.fromList),
+      languages: codeList(/^[a-z]{2}$/, (code) => code.toLowerCase(), t.fromList),
       recruitmentType: z
-        .string({ error: "Choose a recruitment type." })
-        .pipe(z.enum(recruitmentTypes, { error: "Choose a recruitment type." })),
+        .string({ error: t.recruitmentTypeRequired })
+        .pipe(z.enum(recruitmentTypes, { error: t.recruitmentTypeRequired })),
       staffingService: z.boolean(),
-      staffingTypes: z.array(z.enum(staffingTypes, { error: FROM_LIST })).transform((codes) => [...new Set(codes)]),
-      sizeBand: z.string().pipe(z.enum(["", ...sizeBands], { error: FROM_LIST })),
-      foundedYear,
+      staffingTypes: z.array(z.enum(staffingTypes, { error: t.fromList })).transform((codes) => [...new Set(codes)]),
+      sizeBand: z.string().pipe(z.enum(["", ...sizeBands], { error: t.fromList })),
+      foundedYear: z
+        .string()
+        .trim()
+        .refine((value) => value === "" || YEAR.test(value), { error: t.enterYear })
+        .refine((value) => !YEAR.test(value) || (Number(value) >= 1800 && Number(value) <= new Date().getFullYear()), {
+          error: () => t.yearBetween(new Date().getFullYear()),
+        }),
     })
     .superRefine((offer, context) => {
       const needsTypes = type === "staffing_company" || offer.staffingService;
       if (needsTypes && offer.staffingTypes.length === 0) {
-        context.addIssue({ code: "custom", path: ["staffingTypes"], message: STAFFING_TYPE_REQUIRED });
+        context.addIssue({ code: "custom", path: ["staffingTypes"], message: t.staffingTypeRequired });
       }
     });
 }

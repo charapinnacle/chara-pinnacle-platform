@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { LinkButton } from "@/components/layout/link-button";
 import type { Link, PlanCard as PricedPlan } from "@/lib/billing/pricing";
+import { publicPartsMessages } from "@/lib/i18n/messages/public/public-parts";
 import { cn } from "@/lib/utils";
 
 export function Bullets({ items }: { items: readonly string[] }) {
@@ -16,7 +17,8 @@ export function Bullets({ items }: { items: readonly string[] }) {
   );
 }
 
-export function PlanCard({ card, link, recommended }: { card: PricedPlan; link: Link | null; recommended: boolean }) {
+export function PlanCard({ card, link, recommended, lang }: { card: PricedPlan; link: Link | null; recommended: boolean; lang: string }) {
+  const t = publicPartsMessages(lang);
   const [headline, ...terms] = card.trial;
   return (
     <li
@@ -29,16 +31,16 @@ export function PlanCard({ card, link, recommended }: { card: PricedPlan; link: 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-h2">{card.name}</h3>
           {recommended ? (
-            <span className="rounded-full bg-brand-gradient px-2.5 py-0.5 text-caption font-semibold text-inverse">Recommended</span>
+            <span className="rounded-full bg-brand-gradient px-2.5 py-0.5 text-caption font-semibold text-inverse">{t.recommended}</span>
           ) : null}
         </div>
         {card.price ? (
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-figure tabular-nums">{card.price}</span>
-            <span className="text-small text-muted-foreground">{card.per} excl. VAT</span>
+            <span className="text-small text-muted-foreground">{t.perExclVat(card.per)}</span>
           </p>
         ) : (
-          <p className="text-muted-foreground">Price on request</p>
+          <p className="text-muted-foreground">{t.priceOnRequest}</p>
         )}
       </div>
       {headline ? (

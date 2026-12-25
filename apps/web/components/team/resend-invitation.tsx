@@ -7,6 +7,8 @@ import { FormButton } from "@/components/forms/form-button";
 import { InvitationLink } from "@/components/team/invitation-link";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { inviteMember, type InviteResult } from "@/lib/actions/team";
+import { orgTeamMessages } from "@/lib/i18n/messages/company/org-team";
+import { useLang } from "@/lib/i18n/use-lang";
 import { isRedirectError } from "@/lib/redirect-error";
 import { memberLimitMessage, type InvitableRole } from "@/lib/validation/team";
 
@@ -15,6 +17,8 @@ type ResendInvitationProps = { slug: string; email: string; role: InvitableRole 
 // A new invitation replaces the expired one, so the person gets a new link.
 export function ResendInvitation({ slug, email, role }: ResendInvitationProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = orgTeamMessages(lang);
   const [pending, startTransition] = useTransition();
   const [created, setCreated] = useState<NonNullable<InviteResult["invitation"]> | null>(null);
 
@@ -27,12 +31,12 @@ export function ResendInvitation({ slug, email, role }: ResendInvitationProps) {
           return;
         }
         const description = result.limitReached
-          ? memberLimitMessage(result.limitReached.limit)
+          ? memberLimitMessage(result.limitReached.limit, lang)
           : (result.message ?? result.errors?.email);
-        toastError("Could not resend the invitation", description);
+        toastError(t.couldNotResend, description);
       } catch (error) {
         if (isRedirectError(error)) return;
-        toastNetworkError("Could not resend the invitation");
+        toastNetworkError(t.couldNotResend);
       }
     });
   }
@@ -45,9 +49,10 @@ export function ResendInvitation({ slug, email, role }: ResendInvitationProps) {
   return (
     <>
       <FormButton type="button" variant="secondary" busy={pending} onClick={resend}>
-        Resend<span className="sr-only normal-case"> invitation to {email}</span>
+        {t.resend}
+        <span className="sr-only normal-case">{t.resendTo(email)}</span>
       </FormButton>
-      <ModalDialog open={created !== null} onClose={() => created && close()} title="Invitation link">
+      <ModalDialog open={created !== null} onClose={() => created && close()} title={t.invitationLink}>
         {created ? <InvitationLink {...created} email={email} role={role} onDone={close} /> : null}
       </ModalDialog>
     </>

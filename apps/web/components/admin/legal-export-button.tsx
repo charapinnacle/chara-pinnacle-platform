@@ -3,13 +3,17 @@
 import { useRouter } from "next/navigation";
 import { FormButton } from "@/components/forms/form-button";
 import { useActionCall } from "@/components/feedback/use-action-call";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
+import { legalAdminMessages } from "@/lib/i18n/messages/admin/legal";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { useLang } from "@/lib/i18n/use-lang";
 
 // The file is saved from here so that a refusal is a toast and the page stays on the screen. A redirect means the
 // session needs a step again: the page is read again and its guards take over.
 export function LegalExportButton({ href }: { href: string }) {
   const router = useRouter();
-  const call = useActionCall("The export failed");
+  const lang = useLang();
+  const t = legalAdminMessages(lang);
+  const call = useActionCall(t.exportFailed);
 
   function exportVersions() {
     call.run(async () => {
@@ -18,7 +22,7 @@ export function LegalExportButton({ href }: { href: string }) {
         router.refresh();
         return { silent: true };
       }
-      if (!response.ok) return { message: GENERIC_FAILURE };
+      if (!response.ok) return { message: errorMessages(lang).genericFailure };
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
@@ -26,12 +30,12 @@ export function LegalExportButton({ href }: { href: string }) {
       link.click();
       URL.revokeObjectURL(url);
       return {};
-    }, "The export was downloaded");
+    }, t.exported);
   }
 
   return (
     <FormButton type="button" variant="secondary" className="w-auto" busy={call.pending} onClick={exportVersions}>
-      Export all versions
+      {t.exportAll}
     </FormButton>
   );
 }

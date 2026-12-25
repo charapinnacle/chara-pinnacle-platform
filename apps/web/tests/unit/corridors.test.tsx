@@ -121,10 +121,12 @@ describe("the corridor addresses and texts", () => {
   });
 
   it("says fewer than k for a count the database held back, never a number, and the workforce only as a range", () => {
-    expect(presentation.countText(null, 5)).toBe("Fewer than 5");
-    expect(presentation.countText(1250, 5)).toBe("1,250");
-    expect(presentation.workforceText(null)).toBe("Not shown yet");
-    expect(presentation.workforceText("100–249")).toBe("100–249");
+    expect(presentation.countText(null, 5, "en")).toBe("Fewer than 5");
+    expect(presentation.countText(1250, 5, "en")).toBe("1,250");
+    expect(presentation.workforceText(null, "en")).toBe("Not shown yet");
+    expect(presentation.workforceText("100–249", "en")).toBe("100–249");
+    expect(presentation.countText(null, 5, "pl")).toBe("Mniej niż 5");
+    expect(presentation.workforceText(null, "de")).toBe("Noch nicht angezeigt");
   });
 
   it("pre-filters the recruitment directory by destination and source, the staffing directory by destination (it has no source filter)", () => {
@@ -310,5 +312,22 @@ describe("the network page", () => {
     await expect(NetworkPage(networkProps("DE"))).rejects.toThrow("redirect:/en/network/de");
     await expect(NetworkPage(networkProps("deu"))).rejects.toThrow("not-found");
     expect(titleOf(networkPageMetadata("en", network))).toBe("Workforce network for Germany — Chara Pinnacle");
+  });
+});
+
+describe("the corridors in another language", () => {
+  it("names the countries and industries in the page's language, and the countries stand alone in Lithuanian", () => {
+    const text = textOf(renderToStaticMarkup(<CorridorView lang="lt" corridor={corridor} directories={false} />));
+    expect(text).toContain("Filipinai → – Vokietija");
+    expect(text).toContain("Kilmės šalis: Filipinai. Paskirties šalis: Vokietija.");
+    expect(text).toContain("Sektoriai Apdirbamoji gamyba, Statyba");
+    expect(text).not.toContain("Philippines");
+  });
+
+  it("names the destination inside the sentence in Arabic and the network in German after a label", () => {
+    expect(textOf(renderToStaticMarkup(<CorridorView lang="ar" corridor={corridor} directories={false} />))).toContain("من الفلبين لأصحاب العمل في ألمانيا");
+    const text = textOf(renderToStaticMarkup(<NetworkView lang="de" network={network} directories={false} />));
+    expect(text).toContain("Arbeitskräftenetzwerk: Deutschland");
+    expect(text).toContain("Philippinen: 6 Unternehmen");
   });
 });

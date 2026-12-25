@@ -6,7 +6,7 @@ import { SendContactRequest } from "@/components/contact-requests/send-contact-r
 import { SaveCardButton } from "@/components/find-workers/save-card-button";
 import { WorkerCard, type CardNames } from "@/components/find-workers/worker-card";
 import { LinkButton } from "@/components/layout/link-button";
-import { sentStatusLabels } from "@/lib/contact-requests/presentation";
+import { sentStatusLabel } from "@/lib/contact-requests/presentation";
 import { cardContactRequests, type CardContactState, type OpenVacancy } from "@/lib/dal/contact-requests";
 import { fullProfileCards } from "@/lib/dal/full-profile";
 import {
@@ -17,20 +17,23 @@ import {
   type SavedWorkerCard,
 } from "@/lib/dal/find-workers";
 import type { WorkerCardData } from "@/lib/find-workers/card";
-import { directContactTitles, matchedOnText, resultCountText, type DirectContact } from "@/lib/find-workers/presentation";
+import { matchedOnText, resultCountText, type DirectContact } from "@/lib/find-workers/presentation";
 import {
-  findWorkersCursorError,
   findWorkersQuery,
   hasFindWorkersFilters,
   withoutAdvancedFilters,
   type FindWorkersFilters,
 } from "@/lib/find-workers/search-params";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { findWorkersMessages } from "@/lib/i18n/messages/network/find-workers";
+import { findWorkersSearchMessages } from "@/lib/i18n/messages/network/find-workers-search";
+import { rich } from "@/lib/i18n/rich";
 import { RECRUITMENT_DIRECTORY_PATH } from "@/lib/public/navigation";
 import { billingPath, companyDashboardPath, findWorkersPath, orgContactRequestsPath, workforceProfilePath } from "@/lib/routes";
 
 export type FindWorkersContext = {
-  lang: string;
+  lang: Locale;
   slug: string;
   names: CardNames;
   canManage: boolean;
@@ -42,27 +45,28 @@ export type FindWorkersContext = {
   vacancies: readonly OpenVacancy[];
 };
 
-const cardLabel = (card: WorkerCardData, names: CardNames) =>
-  card.occupation_id ? (names.occupations[card.occupation_id] ?? card.occupation_id) : "Worker";
+const cardLabel = (card: WorkerCardData, names: CardNames, lang: Locale) =>
+  card.occupation_id ? (names.occupations[card.occupation_id] ?? card.occupation_id) : findWorkersMessages(lang).worker;
 
 // What the direct-hiring rules mean for contacting the worker (FR-Q2 AC6, AC10, SOP P2-31 step Rules): nothing to add
 // while direct contact is allowed; otherwise why not, with the rule's notice and the way to recruitment partners that
 // source from the worker's country.
 function ContactRule({ lang, directContact, notice, country, countryName }: {
-  lang: string;
+  lang: Locale;
   directContact: DirectContact;
   notice: string;
   country: string;
   countryName: string;
 }) {
   if (directContact === "allowed") return null;
+  const t = findWorkersMessages(lang);
   return (
     <Notice tone="info">
-      <p className="font-semibold">{directContactTitles[directContact]}</p>
+      <p className="font-semibold">{t.directContact[directContact]}</p>
       <p className="mt-1">{notice}</p>
       <p className="mt-2">
         <TextLink href={`/${lang}/${RECRUITMENT_DIRECTORY_PATH}?sources_from=${country}`}>
-          Find recruitment partners for workers from {countryName}
+          {t.findPartnersFrom(countryName)}
         </TextLink>
       </p>
     </Notice>
@@ -82,20 +86,32 @@ function ContactAction({ card, directContact, destination, contact, context, ful
 }) {
   const { lang, slug, names, vacancies } = context;
   if (contact && !contact.canSend) {
+    const sentAt = contact.sentAt;
     return (
       <div className="grid gap-2 text-small text-muted-foreground">
         <p>
-        Request sent on <time dateTime={contact.sentAt}>{formatDate(contact.sentAt)}</time> ·{" "}
-        <TextLink href={orgContactRequestsPath(lang, slug)}>{sentStatusLabels[contact.status]}</TextLink>
+          {rich(findWorkersMessages(lang).requestSentOn(formatDate(sentAt, lang)), {
+            time: (chunk) => <time dateTime={sentAt}>{chunk}</time>,
+          })}{" "}
+          · <TextLink href={orgContactRequestsPath(lang, slug)}>{sentStatusLabel(contact.status, lang)}</TextLink>
         </p>
         {contact.status === "accepted" ? (
-          <InviteToJob slug={slug} target={{ contactRequestId: contact.requestId }} workerLabel={cardLabel(card, names)} vacancies={vacancies} />
+          <InviteToJob slug={slug} target={{ contactRequestId: contact.requestId }} workerLabel={cardLabel(card, names, lang)} vacancies={vacancies} />
         ) : null}
       </div>
     );
   }
   if (directContact !== "allowed") return null;
-  return <SendContactRequest slug={slug} cardId={card.card_id} cardLabel={cardLabel(card, names)} destination={destination} vacancies={vacancies} fullProfile={fullProfile} />;
+  return (
+    <SendContactRequest
+      slug={slug}
+      cardId={card.card_id}
+      cardLabel={cardLabel(card, names, lang)}
+      destination={destination}
+      vacancies={vacancies}
+      fullProfile={fullProfile}
+    />
+  );
 }
 
 type ResultCardProps = {
@@ -114,9 +130,10 @@ type ResultCardProps = {
 
 function ResultCard({ card, directContact, destination, notice, matched, saved, contact, context, fullProfile }: ResultCardProps) {
   const { lang, slug, names, requirementId } = context;
+  const t = findWorkersMessages(lang);
   return (
     <li className="grid gap-3">
-      <WorkerCard card={card} names={names} />
+      <WorkerCard card={card} names={names} lang={lang} />
       {matched ? <p className="text-small text-muted-foreground">{matched}</p> : null}
       <ContactRule
         lang={lang}
@@ -127,10 +144,11 @@ function ResultCard({ card, directContact, destination, notice, matched, saved, 
       />
       <div className="flex flex-wrap items-center gap-3">
         <ContactAction card={card} directContact={directContact} destination={destination} contact={contact} context={context} fullProfile={fullProfile} />
-        <SaveCardButton slug={slug} cardId={card.card_id} requirementId={requirementId} saved={saved} cardLabel={cardLabel(card, names)} />
+        <SaveCardButton slug={slug} cardId={card.card_id} requirementId={requirementId} saved={saved} cardLabel={cardLabel(card, names, lang)} />
         {fullProfile ? (
           <LinkButton href={`${findWorkersPath(lang, slug)}/${card.card_id}`} variant="secondary">
-            View full profile<span className="sr-only"> of {cardLabel(card, names)}</span>
+            {t.viewFullProfile}
+            <span className="sr-only">{t.ofWorker(cardLabel(card, names, lang))}</span>
           </LinkButton>
         ) : null}
       </div>
@@ -138,36 +156,29 @@ function ResultCard({ card, directContact, destination, notice, matched, saved, 
   );
 }
 
-const refusalTexts: Record<FindWorkersRefusal, string> = {
-  not_listed: "Find Workers is for companies listed in the partner directories. Yours is not listed yet.",
-  profile_hidden: "Our team hid your company profile, so Find Workers is not available to your company.",
-  organization_suspended: "Your organisation is suspended, so Find Workers is not available to it.",
-  plan_required:
-    "Find Workers is part of the paid plans. Companies on a paid plan search workers who chose to be found, by occupation, country, languages, experience and availability. Cards never show a name, a photo or contact details.",
-};
-
 // Why the page shows an organisation no workers (FR-Q2 AC1, AC11), with the way forward where there is one.
 export function FindWorkersRefusalNotice({ reason, context }: { reason: FindWorkersRefusal; context: FindWorkersContext }) {
   const { lang, slug, canManage, partnerSegment } = context;
+  const t = findWorkersMessages(lang);
   const action =
     reason === "plan_required"
       ? canManage
-        ? { href: billingPath(lang, slug), label: "Upgrade your plan" }
+        ? { href: billingPath(lang, slug), label: t.upgradePlan }
         : null
       : reason === "not_listed" && partnerSegment
-        ? { href: companyDashboardPath(lang, partnerSegment, slug), label: "See the review of your company" }
+        ? { href: companyDashboardPath(lang, partnerSegment, slug), label: t.seeReview }
         : reason === "profile_hidden"
-          ? { href: `${workforceProfilePath(lang, slug)}#moderation-heading`, label: "See the decision" }
+          ? { href: `${workforceProfilePath(lang, slug)}#moderation-heading`, label: t.seeDecision }
           : null;
   return (
     <Notice tone="info" role="status">
-      <p>{refusalTexts[reason]}</p>
+      <p>{t.refusals[reason]}</p>
       {action ? (
         <p className="mt-2">
           <TextLink href={action.href}>{action.label}</TextLink>
         </p>
       ) : reason === "plan_required" ? (
-        <p className="mt-2">Ask an owner or admin of your organisation to choose a plan.</p>
+        <p className="mt-2">{t.askOwner}</p>
       ) : null}
     </Notice>
   );
@@ -184,6 +195,7 @@ type ResultsProps = {
 // which toasts and offers a retry (FR-Q2 AC10).
 export async function FindWorkersResults({ organizationId, filters, context, languages }: ResultsProps) {
   const { lang, slug } = context;
+  const t = findWorkersMessages(lang);
   const [search, saved] = await Promise.all([
     searchWorkers(organizationId, filters),
     savedCardIds(organizationId, context.requirementId),
@@ -191,17 +203,17 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
   if (search.state === "rate_limited") {
     return (
       <Notice tone="warning" role="alert">
-        <p className="font-semibold">Too many searches. Please wait a minute and try again.</p>
+        <p className="font-semibold">{t.tooManySearches}</p>
       </Notice>
     );
   }
   if (search.state === "advanced_required") {
     return (
       <Notice tone="warning" role="alert">
-        <p className="font-semibold">Skills, languages, experience, industry, employment type and work authorisation filters are available on Professional and Enterprise.</p>
+        <p className="font-semibold">{t.advancedRequired}</p>
         <p className="mt-2">
           <TextLink href={findWorkersPath(lang, slug, findWorkersQuery({ ...withoutAdvancedFilters(filters), cursor: undefined }))}>
-            Search without them
+            {t.searchWithoutThem}
           </TextLink>
         </p>
       </Notice>
@@ -217,7 +229,7 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
   ]);
   const ignoredCursor = cursorIgnored ? (
     <Notice tone="warning" role="alert">
-      {findWorkersCursorError}
+      {findWorkersSearchMessages(lang).errors.cursor}
     </Notice>
   ) : null;
   const filtered = hasFindWorkersFilters(filters);
@@ -226,29 +238,25 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
   return (
     <section aria-labelledby="find-workers-results-heading" className="grid gap-4">
       <h2 id="find-workers-results-heading" className="sr-only">
-        Results
+        {t.results}
       </h2>
       {ignoredCursor}
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {resultCountText(results.length, nextCursor !== null)}
+        {resultCountText(results.length, nextCursor !== null, lang)}
       </p>
       {results.length === 0 ? (
         <EmptyState
-          title={filtered ? "No workers match your search" : "No workers are visible yet"}
-          description={
-            filtered
-              ? "Try fewer filters or another occupation."
-              : "Workers appear here once they choose to be found by companies."
-          }
+          title={filtered ? t.noMatchTitle : t.noneVisibleTitle}
+          description={filtered ? t.noMatchDescription : t.noneVisibleDescription}
         >
           {filtered ? (
             <TextLink standalone href={clearHref}>
-              Clear filters
+              {t.clearFilters}
             </TextLink>
           ) : null}
         </EmptyState>
       ) : (
-        <ul aria-label="Workers" className="animate-stagger grid gap-6">
+        <ul aria-label={t.workers} className="animate-stagger grid gap-6">
           {results.map(({ card, directContact, notice, matchedOn }) => (
             <ResultCard
               key={card.card_id}
@@ -256,7 +264,7 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
               directContact={directContact}
               destination={filters.destination ?? null}
               notice={notice}
-              matched={matchedOnText(matchedOn, { ...filters, languages, countries: context.names.countries })}
+              matched={matchedOnText(matchedOn, { ...filters, languages, countries: context.names.countries }, lang)}
               saved={saved.has(card.card_id)}
               contact={contacts.get(card.card_id)}
               context={context}
@@ -268,12 +276,12 @@ export async function FindWorkersResults({ organizationId, filters, context, lan
       <div className="flex flex-wrap items-center gap-x-6">
         {nextCursor ? (
           <TextLink standalone href={findWorkersPath(lang, slug, findWorkersQuery({ ...filters, cursor: nextCursor }))}>
-            Show more workers
+            {t.showMore}
           </TextLink>
         ) : null}
         {filters.cursor && !cursorIgnored ? (
           <TextLink standalone href={findWorkersPath(lang, slug, findWorkersQuery({ ...filters, cursor: undefined }))}>
-            Back to the first page
+            {t.backToFirstPage}
           </TextLink>
         ) : null}
       </div>
@@ -293,11 +301,12 @@ function SavedCard({
   fullProfile: boolean;
 }) {
   if (!saved.visible) {
+    const t = findWorkersMessages(context.lang);
     return (
       <li className="grid gap-3 rounded-lg border p-4">
-        <p className="text-body">This worker is no longer visible.</p>
+        <p className="text-body">{t.noLongerVisible}</p>
         <div>
-          <SaveCardButton slug={context.slug} cardId={saved.cardId} requirementId={context.requirementId} saved cardLabel="worker no longer visible" />
+          <SaveCardButton slug={context.slug} cardId={saved.cardId} requirementId={context.requirementId} saved cardLabel={t.noLongerVisibleLabel} />
         </div>
       </li>
     );
@@ -319,6 +328,7 @@ function SavedCard({
 
 // The cards saved for the requirement the search was opened from, or for the organisation (FR-Q2 AC12, SOP step Act).
 export async function SavedWorkers({ organizationId, context }: { organizationId: string; context: FindWorkersContext }) {
+  const t = findWorkersMessages(context.lang);
   const saved = await listSavedWorkerCards(organizationId, context.requirementId);
   const visibleIds = saved.filter((item) => item.visible).map((item) => item.cardId);
   const [contacts, fullProfiles] = await Promise.all([
@@ -328,12 +338,12 @@ export async function SavedWorkers({ organizationId, context }: { organizationId
   return (
     <section aria-labelledby="saved-workers-heading" className="grid gap-3">
       <h2 id="saved-workers-heading" className="text-h2">
-        {context.requirementId ? "Saved for this requirement" : "Saved workers"}
+        {context.requirementId ? t.savedForRequirement : t.savedWorkers}
       </h2>
       {saved.length === 0 ? (
-        <p className="text-body text-muted-foreground">No saved workers yet. Press Save on a card to keep it here.</p>
+        <p className="text-body text-muted-foreground">{t.noSaved}</p>
       ) : (
-        <ul aria-label="Saved workers" className="grid gap-6">
+        <ul aria-label={t.savedWorkers} className="grid gap-6">
           {saved.map((item) => (
             <SavedCard
               key={item.cardId}

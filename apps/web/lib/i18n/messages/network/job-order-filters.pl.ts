@@ -1,0 +1,40 @@
+import { formatCount } from "@/lib/i18n/format";
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./job-order-filters";
+
+export default {
+  errors: {
+    workers: (max: number) => `Wpisz liczbę pracowników od 1 do ${formatCount(max, "pl")}.`,
+    date: "Wpisz datę w formacie YYYY-MM-DD.",
+    workersOrder: "Minimalna liczba pracowników nie może być większa niż maksymalna.",
+    startOrder: "Najwcześniejsza data rozpoczęcia nie może być późniejsza niż najpóźniejsza data rozpoczęcia.",
+    cursor: "Link do strony jest nieprawidłowy, dlatego wyświetlono pierwszą stronę.",
+    destination: "Wybierz kraj docelowy z listy.",
+    source: "Wybierz kraj pochodzenia z listy.",
+    occupation: "Wybierz zawód z listy.",
+    industry: "Wybierz branżę z listy.",
+    recruitment: "Wybierz rekrutację lokalną lub międzynarodową.",
+  },
+  filterJobOrders: "Filtruj zlecenia rekrutacyjne",
+  destinationCountry: "Kraj docelowy",
+  anyDestination: "Dowolny kraj docelowy",
+  noMatchingCountry: "Brak pasującego kraju",
+  occupation: "Zawód",
+  anyOccupation: "Dowolny zawód",
+  noMatchingOccupation: "Brak pasującego zawodu",
+  sourceCountry: "Kraj pochodzenia",
+  anySourceCountry: "Dowolny kraj pochodzenia",
+  filtering: "Filtrowanie...",
+  showJobOrders: "Pokaż zlecenia rekrutacyjne",
+  moreFilters: "Więcej filtrów",
+  industry: "Branża",
+  anyIndustry: "Dowolna branża",
+  recruitmentType: "Rodzaj rekrutacji",
+  localAndInternational: "Lokalna i międzynarodowa",
+  local: "Lokalna",
+  international: "Międzynarodowa",
+  workersAtLeast: "Pracownicy, co najmniej",
+  workersAtMost: "Pracownicy, najwyżej",
+  startsOnOrAfter: "Rozpoczęcie nie wcześniej niż",
+  startsOnOrBefore: "Rozpoczęcie nie później niż",
+} satisfies Translation<typeof en>;

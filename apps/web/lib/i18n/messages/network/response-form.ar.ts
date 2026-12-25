@@ -1,0 +1,62 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./response-form";
+
+export default {
+  notSaved: "لم تُحفظ تغييراتك",
+  notSent: "لم يُرسل عرضك",
+  limitReached: "بلغت الحد الأقصى للعروض في باقتك لهذا الشهر.",
+  savedTermsMissing: "حُفظت التغييرات، لكن الشروط ناقصة",
+  sentTermsMissing: "أُرسل العرض، لكن الشروط ناقصة",
+  saved: "تم حفظ التغييرات",
+  sent: "تم إرسال العرض",
+  reload: "إعادة تحميل الصفحة",
+  capacity: "عدد العمال الذي يمكنك توفيره",
+  capacityDescription: (needed: number, max: number) =>
+    `يحتاج صاحب العمل إلى ${formatCount(needed, "ar")}. يمكنك عرض ${formatCount(max, "ar")} كحد أقصى.`,
+  availableFrom: "متاحون اعتبارًا من",
+  availableFromDescription: "اليوم أو بعده، خلال السنوات الثلاث القادمة.",
+  timeline: "الجدول الزمني (اختياري)",
+  timelineDescription: (max: number) =>
+    `كيف ومتى ستوفّر العمال. حتى ${formatCount(max, "ar")} ${plural("ar", max, { zero: "حرف", one: "حرف", two: "حرف", few: "أحرف", many: "حرفًا", other: "حرف" })}.`,
+  experience: "الخبرة ذات الصلة",
+  experienceDescription: (count: string) => `خبرتك في هذه المهن وفي بلد الوجهة هذا. ${count}.`,
+  skills: "مهارات العمال (اختيارية)",
+  language: "اللغة",
+  chooseLanguage: "اختر لغة",
+  noLanguage: "لا توجد لغة مطابقة",
+  languageDescription: "عادةً لغة بلد الوجهة.",
+  level: "المستوى، على الأقل",
+  chooseLevel: "اختر مستوى",
+  minExperience: "الخبرة، على الأقل (بالسنوات)",
+  certificates: "الشهادات والاختبارات",
+  certificatesDescription: (max: number) =>
+    `مثلًا: «لحّامون ISO 9606-1، ‏3G و6G، اجتازوا اختبار المهارة». حتى ${formatCount(max, "ar")} ${plural("ar", max, { zero: "حرف", one: "حرف", two: "حرف", few: "أحرف", many: "حرفًا", other: "حرف" })}.`,
+  proposal: "عرضك",
+  notAParty: `${BRAND_NAME} ليست طرفًا في أي اتفاق أو دفعة بينك وبين صاحب العمل. يتفق صاحب العمل وشركتك على العقد وعلى أي دفعة خارج المنصة.`,
+  feeModel: "نموذج الرسوم",
+  percentage: "النسبة المئوية",
+  amount: "المبلغ",
+  percentageDescription: "أكثر من 0 وبحد أقصى 100، مثلًا 12.5.",
+  amountDescription: "مثلًا 1500 أو 1500.50.",
+  currency: "العملة",
+  chooseCurrency: "اختر عملة",
+  noCurrency: "لا توجد عملة مطابقة",
+  feeIncludes: "تشمل الرسوم (اختياري)",
+  guarantee: "فترة الضمان (بالأيام)",
+  guaranteeOptional: "فترة الضمان (بالأيام، اختيارية)",
+  guaranteeDescription: "استبدال مجاني إذا غادر أحد المعيّنين خلالها؛ 0 لعدم وجود ضمان.",
+  assignment: "مدة الانتداب (بالأسابيع)",
+  assignmentOptional: "مدة الانتداب (بالأسابيع، اختيارية)",
+  assignmentDescription: "المدة التي يبقى فيها العمال على كشوف رواتبك لدى صاحب العمل.",
+  leadTime: "مدة التجهيز (بالأسابيع، اختيارية)",
+  leadTimeDescription: "من اختيار صاحب العمل حتى وصول العمال.",
+  notes: "ملاحظات (اختيارية)",
+  notesDescription: (max: number) =>
+    `أي شيء آخر ينبغي أن يعرفه صاحب العمل عن عرضك. حتى ${formatCount(max, "ar")} ${plural("ar", max, { zero: "حرف", one: "حرف", two: "حرف", few: "أحرف", many: "حرفًا", other: "حرف" })}.`,
+  sendingNew: "لا يزال أحد المستندات قيد الإرسال. يمكنك إرسال عرضك بعد وصوله.",
+  sendingEdit: "لا يزال أحد المستندات قيد الإرسال. يمكنك حفظ تغييراتك بعد وصوله.",
+  save: "حفظ التغييرات",
+  send: "إرسال العرض",
+} satisfies Translation<typeof en>;

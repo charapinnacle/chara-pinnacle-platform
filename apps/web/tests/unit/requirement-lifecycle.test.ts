@@ -6,9 +6,13 @@ import {
   requirementActions,
   requirementClosesOn,
 } from "@/lib/requirements/lifecycle";
-import { LIFECYCLE_MESSAGES, lifecycleRefusal, REQUIREMENT_MESSAGES, requirementRefusal, vacanciesRefusal } from "@/lib/requirements/refusal";
+import { requirementRefusalTexts } from "@/lib/i18n/messages/network/requirement-refusals";
+import { lifecycleRefusal, requirementRefusal, requirementRefusalMessages, vacanciesRefusal } from "@/lib/requirements/refusal";
 import { closeFormSchema, publishFormSchema } from "@/lib/validation/requirement-status";
 import { statusChangeSchema } from "@/lib/validation/requirement-status-input";
+
+const LIFECYCLE_MESSAGES = requirementRefusalTexts("en").lifecycle;
+const REQUIREMENT_MESSAGES = requirementRefusalMessages("en");
 
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
@@ -16,6 +20,7 @@ const releasedMock = vi.hoisted(() => vi.fn());
 const revalidateMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -75,26 +80,26 @@ describe("the status actions (FR-M2 AC12)", () => {
   });
 
   it("name the extension with its days", () => {
-    expect(extendLabel(30)).toBe("Extend by 30 days");
-    expect(extendLabel(1)).toBe("Extend by 1 day");
+    expect(extendLabel(30, "en")).toBe("Extend by 30 days");
+    expect(extendLabel(1, "en")).toBe("Extend by 1 day");
   });
 
   it("the publish choice needs a channel and keeps the company name off by default (decision 3.2)", () => {
-    expect(publishFormSchema.safeParse({ showIdentity: false }).error?.issues[0]).toMatchObject({
+    expect(publishFormSchema("en").safeParse({ showIdentity: false }).error?.issues[0]).toMatchObject({
       path: ["visibility"],
       message: "Choose who can see this requirement.",
     });
-    expect(publishFormSchema.parse({ visibility: "job_order_marketplace", showIdentity: true })).toEqual({
+    expect(publishFormSchema("en").parse({ visibility: "job_order_marketplace", showIdentity: true })).toEqual({
       visibility: "job_order_marketplace",
       showIdentity: true,
     });
-    expect(publishFormSchema.safeParse({ visibility: "public", showIdentity: false }).success).toBe(false);
+    expect(publishFormSchema("en").safeParse({ visibility: "public", showIdentity: false }).success).toBe(false);
   });
 
   it("a close needs the reason filled or cancelled; expired belongs to the daily job", () => {
-    expect(closeFormSchema.safeParse({}).error?.issues[0].message).toBe("Choose why you close this requirement.");
-    expect(closeFormSchema.safeParse({ reason: "expired" }).success).toBe(false);
-    expect(closeFormSchema.parse({ reason: "cancelled" })).toEqual({ reason: "cancelled" });
+    expect(closeFormSchema("en").safeParse({}).error?.issues[0].message).toBe("Choose why you close this requirement.");
+    expect(closeFormSchema("en").safeParse({ reason: "expired" }).success).toBe(false);
+    expect(closeFormSchema("en").parse({ reason: "cancelled" })).toEqual({ reason: "cancelled" });
   });
 
   it("a status change is one of the page's: closed only with cancelled, never draft", () => {
@@ -117,21 +122,21 @@ describe("lifecycleRefusal", () => {
     [refusal("CHARA_FORBIDDEN", "release_off").error, "Workforce requirements cannot be changed at the moment."],
     [refusal("CHARA_RATE_LIMITED", null).error, "Too many changes were made today. Try again tomorrow."],
   ])("maps %j to its message", (error, message) => {
-    expect(lifecycleRefusal(error)).toEqual({ kind: "message", message });
+    expect(lifecycleRefusal(error, "en")).toEqual({ kind: "message", message });
   });
 
   it("V57: a requirement hidden by moderation is refused for every action with the moderation message", () => {
     const hidden = refusal("CHARA_INVALID_STATE", "hidden").error;
     const message = { kind: "message", message: REQUIREMENT_MESSAGES.hidden };
-    expect(lifecycleRefusal(hidden)).toEqual(message);
-    expect(requirementRefusal(hidden)).toEqual(message);
-    expect(vacanciesRefusal(hidden)).toEqual(message);
+    expect(lifecycleRefusal(hidden, "en")).toEqual(message);
+    expect(requirementRefusal(hidden, "en")).toEqual(message);
+    expect(vacanciesRefusal(hidden, "en")).toEqual(message);
     expect(REQUIREMENT_MESSAGES.hidden).toContain("hidden by moderation");
   });
 
   it("leaves anything else a fault", () => {
-    expect(lifecycleRefusal(refusal("CHARA_INVALID_INPUT", "close_reason").error)).toEqual({ kind: "fault" });
-    expect(lifecycleRefusal(refusal("relation does not exist", null, "42P01").error)).toEqual({ kind: "fault" });
+    expect(lifecycleRefusal(refusal("CHARA_INVALID_INPUT", "close_reason").error, "en")).toEqual({ kind: "fault" });
+    expect(lifecycleRefusal(refusal("relation does not exist", null, "42P01").error, "en")).toEqual({ kind: "fault" });
   });
 });
 

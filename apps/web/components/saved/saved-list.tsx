@@ -12,13 +12,17 @@ import { setSavedJob } from "@/lib/actions/saved-jobs";
 import type { ApplicationState } from "@/lib/dal/applications";
 import type { SavedJob } from "@/lib/dal/saved-jobs";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { savedMessages } from "@/lib/i18n/messages/worker/saved";
+import { rich } from "@/lib/i18n/rich";
 import { SAVED_HEADING_ID } from "@/lib/jobs/saved";
 import { applicationPath, applyPath } from "@/lib/routes";
 
 type SavedRowProps = { job: SavedJob; lang: string; applied: ApplicationState | null; onRemove: (id: string) => void };
 
 function SavedRow({ job, lang, applied, onRemove }: SavedRowProps) {
-  const { pending, run } = useActionCall("The vacancy was not removed");
+  const t = savedMessages(lang);
+  const { pending, run } = useActionCall(t.notRemoved);
   const open = job.available && job.status === "open";
   const title = job.available ? job.title : null;
 
@@ -28,7 +32,7 @@ function SavedRow({ job, lang, applied, onRemove }: SavedRowProps) {
       document.getElementById(SAVED_HEADING_ID)?.focus();
       onRemove(job.id);
       return setSavedJob(job.id, false);
-    }, "Vacancy removed from your saved list");
+    }, t.removed);
   }
 
   return (
@@ -46,32 +50,32 @@ function SavedRow({ job, lang, applied, onRemove }: SavedRowProps) {
           </h2>
           <p className="font-medium break-words">{job.employerName}</p>
           <p>
-            <StatusBadge status={open ? "success" : "neutral"}>{open ? "Open" : "No longer open"}</StatusBadge>
+            <StatusBadge status={open ? "success" : "neutral"}>{open ? t.open : t.noLongerOpen}</StatusBadge>
             {applied ? (
               <StatusBadge status="info" className="ms-2">
-                Applied
+                {t.applied}
               </StatusBadge>
             ) : null}
           </p>
         </>
       ) : (
-        <h2 className="text-h2">This vacancy is no longer available</h2>
+        <h2 className="text-h2">{t.unavailable}</h2>
       )}
       <p className="text-small text-muted-foreground">
-        Saved <time dateTime={job.savedAt}>{formatDate(job.savedAt)}</time>
+        {rich(t.savedOn(formatDate(job.savedAt, asLocale(lang))), { time: (chunk) => <time dateTime={job.savedAt}>{chunk}</time> })}
       </p>
       <CardFooter>
         {applied ? (
           <TextLink standalone href={applicationPath(lang, applied.id)}>
-            View your application<span className="sr-only"> for {title}</span>
+            {rich(t.viewApplication(title ?? ""), { sr: (chunk) => <span className="sr-only">{chunk}</span> })}
           </TextLink>
         ) : open ? (
           <TextLink standalone href={applyPath(lang, job.id)}>
-            Quick apply<span className="sr-only"> for {title}</span>
+            {rich(t.quickApply(title ?? ""), { sr: (chunk) => <span className="sr-only">{chunk}</span> })}
           </TextLink>
         ) : null}
         <FormButton type="button" variant="secondary" className="w-auto" busy={pending} onClick={unsave}>
-          Unsave<span className="sr-only normal-case"> vacancy: {title ?? "no longer available"}</span>
+          {rich(t.unsave(title ?? t.noLongerAvailable), { sr: (chunk) => <span className="sr-only normal-case">{chunk}</span> })}
         </FormButton>
       </CardFooter>
     </Card>
@@ -88,19 +92,20 @@ type SavedListProps = {
 };
 
 export function SavedList({ lang, jobs, applications, nextHref, firstHref }: SavedListProps) {
+  const t = savedMessages(lang);
   const [visible, removeRow] = useOptimistic(jobs, (current, id: string) => current.filter((job) => job.id !== id));
 
   if (visible.length === 0) {
     return firstHref ? (
-      <EmptyState icon={Bookmark} title="No more saved vacancies on this page">
+      <EmptyState icon={Bookmark} title={t.noMoreOnPage}>
         <TextLink standalone href={firstHref}>
-          Back to the first page
+          {t.backToFirstPage}
         </TextLink>
       </EmptyState>
     ) : (
-      <EmptyState icon={Bookmark} title="No saved vacancies yet" description="Save a vacancy to keep it here.">
+      <EmptyState icon={Bookmark} title={t.emptyTitle} description={t.emptyDescription}>
         <TextLink standalone href={`/${lang}/jobs`}>
-          Find jobs
+          {t.findJobs}
         </TextLink>
       </EmptyState>
     );
@@ -116,12 +121,12 @@ export function SavedList({ lang, jobs, applications, nextHref, firstHref }: Sav
       <div className="flex flex-wrap items-center gap-x-6">
         {nextHref ? (
           <TextLink standalone href={nextHref}>
-            Next page
+            {t.nextPage}
           </TextLink>
         ) : null}
         {firstHref ? (
           <TextLink standalone href={firstHref}>
-            Back to the first page
+            {t.backToFirstPage}
           </TextLink>
         ) : null}
       </div>

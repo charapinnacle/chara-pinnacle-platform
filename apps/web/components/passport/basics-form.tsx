@@ -9,15 +9,21 @@ import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { usePassportForm } from "@/components/passport/use-passport-form";
 import { saveBasics } from "@/lib/actions/passport";
 import type { ReferenceItem } from "@/lib/dal/reference";
+import { passportBasicsMessages } from "@/lib/i18n/messages/worker/passport-basics";
+import { passportCommonMessages } from "@/lib/i18n/messages/worker/passport-common";
+import { useLang } from "@/lib/i18n/use-lang";
 import { toOptions } from "@/lib/reference-options";
 import { basicsFormSchema, type BasicsInput } from "@/lib/validation/passport";
 
 type BasicsFormProps = { initial: BasicsInput; countries: ReferenceItem[] };
 
 export function BasicsForm({ initial, countries }: BasicsFormProps) {
-  const { form, onSubmit } = usePassportForm(basicsFormSchema, initial, saveBasics, {
-    failureTitle: "Could not save your details",
-    saved: "Your details were saved",
+  const lang = useLang();
+  const t = passportBasicsMessages(lang);
+  const common = passportCommonMessages(lang);
+  const { form, onSubmit } = usePassportForm(basicsFormSchema(lang), initial, saveBasics, {
+    failureTitle: t.failed,
+    saved: t.saved,
   });
   const { control, formState } = form;
   const country = useWatch({ control, name: "country" });
@@ -26,28 +32,28 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
 
   return (
     <form noValidate className="grid gap-5" onSubmit={onSubmit}>
-      <InputField control={control} name="firstName" label="First name" autoComplete="given-name" />
-      <InputField control={control} name="lastName" label="Last name" autoComplete="family-name" />
+      <InputField control={control} name="firstName" label={t.firstName} autoComplete="given-name" />
+      <InputField control={control} name="lastName" label={t.lastName} autoComplete="family-name" />
       <InputField
         control={control}
         name="headline"
-        label="Headline"
-        description="One line about your work, for example Welder with 6 years of experience. Do not enter ID numbers, date of birth, religion, health or other sensitive details."
+        label={t.headline}
+        description={t.headlineHint}
       />
       <ComboboxField
         control={control}
         name="country"
-        label="Current country"
-        placeholder="Choose a country"
+        label={t.currentCountry}
+        placeholder={common.chooseCountry}
         options={toOptions(countries)}
       />
       <ComboboxField
         control={control}
         name="city"
-        label="City (optional)"
-        description="Employers see it only on an application you send them."
-        placeholder="Type a city"
-        emptyText="No suggestion"
+        label={t.city}
+        description={t.cityHint}
+        placeholder={t.typeCity}
+        emptyText={t.noSuggestion}
         options={cities}
         maxLength={100}
         prefiltered
@@ -55,7 +61,7 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
         freeText
       />
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Saving..." : "Save details"}
+        {formState.isSubmitting ? common.saving : t.save}
       </FormButton>
     </form>
   );

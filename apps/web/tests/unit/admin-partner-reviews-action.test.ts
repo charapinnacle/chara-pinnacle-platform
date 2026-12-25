@@ -9,6 +9,7 @@ const redirectMock = vi.hoisted(() =>
     throw new Error(`REDIRECT:${path}`);
   }),
 );
+const langMock = vi.hoisted(() => vi.fn(async () => "en"));
 const rpcMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
@@ -18,6 +19,7 @@ vi.mock("@/lib/dal/session", () => ({ requirePlatformRole: requireRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/partner-evidence", () => ({ requestPartnerReviewEvidence: evidenceMock }));
 vi.mock("@/lib/dal/admin", () => ({ adminClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: langMock }));
 
 const { decidePartner, openPartnerEvidence } = await import("@/lib/actions/admin-partner-reviews");
 
@@ -27,6 +29,7 @@ const failure = (message: string, details = "") => ({ data: null, error: { messa
 
 beforeEach(() => {
   vi.clearAllMocks();
+  langMock.mockResolvedValue("en");
   releasedMock.mockResolvedValue(true);
   requireRoleMock.mockResolvedValue({ user: { id: "staff" }, roles: ["trust_safety"] });
   rpcMock.mockResolvedValue({ data: { review_status: "listed" }, error: null });
@@ -82,6 +85,18 @@ describe("decidePartner (FR-J4 AC3, AC4)", () => {
     rpcMock.mockResolvedValue(answer);
     expect(await decidePartner({ organizationId: ORG, decision: "approve", reason: "Registry entry matches.", infoStep: null })).toEqual(expected);
     expect(revalidateMock).not.toHaveBeenCalled();
+  });
+
+  it("answers in the language of the page and redraws its pages", async () => {
+    langMock.mockResolvedValue("lt");
+    rpcMock.mockResolvedValue(failure("CHARA_INVALID_TRANSITION", "listed"));
+    expect(await decidePartner({ organizationId: ORG, decision: "approve", reason: "Registry entry matches.", infoStep: null })).toEqual({
+      message: "Dėl šio partnerio jau nusprendė kitas asmuo. Įkelkite puslapį iš naujo.",
+    });
+    expect(requireRoleMock).toHaveBeenCalledWith("lt", ["trust_safety"]);
+    rpcMock.mockResolvedValue({ data: { review_status: "listed" }, error: null });
+    await decidePartner({ organizationId: ORG, decision: "approve", reason: "Registry entry matches.", infoStep: null });
+    expect(revalidateMock).toHaveBeenCalledWith(`/lt/admin/partners/${ORG}`);
   });
 
   it("sends a session whose two-step verification lapsed to confirm it and back to the review page", async () => {

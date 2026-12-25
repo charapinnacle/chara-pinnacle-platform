@@ -1,0 +1,60 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./vacancy-moderation";
+
+export default {
+  title: "Stellenmoderation",
+  intro: "Suchen Sie eine Stelle, um sie auszublenden oder wieder einzublenden. Jede Entscheidung braucht eine Begründung.",
+  searchLabel: "Stellen suchen",
+  searchHint: "Teil des Titels, Teil des Namens der Organisation oder die Stellen-ID.",
+  noneFound: "Keine Stellen gefunden",
+  loadFailed: "Die Stellen konnten nicht geladen werden",
+  resultsCaption: "Stellen",
+  resultColumns: ["Stelle", "Organisation", "Status", "Sichtbarkeit", "Erstellt"],
+  statuses: { draft: "Entwurf", open: "Offen", paused: "Pausiert", closed: "Geschlossen", filled: "Besetzt" },
+  backToSearch: "Zurück zur Stellensuche",
+  vacancy: "Stelle",
+  vacancyNote: "So, wie der Arbeitgeber sie verfasst hat. Bewerber werden hier nicht angezeigt.",
+  details: {
+    organisation: "Organisation",
+    vacancyId: "Stellen-ID",
+    status: "Status",
+    visibility: "Sichtbarkeit",
+    place: "Ort",
+    created: "Erstellt",
+    description: "Beschreibung",
+  },
+  history: "Moderationsverlauf",
+  historyNote: "Die letzten 20 Entscheidungen, neueste zuerst.",
+  neverHidden: "Diese Stelle wurde nie ausgeblendet.",
+  historyCaption: "Moderationsverlauf, neueste zuerst",
+  historyColumns: ["Zeit", "Aktion", "Gründe"],
+  historyActions: { job_hidden: "Ausgeblendet", job_unhidden: "Wieder eingeblendet" },
+  hiddenWithSuspension: "Wegen Sperrung ausgeblendet",
+  suspendedNote:
+    "Die Organisation ist gesperrt, daher ist diese Stelle nicht öffentlich. Sie wird wieder sichtbar, wenn die Organisation wiederhergestellt wird.",
+  unhideNote: "Sie wird wieder öffentlich, wenn sie offen ist. Ihre Organisation erhält keine E-Mail.",
+  hideNote:
+    "Sie verschwindet sofort aus der Öffentlichkeit und nimmt keine neuen Bewerbungen an. Inhaber und Administratoren der Organisation erhalten die Gründe und den Weg zum Widerspruch per E-Mail.",
+  dialog: {
+    hide: {
+      open: "Diese Stelle ausblenden",
+      title: "Eine Stelle ausblenden",
+      confirm: "Stelle ausblenden",
+      description: "Pflichtfeld, 10 bis 2000 Zeichen. Inhaber und Administratoren der Organisation erhalten die Gründe per E-Mail.",
+      done: "Die Stelle ist ausgeblendet",
+    },
+    unhide: {
+      open: "Diese Stelle wieder einblenden",
+      title: "Eine Stelle wieder einblenden",
+      confirm: "Stelle wieder einblenden",
+      description: "Pflichtfeld, 10 bis 2000 Zeichen. Der Vorgang wird im Protokoll gespeichert. Es wird keine E-Mail versendet.",
+      done: "Die Stelle ist wieder eingeblendet",
+    },
+  },
+  notSaved: "Die Änderung wurde nicht gespeichert",
+  statement: "Begründung",
+  alreadyHidden: "Diese Stelle ist bereits ausgeblendet.",
+  notHidden: "Diese Stelle ist nicht ausgeblendet.",
+  hiddenWithOrganisation: "Diese Stelle ist wegen der Sperrung ihrer Organisation ausgeblendet.",
+  reasonLength: "Geben Sie einen Grund mit 10 bis 2000 Zeichen an.",
+} satisfies Translation<typeof en>;

@@ -11,7 +11,6 @@ import { CommitmentGate } from "@/components/organization/commitment-gate";
 import type { OrgUsage } from "@/lib/billing/limits";
 import { organizationUnread } from "@/lib/dashboard/connections";
 import {
-  dashboardQuestions,
   nextActions,
   planUsageKeys,
   usageAttention,
@@ -19,7 +18,7 @@ import {
   type NextActionTarget,
   type PartnerFigures,
 } from "@/lib/dashboard/partner-dashboard";
-import { planStatusLabels, planStatusTones } from "@/lib/dashboard/plan-status";
+import { planStatusTones } from "@/lib/dashboard/plan-status";
 import { segmentOf } from "@/lib/dashboard/segments";
 import { getCommitmentBlock } from "@/lib/dal/commitment";
 import { getFollowerCount } from "@/lib/dal/connections";
@@ -31,6 +30,12 @@ import { getPartnerReview, getReviewOutcome, getReviewTargetDays } from "@/lib/d
 import { isReleased } from "@/lib/dal/release";
 import { getOrgUsage } from "@/lib/dal/usage";
 import { getAvailabilityRules, getWorkforceListings } from "@/lib/dal/workforce-availability";
+import type { Locale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
+import { dashboardEmployerMessages } from "@/lib/i18n/messages/company/dashboard-employer";
+import { dashboardPartnerMessages } from "@/lib/i18n/messages/company/dashboard-partner";
+import { rich } from "@/lib/i18n/rich";
 import { listingFreshness } from "@/lib/workforce/freshness";
 import {
   billingPath,
@@ -46,7 +51,7 @@ import type { PartnerType } from "@/lib/validation/sign-up";
 import type { MemberRole } from "@/lib/validation/team";
 
 type PartnerDashboardProps = {
-  lang: string;
+  lang: Locale;
   user: { aal: string };
   organization: { id: string; slug: string; displayName: string; role: MemberRole; type: PartnerType };
 };
@@ -61,15 +66,18 @@ function NextActionsCard({
   canManage,
   links,
   type,
+  lang,
 }: {
   figures: PartnerFigures;
   canManage: boolean;
   links: Links;
   type: PartnerType;
+  lang: Locale;
 }) {
-  const actions = nextActions(figures, canManage, type);
+  const t = dashboardPartnerMessages(lang);
+  const actions = nextActions(figures, canManage, type, lang);
   return (
-    <BlockCard id="next-actions-heading" title="Next actions">
+    <BlockCard id="next-actions-heading" title={t.nextActions}>
       {actions.length > 0 ? (
         <ul className="grid gap-2">
           {actions.map((action) => (
@@ -81,11 +89,7 @@ function NextActionsCard({
           ))}
         </ul>
       ) : (
-        <p className="text-body text-muted-foreground">
-          {canManage
-            ? "Nothing needs your attention now. Keep your listings confirmed so employers see your current capacity."
-            : "Your owner or an administrator keeps the profile, listings and licences of your company up to date."}
-        </p>
+        <p className="text-body text-muted-foreground">{canManage ? t.nothingNeedsAttention : t.ownerKeepsUpToDate}</p>
       )}
     </BlockCard>
   );
@@ -99,57 +103,63 @@ type PlanUsageProps = {
   billingHref: string | null;
   // Release 2b is on, so a free plan has its responses and submissions paused (FR-R3 AC9).
   paused: boolean;
+  lang: Locale;
 };
 
 // The plan as one slim line near the top (FR-R3 AC9, FR-R4 AC8): its name and state, every usage figure that org_usage
 // counts in a row, the ones at or over their limit or not in the plan marked, and the way to billing for the owner and
 // admins. The full detail is on the billing page.
-function PlanLine({ plan, usage, usageKeys, type, billingHref, paused }: PlanUsageProps) {
+function PlanLine({ plan, usage, usageKeys, type, billingHref, paused, lang }: PlanUsageProps) {
+  const t = dashboardPartnerMessages(lang);
+  const common = dashboardMessages(lang);
   const free = plan.status === "free";
+  const { trialEndsAt } = plan;
   const lines = usageKeys.flatMap((key) => {
-    const line = usageLine(usage, key, type);
+    const line = usageLine(usage, key, type, lang);
     return line ? [{ key, line, attention: usageAttention(usage, key) }] : [];
   });
   const flagged = lines.filter(({ attention }) => attention !== null);
   const summary =
     free && paused
-      ? "Responses and submissions are paused"
+      ? t.responsesPaused
       : flagged.length > 0
-        ? flagged.map(({ line, attention }) => `${line} · ${attention === "over_limit" ? "over the limit" : "limit reached"}`).join(", ")
-        : "Within your plan's limits";
+        ? flagged
+            .map(({ line, attention }) => `${line} · ${attention === "over_limit" ? t.overLimit : t.limitReached}`)
+            .join(dashboardEmployerMessages(lang).listSeparator)
+        : t.withinLimits;
   return (
-    <section aria-label="Plan and usage" className="grid gap-2 rounded-xl border bg-card px-5 py-3">
+    <section aria-label={t.planAndUsage} className="grid gap-2 rounded-xl border bg-card px-5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 sm:flex-nowrap">
         <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-body">
-          <span className="font-semibold">{free ? "Free plan" : plan.planName}</span>
+          <span className="font-semibold">{free ? common.planStatus.free : plan.planName}</span>
           {free ? null : (
             <StatusBadge status={planStatusTones[plan.status]}>
-              <span className="sr-only">Status: </span>
-              {planStatusLabels[plan.status]}
+              <span className="sr-only">{common.status}</span>
+              {common.planStatus[plan.status]}
             </StatusBadge>
           )}
-          {plan.status === "trialing" && plan.trialEndsAt ? (
+          {plan.status === "trialing" && trialEndsAt ? (
             <span className="text-small text-muted-foreground">
-              Free month ends <DateText date={plan.trialEndsAt} />
+              {rich(t.freeMonthEnds, { date: () => <DateText date={trialEndsAt} lang={lang} /> })}
             </span>
           ) : null}
           <span className="text-small text-muted-foreground">· {summary}</span>
         </p>
         {billingHref ? (
           <TextLink standalone href={billingHref} className="shrink-0">
-            {free ? "Choose a plan" : flagged.length > 0 ? "Upgrade" : "Manage plan"}
+            {free ? common.choosePlan : flagged.length > 0 ? t.upgrade : t.managePlan}
           </TextLink>
         ) : free ? (
-          <p className="shrink-0 text-small text-muted-foreground">An owner or admin chooses the plan.</p>
+          <p className="shrink-0 text-small text-muted-foreground">{t.ownerChoosesPlan}</p>
         ) : null}
       </div>
       <details className="text-small text-muted-foreground">
-        <summary className="w-fit cursor-pointer rounded-sm hover:text-foreground">See usage</summary>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label="Usage of your plan">
+        <summary className="w-fit cursor-pointer rounded-sm hover:text-foreground">{t.seeUsage}</summary>
+        <ul className="mt-2 grid gap-1 sm:grid-cols-2" aria-label={t.usageOfPlan}>
           {lines.map(({ key, line, attention }) => (
             <li key={key} className={attention ? "font-medium text-foreground" : undefined}>
               {line}
-              {attention ? (attention === "over_limit" ? " · over the limit" : " · limit reached") : null}
+              {attention ? ` · ${attention === "over_limit" ? t.overLimit : t.limitReached}` : null}
             </li>
           ))}
         </ul>
@@ -219,24 +229,27 @@ export async function PartnerDashboard({ lang, user, organization }: PartnerDash
   const plan = planLocked ? null : Promise.all([getDashboardPlan(id), getOrgUsage(id, usageKeys)]);
 
   const recruitment = type === "recruitment_company";
+  const t = dashboardPartnerMessages(lang);
   return (
     <div className="grid gap-section">
       <PageHeader
-        title={dashboardQuestions[type]}
+        title={t.questions[type]}
         breadcrumb={
           <p className="text-small font-medium tracking-wide text-muted-foreground uppercase">
-            {organization.displayName} · {recruitment ? "Recruitment company" : "Staffing company"}
+            {organization.displayName} · {formsMessages(lang).organizationTypes[type]}
           </p>
         }
       />
 
-      <Panel promise={commitment} errorTitle="The employer-pays commitment could not be loaded" quiet>
+      <Panel promise={commitment} errorTitle={t.commitmentNotLoaded} quiet>
         {(value) =>
-          value ? <CommitmentGate slug={slug} owner={role === "owner"} commitment={value} reasonId={COMMITMENT_REASON_ID} /> : null
+          value ? (
+            <CommitmentGate slug={slug} owner={role === "owner"} commitment={value} reasonId={COMMITMENT_REASON_ID} lang={lang} />
+          ) : null
         }
       </Panel>
 
-      <Panel promise={review} errorTitle="The review state could not be loaded">
+      <Panel promise={review} errorTitle={t.reviewNotLoaded}>
         {([state, outcome, targetDays]) =>
           state && state.status !== "onboarding" ? (
             <PartnerReviewCard
@@ -253,41 +266,46 @@ export async function PartnerDashboard({ lang, user, organization }: PartnerDash
       </Panel>
 
       {plan ? (
-        <Panel promise={plan} errorTitle="The plan and its usage could not be loaded">
+        <Panel promise={plan} errorTitle={t.planUsageNotLoaded}>
           {([planValue, usage]) => (
-            <PlanLine plan={planValue} usage={usage} usageKeys={usageKeys} type={type} billingHref={billingHref} paused={jobOrders} />
+            <PlanLine
+              plan={planValue}
+              usage={usage}
+              usageKeys={usageKeys}
+              type={type}
+              billingHref={billingHref}
+              paused={jobOrders}
+              lang={lang}
+            />
           )}
         </Panel>
       ) : (
         <Notice tone="info">
           {twoStepDone ? (
             <>
-              Enter your two-step code to see your plan and its usage.{" "}
-              <TextLink href={mfaPath(lang, dashboardHref)}>
-                Enter your code
-              </TextLink>
+              {t.enterCodeToSeePlan}{" "}
+              <TextLink href={mfaPath(lang, dashboardHref)}>{dashboardMessages(lang).enterYourCode}</TextLink>
             </>
           ) : (
-            "Owners and admins see the plan and its usage once two-step verification is set up."
+            t.ownersSeePlanOnceSetUp
           )}
         </Notice>
       )}
 
-      <Panel promise={figures} errorTitle="The figures of your company could not be loaded">
+      <Panel promise={figures} errorTitle={t.figuresNotLoaded}>
         {(value) => (
           <>
             {value.profileHidden ? (
               <Notice tone="warning" role="status" className="mb-section">
-                Our team has hidden your profile from the partner directories.{" "}
-                <TextLink href={workforceProfilePath(lang, slug)}>See why on your workforce profile</TextLink>
+                {t.profileHidden} <TextLink href={workforceProfilePath(lang, slug)}>{t.seeWhy}</TextLink>
               </Notice>
             ) : null}
-            <NextActionsCard figures={value} canManage={canManage} links={links} type={organization.type} />
+            <NextActionsCard figures={value} canManage={canManage} links={links} type={organization.type} lang={lang} />
           </>
         )}
       </Panel>
 
-      <Panel promise={figures} errorTitle="The figures of your company could not be loaded" quiet>
+      <Panel promise={figures} errorTitle={t.figuresNotLoaded} quiet>
         {(value) => (
           <PartnerActivity
             lang={lang}
@@ -315,7 +333,7 @@ export async function PartnerDashboard({ lang, user, organization }: PartnerDash
             listings={{
               summary: listings,
               href: availabilityHref,
-              label: recruitment ? "Capacity listings" : "Workforce listings",
+              label: recruitment ? t.capacityListings : t.workforceListings,
               notInPlan: plan ? plan.then(([, usage]) => usage.items.workforce_listings?.limit === 0, () => false) : Promise.resolve(false),
             }}
           />

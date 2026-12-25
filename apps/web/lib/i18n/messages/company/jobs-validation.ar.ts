@@ -1,0 +1,30 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./jobs-validation";
+
+export default {
+  titleRequired: "أدخل عنوان الوظيفة.",
+  titleTooShort: "يجب أن يتكون العنوان من 5 أحرف على الأقل.",
+  titleTooLong: "يجب ألا يزيد العنوان على 120 حرفًا.",
+  noControlCharacters: "احذف الأحرف الخاصة.",
+  descriptionRequired: "أدخل الوصف.",
+  descriptionTooShort: "يجب أن يتكون الوصف من 50 حرفًا على الأقل.",
+  descriptionTooLong: "يجب ألا يزيد الوصف على 10,000 حرف.",
+  selectOccupation: "اختر مهنة من القائمة.",
+  selectIndustry: "اختر قطاعًا من القائمة.",
+  selectCountry: "اختر دولة من القائمة.",
+  cityRequired: "أدخل المدينة.",
+  cityTooLong: "يجب ألا يزيد اسم المدينة على 100 حرف.",
+  selectEmploymentType: "اختر نوع التوظيف.",
+  selectCurrency: "اختر عملة من القائمة.",
+  selectPayPeriod: "اختر فترة الدفع.",
+  selectRecruitmentPreference: "اختر تفضيل التوظيف.",
+  requiredExperienceFormat: (max: number) => `أدخل عددًا صحيحًا من السنوات من 0 إلى ${max}، أو اترك الحقل فارغًا.`,
+  amountFormat: "أدخل مبلغًا يساوي 0 أو أكثر، مثل 2800 أو 2800.50.",
+  amountDecimals: (label: string) => `${label}: منزلتان عشريتان على الأكثر.`,
+  amountTooLarge: (label: string) => `${label}: لا يمكن أن يزيد على 9999999.99.`,
+  minimumSalary: "الحد الأدنى للراتب",
+  maximumSalary: "الحد الأقصى للراتب",
+  salaryOrder: "لا يمكن أن يكون الحد الأدنى للراتب أعلى من الحد الأقصى.",
+  currencyWithSalary: "اختر العملة عند إدخال الراتب.",
+  payPeriodWithSalary: "اختر فترة الدفع عند إدخال الراتب.",
+} satisfies Translation<typeof en>;

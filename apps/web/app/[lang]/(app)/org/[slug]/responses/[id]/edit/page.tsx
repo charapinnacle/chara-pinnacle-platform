@@ -12,13 +12,16 @@ import { getItemModeration } from "@/lib/dal/item-moderation";
 import { isReleased } from "@/lib/dal/release";
 import { getResponse, getResponseDocumentsMax, getResponseTerms, listResponseDocuments } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { responsePageMessages } from "@/lib/i18n/messages/network/response-pages";
 import { getPartnerKind } from "@/lib/dal/workforce-offer";
-import { isLive } from "@/lib/responses/presentation";
+import { feeInclusions, isLive, type FeeInclusion } from "@/lib/responses/presentation";
 import { billingPath, responsePath, responsesPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
-import { feeInclusions, type FeeInclusion } from "@/lib/validation/response";
 
-export const metadata: Metadata = { title: "Change response", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/responses/[id]/edit">): Promise<Metadata> {
+  return { title: responsePageMessages((await params).lang).changeResponse, robots: { index: false } };
+}
 
 const BLOCKED_REASON_ID = "edit-blocked-reason";
 
@@ -27,10 +30,12 @@ const BLOCKED_REASON_ID = "edit-blocked-reason";
 // closed or filled requirement goes back to its read view. While the employer-pays commitment is not accepted in its
 // current version, Save changes is disabled with the reason and who acts (V52).
 export default async function EditResponsePage({ params }: PageProps<"/[lang]/org/[slug]/responses/[id]/edit">) {
-  const { lang, slug, id } = await params;
+  const { lang: langParam, slug, id } = await params;
+  const lang = asLocale(langParam);
+  const t = responsePageMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Change response" subject="responses" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.changeResponse} subject="responses" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const response = await getResponse(organization.id, parsedId.data);
@@ -40,8 +45,8 @@ export default async function EditResponsePage({ params }: PageProps<"/[lang]/or
     redirect(responsePath(lang, slug, response.id));
   }
   const [currencies, languages, termsById, documents, documentsMax, commitment, kind] = await Promise.all([
-    getCurrencies(),
-    getLanguages(),
+    getCurrencies(lang),
+    getLanguages(lang),
     getResponseTerms([response.id]),
     listResponseDocuments({ organizationId: organization.id, requirementId: response.requirementId }),
     getResponseDocumentsMax(),
@@ -54,24 +59,22 @@ export default async function EditResponsePage({ params }: PageProps<"/[lang]/or
   return (
     <div className="grid w-full max-w-3xl gap-section">
       <PageHeader
-        title="Change your response"
+        title={t.editTitle}
         description={response.title}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Responses", href: responsesPath(lang, slug) },
+              { label: t.responses, href: responsesPath(lang, slug) },
               { label: response.title, href: responsePath(lang, slug, response.id) },
-              { label: "Change" },
+              { label: t.change },
             ]}
           />
         }
       />
-      <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-        Saving a change writes a new version; the employer sees that your response was updated and can read every version.
-      </p>
+      <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.editIntro}</p>
       {commitment ? (
-        <CommitmentGate slug={slug} owner={organization.role === "owner"} commitment={commitment} reasonId={BLOCKED_REASON_ID} />
+        <CommitmentGate slug={slug} owner={organization.role === "owner"} commitment={commitment} reasonId={BLOCKED_REASON_ID} lang={lang} />
       ) : null}
       <ResponseForm
         lang={lang}

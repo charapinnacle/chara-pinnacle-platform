@@ -5,8 +5,12 @@ import { MessagesInbox } from "@/components/messaging/messages-inbox";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { messagingInboxMessages } from "@/lib/i18n/messages/network/messaging-inbox";
 
-export const metadata: Metadata = { title: "Messages", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/messages">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: messagingInboxMessages(lang).messages, robots: { index: false } };
+}
 
 // The conversations of an employer or of a recruitment or staffing company (FR-P1 AC10; SOP P2-26 step Members), for every
 // member while release 2c is on; owners and admins at aal2, as for applicant data. A suspended organisation still reads its
@@ -21,7 +25,7 @@ export default async function OrganizationMessagesPage({ params, searchParams }:
       viewer={{ kind: organization.type === "employer" ? "employer" : "partner", slug }}
       userId={user.id}
       organizationId={organization.id}
-      breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Messages" }]} />}
+      breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: messagingInboxMessages(lang).messages }]} />}
       searchParams={raw}
     />
   );

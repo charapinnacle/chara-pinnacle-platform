@@ -14,12 +14,15 @@ const rules = { staleDays: 60, reminderDays: 30, maxDays: 730 };
 const now = new Date("2026-10-26T12:00:00Z");
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-const form = listingFormSchema({
-  occupations: [{ code: "7212" }],
-  countries: [{ code: "PH" }, { code: "NP" }],
-  maxDays: 730,
-  today: "2026-10-26",
-});
+const form = listingFormSchema(
+  {
+    occupations: [{ code: "7212" }],
+    countries: [{ code: "PH" }, { code: "NP" }],
+    maxDays: 730,
+    today: "2026-10-26",
+  },
+  "en",
+);
 const input: ListingInput = { occupation: "7212", country: "ph", available: "120", monthlyCapacity: "40", availableFrom: "2027-03-01", ...emptySkills };
 const errorsOf = (value: ListingInput) => {
   const result = form.safeParse(value);
@@ -55,7 +58,7 @@ describe("the listing form (FR-K3 AC1, AC2)", () => {
       occupation: "Choose one of the occupations you offer.",
       country: "Choose one of the countries you source workers from.",
     });
-    expect(listingFormSchema().safeParse({ ...input, occupation: "7126", availableFrom: "2099-01-01" }).success).toBe(true);
+    expect(listingFormSchema({}, "en").safeParse({ ...input, occupation: "7126", availableFrom: "2099-01-01" }).success).toBe(true);
   });
 });
 
@@ -71,7 +74,7 @@ describe("freshness (FR-K3 AC1, AC6, AC10)", () => {
   });
 
   it("always says when the listing was confirmed, and what to do", () => {
-    const label = (days: number) => freshnessLabel(listingFreshness(daysAgo(days), now, rules), daysAgo(days), now);
+    const label = (days: number) => freshnessLabel(listingFreshness(daysAgo(days), now, rules), daysAgo(days), now, "en");
     expect(label(0)).toEqual({ badge: null, text: "Confirmed today." });
     expect(label(1).text).toBe("Confirmed yesterday, on 25 October 2026.");
     expect(label(12).text).toBe("Confirmed 12 days ago, on 14 October 2026.");
@@ -89,7 +92,7 @@ describe("freshness (FR-K3 AC1, AC6, AC10)", () => {
   it("counts the words by UTC calendar day around midnight, the state by whole days", () => {
     const at = (iso: string) => new Date(iso);
     const label = (confirmedAt: string, when: Date) =>
-      freshnessLabel(listingFreshness(confirmedAt, when, rules), confirmedAt, when).text;
+      freshnessLabel(listingFreshness(confirmedAt, when, rules), confirmedAt, when, "en").text;
     expect(label("2026-10-25T23:50:00Z", at("2026-10-26T00:10:00Z"))).toBe("Confirmed yesterday, on 25 October 2026.");
     expect(label("2026-10-26T00:00:00Z", at("2026-10-26T23:59:59Z"))).toBe("Confirmed today.");
     expect(label("2026-10-24T23:59:00Z", at("2026-10-26T00:01:00Z"))).toBe("Confirmed 2 days ago, on 24 October 2026.");
@@ -105,20 +108,20 @@ describe("the warning before a profile change deletes listings (FR-K3)", () => {
   const nameOf = (code: string) => names[code] ?? code;
 
   it("names the removed codes that have listings and the number deleted", () => {
-    expect(listingRemovalWarning(["NP", "PH"], ["NP"], { PH: 2 }, nameOf)).toBe(
+    expect(listingRemovalWarning(["NP", "PH"], ["NP"], { PH: 2 }, nameOf, "en")).toBe(
       "Removing Philippines also deletes 2 availability listings.",
     );
-    expect(listingRemovalWarning(["IN", "NP", "PH"], [], { PH: 2, NP: 1, IN: 1 }, nameOf)).toBe(
+    expect(listingRemovalWarning(["IN", "NP", "PH"], [], { PH: 2, NP: 1, IN: 1 }, nameOf, "en")).toBe(
       "Removing India, Nepal and Philippines also deletes 4 availability listings.",
     );
-    expect(listingRemovalWarning(["NP", "PH"], ["PH"], { NP: 1 }, nameOf)).toBe(
+    expect(listingRemovalWarning(["NP", "PH"], ["PH"], { NP: 1 }, nameOf, "en")).toBe(
       "Removing Nepal also deletes 1 availability listing.",
     );
   });
 
   it("says nothing when no removed code has listings, or nothing is removed", () => {
-    expect(listingRemovalWarning(["NP", "PH"], ["PH"], { PH: 3 }, nameOf)).toBeNull();
-    expect(listingRemovalWarning(["PH"], ["PH", "IN"], { PH: 3 }, nameOf)).toBeNull();
+    expect(listingRemovalWarning(["NP", "PH"], ["PH"], { PH: 3 }, nameOf, "en")).toBeNull();
+    expect(listingRemovalWarning(["PH"], ["PH", "IN"], { PH: 3 }, nameOf, "en")).toBeNull();
   });
 });
 
@@ -134,9 +137,9 @@ describe("the list", () => {
 describe("availabilityText (FR-R4 AC4, FR-K3 AC7)", () => {
   it("counts the workers as available now only from their date on, as the available workforce search does", () => {
     const listing = { available: 25, monthlyCapacity: 10, availableFrom: "2026-12-01" };
-    expect(availabilityText(listing, now)).toBe("25 available from 1 December 2026, 10 per month");
-    expect(availabilityText({ ...listing, availableFrom: "2026-10-26" }, now)).toBe("25 available now, 10 per month");
-    expect(availabilityText({ ...listing, availableFrom: "2026-12-01" }, new Date("2026-12-01T00:00:00Z"))).toBe(
+    expect(availabilityText(listing, now, "en")).toBe("25 available from 1 December 2026, 10 per month");
+    expect(availabilityText({ ...listing, availableFrom: "2026-10-26" }, now, "en")).toBe("25 available now, 10 per month");
+    expect(availabilityText({ ...listing, availableFrom: "2026-12-01" }, new Date("2026-12-01T00:00:00Z"), "en")).toBe(
       "25 available now, 10 per month",
     );
   });

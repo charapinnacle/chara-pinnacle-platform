@@ -1,0 +1,81 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./partners-directory";
+
+export default {
+  recruitment: {
+    title: "Najít náborové partnery",
+    lead: "Náborové společnosti, které nabírají pro vaši zemi a profese. Výsledky jsou seřazeny podle filtrů, kterým odpovídají, a podle toho, jak nedávno společnost aktualizovala profil; žádná společnost neplatí za vyšší pozici.",
+  },
+  staffing: {
+    title: "Najít partnery pro agenturní zaměstnávání",
+    lead: "Agentury práce a náborové společnosti, které také poskytují pracovníky, pro vaše trhy, profese a typy agenturního zaměstnávání. Výsledky jsou seřazeny podle filtrů, kterým odpovídají, a podle toho, jak nedávno společnost aktualizovala profil; žádná společnost neplatí za vyšší pozici. Zobrazuje se jen dostupnost potvrzená v posledních týdnech.",
+  },
+  howRanked: "Jak se řadí výsledky",
+  ignored: "Některé možnosti hledání byly ignorovány",
+  directoryNames: { recruitment: "Najít náborové partnery", staffing: "Najít partnery pro agenturní zaměstnávání" },
+  matchedFilters: {
+    destination: "cílová země",
+    occupation: "profese",
+    based_in: "sídlo",
+    sources_from: "země původu",
+    industry: "odvětví",
+    language: "jazyk",
+    recruitment_type: "typ náboru",
+    staffing_type: "typ agenturního zaměstnávání",
+    workforce_size: "velikost pracovní síly",
+    capacity: "kapacita",
+    timeframe: "časový rámec",
+  },
+  listSeparator: ", ",
+  card: {
+    alsoOffersStaffing: "Náborová společnost, nabízí také agenturní zaměstnávání",
+    basedIn: (country: string) => `Sídlo: ${country}`,
+    marketsServed: (countries: string) => `Obsluhované trhy: ${countries}`,
+    recruitsFor: (countries: string) => `Nabírá pro země: ${countries}`,
+    staffingTypes: (types: string) => `Typy agenturního zaměstnávání: ${types}`,
+    mainOccupations: (occupations: string) => `Hlavní profese: ${occupations}`,
+    signIn: "Přihlaste se",
+    toSeeWorkforceOf: (name: string) => `, abyste viděli dostupné pracovníky společnosti ${name}`,
+    toSeeWorkforce: ", abyste viděli dostupné pracovníky",
+    workforceOf: (name: string) => `Dostupní pracovníci společnosti ${name}`,
+    workforceLine: (occupation: string, available: string, date: string) => `${occupation}: dostupných ${available}, potvrzeno <time>${date}</time>`,
+    capacityConfirmed: (date: string) => `Kapacita potvrzena <time>${date}</time>`,
+    matches: (filters: string) => `Shoda: ${filters}`,
+    signInToContact: "Přihlaste se a kontaktujte",
+    signInToContactName: (name: string) => ` společnost ${name}`,
+  },
+  rateLimited: "Příliš mnoho hledání. Počkejte minutu a zkuste to znovu.",
+  advanced: {
+    signInTitle: "Přihlaste se, abyste mohli filtrovat podle kapacity pracovní síly.",
+    signInStaffing: "Kapacita a dostupnost se zobrazují jen přihlášeným společnostem.",
+    signInRecruitment: "Kapacita, dostupnost a více zemí původu najednou jsou jen pro přihlášené společnosti.",
+    signIn: "Přihlásit se",
+    searchWithout: "Hledat bez nich",
+    planTitle: "Tyto filtry vyžadují tarif s rozšířeným vyhledáváním partnerů.",
+    planStaffing: "Kapacita a dostupnost nejsou součástí vašeho tarifu.",
+    planRecruitment: "Kapacita, dostupnost a více zemí původu najednou nejsou součástí vašeho tarifu.",
+  },
+  empty: {
+    noMatch: {
+      recruitment: "Vašemu hledání neodpovídají žádní náboroví partneři",
+      staffing: "Vašemu hledání neodpovídají žádní partneři pro agenturní zaměstnávání",
+    },
+    noneListed: {
+      recruitment: "Zatím nejsou uvedeni žádní náboroví partneři",
+      staffing: "Zatím nejsou uvedeni žádní partneři pro agenturní zaměstnávání",
+    },
+    tryFewer: "Zkuste méně filtrů nebo jinou cílovou zemi.",
+    checkBack: "Brzy se sem vraťte.",
+    clearFilters: "Vymazat filtry",
+  },
+  shown: {
+    recruitment: (count: number) => `Zobrazeno náborových partnerů: ${count}`,
+    staffing: (count: number) => `Zobrazeno partnerů pro agenturní zaměstnávání: ${count}`,
+  },
+  shownWithMore: {
+    recruitment: (count: number) => `Zobrazeno náborových partnerů: ${count}, další na následující stránce`,
+    staffing: (count: number) => `Zobrazeno partnerů pro agenturní zaměstnávání: ${count}, další na následující stránce`,
+  },
+  showMore: "Zobrazit další partnery",
+  backToFirst: "Zpět na první stránku",
+} satisfies Translation<typeof en>;

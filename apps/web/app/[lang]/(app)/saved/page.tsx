@@ -5,11 +5,14 @@ import { SavedList } from "@/components/saved/saved-list";
 import { getApplicationStates } from "@/lib/dal/applications";
 import { listSavedJobs } from "@/lib/dal/saved-jobs";
 import { requireUser } from "@/lib/dal/session";
+import { savedMessages } from "@/lib/i18n/messages/worker/saved";
 import { SAVED_HEADING_ID, savedPath } from "@/lib/jobs/saved";
 import { homePath } from "@/lib/routes";
 import { parseListCursor } from "@/lib/validation/job";
 
-export const metadata: Metadata = { title: "Saved vacancies", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/saved">): Promise<Metadata> {
+  return { title: savedMessages((await params).lang).title, robots: { index: false } };
+}
 
 // For candidates only: a visitor goes to log in (requireUser), a company user gets the same page as for an address that
 // does not exist, and an account that has not chosen its kind goes to the step that finishes it.
@@ -23,13 +26,14 @@ export default async function SavedPage({ params, searchParams }: PageProps<"/[l
   const { jobs, nextCursor } = await listSavedJobs(cursor);
   const states = await getApplicationStates(jobs.map((job) => job.id));
   const applications = Object.fromEntries([...states].filter(([, state]) => state.status !== "withdrawn"));
+  const t = savedMessages(lang);
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Saved vacancies"
+        title={t.title}
         titleProps={{ id: SAVED_HEADING_ID, tabIndex: -1 }}
-        description="Your shortlist, newest first. A vacancy that is no longer open is flagged here and is removed from the list some time after it closed."
+        description={t.description}
       />
       <SavedList
         lang={lang}

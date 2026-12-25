@@ -119,7 +119,7 @@ const currentVersion = z.object({
 
 const CHANGE_LOG_LIMIT = 100;
 
-type ChangeLogEntry = { version: number; publishedAt: string; changeSummary: string; isDraft: boolean };
+type ChangeLogEntry = { version: number; publishedAt: string; changeSummary: string };
 
 // The current version is the highest published one (v_legal_current); the change log lists the published versions,
 // newest first, the latest CHANGE_LOG_LIMIT of them (one more is read to know that older ones exist; the export holds
@@ -135,7 +135,7 @@ export const getLegalDocument = cache(async (slug: string) => {
       .maybeSingle(),
     supabase
       .from("legal_documents")
-      .select("version, published_at, change_summary, is_draft")
+      .select("version, published_at, change_summary")
       .eq("slug", slug)
       .order("version", { ascending: false })
       .limit(CHANGE_LOG_LIMIT + 1),
@@ -146,7 +146,7 @@ export const getLegalDocument = cache(async (slug: string) => {
   const document = currentVersion.parse(current.data);
   const changeLog = log.data.slice(0, CHANGE_LOG_LIMIT).flatMap((row): ChangeLogEntry[] =>
     row.published_at
-      ? [{ version: row.version, publishedAt: row.published_at, changeSummary: row.change_summary, isDraft: row.is_draft }]
+      ? [{ version: row.version, publishedAt: row.published_at, changeSummary: row.change_summary }]
       : [],
   );
   return {
@@ -165,10 +165,9 @@ const currentSummary = z.object({
   slug: z.string(),
   version: z.number(),
   published_at: z.string(),
-  is_draft: z.boolean(),
 });
 
-type CurrentLegalSummary = { version: number; publishedAt: string; isDraft: boolean };
+type CurrentLegalSummary = { version: number; publishedAt: string };
 
 // The current version of each given slug that has a published one, for the index of legal documents. The slugs are the
 // fixed list of the index, so the read is bounded by it.
@@ -176,7 +175,7 @@ export async function listCurrentLegalDocuments(slugs: readonly string[]): Promi
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("v_legal_current")
-    .select("slug, version, published_at, is_draft")
+    .select("slug, version, published_at")
     .in("slug", [...slugs])
     .limit(100);
   if (error) throw new Error("The legal documents could not be listed", { cause: error });
@@ -184,6 +183,6 @@ export async function listCurrentLegalDocuments(slugs: readonly string[]): Promi
     z
       .array(currentSummary)
       .parse(data)
-      .map(({ slug, version, published_at, is_draft }) => [slug, { version, publishedAt: published_at, isDraft: is_draft }]),
+      .map(({ slug, version, published_at }) => [slug, { version, publishedAt: published_at }]),
   );
 }

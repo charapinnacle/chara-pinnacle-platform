@@ -103,7 +103,7 @@ test.describe("partner registration (FR-J1)", () => {
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", /noopener/);
       }
-      await expect(page.getByRole("note").filter({ hasText: DRAFT_NOTICE })).toBeVisible();
+      await expect(page.getByText(DRAFT_NOTICE)).toHaveCount(0);
       await expectNoAxeViolations(page);
     }
     await expect(page.locator('a[href="/en/legal/recruitment-company-terms"]')).toHaveCount(0);

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { chosenCount } from "@/lib/chips";
+import { workforceOfferLabels } from "@/lib/i18n/messages/network/workforce-offer-labels";
 import {
   fromServiceTypes,
   occupationNoun,
-  recruitmentTypeLabels,
   toServiceTypes,
   workforceOfferSchema,
   type WorkforceOfferInput,
@@ -25,17 +25,17 @@ const offer: WorkforceOfferInput = {
 };
 
 const issues = (input: WorkforceOfferInput, type: "recruitment_company" | "staffing_company" = "recruitment_company") =>
-  workforceOfferSchema(type)
+  workforceOfferSchema(type, "en")
     .safeParse(input)
     .error?.issues.map(({ path, message }) => [path.join("."), message]);
 
 describe("What you offer (FR-K2)", () => {
   it("names the recruitment types in words a profile can show alone, never \"Both\"", () => {
-    expect(recruitmentTypeLabels).toEqual({ local: "Local", international: "International", both: "Local and international" });
+    expect(workforceOfferLabels("en").recruitmentTypes).toEqual({ local: "Local", international: "International", both: "Local and international" });
   });
 
   it("trims, cases and merges the codes as their code lists hold them (AC1, AC3)", () => {
-    expect(workforceOfferSchema("recruitment_company").parse(offer)).toMatchObject({
+    expect(workforceOfferSchema("recruitment_company", "en").parse(offer)).toMatchObject({
       occupations: ["7212", "7126"],
       industries: ["C", "F"],
       languages: ["en", "tl", "ar"],
@@ -91,7 +91,7 @@ describe("What you offer (FR-K2)", () => {
   });
 
   it("counts the occupation limit of the plan (AC10)", () => {
-    expect(chosenCount(10, 10, occupationNoun)).toBe("10 of 10 occupations");
+    expect(chosenCount(10, 10, occupationNoun, "en")).toBe("10 of 10 occupations");
   });
 
   it("counts the offer as done with an occupation, the recruitment type and, for a staffing company, a staffing type", () => {

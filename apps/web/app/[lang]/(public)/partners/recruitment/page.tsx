@@ -13,6 +13,8 @@ import { PartnerSearchForm } from "@/components/partners/partner-search-form";
 import { isEmployerMember } from "@/lib/dal/organizations";
 import { getCountries, getIndustries, getLanguages, getOccupations } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
+import { asLocale } from "@/lib/i18n/locale";
+import { partnersDirectoryMessages } from "@/lib/i18n/messages/public/partners-directory";
 import { parsePartnerSearchParams, partnerSearchQuery, usesAdvancedFilters } from "@/lib/partners/search-params";
 import { RANKING_PATH } from "@/lib/public/navigation";
 import { partnerDirectoryMetadata } from "@/lib/seo/metadata";
@@ -29,32 +31,33 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/partners/r
 export default async function RecruitmentPartnersPage({ params, searchParams }: PageProps<"/[lang]/partners/recruitment">) {
   const [{ lang }, rawParams] = await Promise.all([params, searchParams]);
   if (!(await isReleased("release_partner_directories"))) notFound();
+  const locale = asLocale(lang);
+  const t = partnersDirectoryMessages(locale);
   const [occupations, industries, countries, languages, employer, boosts] = await Promise.all([
     getOccupations(),
-    getIndustries(),
-    getCountries(),
-    getLanguages(),
+    getIndustries(locale),
+    getCountries(locale),
+    getLanguages(locale),
     isEmployerMember(),
     isReleased("release_boosts"),
   ]);
-  const { filters, errors } = parsePartnerSearchParams(rawParams, "recruitment");
+  const { filters, errors } = parsePartnerSearchParams(rawParams, "recruitment", locale);
   const ignored = Object.values(errors);
 
   return (
     <PageContainer layout="page" className="grid gap-8">
-      <PageHeader title="Find recruitment partners" className="animate-rise">
+      <PageHeader title={t.recruitment.title} className="animate-rise">
         <p className="text-body text-muted-foreground">
-          Recruitment companies that recruit for your country and occupations. Results are ordered by the filters they match
-          and by how recently they updated their profile; no company pays to rank higher.{" "}
-          <TextLink href={`/${lang}/${RANKING_PATH}`}>How results are ranked</TextLink>
+          {t.recruitment.lead}{" "}
+          <TextLink href={`/${lang}/${RANKING_PATH}`}>{t.howRanked}</TextLink>
         </p>
       </PageHeader>
 
-      {employer ? <AvailableWorkforceSearch lang={lang} occupations={occupations} countries={countries} /> : null}
+      {employer ? <AvailableWorkforceSearch occupations={occupations} countries={countries} /> : null}
 
       {ignored.length > 0 ? (
         <Notice tone="warning" role="alert">
-          <p className="font-semibold">Some search options were ignored</p>
+          <p className="font-semibold">{t.ignored}</p>
           <ul className="list-disc ps-5">
             {ignored.map((message) => (
               <li key={message}>{message}</li>

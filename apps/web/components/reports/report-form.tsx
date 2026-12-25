@@ -12,7 +12,10 @@ import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { cardVariants } from "@/components/layout/card";
 import { submitReport } from "@/lib/actions/reports";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters, cn } from "@/lib/utils";
 import {
   DETAILS_MAX_CHARS,
@@ -25,7 +28,6 @@ import {
 import { BRAND_NAME } from "@/lib/brand";
 
 type ReportFormProps = {
-  lang: string;
   type: ReportInput["type"];
   // The vacancy, application or path when the page already knows it; the person then has no link to give.
   target?: string;
@@ -44,34 +46,18 @@ const ids = {
   goodFaith: "report-good-faith",
 } as const satisfies Record<keyof ReportFormInput, string>;
 
-const linkLabels = {
-  job: { label: "Address of the vacancy", description: "Paste the address of the vacancy page." },
-  company: { label: "Address of one of its vacancies", description: "Paste the address of a vacancy page of the company." },
-  content: { label: "Address of the page", description: `A page of ${BRAND_NAME}, for example /en/pricing.` },
-  profile: { label: "", description: "" },
-  partner_profile: { label: "", description: "" },
-  requirement: { label: "", description: "" },
-  partner_response: { label: "", description: "" },
-  candidate_submission: { label: "", description: "" },
-  message: { label: "", description: "" },
-  contact_request: { label: "", description: "" },
-} as const;
-
-const FAILURE = "The report was not sent";
-
-// What a member writes about an applicant reaches Trust & Safety as typed, so the form says what to leave out.
-const PROFILE_ADVICE = "Do not write the candidate's name, contact details or documents; describe the behaviour only.";
-
 // One form for every kind of report: the page decides the kind and whether the target is known. The database checks
 // that the target can be reported, and by whom, again.
-export function ReportForm({ lang, type, target, category, signedIn, backHref }: ReportFormProps) {
+export function ReportForm({ type, target, category, signedIn, backHref }: ReportFormProps) {
+  const lang = useLang();
+  const t = reportMessages(lang);
   const form = useForm<ReportFormInput>({
-    resolver: zodResolver(reportFormSchemaFor(type, target !== undefined)),
+    resolver: zodResolver(reportFormSchemaFor(type, target !== undefined, lang)),
     defaultValues: { link: "", category: category ?? "", details: "", email: "", goodFaith: false },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const length = characters(useWatch({ control, name: "details" }));
   const [reference, setReference] = useState<string | null>(null);
   const received = useRef<HTMLDivElement>(null);
@@ -92,29 +78,31 @@ export function ReportForm({ lang, type, target, category, signedIn, backHref }:
   if (reference) {
     return (
       <div ref={received} tabIndex={-1} role="status" className={cn(cardVariants({ padding: "lg", elevated: true }), "outline-none")}>
-        <h2 className="text-h2">Your report was received</h2>
+        <h2 className="text-h2">{t.receivedTitle}</h2>
         <p className="text-body">
-          Your reference number is <strong className="font-mono">{reference}</strong>.
+          {rich(t.referenceIs(reference), {
+            ref: (text) => (
+              <strong dir="ltr" className="font-mono">
+                {text}
+              </strong>
+            ),
+          })}
         </p>
-        {isFeeDemand(form.getValues("category")) ? (
-          <p className="text-body">Trust &amp; Safety handles reports of fee demands first.</p>
-        ) : null}
+        {isFeeDemand(form.getValues("category")) ? <p className="text-body">{t.feeFirst}</p> : null}
         {signedIn ? (
           <p className="text-body text-muted-foreground">
-            You are told here when it is closed, with the outcome and a note. <TextLink href={`/${lang}/reports`}>See your reports</TextLink>
+            {rich(t.toldHere, { link: (text) => <TextLink href={`/${lang}/reports`}>{text}</TextLink> })}
           </p>
         ) : (
-          <p className="text-body text-muted-foreground">
-            Keep this number. We do not email you about it, and a report cannot be looked up without an account.
-          </p>
+          <p className="text-body text-muted-foreground">{t.keepNumber}</p>
         )}
         {backHref ? (
           <TextLink standalone href={backHref}>
-            Back to the conversation
+            {t.backToConversation}
           </TextLink>
         ) : (
           <TextLink standalone href={`/${lang}/trust-safety`}>
-            Back to Trust &amp; Safety
+            {t.backToTrustSafety}
           </TextLink>
         )}
       </div>
@@ -125,39 +113,52 @@ export function ReportForm({ lang, type, target, category, signedIn, backHref }:
     <form noValidate className="grid gap-6" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={ids} />
       {target === undefined ? (
-        <InputField control={control} name="link" id={ids.link} autoComplete="off" {...linkLabels[type]} />
+        <InputField
+          control={control}
+          name="link"
+          id={ids.link}
+          autoComplete="off"
+          label={type === "content" ? t.links.content.label : type === "company" ? t.links.company.label : t.links.job.label}
+          description={
+            type === "content" ? t.links.content.description(BRAND_NAME) : type === "company" ? t.links.company.description : t.links.job.description
+          }
+        />
       ) : null}
       <SelectField
         control={control}
         name="category"
         id={ids.category}
-        label="What is wrong"
-        placeholder="Choose a category"
-        options={reportCategoryOptionsFor(type)}
+        label={t.whatIsWrong}
+        placeholder={t.chooseCategoryPlaceholder}
+        options={reportCategoryOptionsFor(type, lang)}
       />
       <TextareaField
         control={control}
         name="details"
         id={ids.details}
-        label="What happened"
-        description={`20 to ${DETAILS_MAX_CHARS} characters. ${type === "profile" ? PROFILE_ADVICE : "Do not include passwords or documents."} ${characterCount(length, DETAILS_MAX_CHARS)}.`}
+        label={t.details}
+        description={t.detailsDescription(
+          DETAILS_MAX_CHARS,
+          type === "profile" ? t.profileAdvice : t.noPasswords,
+          characterCount(length, DETAILS_MAX_CHARS, lang),
+        )}
       />
       {signedIn ? null : (
         <InputField
           control={control}
           name="email"
           id={ids.email}
-          label="Your email (optional)"
+          label={t.email}
           type="email"
           autoComplete="email"
-          description="Only so that we can ask you a question about this report. We send nothing to it automatically."
+          description={t.emailDescription}
         />
       )}
       <CheckboxField control={control} name="goodFaith" id={ids.goodFaith}>
-        I confirm that this report is accurate to the best of my knowledge and that I am sending it in good faith.
+        {t.goodFaith}
       </CheckboxField>
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Sending..." : "Send report"}
+        {formState.isSubmitting ? t.sending : t.submit}
       </FormButton>
     </form>
   );

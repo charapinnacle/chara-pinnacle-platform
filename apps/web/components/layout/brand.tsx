@@ -46,7 +46,7 @@ export function BrandLink({ href, tone = "default", className }: BrandLinkProps)
 // technology and the product name is read instead: an uppercase word can be spelt out letter by letter.
 export function Wordmark({ tone = "default" }: Pick<BrandLinkProps, "tone">) {
   return (
-    <span className="grid leading-none">
+    <span translate="no" className="grid leading-none">
       <span className="sr-only">{BRAND_NAME}</span>
       <span aria-hidden className={cn("text-body font-semibold tracking-[0.24em]", tone === "inverse" ? "text-inverse-foreground" : "text-foreground")}>
         CHARA

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyFormSchema, applyInputSchema, CONSENT_REQUIRED, parseApplicationListParams } from "@/lib/validation/application";
+import { applyFormSchema, applyInputSchema, parseApplicationListParams } from "@/lib/validation/application";
 
 const limits = { coverNoteMaxChars: 2000, documentsMax: 10 };
-const form = applyFormSchema(limits);
-const input = applyInputSchema(limits);
+const form = applyFormSchema(limits, "en");
+const input = applyInputSchema(limits, "en");
+const CONSENT_REQUIRED = "Confirm that you agree to share the selected documents.";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const valid = { coverNote: "", documentIds: [] as string[], consent: true };
@@ -55,13 +56,20 @@ describe("the apply form schema", () => {
   it("refuses a form whose consent is not ticked, or missing, with the message of the criteria", () => {
     expect(messages({ consent: false })).toEqual({ consent: CONSENT_REQUIRED });
     expect(messages({ consent: undefined })).toEqual({ consent: CONSENT_REQUIRED });
-    expect(CONSENT_REQUIRED).toBe("Confirm that you agree to share the selected documents.");
   });
 
   it("takes the limits it quotes from the settings", () => {
-    const small = applyFormSchema({ coverNoteMaxChars: 5, documentsMax: 1 });
+    const small = applyFormSchema({ coverNoteMaxChars: 5, documentsMax: 1 }, "en");
     expect(small.safeParse({ ...valid, coverNote: "abcdef" }).error?.issues[0].message).toBe("Cover note must be at most 5 characters");
     expect(small.safeParse({ ...valid, documentIds: [uuid(1), uuid(2)] }).error?.issues[0].message).toBe("Select at most 1 documents");
+  });
+
+  it("gives its messages in the language of the page", () => {
+    const small = applyFormSchema({ coverNoteMaxChars: 5, documentsMax: 1 }, "de");
+    expect(small.safeParse({ ...valid, coverNote: "abcdef" }).error?.issues[0].message).toBe("Das Anschreiben darf höchstens 5 Zeichen lang sein");
+    expect(small.safeParse({ ...valid, documentIds: [uuid(1), uuid(2)] }).error?.issues[0].message).toBe("Wählen Sie höchstens 1 Dokument aus");
+    const polish = applyFormSchema({ coverNoteMaxChars: 2000, documentsMax: 5 }, "pl");
+    expect(polish.safeParse({ ...valid, consent: false }).error?.issues[0].message).toBe("Potwierdź, że zgadzasz się udostępnić wybrane dokumenty.");
   });
 });
 

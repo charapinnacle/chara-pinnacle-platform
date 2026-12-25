@@ -1,5 +1,8 @@
 import * as z from "zod";
 import type { Json } from "@chara-pinnacle/db-types";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { findWorkersSearchMessages } from "@/lib/i18n/messages/network/find-workers-search";
 import { employmentTypes } from "@/lib/validation/job";
 
 // The limits below repeat those of public.search_workers, which stays the authority and refuses again: 20 and 50 its page
@@ -15,10 +18,6 @@ export const cefrLevels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 type CefrLevel = (typeof cefrLevels)[number];
 type EmploymentType = (typeof employmentTypes)[number];
 
-export const findWorkersCursorError = "The page link is not valid, so the first page is shown.";
-const SKILLS_ERROR = `Enter up to ${MAX_SKILLS} skills separated by commas, each up to 50 characters.`;
-const EXPERIENCE_ERROR = "Enter a number of years from 0 to 60.";
-
 function optional<Output extends string>(schema: z.ZodType<Output, string>) {
   return z.string().trim().pipe(z.union([z.literal(""), schema]));
 }
@@ -30,44 +29,49 @@ function splitSkills(value: string): string[] {
     .filter((skill) => skill !== "");
 }
 
-const filterFields = {
-  q: optional(z.string().max(100, { error: "Enter at most 100 characters." })),
-  occupation: optional(z.string().regex(/^\d{4}$/, { error: "Select an occupation from the list." })),
-  current_country: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a country from the list." })),
-  destination: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a destination country from the list." })),
-  availability: optional(z.enum(["now", "by"], { error: "Select an availability from the list." })),
-  available_by: optional(z.iso.date({ error: "Enter a date." })),
-  skills: optional(
-    z.string().refine(
-      (value) => {
-        const skills = splitSkills(value);
-        return skills.length <= MAX_SKILLS && skills.every((skill) => skill.length <= 50);
-      },
-      { error: SKILLS_ERROR },
+const filterFields = byLang((lang) => {
+  const t = findWorkersSearchMessages(lang).errors;
+  return {
+    q: optional(z.string().max(100, { error: t.tooLong })),
+    occupation: optional(z.string().regex(/^\d{4}$/, { error: t.occupation })),
+    current_country: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.country })),
+    destination: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.destination })),
+    availability: optional(z.enum(["now", "by"], { error: t.availability })),
+    available_by: optional(z.iso.date({ error: t.date })),
+    skills: optional(
+      z.string().refine(
+        (value) => {
+          const skills = splitSkills(value);
+          return skills.length <= MAX_SKILLS && skills.every((skill) => skill.length <= 50);
+        },
+        { error: t.skills(MAX_SKILLS) },
+      ),
     ),
-  ),
-  language: optional(z.string().regex(/^[a-z]{2}$/, { error: "Select a language from the list." })),
-  language_level: optional(z.enum(cefrLevels, { error: "Select a level from the list." })),
-  min_experience: optional(
-    z
-      .string()
-      .regex(/^\d{1,2}$/, { error: EXPERIENCE_ERROR })
-      .refine((value) => Number(value) <= 60, { error: EXPERIENCE_ERROR }),
-  ),
-  industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: "Select an industry from the list." })),
-  employment_type: optional(z.enum(employmentTypes, { error: "Select an employment type from the list." })),
-  work_authorization: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: "Select a country from the list." })),
-};
-
-type FilterName = keyof typeof filterFields;
-
-export const findWorkersFormSchema = z.object(filterFields).superRefine((values, context) => {
-  if (values.availability === "by" && values.available_by === "") {
-    context.addIssue({ code: "custom", path: ["available_by"], message: "Enter the date by which workers must be available." });
-  }
+    language: optional(z.string().regex(/^[a-z]{2}$/, { error: t.language })),
+    language_level: optional(z.enum(cefrLevels, { error: t.level })),
+    min_experience: optional(
+      z
+        .string()
+        .regex(/^\d{1,2}$/, { error: t.experience })
+        .refine((value) => Number(value) <= 60, { error: t.experience }),
+    ),
+    industry: optional(z.string().toUpperCase().regex(/^[A-Z]$/, { error: t.industry })),
+    employment_type: optional(z.enum(employmentTypes, { error: t.employmentType })),
+    work_authorization: optional(z.string().toUpperCase().regex(/^[A-Z]{2}$/, { error: t.country })),
+  };
 });
-export type FindWorkersFormInput = z.input<typeof findWorkersFormSchema>;
-type FindWorkersFormValues = z.output<typeof findWorkersFormSchema>;
+
+type FilterName = keyof ReturnType<typeof filterFields>;
+
+export const findWorkersFormSchema = byLang((lang) =>
+  z.object(filterFields(lang)).superRefine((values, context) => {
+    if (values.availability === "by" && values.available_by === "") {
+      context.addIssue({ code: "custom", path: ["available_by"], message: findWorkersSearchMessages(lang).errors.availableBy });
+    }
+  }),
+);
+export type FindWorkersFormInput = z.input<ReturnType<typeof findWorkersFormSchema>>;
+type FindWorkersFormValues = z.output<ReturnType<typeof findWorkersFormSchema>>;
 
 export type FindWorkersFilters = {
   q?: string;
@@ -157,13 +161,13 @@ function parseLimit(value: string | undefined): number {
   return Math.min(Math.max(Number(value), 1), FIND_WORKERS_MAX_LIMIT);
 }
 
-const urlFields = z.object(filterFields).partial();
-const fieldNames = Object.keys(filterFields) as FilterName[];
+const urlFields = byLang((lang) => z.object(filterFields(lang)).partial());
+const fieldNames = Object.keys(filterFields(defaultLocale)) as FilterName[];
 
 // An address is shared and typed by hand, so a value that does not parse is dropped and reported under the name of its
 // parameter, the others are kept; unknown parameters are ignored and the limit is clamped to 1..50. availability=now and
 // available_by are the two ways the address states availability.
-export function parseFindWorkersParams(raw: RawParams): { filters: FindWorkersFilters; errors: FindWorkersFilterErrors } {
+export function parseFindWorkersParams(raw: RawParams, lang: Locale): { filters: FindWorkersFilters; errors: FindWorkersFilterErrors } {
   const errors: FindWorkersFilterErrors = {};
   const given: Record<string, string> = {};
   for (const name of fieldNames) {
@@ -171,7 +175,7 @@ export function parseFindWorkersParams(raw: RawParams): { filters: FindWorkersFi
     if (value !== undefined) given[name] = value;
   }
   if (given.availability === undefined && given.available_by !== undefined) given.availability = "by";
-  const attempt = urlFields.safeParse(given);
+  const attempt = urlFields(lang).safeParse(given);
   if (!attempt.success) {
     for (const issue of attempt.error.issues) {
       const name = String(issue.path[0]) as FilterName;
@@ -179,13 +183,13 @@ export function parseFindWorkersParams(raw: RawParams): { filters: FindWorkersFi
       delete given[name];
     }
   }
-  const filters: FindWorkersFilters = { ...formFindWorkersFilters(urlFields.parse(given)), limit: parseLimit(first(raw.limit)) };
+  const filters: FindWorkersFilters = { ...formFindWorkersFilters(urlFields(lang).parse(given)), limit: parseLimit(first(raw.limit)) };
   const requirement = first(raw.requirement);
   if (requirement !== undefined && UUID.test(requirement)) filters.requirement = requirement;
   const cursor = first(raw.cursor);
   if (cursor !== undefined) {
     if (CURSOR.test(cursor)) filters.cursor = cursor;
-    else errors.cursor = findWorkersCursorError;
+    else errors.cursor = findWorkersSearchMessages(lang).errors.cursor;
   }
   return { filters, errors };
 }
@@ -224,9 +228,10 @@ export function hasFindWorkersFilters(filters: FindWorkersFilters): boolean {
   return QUERY_ORDER.some((name) => name !== "cursor" && name !== "requirement" && filters[name] !== undefined);
 }
 
-// The values the form shows for the filters in an address (without the page cursor).
+// The values the form shows for the filters in an address (without the page cursor); the errors are not read, so their
+// language does not matter.
 export function findWorkersFormDefaults(query: string): FindWorkersFormInput {
-  const { filters } = parseFindWorkersParams(Object.fromEntries(new URLSearchParams(query)));
+  const { filters } = parseFindWorkersParams(Object.fromEntries(new URLSearchParams(query)), defaultLocale);
   return {
     q: filters.q ?? "",
     occupation: filters.occupation ?? "",

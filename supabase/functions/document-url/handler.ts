@@ -32,6 +32,7 @@ type Ask =
     upload: boolean;
   }
   | { rpc: "response_document_access_grant"; args: { p_document: string }; upload: false }
+  | { rpc: "complaint_file_access_grant"; args: { p_file: string }; upload: false }
   | {
     rpc: "register_response_document";
     args: { p_org: string; p_requirement: string; p_file_name: string; p_mime: string; p_size: number };
@@ -42,6 +43,8 @@ const EVIDENCE_UPLOAD = "evidence_upload";
 const DATA_EXPORT = "data_export";
 const RESPONSE_DOCUMENT = "response_document";
 const RESPONSE_DOCUMENT_UPLOAD = "response_document_upload";
+// Staff open a file a complainant sent with a complaint.
+const COMPLAINT_FILE = "complaint_file";
 
 function parseResponseDocumentAsk(fields: Record<string, unknown>): Ask | null {
   const {
@@ -81,9 +84,15 @@ function parseResponseDocumentAsk(fields: Record<string, unknown>): Ask | null {
 
 function parseAsk(body: unknown): Ask | null {
   const fields = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const { documentId, licenceId, exportId, purpose, mime, size } = fields;
+  const { documentId, licenceId, exportId, purpose, mime, size, complaintFileId } = fields;
   if (typeof purpose !== "string") {
     return null;
+  }
+  if (purpose === COMPLAINT_FILE || complaintFileId !== undefined) {
+    return purpose === COMPLAINT_FILE && typeof complaintFileId === "string" && UUID.test(complaintFileId) &&
+        documentId === undefined && licenceId === undefined && exportId === undefined
+      ? { rpc: "complaint_file_access_grant", args: { p_file: complaintFileId }, upload: false }
+      : null;
   }
   if (purpose === RESPONSE_DOCUMENT || purpose === RESPONSE_DOCUMENT_UPLOAD) {
     return parseResponseDocumentAsk(fields);

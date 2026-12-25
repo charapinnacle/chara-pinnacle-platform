@@ -2,12 +2,15 @@ import { TextLink } from "@/components/forms/text-link";
 import { LinkButton } from "@/components/layout/link-button";
 import { Band } from "@/components/public/band";
 import { SectionHeading } from "@/components/public/section-heading";
-import { partnerNetworkCopy as copy } from "@/lib/public/partner-network";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { partnerNetworkMessages } from "@/lib/i18n/messages/public/partner-network";
+import { rich } from "@/lib/i18n/rich";
 import { FOR_PARTNERS_PATH, RECRUITMENT_DIRECTORY_PATH, STAFFING_DIRECTORY_PATH } from "@/lib/public/navigation";
 import { signUpPath } from "@/lib/routes";
 
 // One card per type of partner, with its sign-up and its directory: on the home page and the For partners page.
 export function PartnerCards({ lang }: { lang: string }) {
+  const copy = partnerNetworkMessages(lang);
   const cards = [
     {
       id: "recruitment-card-heading",
@@ -48,12 +51,22 @@ export function PartnerCards({ lang }: { lang: string }) {
   );
 }
 
+// The sentence of How it works and For partners that names the two directories, each a link.
+export function PartnerDirectories({ lang }: { lang: string }) {
+  const { links } = navigationMessages(lang);
+  return rich(partnerNetworkMessages(lang).directories(links.recruitmentPartners, links.staffingPartners), {
+    recruitment: (chunk) => <TextLink href={`/${lang}/${RECRUITMENT_DIRECTORY_PATH}`}>{chunk}</TextLink>,
+    staffing: (chunk) => <TextLink href={`/${lang}/${STAFFING_DIRECTORY_PATH}`}>{chunk}</TextLink>,
+  });
+}
+
 // The partner audience of the home page while release 2a is on (FR-L5), with the way to the For partners page.
 export function PartnerBand({ lang }: { lang: string }) {
+  const copy = partnerNetworkMessages(lang);
   return (
     <Band aria-labelledby="home-partners-heading" className="grid grid-cols-[minmax(0,1fr)] gap-10">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <SectionHeading id="home-partners-heading" eyebrow={copy.homeEyebrow} title={copy.homeHeading} />
+        <SectionHeading id="home-partners-heading" eyebrow={copy.eyebrow} title={copy.heading} />
         <TextLink href={`/${lang}/${FOR_PARTNERS_PATH}`} prefetch={false} standalone>
           {copy.forPartnersLink}
         </TextLink>

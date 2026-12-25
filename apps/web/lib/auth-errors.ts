@@ -1,16 +1,6 @@
 import type { AuthError, AuthWeakPasswordError } from "@supabase/supabase-js";
-
-export const RATE_LIMITED = "Too many attempts. Try again in a few minutes.";
-export function tryAgainIn(seconds: number): string {
-  const minutes = Math.ceil(seconds / 60);
-  return `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-}
-export function rateLimitedFor(seconds: number): string {
-  return `Too many attempts. Try again ${tryAgainIn(seconds)}.`;
-}
-export const SUSPENDED = "This account is suspended. See the email we sent you for the reasons.";
-export const GENERIC_FAILURE = "We could not complete this request. Try again.";
-export const EMAIL_NOT_SENT = "We could not send the confirmation email. Your account was not created. Try again in a few minutes.";
+import type { Locale } from "@/lib/i18n/locale";
+import { authErrorMessages } from "@/lib/i18n/messages/auth/validation";
 
 export function logAuthFailure(action: string, error: AuthError): void {
   console.error(`${action} failed`, { code: error.code, status: error.status });
@@ -41,8 +31,7 @@ export function isWrongCode(error: AuthError): boolean {
   return error.code === "mfa_verification_failed" || error.code === "mfa_challenge_expired";
 }
 
-export function weakPasswordMessage(error: AuthWeakPasswordError): string {
-  return error.reasons.includes("pwned")
-    ? "This password has appeared in a data breach. Choose another one."
-    : "Choose a stronger password.";
+export function weakPasswordMessage(error: AuthWeakPasswordError, lang: Locale): string {
+  const t = authErrorMessages(lang);
+  return error.reasons.includes("pwned") ? t.breachedPassword : t.weakPassword;
 }

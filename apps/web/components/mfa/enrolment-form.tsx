@@ -9,6 +9,8 @@ import { CodeForm } from "@/components/mfa/code-form";
 import { verifyEnrolment } from "@/lib/actions/mfa";
 import type { Enrolment } from "@/lib/dal/mfa";
 import { BRAND_NAME } from "@/lib/brand";
+import { mfaMessages } from "@/lib/i18n/messages/auth/mfa";
+import { useLang } from "@/lib/i18n/use-lang";
 
 type EnrolmentFormProps = { enrolment: Enrolment; next?: string };
 
@@ -31,6 +33,7 @@ const FREE_APPS = [
 // sits in cards of different widths), one above the other on a phone.
 export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
   const router = useRouter();
+  const t = mfaMessages(useLang());
   return (
     <div className="@container">
       <div className="grid gap-6 @xl:grid-cols-[13rem_minmax(0,1fr)] @xl:gap-8">
@@ -40,7 +43,7 @@ export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
           <picture>
             <img
               src={enrolment.qrCode}
-              alt={`QR code to add ${BRAND_NAME} to your authenticator app. If you cannot scan it, use the setup key below.`}
+              alt={t.qrAlt(BRAND_NAME)}
               width={168}
               height={168}
               className="block rounded-lg bg-white p-2"
@@ -48,11 +51,11 @@ export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
           </picture>
           <details className="group w-full text-small">
             <summary className="mx-auto flex min-h-11 w-fit cursor-pointer items-center gap-1.5 font-medium">
-              Can&apos;t scan it?
+              {t.cantScan}
               <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
             </summary>
             <div className="grid gap-1.5 pb-1 text-center">
-              <p className="text-muted-foreground">Enter this setup key in the app instead:</p>
+              <p className="text-muted-foreground">{t.setupKey}</p>
               <code className="rounded-md border bg-card px-2.5 py-2 font-mono break-all select-all">{enrolment.secret}</code>
             </div>
           </details>
@@ -60,7 +63,7 @@ export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
         <div className="grid content-start gap-6">
           <ol className="grid list-decimal gap-3 ps-5 text-body marker:text-muted-foreground">
             <li>
-              Install a free authenticator app.
+              {t.installApp}
               <span className="mt-1 grid gap-0.5 text-small text-muted-foreground">
                 {FREE_APPS.map((app) => (
                   <span key={app.name}>
@@ -69,9 +72,9 @@ export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
                       <Fragment key={store}>
                         {index > 0 ? ", " : null}
                         <TextLink href={app[store]} target="_blank" rel="noopener noreferrer" prefetch={false}>
-                          <span className="sr-only">{app.name} for </span>
+                          <span className="sr-only">{t.appFor(app.name)}</span>
                           {store}
-                          <span className="sr-only"> (opens in a new tab)</span>
+                          <span className="sr-only">{t.opensInNewTab}</span>
                         </TextLink>
                       </Fragment>
                     ))}
@@ -79,20 +82,20 @@ export function EnrolmentForm({ enrolment, next }: EnrolmentFormProps) {
                 ))}
               </span>
             </li>
-            <li>In the app, tap + and scan the QR code.</li>
-            <li>Enter the 6-digit code the app shows.</li>
+            <li>{t.scan}</li>
+            <li>{t.enterCode}</li>
           </ol>
           <CodeForm
             id={`mfa-code-${enrolment.factorId}`}
-            description={`Shown in the app under ${BRAND_NAME}.`}
-            submitLabel="Verify and continue"
-            busyLabel="Verifying..."
-            failureTitle="Could not verify the code"
+            description={t.shownUnder(BRAND_NAME)}
+            submitLabel={t.verifyAndContinue}
+            busyLabel={t.verifying}
+            failureTitle={t.couldNotVerify}
             devices={[{ id: enrolment.factorId, name: "" }]}
             onSubmit={(values) => verifyEnrolment({ ...values, next })}
             onResult={(result) => {
               if (!result.added) return;
-              toast({ title: "Backup device added" });
+              toast({ title: t.backupAdded });
               router.refresh();
             }}
           />

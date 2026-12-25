@@ -11,10 +11,13 @@ import { Notice } from "@/components/forms/notice";
 import { Card, CardFooter, CardHeader } from "@/components/layout/card";
 import { LinkButton } from "@/components/layout/link-button";
 import { PageHeader } from "@/components/layout/page-header";
-import { accountStatusLabels, accountStatusTones } from "@/lib/admin/status";
+import { accountStatusTones } from "@/lib/admin/status";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
 import { applicationStatusLabels, applicationStatusTones } from "@/lib/applications/presentation";
-import { subscriptionStatusLabels, subscriptionStatusTones } from "@/lib/billing/presentation";
-import { planStatusLabels, planStatusTones } from "@/lib/dashboard/plan-status";
+import { subscriptionStatusTones } from "@/lib/billing/presentation";
+import { planStatusTones } from "@/lib/dashboard/plan-status";
+import { billingPlansMessages } from "@/lib/i18n/messages/company/billing-plans";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
 import { jobStatusTone } from "@/lib/jobs/presentation";
 import type { StatusTone } from "@/lib/status-tone";
 import { declared } from "./support/tokens";
@@ -133,8 +136,8 @@ describe("LinkButton", () => {
   });
 
   it("uses the button sizes: lg is the default and matches FormButton", () => {
-    expect(html(<LinkButton href="/">x</LinkButton>)).toMatch(/h-11 px-6 text-base/);
-    expect(html(<LinkButton href="/" size="default">x</LinkButton>)).toMatch(/h-9 px-4/);
+    expect(html(<LinkButton href="/">x</LinkButton>)).toMatch(/min-h-11 px-6 py-2 text-base/);
+    expect(html(<LinkButton href="/" size="default">x</LinkButton>)).toMatch(/min-h-9 px-4/);
   });
 
   it("styles the primary, secondary and destructive variants and is never full width", () => {
@@ -143,8 +146,8 @@ describe("LinkButton", () => {
     const destructive = html(<LinkButton href="/" variant="destructive">x</LinkButton>);
     expect(destructive).toContain("bg-destructive");
     expect(destructive).toContain("text-destructive-foreground");
-    expect(destructive).not.toContain("w-full");
-    expect(html(<LinkButton href="/">x</LinkButton>)).not.toContain("w-full");
+    expect(destructive).not.toMatch(/[\s"]w-full[\s"]/);
+    expect(html(<LinkButton href="/">x</LinkButton>)).not.toMatch(/[\s"]w-full[\s"]/);
   });
 
   it("lets the caller change a size", () => {
@@ -225,9 +228,9 @@ describe("the status tone maps", () => {
   });
 
   it("give every plan, subscription and account status a tone and a label", () => {
-    expect(Object.keys(planStatusTones).sort()).toEqual(Object.keys(planStatusLabels).sort());
-    expect(Object.keys(subscriptionStatusTones).sort()).toEqual(Object.keys(subscriptionStatusLabels).sort());
-    expect(Object.keys(accountStatusTones).sort()).toEqual(Object.keys(accountStatusLabels).sort());
+    expect(Object.keys(planStatusTones).sort()).toEqual(Object.keys(dashboardMessages("en").planStatus).sort());
+    expect(Object.keys(subscriptionStatusTones).sort()).toEqual(Object.keys(billingPlansMessages("en").statuses).sort());
+    expect(Object.keys(accountStatusTones).sort()).toEqual(Object.keys(adminMessages("en").accountStatuses).sort());
     expect(planStatusTones.past_due).toBe("danger");
     expect(subscriptionStatusTones.active).toBe("success");
   });
@@ -235,17 +238,17 @@ describe("the status tone maps", () => {
 
 describe("the badges of the admin console", () => {
   it("say the account status in words and colour it by tone", () => {
-    const suspended = html(<AccountStatusBadge status="suspended" />);
+    const suspended = html(<AccountStatusBadge status="suspended" lang="en" />);
     expect(suspended).toContain("Suspended");
     expect(suspended).toContain("bg-danger-background");
-    expect(html(<AccountStatusBadge status="active" />)).toContain("bg-success-background");
-    expect(html(<AccountStatusBadge status="deletion_pending" />)).toContain("bg-warning-background");
+    expect(html(<AccountStatusBadge status="active" lang="en" />)).toContain("bg-success-background");
+    expect(html(<AccountStatusBadge status="deletion_pending" lang="en" />)).toContain("bg-warning-background");
   });
 
   it("say the visibility of a vacancy in words and colour it by tone", () => {
-    expect(html(<JobModerationBadge state="visible" />)).toMatch(/bg-success-background[^>]*>Visible</);
-    expect(html(<JobModerationBadge state="hidden" />)).toMatch(/bg-danger-background[^>]*>Hidden</);
-    expect(html(<JobModerationBadge state="org_suspended" />)).toContain("Hidden with the suspension");
+    expect(html(<JobModerationBadge state="visible" lang="en" />)).toMatch(/bg-success-background[^>]*>Visible</);
+    expect(html(<JobModerationBadge state="hidden" lang="en" />)).toMatch(/bg-danger-background[^>]*>Hidden</);
+    expect(html(<JobModerationBadge state="org_suspended" lang="en" />)).toContain("Hidden with the suspension");
   });
 });
 

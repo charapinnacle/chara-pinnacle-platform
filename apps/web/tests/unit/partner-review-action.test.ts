@@ -5,6 +5,7 @@ const redirectMock = vi.hoisted(() =>
     throw new Error(`REDIRECT:${path}`);
   }),
 );
+const langMock = vi.hoisted(() => vi.fn(async () => "en"));
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
@@ -16,6 +17,7 @@ vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/partner-review", () => ({ getPartnerReview: reviewMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: langMock }));
 
 const { submitForReview } = await import("@/lib/actions/partner-review");
 
@@ -23,6 +25,7 @@ const refusal = (message: string, details: string) => ({ data: null, error: { me
 
 beforeEach(() => {
   vi.clearAllMocks();
+  langMock.mockResolvedValue("en");
   releasedMock.mockResolvedValue(true);
   requireOrgRoleMock.mockResolvedValue({ organization: { id: "org-1", type: "recruitment_company", role: "admin" } });
   rpcMock.mockResolvedValue({ data: { review_status: "pending_review", changed: true }, error: null });
@@ -84,6 +87,14 @@ describe("submitForReview (FR-J1 AC10)", () => {
     });
     rpcMock.mockResolvedValue(refusal("CHARA_INVALID_TRANSITION", "listed"));
     await expect(submitForReview("manila-skills")).rejects.toThrow("REDIRECT:/en/onboarding");
+  });
+
+  it("answers in the language of the page", async () => {
+    langMock.mockResolvedValue("pl");
+    rpcMock.mockResolvedValue(refusal("CHARA_PROFILE_INCOMPLETE", "recruitment_type"));
+    await expect(submitForReview("manila-skills")).resolves.toEqual({ message: "Wybierz rodzaj rekrutacji, a potem prześlij ponownie." });
+    rpcMock.mockResolvedValue(refusal("CHARA_FORBIDDEN", "aal2_required"));
+    await expect(submitForReview("manila-skills")).rejects.toThrow(`REDIRECT:/pl/mfa?next=${encodeURIComponent("/pl/onboarding?step=ready")}`);
   });
 
   it("gives a generic message for anything else", async () => {

@@ -49,7 +49,7 @@ describe("getOrgUsage (FR-R1)", () => {
 describe("getUsagePrompts (FR-R1)", () => {
   it("gives a partner the prompts of the limits that apply, with the plans of its type compared", async () => {
     rpcMock.mockResolvedValue({ data: [row("markets", 3, 3), row("listed_occupations", 4, 10, false)], error: null });
-    expect(await getUsagePrompts("org-1", "staffing_company", ["markets", "listed_occupations", "workforce_listings"])).toEqual({
+    expect(await getUsagePrompts("org-1", "staffing_company", ["markets", "listed_occupations", "workforce_listings"], "en")).toEqual({
       markets: { limitKey: "markets", used: 3, limit: 3, resetsAt: null, planName: "Basic", comparison: "Professional includes 10 countries served." },
       listed_occupations: null,
       workforce_listings: null,
@@ -63,7 +63,7 @@ describe("getUsagePrompts (FR-R1)", () => {
 
   it("reads no plans for an employer, whose prompt links to the billing page", async () => {
     rpcMock.mockResolvedValue({ data: [row("members", 1, 1)], error: null });
-    expect((await getUsagePrompts("org-1", "employer", ["members"])).members?.comparison).toBeNull();
+    expect((await getUsagePrompts("org-1", "employer", ["members"], "en")).members?.comparison).toBeNull();
     expect(plansMock).not.toHaveBeenCalled();
   });
 });

@@ -46,17 +46,17 @@ describe("matching workers (FR-R5 AC5, AC6)", () => {
   });
 
   it("says how many visible workers match, fewer than the threshold, or what to try when none does", () => {
-    expect(matchingWorkersText({ kind: "count", count: 40 }, "employer")).toBe("40 workers who chose to be visible match your requirements.");
-    expect(matchingWorkersText({ kind: "count", count: 1 }, "partner")).toBe(
+    expect(matchingWorkersText({ kind: "count", count: 40 }, "employer", "en")).toBe("40 workers who chose to be visible match your requirements.");
+    expect(matchingWorkersText({ kind: "count", count: 1 }, "partner", "en")).toBe(
       "1 worker who chose to be visible matches the occupations and countries you serve.",
     );
-    expect(matchingWorkersText({ kind: "suppressed", fewerThan: 5 }, "employer")).toBe("Fewer than 5 workers match your requirements.");
-    expect(matchingWorkersText({ kind: "count", count: 0 }, "employer")).toMatch(/^No visible worker matches/);
+    expect(matchingWorkersText({ kind: "suppressed", fewerThan: 5 }, "employer", "en")).toBe("Fewer than 5 workers match your requirements.");
+    expect(matchingWorkersText({ kind: "count", count: 0 }, "employer", "en")).toMatch(/^No visible worker matches/);
   });
 
   it("draws the count with Find workers and never a card", async () => {
     const page = await html(
-      <MatchingWorkersCard value={{ kind: "count", count: 40 }} audience="employer" findWorkersHref="/en/org/acme/find-workers" billingHref={null} />,
+      <MatchingWorkersCard value={{ kind: "count", count: 40 }} audience="employer" findWorkersHref="/en/org/acme/find-workers" billingHref={null} lang="en" />,
     );
     expect(page).toContain(">Matching workers</h2>");
     expect(page).toContain("<dt");
@@ -68,21 +68,21 @@ describe("matching workers (FR-R5 AC5, AC6)", () => {
 
   it("offers a manager of a plan without Find Workers the upgrade, and tells a member who decides", async () => {
     const value = { kind: "unavailable", reason: "feature_not_in_plan" } as const;
-    let page = await html(<MatchingWorkersCard value={value} audience="employer" findWorkersHref="/x" billingHref="/en/org/free/billing" />);
+    let page = await html(<MatchingWorkersCard value={value} audience="employer" findWorkersHref="/x" billingHref="/en/org/free/billing" lang="en" />);
     expect(page).toContain("Find Workers is included in paid plans.");
     expect(page).toMatch(/href="\/en\/org\/free\/billing"[^>]*>Upgrade your plan/);
     expect(page).not.toContain("Find workers<");
-    page = await html(<MatchingWorkersCard value={value} audience="employer" findWorkersHref="/x" billingHref={null} />);
+    page = await html(<MatchingWorkersCard value={value} audience="employer" findWorkersHref="/x" billingHref={null} lang="en" />);
     expect(page).toContain("Ask an owner or admin of your company to upgrade.");
     page = await html(
-      <MatchingWorkersCard value={{ kind: "unavailable", reason: "not_listed" }} audience="partner" findWorkersHref="/x" billingHref="/b" />,
+      <MatchingWorkersCard value={{ kind: "unavailable", reason: "not_listed" }} audience="partner" findWorkersHref="/x" billingHref="/b" lang="en" />,
     );
     expect(page).toContain("Find Workers opens once your company is approved and listed.");
     expect(page).not.toContain("Upgrade");
   });
 
   it("shows a suppressed count as fewer than the threshold, not as a number", async () => {
-    const page = await html(<MatchingWorkersCard value={{ kind: "suppressed", fewerThan: 5 }} audience="employer" findWorkersHref="/x" billingHref={null} />);
+    const page = await html(<MatchingWorkersCard value={{ kind: "suppressed", fewerThan: 5 }} audience="employer" findWorkersHref="/x" billingHref={null} lang="en" />);
     expect(page).toContain("Fewer than 5 workers match your requirements.");
     expect(page).not.toContain("<dt");
   });
@@ -130,9 +130,9 @@ describe("partner requests (FR-R4 AC6) and the employer's requests", () => {
 
 describe("the worker's contact requests (FR-Q1 AC10)", () => {
   it("says how many were received and how many wait", () => {
-    expect(contactRequestsText({ pending: 0, received: 0 })).toBe("No contact requests received yet.");
-    expect(contactRequestsText({ pending: 2, received: 3 })).toBe("3 contact requests received, 2 waiting for your answer.");
-    expect(contactRequestsText({ pending: 0, received: 1 })).toBe("1 contact request received.");
+    expect(contactRequestsText({ pending: 0, received: 0 }, "en")).toBe("No contact requests received yet.");
+    expect(contactRequestsText({ pending: 2, received: 3 }, "en")).toBe("3 contact requests received, 2 waiting for your answer.");
+    expect(contactRequestsText({ pending: 0, received: 1 }, "en")).toBe("1 contact request received.");
   });
 
   const card = (visible: boolean): MyCard => ({

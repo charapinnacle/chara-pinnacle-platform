@@ -48,18 +48,15 @@ test.describe("the legal pages", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("FR-H3 AC3: a draft shows a banner above the text and an approved text shows none", async ({ page }) => {
+  test("FR-H3 AC3: neither a draft nor an approved text shows a draft banner", async ({ page }) => {
     const draft = `e2e-draft-${uniqueTag()}`;
     const approved = `e2e-approved-${uniqueTag()}`;
     publish(draft, [{ version: 1, publishedAt: "2026-10-01T10:00:00Z", body: "The text of the draft.", summary: "A text for review.", draft: true }]);
     publish(approved, [{ version: 1, publishedAt: "2026-10-01T10:00:00Z", body: "The text that counsel approved.", summary: "An approved text." }]);
 
     await page.goto(`/en/legal/${draft}`);
-    const banner = page.getByRole("main").getByText("Draft - not yet approved by legal counsel", { exact: true });
-    await expect(banner).toBeVisible();
-    const bannerBox = await banner.boundingBox();
-    const textBox = await page.getByText("The text of the draft.", { exact: true }).boundingBox();
-    expect(bannerBox?.y).toBeLessThan(textBox?.y ?? 0);
+    await expect(page.getByText("The text of the draft.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Draft - not yet approved by legal counsel")).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await page.goto(`/en/legal/${approved}`);
@@ -67,15 +64,16 @@ test.describe("the legal pages", () => {
     await expect(page.getByText("Draft - not yet approved by legal counsel")).toHaveCount(0);
   });
 
-  test("FR-H3 AC3: the placeholders that start the Phase 1 documents are drafts", async ({ page }) => {
+  test("FR-H3 AC3: a placeholder that starts a Phase 1 document shows its plain title and no banner", async ({ page }) => {
     await page.goto("/en/legal/cookie-policy");
-    await expect(page.getByRole("main").getByText("Draft - not yet approved by legal counsel", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: "Cookie Policy", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByText("Draft - not yet approved by legal counsel")).toHaveCount(0);
   });
 
-  test("FR-H3 AC3: the working text of the platform rules that counsel has not approved shows the banner", async ({ page }) => {
+  test("FR-H3 AC3: the working text of the platform rules shows its plain title and no banner", async ({ page }) => {
     await page.goto("/en/legal/platform-rules");
-    await expect(page.getByRole("main").getByRole("heading", { name: "DRAFT: Platform Rules", level: 1 })).toBeVisible();
-    await expect(page.getByRole("main").getByText("Draft - not yet approved by legal counsel", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: "Platform Rules", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByText("Draft - not yet approved by legal counsel")).toHaveCount(0);
   });
 
   test("FR-H3 AC12: markup in the text is shown as text and nothing runs", async ({ page }) => {

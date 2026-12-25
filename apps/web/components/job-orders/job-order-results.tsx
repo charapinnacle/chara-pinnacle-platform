@@ -4,22 +4,28 @@ import { TextLink } from "@/components/forms/text-link";
 import { JobOrderRefusalNotice } from "@/components/job-orders/job-order-refusal";
 import { listJobOrders, type JobOrderSummary } from "@/lib/dal/job-orders";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { jobOrderFilterMessages } from "@/lib/i18n/messages/network/job-order-filters";
+import { jobOrderMessages } from "@/lib/i18n/messages/network/job-orders";
+import { rich } from "@/lib/i18n/rich";
 import { employerLabel, jobOrderCountText, reasonOf, responsesText } from "@/lib/job-orders/presentation";
-import { hasJobOrderFilters, jobOrderFilterErrors, jobOrderQuery, type JobOrderFilters } from "@/lib/job-orders/search-params";
+import { hasJobOrderFilters, jobOrderQuery, type JobOrderFilters } from "@/lib/job-orders/search-params";
 import { workersText } from "@/lib/requirements/presentation";
 import { jobOrderPath, jobOrdersPath } from "@/lib/routes";
 
 type Names = { countries: Map<string, string>; industries: Map<string, string> };
 
-type CardProps = { lang: string; slug: string; order: JobOrderSummary; names: Names; canManage: boolean };
+type CardProps = { lang: Locale; slug: string; order: JobOrderSummary; names: Names; canManage: boolean };
 
 // A card holds what list_job_orders returned and nothing else (NFR-S11): an eligible partner reads the employer name or
 // "Company not named", the industry, the destinations, the start date and the responses (FR-N1 AC11); a partner that
 // sees only the title reads the destination, the size and why, with the link to the part of its profile that fixes it.
 function JobOrderCard({ lang, slug, order, names, canManage }: CardProps) {
+  const t = jobOrderMessages(lang).results;
   const country = names.countries.get(order.countryCode) ?? order.countryCode;
   const destinations = order.countries.length > 0 ? order.countries.map((code) => names.countries.get(code) ?? code).join(", ") : country;
-  const responses = responsesText(order.responseCount, order.responsesFewerThan);
+  const responses = responsesText(order.responseCount, order.responsesFewerThan, lang);
+  const { startDate, publishedOn } = order;
   return (
     <li className="grid gap-2 py-6">
       <h2 className="text-h2">
@@ -30,31 +36,31 @@ function JobOrderCard({ lang, slug, order, names, canManage }: CardProps) {
       {order.eligible ? (
         <>
           <p className="text-body break-words">
-            {employerLabel(order.employerName)}
+            {employerLabel(order.employerName, lang)}
             {order.industryCode ? ` · ${names.industries.get(order.industryCode) ?? order.industryCode}` : ""} · {destinations}
           </p>
           <p className="text-body text-muted-foreground">
-            {workersText(order.workersNeeded)}
-            {order.startDate ? (
+            {workersText(order.workersNeeded, lang)}
+            {startDate ? (
               <>
                 {" "}
-                · Starts <time dateTime={order.startDate}>{formatDate(order.startDate)}</time>
+                · {rich(t.starts(formatDate(startDate, lang)), { time: (chunk) => <time dateTime={startDate}>{chunk}</time> })}
               </>
             ) : null}
             {responses ? ` · ${responses}` : ""}
           </p>
-          {order.publishedOn ? (
+          {publishedOn ? (
             <p className="text-small text-muted-foreground">
-              Published <time dateTime={order.publishedOn}>{formatDate(order.publishedOn)}</time>
+              {rich(t.published(formatDate(publishedOn, lang)), { time: (chunk) => <time dateTime={publishedOn}>{chunk}</time> })}
             </p>
           ) : null}
         </>
       ) : (
         <>
           <p className="text-body text-muted-foreground">
-            {country} · {workersText(order.workersNeeded)}
+            {country} · {workersText(order.workersNeeded, lang)}
           </p>
-          <ul className="grid gap-1 text-body" aria-label={`Why only the title of ${order.title} is shown`}>
+          <ul className="grid gap-1 text-body" aria-label={t.whyTitleOnly(order.title)}>
             {order.reasons.map((reason) => {
               const { text, action } = reasonOf(reason, { lang, slug, country, canManage });
               return (
@@ -72,7 +78,7 @@ function JobOrderCard({ lang, slug, order, names, canManage }: CardProps) {
 }
 
 type ResultsProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   organizationId: string;
   filters: JobOrderFilters;
@@ -84,10 +90,12 @@ type ResultsProps = {
 // boundary, which toasts and offers a retry (FR-N1 AC11).
 export async function JobOrderResults({ lang, slug, organizationId, filters, names, canManage }: ResultsProps) {
   const result = await listJobOrders(organizationId, filters);
+  const messages = jobOrderMessages(lang);
+  const t = messages.results;
   if (result.state === "rate_limited") {
     return (
       <Notice tone="warning" role="alert">
-        <p className="font-semibold">Too many requests. Please wait a minute and try again.</p>
+        <p className="font-semibold">{messages.tooManyRequests}</p>
       </Notice>
     );
   }
@@ -97,7 +105,7 @@ export async function JobOrderResults({ lang, slug, organizationId, filters, nam
   const filtered = hasJobOrderFilters(filters);
   const ignoredCursor = cursorIgnored ? (
     <Notice tone="warning" role="alert">
-      {jobOrderFilterErrors.cursor}
+      {jobOrderFilterMessages(lang).errors.cursor}
     </Notice>
   ) : null;
   if (orders.length === 0) {
@@ -106,12 +114,12 @@ export async function JobOrderResults({ lang, slug, organizationId, filters, nam
         {ignoredCursor}
         <div role="status">
           <EmptyState
-            title={filtered ? "No job orders match your filters" : "There are no open job orders yet"}
-            description={filtered ? "Try fewer filters or another destination." : "New job orders appear here as employers publish them."}
+            title={filtered ? t.noMatch : t.noneYet}
+            description={filtered ? t.fewerFilters : t.appearHere}
           >
             {filtered ? (
               <TextLink standalone href={jobOrdersPath(lang, slug)}>
-                Clear filters
+                {t.clearFilters}
               </TextLink>
             ) : null}
           </EmptyState>
@@ -124,9 +132,9 @@ export async function JobOrderResults({ lang, slug, organizationId, filters, nam
     <div className="grid gap-4">
       {ignoredCursor}
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {jobOrderCountText(orders.length, nextCursor !== null)}
+        {jobOrderCountText(orders.length, nextCursor !== null, lang)}
       </p>
-      <ul aria-label="Job orders" className="animate-stagger divide-y border-y">
+      <ul aria-label={messages.jobOrders} className="animate-stagger divide-y border-y">
         {orders.map((order) => (
           <JobOrderCard key={order.id} lang={lang} slug={slug} order={order} names={names} canManage={canManage} />
         ))}
@@ -134,12 +142,12 @@ export async function JobOrderResults({ lang, slug, organizationId, filters, nam
       <div className="flex flex-wrap items-center gap-x-6">
         {nextCursor ? (
           <TextLink standalone href={jobOrdersPath(lang, slug, jobOrderQuery({ ...filters, cursor: nextCursor }))}>
-            Show more job orders
+            {t.showMore}
           </TextLink>
         ) : null}
         {filters.cursor && !cursorIgnored ? (
           <TextLink standalone href={jobOrdersPath(lang, slug, jobOrderQuery({ ...filters, cursor: undefined }))}>
-            Back to the first page
+            {t.firstPage}
           </TextLink>
         ) : null}
       </div>

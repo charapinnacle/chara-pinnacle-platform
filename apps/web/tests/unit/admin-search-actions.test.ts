@@ -14,6 +14,7 @@ vi.mock("@/lib/dal/admin", () => ({
   searchAudit: searchAuditMock,
 }));
 vi.mock("@/lib/dal/admin-jobs", () => ({ searchJobs: searchJobsMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const actions = await import("@/lib/actions/admin-search");
 

@@ -61,9 +61,9 @@ describe("error toasts", () => {
   it("toastNetworkError always says the same about the connection", () => {
     toastNetworkError("Could not log out");
     toastNetworkError("Could not save the vacancy");
-    expect(getToasts().map(({ variant, description }) => [variant, description])).toEqual([
-      ["error", "Check your connection and try again."],
-      ["error", "Check your connection and try again."],
+    expect(getToasts().map(({ variant, offline }) => [variant, offline])).toEqual([
+      ["error", true],
+      ["error", true],
     ]);
     getToasts().forEach((item) => dismiss(item.id));
   });
@@ -83,6 +83,8 @@ function findAll(node: ReactNode, type: unknown): ReactElement<Record<string, un
   const own = node.type === type ? [node] : [];
   return [...own, ...findAll(node.props.children as ReactNode, type)];
 }
+
+vi.mock("@/lib/i18n/use-lang", () => ({ useLang: () => "en" }));
 
 describe("toast view", () => {
   const items: ToastItem[] = [

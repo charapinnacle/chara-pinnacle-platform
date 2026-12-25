@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/dal/session";
 import { faultMessage, logFault } from "@/lib/fault";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { applicationRefusalMessages } from "@/lib/i18n/messages/worker/application-refusals";
+import { requestLang } from "@/lib/i18n/server";
 import { logVacancy } from "@/lib/jobs/vacancy-log";
 import { savedPath } from "@/lib/jobs/saved";
 import { createClient } from "@/lib/supabase/server";
@@ -11,14 +12,14 @@ import { jobIdSchema } from "@/lib/validation/job";
 
 type SavedJobResult = { message?: string };
 
-const NOT_SAVABLE = "This vacancy can no longer be saved.";
-
 // ON CONFLICT DO NOTHING keeps a repeated save a no-op, also when two presses arrive together.
 export async function setSavedJob(jobId: string, saved: boolean): Promise<SavedJobResult> {
+  const lang = await requestLang();
+  const t = applicationRefusalMessages(lang);
   const id = jobIdSchema.safeParse(jobId);
-  if (!id.success || typeof saved !== "boolean") return { message: NOT_SAVABLE };
-  const user = await requireUser(defaultLocale);
-  if (user.accountKind !== "worker") return { message: "Only candidates can save vacancies." };
+  if (!id.success || typeof saved !== "boolean") return { message: t.notSavable };
+  const user = await requireUser(lang);
+  if (user.accountKind !== "worker") return { message: t.onlyCandidatesSave };
 
   const supabase = await createClient();
   const { error } = saved
@@ -28,11 +29,11 @@ export async function setSavedJob(jobId: string, saved: boolean): Promise<SavedJ
     : await supabase.from("saved_jobs").delete().eq("worker_user_id", user.id).eq("job_id", id.data);
   if (error) {
     if (saved && error.code === "42501" && error.message.includes("row-level security")) {
-      return { message: NOT_SAVABLE };
+      return { message: t.notSavable };
     }
-    return { message: faultMessage(logFault("Change saved vacancy", error)) };
+    return { message: faultMessage(logFault("Change saved vacancy", error), lang) };
   }
   if (saved) logVacancy({ event: "vacancy_action", action: "save", jobId: id.data, viewer: "candidate" });
-  revalidatePath(savedPath(defaultLocale));
+  revalidatePath(savedPath(lang));
   return {};
 }

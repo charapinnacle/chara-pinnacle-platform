@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./contact-requests";
+
+export default {
+  title: "طلبات التواصل",
+  received: (date: string) => `استُلم في <time>${date}</time>`,
+  invitesToApply: (title: string) => `تدعوك للتقديم على <link>${title}</link>`,
+  report: "الإبلاغ عن هذا الطلب",
+  reportFrom: (organization: string) => ` من ${organization}`,
+  descriptionFull:
+    "تطلب الشركات التي وجدت بطاقتك في البحث عن عمال التواصل معك. أنت تعرض ملفك الكامل، لذا ترى اسمك ومستنداتك، لكن ليس بيانات الاتصال الخاصة بك.",
+  descriptionCard: "تطلب الشركات التي وجدت بطاقتك في البحث عن عمال التواصل معك. لا ترى اسمك أو بيانات الاتصال الخاصة بك إلا إذا قبلت.",
+  emptyTitle: "لا توجد طلبات تواصل",
+  emptyDescription: "عندما تطلب شركة وجدت بطاقتك في البحث عن عمال التواصل معك، يظهر الطلب هنا.",
+  seeCard: "عرض بطاقتك في البحث عن عمال",
+  waitingHeading: "بانتظار ردك",
+  noneWaiting: "لا يوجد طلب بانتظار ردك.",
+  acceptingFull: (organization: string) => `يؤدي القبول إلى فتح محادثة مع ${organization}. تبقى بيانات الاتصال الخاصة بك خاصة.`,
+  acceptingCard: (organization: string) =>
+    `يؤدي القبول إلى مشاركة اسمك الأول واسم عائلتك مع ${organization} فقط وفتح محادثة. تبقى مستنداتك خاصة حتى تقدّم أو تشاركها.`,
+  answerBy: (date: string) => `ردّ قبل <time>${date}</time>.`,
+  earlierHeading: "الطلبات السابقة",
+  openConversationWithCompany: (organization: string) => `فتح المحادثة مع ${organization}`,
+  orgDescription: "الطلبات التي أرسلتها مؤسستك إلى العمال في البحث عن عمال. لا يظهر اسم العامل إلا بعد قبوله.",
+  workerGone: "العامل لم يعد ظاهرًا",
+  sent: (date: string) => `أُرسل في <time>${date}</time>`,
+  sentByYou: (date: string) => `أرسلته أنت في <time>${date}</time>`,
+  vacancy: (title: string) => `الوظيفة: ${title}`,
+  hiddenTitle: "أخفاه فريق الإشراف.",
+  hiddenBody: "لم يعد العامل يرى هذا الطلب ولا يمكنه الرد عليه.",
+  appeal: "اطّلع على الأسباب وكيفية تقديم تظلم",
+  closesOn: (date: string) => `يُغلق الطلب في <time>${date}</time>.`,
+  openConversationWithWorker: (worker: string) => `فتح المحادثة مع ${worker}`,
+  filterLabel: "التصفية حسب الحالة",
+  filters: { all: "الكل", pending: "بانتظار الرد", accepted: "مقبول", declined: "مرفوض", expired: "لا يوجد رد", withdrawn: "مسحوب" },
+  emptyFiltered: "لا توجد طلبات تواصل بهذه الحالة",
+  emptyOrgTitle: "لا توجد طلبات تواصل بعد",
+  emptyOrgDescription: "أرسل طلب تواصل من بطاقة عامل في البحث عن عمال. يقرر العامل ما إذا كان سيشارك اسمه معك.",
+  findWorkers: "ابحث عن عمال",
+  older: "عرض الطلبات الأقدم",
+  newest: "العودة إلى الأحدث",
+} satisfies Translation<typeof en>;

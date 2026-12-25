@@ -1,25 +1,22 @@
 import * as z from "zod";
-import {
-  AGREEMENT_REQUIRED,
-  consentEntriesSchema,
-  type LegalDocumentSummary,
-} from "@/lib/validation/consents";
+import { byLang } from "@/lib/i18n/messages";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import type { Locale } from "@/lib/i18n/locale";
+import { authErrorMessages } from "@/lib/i18n/messages/auth/validation";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { consentEntriesSchema, type LegalDocumentSummary } from "@/lib/validation/consents";
 
 export const PASSWORD_MIN_LENGTH = 12;
 const MAX_PASSWORD_BYTES = 72;
 
-export const accountKindSchema = z.enum(["worker", "company"], {
-  error: "Choose worker or employer.",
-});
+export const accountKindSchema = z.enum(["worker", "company"]);
 
 export const partnerTypeSchema = z.enum(["recruitment_company", "staffing_company"]);
 
 export type PartnerType = z.infer<typeof partnerTypeSchema>;
 
 // The choice of the sign-up form (FR-J1): the account kind, or a partner type, which is a company account of that type.
-export const accountChoiceSchema = z.enum(["worker", "company", ...partnerTypeSchema.options], {
-  error: "Choose your account type.",
-});
+export const accountChoiceSchema = z.enum([...accountKindSchema.options, ...partnerTypeSchema.options]);
 
 export type AccountChoice = z.infer<typeof accountChoiceSchema>;
 
@@ -34,48 +31,56 @@ export function splitAccountChoice(choice: AccountChoice): {
   return choice === "worker" || choice === "company" ? { kind: choice } : { kind: "company", organizationType: choice };
 }
 
-export const emailSchema = z
-  .string({ error: "Enter your email address." })
-  .trim()
-  .toLowerCase()
-  .pipe(
-    z
-      .email({ error: "Enter a valid email address." })
-      .max(254, { error: "Email address must be 254 characters or fewer." }),
-  );
-
-export const passwordSchema = z
-  .string({ error: "Enter a password." })
-  .min(PASSWORD_MIN_LENGTH, { error: `Password must be at least ${PASSWORD_MIN_LENGTH} characters.` })
-  .refine(
-    (value) => new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES,
-    { error: "Password is too long: use at most 72 characters." },
-  );
-
-const signUpSchema = z.object({
-  kind: accountKindSchema,
-  email: emailSchema,
-  password: passwordSchema,
+// An email address field, with its messages in the page's language.
+export const emailSchemaIn = byLang((lang) => {
+  const t = errorMessages(lang);
+  return z
+    .string({ error: t.enterEmail })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: t.invalidEmail }).max(254, { error: t.emailTooLong }));
 });
 
-export const signUpInputSchema = signUpSchema.extend({
-  kind: accountChoiceSchema,
-  consents: consentEntriesSchema,
+export const passwordSchema = byLang((lang) => {
+  const t = authErrorMessages(lang);
+  return z
+    .string({ error: t.enterPassword })
+    .min(PASSWORD_MIN_LENGTH, { error: t.passwordTooShort(PASSWORD_MIN_LENGTH) })
+    .refine((value) => new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES, { error: t.passwordTooLong });
 });
+
+const signUpSchema = byLang((lang) =>
+  z.object({
+    kind: z.enum(accountKindSchema.options, { error: authErrorMessages(lang).chooseKind }),
+    email: emailSchemaIn(lang),
+    password: passwordSchema(lang),
+  }),
+);
+
+export const signUpInputSchema = byLang((lang) =>
+  signUpSchema(lang).extend({
+    kind: z.enum(accountChoiceSchema.options, { error: authErrorMessages(lang).chooseAccountType }),
+    consents: consentEntriesSchema,
+  }),
+);
 
 export const confirmTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/);
 
-export const resendSchema = z.object({ email: emailSchema });
+export const resendSchema = byLang((lang) => z.object({ email: emailSchemaIn(lang) }));
 
 // With the partner choices on offer the form asks for an account type; without them it keeps the Phase 1 wording. One box
 // accepts every document of the choice; before a choice there is none to accept.
-export function signUpFormSchema(documents: readonly LegalDocumentSummary[], partners = false) {
-  const kind: z.ZodType<AccountChoice, AccountChoice> = partners ? accountChoiceSchema : accountKindSchema;
-  const agreed = z.boolean({ error: AGREEMENT_REQUIRED }).refine((value) => value || documents.length === 0, { error: AGREEMENT_REQUIRED });
-  return signUpSchema.extend({ kind, agreed });
+export function signUpFormSchema(documents: readonly LegalDocumentSummary[], partners: boolean, lang: Locale) {
+  const t = authErrorMessages(lang);
+  const kind: z.ZodType<AccountChoice, AccountChoice> = partners
+    ? z.enum(accountChoiceSchema.options, { error: t.chooseAccountType })
+    : z.enum(accountKindSchema.options, { error: t.chooseKind });
+  const required = consentMessages(lang).agreementRequired;
+  const agreed = z.boolean({ error: required }).refine((value) => value || documents.length === 0, { error: required });
+  return signUpSchema(lang).extend({ kind, agreed });
 }
 
-export type SignUpInput = z.input<typeof signUpInputSchema>;
+export type SignUpInput = z.input<ReturnType<typeof signUpInputSchema>>;
 export type SignUpFormInput = z.input<ReturnType<typeof signUpFormSchema>>;
 export type SignUpFormOutput = z.output<ReturnType<typeof signUpFormSchema>>;
 export type FieldErrors = Record<string, string>;

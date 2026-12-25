@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/layout/auth-card";
 import { requireOrgRole } from "@/lib/dal/session";
+import { orgHomeMessages } from "@/lib/i18n/messages/company/org-home";
 import { employerDashboardPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Organisation", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: orgHomeMessages(lang).title, robots: { index: false } };
+}
 
 // The pages of an organisation are in the header, so this address only leads to the dashboard of the organisation (where
 // an accepted invitation lands), or says that the organisation is suspended. The employer dashboard sends a partner on to
@@ -13,10 +17,6 @@ export default async function OrganizationPage({ params }: PageProps<"/[lang]/or
   const { lang, slug } = await params;
   const { organization } = await requireOrgRole(lang, slug, "member", { partner: "either" });
   if (!organization.suspended) redirect(employerDashboardPath(lang, slug));
-  return (
-    <AuthCard
-      title="This organisation is suspended"
-      description="Its vacancies, applicants and billing are not available. See the email we sent the owner and administrators for the reasons and how to respond."
-    />
-  );
+  const t = orgHomeMessages(lang);
+  return <AuthCard title={t.suspendedTitle} description={t.suspendedDescription} />;
 }

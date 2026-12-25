@@ -27,13 +27,17 @@ import { getRequirement, getRequirementDurations, listRequirementVacancies, list
 import { getCapacityTolerance, listRequirementResponses } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
 import { listRequirementSubmissions, submissionsReleased } from "@/lib/dal/submissions";
+import { asLocale } from "@/lib/i18n/locale";
+import { requirementPageTexts } from "@/lib/i18n/messages/network/requirement-pages";
 import { isRequirementEditable } from "@/lib/requirements/presentation";
 import { canSuggestPartners } from "@/lib/requirements/suggestions";
 import { canCreateVacancies } from "@/lib/requirements/vacancies";
 import { billingPath, requirementPath, requirementsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
-export const metadata: Metadata = { title: "Workforce requirement", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]">): Promise<Metadata> {
+  return { title: requirementPageTexts(asLocale((await params).lang)).requirement, robots: { index: false } };
+}
 
 // One requirement as its organisation reads it, with its status, the date that matters next and, for an owner or admin,
 // the status actions (FR-M1 AC1, FR-M2 AC12, NFR-U4), and the vacancies for direct applications copied from it (FR-M1
@@ -46,11 +50,13 @@ export const metadata: Metadata = { title: "Workforce requirement", robots: { in
 // and of the tolerance its form. A requirement hidden by moderation shows the badge,
 // the statement of reasons and the appeal (FR-S1 AC12), and no action of the employer on it.
 export default async function RequirementPage({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]">) {
-  const { lang, slug, id } = await params;
+  const { lang: pageLang, slug, id } = await params;
+  const lang = asLocale(pageLang);
+  const t = requirementPageTexts(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer") notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Workforce requirement" subject="workforce requirements" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.requirement} subject="workforce requirements" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const [requirement, durations, vacancies, directories, usage, versions, countries, industries, responses, tolerance, submissions, moderation, findWorkers, charaMatch] = await Promise.all([
@@ -60,8 +66,8 @@ export default async function RequirementPage({ params }: PageProps<"/[lang]/org
     isReleased("release_partner_directories"),
     getInvitationUsage(organization.id, parsedId.data).catch(() => null),
     listRequirementVersions(organization.id, parsedId.data).catch(() => null),
-    getCountries(),
-    getIndustries(),
+    getCountries(lang),
+    getIndustries(lang),
     listRequirementResponses(organization.id, parsedId.data).catch(() => null),
     getCapacityTolerance(organization.id, parsedId.data).catch(() => null),
     submissionsReleased().then((released) =>
@@ -89,14 +95,14 @@ export default async function RequirementPage({ params }: PageProps<"/[lang]/org
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Workforce requirements", href: requirementsPath(lang, slug) },
+              { label: t.requirements, href: requirementsPath(lang, slug) },
               { label: requirement.title },
             ]}
           />
         }
       />
-      <ItemModerationNotice lang={lang} kind="requirement" effect="It is not in the job order marketplace, and partners cannot respond or submit candidates to it" moderation={moderation} appeal={appeal} />
-      <RequirementStatusNotice requirement={requirement} today={today} reminderDays={durations.reminderDays} />
+      <ItemModerationNotice lang={lang} kind="requirement" effect={t.moderationEffect} moderation={moderation} appeal={appeal} />
+      <RequirementStatusNotice lang={lang} requirement={requirement} today={today} reminderDays={durations.reminderDays} />
       {manager ? (
         <RequirementStatusActions
           organizationId={organization.id}
@@ -153,13 +159,14 @@ export default async function RequirementPage({ params }: PageProps<"/[lang]/org
         canCreate={manager && canCreateVacancies(requirement.status)}
         anonymous={requirement.visibility === "job_order_marketplace" && !requirement.showIdentity}
       />
-      <RequirementView requirement={requirement} />
+      <RequirementView lang={lang} requirement={requirement} />
       {requirement.status !== "draft" ? (
         <RequirementHistory
+          lang={lang}
           id="changes"
-          title="Change history"
-          intro="Each saved change since publication, with the values before and after. The partners you invited are told what changed."
-          empty="No changes since publication."
+          title={t.changeHistory}
+          intro={t.historyIntro}
+          empty={t.historyEmpty}
           versions={versions}
           names={names}
         />
@@ -167,7 +174,7 @@ export default async function RequirementPage({ params }: PageProps<"/[lang]/org
       {manager && isRequirementEditable(requirement.status) ? (
         <div className="flex flex-wrap gap-3">
           <LinkButton href={`${requirementPath(lang, slug, requirement.id)}/edit`} variant="secondary" size="default">
-            Edit workforce requirement
+            {t.editRequirement}
           </LinkButton>
         </div>
       ) : null}

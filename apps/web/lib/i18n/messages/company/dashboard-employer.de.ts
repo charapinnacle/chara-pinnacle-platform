@@ -1,0 +1,103 @@
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./dashboard-employer";
+
+export default {
+  enterCodeToSeeFigures: "Geben Sie Ihren Code der Bestätigung in zwei Schritten ein, um die Zahlen Ihrer Personalsuche zu sehen.",
+  ownersSeeFiguresOnceSetUp: "Inhaber und Administratoren sehen die Zahlen ihrer Personalsuche, sobald die Bestätigung in zwei Schritten eingerichtet ist.",
+  figuresAfterCheck:
+    "Ihre offenen Stellen, neuen Bewerbungen und Bewerber nach Phase erscheinen hier nach der Bestätigung in zwei Schritten, da sie Daten über Kandidaten enthalten.",
+  suspended: "Diese Organisation ist gesperrt, daher sind ihre Zahlen nicht verfügbar.",
+  firstStepsNotLoaded: "Die ersten Schritte konnten nicht geladen werden",
+  noVacanciesYet: "Noch keine Stellen",
+  ownerCreatesVacancies: "Ein Inhaber oder Administrator erstellt die Stellen Ihres Unternehmens.",
+  nothingHereYet: "Hier ist noch nichts",
+  publishVacancy: "Veröffentlichen Sie eine Stelle, und ihre Bewerbungen werden hier gezählt.",
+  createFirstVacancy: "Erste Stelle erstellen",
+  activeJobsNotCounted: "Die aktiven Stellen konnten nicht gezählt werden",
+  activeJobs: "Aktive Stellen",
+  newApplicationsNotCounted: "Die neuen Bewerbungen konnten nicht gezählt werden",
+  newApplications: "Neue Bewerbungen",
+  inLast7Days: "in den letzten 7 Tagen",
+  networkQuestion: "Wer kann mir helfen, meinen Personalbedarf zu decken?",
+  postWorkforceRequirement: "Personalbedarf veröffentlichen",
+  networkNotLoaded: "Die Zahlen des Partnernetzwerks konnten nicht geladen werden",
+  unreadNotLoaded: "Ihre ungelesenen Nachrichten konnten nicht geladen werden",
+  workforceRequirements: "Personalbedarf",
+  companyProfile: "Unternehmensprofil",
+  billing: "Abrechnung",
+  postJob: "Stelle ausschreiben",
+  planNotLoaded: "Der Tarif konnte nicht geladen werden",
+  openRequirementsNotCounted: "Der offene Personalbedarf konnte nicht gezählt werden",
+  applications: "Bewerbungen",
+  applicants: "Bewerber",
+  applicantsByStageNotCounted: "Die Bewerber nach Phase konnten nicht gezählt werden",
+  responses: (count: number) => plural("de", count, { one: `${formatCount(count, "de")} Angebot`, other: `${formatCount(count, "de")} Angebote` }),
+  responsesTo: (title: string) => ` zu „${title}“`,
+  selected: (count: number) => `, ${formatCount(count, "de")} ausgewählt`,
+  invitedNoAnswer: (count: number) => `, ${formatCount(count, "de")} eingeladen, noch ohne Antwort`,
+  closes: (date: string) => ` · endet am ${date}`,
+  decideOn: (count: number) =>
+    plural("de", count, {
+      one: `Über ${formatCount(count, "de")} Angebot entscheiden`,
+      other: `Über ${formatCount(count, "de")} Angebote entscheiden`,
+    }),
+  invitePartners: "Partner einladen",
+  seeResponses: "Angebote ansehen",
+  forRequirement: (title: string) => ` für „${title}“`,
+  postToAsk:
+    "Veröffentlichen Sie einen Personalbedarf, um Partner nach einer Gruppe von Arbeitskräften zu fragen, zum Beispiel 20 Schweißer für Deutschland.",
+  ownerPostsRequirements:
+    "Ein Inhaber oder Administrator Ihres Unternehmens veröffentlicht Personalbedarf, um Partner nach einer Gruppe von Arbeitskräften zu fragen.",
+  draftsNotPublished: (count: number) =>
+    plural("de", count, {
+      one: `${formatCount(count, "de")} Entwurf ist noch nicht veröffentlicht.`,
+      other: `${formatCount(count, "de")} Entwürfe sind noch nicht veröffentlicht.`,
+    }),
+  publishDraft: "Entwurf veröffentlichen",
+  open: "Offen",
+  paused: "Pausiert",
+  drafts: "Entwürfe",
+  seeAllRequirements: (count: number) => `Gesamten Personalbedarf ansehen (${formatCount(count, "de")})`,
+  seeYourRequirements: "Ihren Personalbedarf ansehen",
+  partnersInvitedSelected: "Eingeladene und ausgewählte Partner",
+  inviteFromRequirement: "Laden Sie Personalvermittler oder Zeitarbeitsunternehmen aus einem Personalbedarf heraus ein.",
+  invited: "Eingeladen",
+  selectedPartners: "Ausgewählte Partner",
+  answers: {
+    waiting: "Wartet auf Antwort des Partners",
+    accepted: "Angenommen, Angebot folgt",
+    responded: "Angebot abgegeben",
+    declined: "Abgelehnt",
+  },
+  invitedPartners: (count: number) => `${formatCount(count, "de")} Partner`,
+  invitedRecruitment: (count: number) => `${formatCount(count, "de")} Personalvermittler`,
+  invitedStaffing: (count: number) => `${formatCount(count, "de")} Zeitarbeitsunternehmen`,
+  invitedSummary: (partners: string, parts: string) => `${partners}: ${parts}`,
+  listSeparator: ", ",
+  responsesWaitingTitle: "Angebote, die auf Ihre Entscheidung warten",
+  noNewResponse: (count: number) =>
+    plural("de", count, {
+      one: `Kein neues Angebot wartet. ${formatCount(count, "de")} Angebot in der Vorauswahl wartet auf Ihre Auswahl.`,
+      other: `Kein neues Angebot wartet. ${formatCount(count, "de")} Angebote in der Vorauswahl warten auf Ihre Auswahl.`,
+    }),
+  noResponseWaits: "Kein Angebot wartet auf Ihre Entscheidung. Hier erscheinen die Angebote der Partner zu Ihrem offenen Personalbedarf.",
+  waitingForDecision: "Warten auf eine Entscheidung",
+  updatedSinceOpened: "Seit Ihrem letzten Öffnen aktualisiert",
+  shortlisted: "In der Vorauswahl",
+  compareResponsesTo: (title: string) => `Angebote zu „${title}“ vergleichen`,
+  submittedCandidates: "Vorgeschlagene Kandidaten",
+  noCandidatesYet:
+    "Noch keine Kandidaten vorgeschlagen. Partner in Ihrer Vorauswahl oder von Ihnen ausgewählte Partner können Kandidaten für Ihren Bedarf vorschlagen.",
+  reviewNewCandidates: (count: number) =>
+    plural("de", count, {
+      one: `${formatCount(count, "de")} neuen Kandidaten prüfen`,
+      other: `${formatCount(count, "de")} neue Kandidaten prüfen`,
+    }),
+  seeSubmittedCandidates: "Vorgeschlagene Kandidaten ansehen",
+  newNotOpened: "Neu, noch nicht geöffnet",
+  savedPartners: "Gespeicherte Partner",
+  savePartnersHint: "Speichern Sie Partner über ihr Profil, um sie hier wiederzufinden.",
+  followedCompanies: "Gefolgte Unternehmen",
+  followHint: "Folgen Sie Partnern und Unternehmen über ihre Seite, um zu erfahren, wenn sie etwas veröffentlichen.",
+} satisfies Translation<typeof en>;

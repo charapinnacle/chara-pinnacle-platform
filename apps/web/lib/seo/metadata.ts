@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { partnerTypeLabels } from "@/components/forms/account-kind-options";
 import { BRAND_NAME } from "@/lib/brand";
 import type { PublicJob } from "@/lib/dal/hiring";
 import type { CompanyPage } from "@/lib/companies/page";
-import { corridorPath, corridorsPath, networkPath } from "@/lib/corridors/presentation";
+import { corridorPath, corridorsPath, countryName, networkPath } from "@/lib/corridors/presentation";
 import type { Corridor, Network } from "@/lib/dal/corridors";
 import { env } from "@/lib/env";
 import { countryInSentence, formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { seoMessages } from "@/lib/i18n/messages/public/seo";
 import { jobSearchPagePath, LISTED_MIN_JOBS, type JobSearchPage } from "@/lib/jobs/search-pages";
 import type { PartnerProfile } from "@/lib/partners/profile";
 import { FIND_COMPANIES_PATH, FIND_WORKERS_PATH, FOR_PARTNERS_PATH, JOB_ORDERS_PATH, RANKING_PATH, REQUEST_WORKERS_PATH } from "@/lib/public/navigation";
@@ -50,19 +53,22 @@ function pageMetadata(title: string, description: string, path: string): Metadat
   };
 }
 
+// English writes a country after a preposition with its article ("the Philippines"); the other languages name it as a
+// label or take it as it is.
+function inSentence(lang: string, code: string, name: string): string {
+  return asLocale(lang) === "en" ? countryInSentence(code, name) : name;
+}
+
 export function staticPageMetadata(key: StaticPageKey, lang: string): Metadata {
-  const { path, title, description } = staticPages[key];
+  const { path, title, description } = staticPages(lang)[key];
   return pageMetadata(title, description, path ? `/${lang}/${path}` : `/${lang}`);
 }
 
 export function legalIndexMetadata(lang: string): Metadata {
-  return pageMetadata(
-    `All legal documents — ${BRAND_NAME}`,
-    `The current version of every ${BRAND_NAME} legal document, the terms, the privacy policy and the rules, with the date it was published.`,
-    `/${lang}/legal`,
-  );
+  return pageMetadata(`${navigationMessages(lang).links.allLegalDocuments} — ${BRAND_NAME}`, seoMessages(lang).legalIndexDescription, `/${lang}/legal`);
 }
 
+// The title of a legal document stays English, as the document does; the description says so in the other languages.
 export function legalPageMetadata(
   lang: string,
   slug: string,
@@ -70,7 +76,7 @@ export function legalPageMetadata(
 ): Metadata {
   return pageMetadata(
     withBrand(document.title, " — "),
-    fit(`Read the ${document.title} of ${BRAND_NAME}: version ${document.version}, published ${formatDate(document.publishedAt)}.`, DESCRIPTION_MAX),
+    fit(seoMessages(lang).legalPageDescription(document.title, document.version, formatDate(document.publishedAt, asLocale(lang))), DESCRIPTION_MAX),
     `/${lang}/legal/${slug}`,
   );
 }
@@ -84,77 +90,52 @@ export function vacancyMetadata(lang: string, job: Pick<PublicJob, "id" | "title
 
 // A directory has one canonical address: its filtered and paged addresses are the same page to a crawler.
 export function partnerDirectoryMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("Find recruitment partners", " — "),
-    `Search recruitment companies on ${BRAND_NAME} by destination, occupation, source country, industry, language and recruitment type.`,
-    `/${lang}/partners/recruitment`,
-  );
+  const { title, description } = seoMessages(lang).recruitmentDirectory;
+  return pageMetadata(withBrand(title, " — "), description, `/${lang}/partners/recruitment`);
 }
 
 export function staffingDirectoryMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("Find staffing partners", " — "),
-    `Search staffing companies on ${BRAND_NAME} by market served, occupation, operating country, industry, staffing type and workforce size.`,
-    `/${lang}/partners/staffing`,
-  );
+  const { title, description } = seoMessages(lang).staffingDirectory;
+  return pageMetadata(withBrand(title, " — "), description, `/${lang}/partners/staffing`);
 }
 
 // The page for recruitment and staffing companies (FR-L5).
 export function forPartnersPageMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("For recruitment and staffing companies", " — "),
-    `How recruitment and staffing companies list themselves on ${BRAND_NAME}, where employers look for partners.`,
-    `/${lang}/${FOR_PARTNERS_PATH}`,
-  );
+  const { title, description } = seoMessages(lang).forPartners;
+  return pageMetadata(withBrand(title, " — "), description, `/${lang}/${FOR_PARTNERS_PATH}`);
 }
 
 // The public page about job orders (FR-L5); the job orders themselves are behind sign-in and never in a tag (NFR-S11).
 export function jobOrdersPageMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("Job orders", " — "),
-    `How employers publish workforce requirements on ${BRAND_NAME} as job orders for recruitment and staffing companies, and who sees them.`,
-    `/${lang}/${JOB_ORDERS_PATH}`,
-  );
+  return pageMetadata(withBrand(navigationMessages(lang).links.jobOrders, " — "), seoMessages(lang).jobOrdersDescription, `/${lang}/${JOB_ORDERS_PATH}`);
 }
 
 export function findCompaniesPageMetadata(lang: string): Metadata {
   return pageMetadata(
-    withBrand("Find companies", " — "),
-    `How recruitment and staffing companies on ${BRAND_NAME} find employers with a public company page and open job orders.`,
+    withBrand(navigationMessages(lang).links.findCompanies, " — "),
+    seoMessages(lang).findCompaniesDescription,
     `/${lang}/${FIND_COMPANIES_PATH}`,
   );
 }
 
 export function findWorkersPageMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("Find workers", " — "),
-    `How employers and recruitment and staffing companies on ${BRAND_NAME} find workers who chose to be found, without names or contact details.`,
-    `/${lang}/${FIND_WORKERS_PATH}`,
-  );
+  return pageMetadata(withBrand(navigationMessages(lang).links.findWorkers, " — "), seoMessages(lang).findWorkersDescription, `/${lang}/${FIND_WORKERS_PATH}`);
 }
 
 export function requestWorkersPageMetadata(lang: string): Metadata {
   return pageMetadata(
-    withBrand("Request workers", " — "),
-    `How employers on ${BRAND_NAME} ask staffing partners for workers: occupation, number, place and start, in one request.`,
+    withBrand(navigationMessages(lang).links.requestWorkers, " — "),
+    seoMessages(lang).requestWorkersDescription,
     `/${lang}/${REQUEST_WORKERS_PATH}`,
   );
 }
 
 export function rankingPageMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("How search results are ranked", " — "),
-    `The parameters that decide the order of the recruitment and staffing partners in the searches of ${BRAND_NAME}, and what never does.`,
-    `/${lang}/${RANKING_PATH}`,
-  );
+  return pageMetadata(withBrand(navigationMessages(lang).documents.ranking, " — "), seoMessages(lang).rankingDescription, `/${lang}/${RANKING_PATH}`);
 }
 
 export function corridorsPageMetadata(lang: string): Metadata {
-  return pageMetadata(
-    withBrand("Workforce corridors", " — "),
-    `Where the recruitment and staffing partners on ${BRAND_NAME} source workers from and the countries they serve, with the workers available as ranges.`,
-    corridorsPath(lang),
-  );
+  return pageMetadata(withBrand(navigationMessages(lang).links.workforceCorridors, " — "), seoMessages(lang).corridorsDescription, corridorsPath(lang));
 }
 
 // A corridor with fewer partners than the threshold shows no figure: its page stays out of the index and of the sitemap,
@@ -163,11 +144,12 @@ export function corridorPageMetadata(
   lang: string,
   corridor: Pick<Corridor, "source_country" | "source_name" | "destination_country" | "destination_name" | "listed">,
 ): Metadata {
-  const source = countryInSentence(corridor.source_country, corridor.source_name);
-  const destination = countryInSentence(corridor.destination_country, corridor.destination_name);
+  const t = seoMessages(lang).corridor;
+  const source = inSentence(lang, corridor.source_country, corridor.source_name);
+  const destination = inSentence(lang, corridor.destination_country, corridor.destination_name);
   const metadata = pageMetadata(
-    withBrand(`${corridor.source_name} to ${corridor.destination_name} workforce corridor`, " — "),
-    fit(`Recruitment and staffing partners on ${BRAND_NAME} that source workers from ${source} for employers in ${destination}.`, DESCRIPTION_MAX),
+    withBrand(t.title(corridor.source_name, corridor.destination_name), " — "),
+    fit(t.description(source, destination), DESCRIPTION_MAX),
     corridorPath(lang, corridor.source_country, corridor.destination_country),
   );
   return corridor.listed ? metadata : { ...metadata, robots: { index: false, follow: true } };
@@ -178,23 +160,26 @@ export function corridorPageMetadata(
 export function jobSearchPageMetadata(lang: string, page: Pick<JobSearchPage, "slug" | "heading" | "jobs">): Metadata {
   const metadata = pageMetadata(
     withBrand(page.heading, " — "),
-    fit(`${page.heading}: the open vacancies from employers on ${BRAND_NAME}, newest first, with the employer, the place and the salary.`, DESCRIPTION_MAX),
+    fit(seoMessages(lang).jobSearchDescription(page.heading), DESCRIPTION_MAX),
     jobSearchPagePath(lang, page.slug),
   );
   return page.jobs >= LISTED_MIN_JOBS ? metadata : { ...metadata, robots: { index: false, follow: true } };
 }
 
 export function networkPageMetadata(lang: string, network: Pick<Network, "destination_country" | "destination_name">): Metadata {
-  const destination = countryInSentence(network.destination_country, network.destination_name);
+  const t = seoMessages(lang).network;
+  const destination = inSentence(lang, network.destination_country, network.destination_name);
   return pageMetadata(
-    withBrand(`Workforce network for ${network.destination_name}`, " — "),
-    fit(`The recruitment and staffing partners on ${BRAND_NAME} that serve employers in ${destination}, by industry, occupation and country.`, DESCRIPTION_MAX),
+    withBrand(t.title(network.destination_name), " — "),
+    fit(t.description(destination), DESCRIPTION_MAX),
     networkPath(lang, network.destination_country),
   );
 }
 
-const countries = (items: readonly { code: string; name: string }[]) =>
-  items.map((item) => countryInSentence(item.code, item.name)).join(", ");
+// The countries of a partner in the page's language, whatever language its profile was read in.
+function countries(lang: string, items: readonly { code: string; name: string }[]): string {
+  return items.map((item) => inSentence(lang, item.code, countryName(item.code, item.name, asLocale(lang)))).join(seoMessages(lang).listSeparator);
+}
 
 // The title names the company, its type and its country, then the product (FR-K4 AC7 gives it whole, so the product name
 // is kept even past the 60 characters of the other titles; the part before it is cut at 70). The description is the
@@ -204,15 +189,21 @@ export function partnerProfileMetadata(
   lang: string,
   profile: Pick<PartnerProfile, "slug" | "displayName" | "type" | "basedIn" | "description" | "sourceCountries" | "servedCountries">,
 ): Metadata {
-  const kind = partnerTypeLabels[profile.type];
-  const title = `${fit(`${profile.displayName} - ${kind} in ${countryInSentence(profile.basedIn.code, profile.basedIn.name)}`, PARTNER_TITLE_MAX)} | ${BRAND_NAME}`;
+  const t = seoMessages(lang).partner;
+  const name = profile.displayName;
+  const basedIn = countries(lang, [profile.basedIn]);
+  const kind = t.kinds[profile.type];
+  const sources = countries(lang, profile.sourceCountries);
+  const served = countries(lang, profile.servedCountries);
+  const title = `${fit(t.title(name, formsMessages(lang).organizationTypes[profile.type], basedIn), PARTNER_TITLE_MAX)} | ${BRAND_NAME}`;
   const own = profile.description?.replace(/\s+/g, " ").trim();
-  const summary = [
-    `${profile.displayName}, ${kind.toLowerCase()} based in ${countryInSentence(profile.basedIn.code, profile.basedIn.name)}`,
-    profile.sourceCountries.length > 0 ? `, sources workers from ${countries(profile.sourceCountries)}` : "",
-    profile.servedCountries.length > 0 ? ` for employers in ${countries(profile.servedCountries)}` : "",
-    ".",
-  ].join("");
+  const summary = sources
+    ? served
+      ? t.summaryBoth(name, kind, basedIn, sources, served)
+      : t.summarySources(name, kind, basedIn, sources)
+    : served
+      ? t.summaryServed(name, kind, basedIn, served)
+      : t.summary(name, kind, basedIn);
   const description = own ? cut(own, VACANCY_DESCRIPTION_LENGTH).trimEnd() : fit(summary, DESCRIPTION_MAX);
   return pageMetadata(title, description, partnerProfilePath(lang, profile.slug));
 }
@@ -224,13 +215,15 @@ export function companyPageMetadata(
   lang: string,
   page: Pick<CompanyPage, "slug" | "displayName" | "basedIn" | "industry" | "description" | "openVacancyCount">,
 ): Metadata {
-  const country = countryInSentence(page.basedIn.code, page.basedIn.name);
-  const kind = page.industry ? `${page.industry.name} company` : "Company";
-  const title = `${fit(`${page.displayName} - ${kind} in ${country}`, PARTNER_TITLE_MAX)} | ${BRAND_NAME}`;
+  const t = seoMessages(lang).company;
+  const country = inSentence(lang, page.basedIn.code, page.basedIn.name);
+  const name = page.displayName;
+  const industry = page.industry?.name;
+  const title = `${fit(industry ? t.titleIndustry(name, industry, country) : t.title(name, country), PARTNER_TITLE_MAX)} | ${BRAND_NAME}`;
   const own = page.description?.replace(/\s+/g, " ").trim();
-  const description = own
-    ? cut(own, VACANCY_DESCRIPTION_LENGTH).trimEnd()
-    : fit(`Open vacancies at ${page.displayName}, ${kind.toLowerCase()} based in ${country}.`, DESCRIPTION_MAX);
+  // English writes the industry in lower case inside the sentence ("construction company"); German keeps its capitals.
+  const fallback = industry ? t.descriptionIndustry(name, industry, industry.toLowerCase(), country) : t.description(name, country);
+  const description = own ? cut(own, VACANCY_DESCRIPTION_LENGTH).trimEnd() : fit(fallback, DESCRIPTION_MAX);
   const metadata = pageMetadata(title, description, companyPagePath(lang, page.slug));
   return page.openVacancyCount > 0 ? metadata : { ...metadata, robots: { index: false, follow: true } };
 }

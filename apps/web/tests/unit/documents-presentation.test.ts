@@ -23,20 +23,20 @@ describe("expiryLabel", () => {
     ["2025-01-01", "Expired"],
     ["2031-01-01", null],
   ])("%s gives %s", (expiresOn, label) => {
-    expect(expiryLabel(expiresOn, today)).toBe(label);
+    expect(expiryLabel(expiresOn, today, "en")).toBe(label);
   });
 
   it("counts calendar days across a month and a year end", () => {
-    expect(expiryLabel("2027-01-01", "2026-12-31")).toBe("Expires in 1 day");
-    expect(expiryLabel("2026-03-01", "2026-02-28")).toBe("Expires in 1 day");
-    expect(expiryLabel("2028-03-01", "2028-02-28")).toBe("Expires in 2 days");
+    expect(expiryLabel("2027-01-01", "2026-12-31", "en")).toBe("Expires in 1 day");
+    expect(expiryLabel("2026-03-01", "2026-02-28", "en")).toBe("Expires in 1 day");
+    expect(expiryLabel("2028-03-01", "2028-02-28", "en")).toBe("Expires in 2 days");
   });
 });
 
 describe("reminderCutoff", () => {
   it("is 30 days after today, the last day that carries a label", () => {
     expect(reminderCutoff("2026-10-03")).toBe("2026-11-02");
-    expect(expiryLabel(reminderCutoff("2026-10-03"), "2026-10-03")).toBe("Expires in 30 days");
+    expect(expiryLabel(reminderCutoff("2026-10-03"), "2026-10-03", "en")).toBe("Expires in 30 days");
     expect(reminderCutoff("2026-12-15")).toBe("2027-01-14");
   });
 });
@@ -51,7 +51,7 @@ describe("formatFileSize", () => {
     [1_048_576, "1 MB"],
     [15_728_640, "15 MB"],
   ])("%i bytes read %s", (bytes, text) => {
-    expect(formatFileSize(bytes)).toBe(text);
+    expect(formatFileSize(bytes, "en")).toBe(text);
   });
 });
 
@@ -63,21 +63,21 @@ describe("isUsableScanStatus", () => {
 
 describe("documentStatus", () => {
   it("is Ready for a checked file and usable", () => {
-    expect(documentStatus("skipped", false)).toEqual({ label: "Ready", usable: true });
-    expect(documentStatus("clean", false)).toEqual({ label: "Ready", usable: true });
+    expect(documentStatus("skipped", false, "en")).toEqual({ label: "Ready", usable: true });
+    expect(documentStatus("clean", false, "en")).toEqual({ label: "Ready", usable: true });
   });
 
   it("says why a rejected file is not usable", () => {
-    expect(documentStatus("rejected", false)).toEqual({
+    expect(documentStatus("rejected", false, "en")).toEqual({
       label: "File rejected: not a valid PDF, JPG or PNG, or it failed the virus check",
       usable: false,
     });
   });
 
   it("tells a pending upload that is being checked from one that never finished", () => {
-    expect(documentStatus("pending", true)).toEqual({ label: "Checking the file", usable: false });
-    expect(documentStatus("pending", false)).toEqual({ label: "Upload not finished", usable: false });
-    expect(documentStatus("unexpected", false).usable).toBe(false);
+    expect(documentStatus("pending", true, "en")).toEqual({ label: "Checking the file", usable: false });
+    expect(documentStatus("pending", false, "en")).toEqual({ label: "Upload not finished", usable: false });
+    expect(documentStatus("unexpected", false, "en").usable).toBe(false);
   });
 });
 
@@ -98,20 +98,20 @@ describe("isAwaitingScan", () => {
 
 describe("shareWarning", () => {
   it("says nothing for a document that no active share holds", () => {
-    expect(shareWarning(0)).toBeNull();
+    expect(shareWarning(0, "en")).toBeNull();
   });
 
   it("says the share state is unknown when the count could not be read", () => {
-    expect(shareWarning(null)).toBe(
+    expect(shareWarning(null, "en")).toBe(
       "We could not check whether this document is shared. If it is, deleting it ends the employers' access to all documents shared with it.",
     );
   });
 
   it("names the number of applications and that all documents shared in them lose access", () => {
-    expect(shareWarning(1)).toBe(
+    expect(shareWarning(1, "en")).toBe(
       "This document is shared with 1 application. Deleting it ends the employers' access to all documents shared in it.",
     );
-    expect(shareWarning(2)).toBe(
+    expect(shareWarning(2, "en")).toBe(
       "This document is shared with 2 applications. Deleting it ends the employers' access to all documents shared in them.",
     );
   });

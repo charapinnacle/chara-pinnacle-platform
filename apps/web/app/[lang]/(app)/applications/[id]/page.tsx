@@ -7,20 +7,27 @@ import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { MessageButton } from "@/components/messaging/message-button";
-import { applicationNextSteps, applicationStatusLabels, eventActorLabels, eventNoteLabels } from "@/lib/applications/presentation";
+import { applicationStatusLabel } from "@/lib/applications/presentation";
 import { allowedTargets } from "@/lib/applications/stage-machine";
 import { logTrackerView } from "@/lib/applications/tracker-log";
 import { getMyApplication, listTimeline } from "@/lib/dal/applications";
 import { isReleased } from "@/lib/dal/release";
 import { requireCandidate } from "@/lib/dal/session";
 import { formatShortDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { applicationsMessages } from "@/lib/i18n/messages/worker/applications";
 import { applicationsPath } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Application", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/applications/[id]">): Promise<Metadata> {
+  return { title: applicationsMessages((await params).lang).detail.title, robots: { index: false } };
+}
 
 // The candidate's own application: an id that is somebody else's, unknown or not a uuid shows the not-found page.
 export default async function ApplicationPage({ params, searchParams }: PageProps<"/[lang]/applications/[id]">) {
-  const { lang, id } = await params;
+  const { lang: raw, id } = await params;
+  const lang = asLocale(raw);
+  const messages = applicationsMessages(lang);
+  const t = messages.detail;
   await requireCandidate(lang);
 
   const applicationId = z.uuid().safeParse(id);
@@ -46,34 +53,34 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
       >
         <p className="text-body font-medium wrap-anywhere">{application.employerName}</p>
         <TextLink standalone href={applicationsPath(lang)}>
-          My applications
+          {messages.list.title}
         </TextLink>
       </PageHeader>
 
       {existing ? (
         <Notice tone="info" role="status">
-          You already applied to this vacancy. Here is your application.
+          {t.alreadyApplied}
         </Notice>
       ) : null}
 
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         <div className="grid gap-0.5">
-          <dt className="text-small text-muted-foreground">Stage</dt>
-          <dd className="font-medium">{applicationStatusLabels[application.status]}</dd>
+          <dt className="text-small text-muted-foreground">{t.stage}</dt>
+          <dd className="font-medium">{applicationStatusLabel(application.status, lang)}</dd>
         </div>
         <div className="grid gap-0.5">
-          <dt className="text-small text-muted-foreground">Applied</dt>
+          <dt className="text-small text-muted-foreground">{t.applied}</dt>
           <dd className="font-medium">
-            <time dateTime={application.appliedAt}>{formatShortDate(application.appliedAt)}</time>
+            <time dateTime={application.appliedAt}>{formatShortDate(application.appliedAt, lang)}</time>
           </dd>
         </div>
       </dl>
 
       <section aria-labelledby="next-step-heading" className="grid gap-2">
         <h2 id="next-step-heading" className="text-h2">
-          What usually happens next
+          {t.nextHeading}
         </h2>
-        <p className="leading-7">{applicationNextSteps[application.status]}</p>
+        <p className="leading-7">{t.nextSteps[application.status]}</p>
         {allowedTargets(application.status, "candidate", { shortlisting: false }).includes("withdrawn") ? (
           <WithdrawApplication
             applicationId={application.id}
@@ -85,14 +92,14 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
       {application.vacancyIsOpen ? (
         <TextLink standalone href={`/${lang}/jobs/${application.jobId}`}>
-          View the vacancy
+          {t.viewVacancy}
         </TextLink>
       ) : null}
 
       {application.coverNote ? (
         <section aria-labelledby="cover-note-heading" className="grid gap-2">
           <h2 id="cover-note-heading" className="text-h2">
-            Your cover note
+            {t.coverNote}
           </h2>
           <p className="leading-7 wrap-anywhere whitespace-pre-line">{application.coverNote}</p>
         </section>
@@ -100,21 +107,21 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
       <section aria-labelledby="timeline-heading" className="grid gap-2">
         <h2 id="timeline-heading" className="text-h2">
-          Timeline
+          {t.timeline}
         </h2>
         <ol className="grid gap-2">
           {timeline.map((event) => (
             <Card as="li" padding="sm" key={`${event.createdAt}-${event.toStatus}`} className="block">
               <p className="font-medium">
-                {applicationStatusLabels[event.toStatus]}{" "}
+                {applicationStatusLabel(event.toStatus, lang)}{" "}
                 <time dateTime={event.createdAt} className="font-normal text-muted-foreground">
-                  {formatShortDate(event.createdAt)}
+                  {formatShortDate(event.createdAt, lang)}
                 </time>
               </p>
-              <p className="text-small text-muted-foreground">{eventActorLabels[event.actorRole]}</p>
+              <p className="text-small text-muted-foreground">{t.actors[event.actorRole]}</p>
               {event.note ? (
                 <div className="mt-1 grid gap-0.5">
-                  <p className="text-small text-muted-foreground">{eventNoteLabels[event.actorRole]}</p>
+                  <p className="text-small text-muted-foreground">{t.notes[event.actorRole]}</p>
                   <p className="wrap-anywhere whitespace-pre-line">{event.note}</p>
                 </div>
               ) : null}

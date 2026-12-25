@@ -6,12 +6,14 @@ export function SiteShell({
   children,
   headerActions,
   footerLinks,
+  languages,
   homeHref,
 }: {
+  languages?: React.ReactNode;
   children: React.ReactNode;
   headerActions?: React.ReactNode;
   footerLinks?: React.ReactNode;
-  homeHref?: string;
+  homeHref: string;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -19,7 +21,7 @@ export function SiteShell({
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>
-      <SiteFooter links={footerLinks} />
+      <SiteFooter links={footerLinks} languages={languages} />
     </div>
   );
 }

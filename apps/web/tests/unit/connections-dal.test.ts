@@ -11,6 +11,7 @@ const requireUserMock = vi.hoisted(() => vi.fn());
 const logFaultMock = vi.hoisted(() => vi.fn(() => "ref-1"));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock, from: fromMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/session", () => ({ getCurrentUser: userMock, requireUser: requireUserMock }));
 vi.mock("@/lib/dal/organizations", () => ({ getMyOrganizations: organizationsMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -63,7 +64,7 @@ describe("the lists and the count (FR-L4 AC5, AC10)", () => {
         total: 3, next_cursor: "c-1" }],
       error: null,
     });
-    await expect(dal.listSavedPartners(ORG, null)).resolves.toEqual({
+    await expect(dal.listSavedPartners(ORG, null, "en")).resolves.toEqual({
       partners: [{ id: PARTNER, slug: "gamma", displayName: "Gamma", organizationType: "staffing_company", basedIn: "Philippines",
         servedCountries: ["Germany"], savedAt: "2026-12-01T10:00:00Z" }],
       total: 3,
@@ -89,7 +90,7 @@ describe("the lists and the count (FR-L4 AC5, AC10)", () => {
 
   it("throws for the route's error boundary when a list cannot be read", async () => {
     rpcMock.mockResolvedValue({ data: null, error: { message: "boom" } });
-    await expect(dal.listFollowedCompanies(null)).rejects.toThrow("The followed companies could not be loaded");
+    await expect(dal.listFollowedCompanies(null, "en")).rejects.toThrow("The followed companies could not be loaded");
   });
 });
 

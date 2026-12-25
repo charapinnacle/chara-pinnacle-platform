@@ -3,12 +3,14 @@ import { COMPLAINTS_SLUG, TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import { ReviewChecks } from "@/components/onboarding/review-checks";
 import type { ReviewOutcome } from "@/lib/dal/partner-review";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardPartnerMessages } from "@/lib/i18n/messages/company/dashboard-partner";
 import { cn } from "@/lib/utils";
 import { onboardingPath, workforceProfilePath } from "@/lib/routes";
-import { awaitingReview, infoStepLabels, reviewTimeText, type ReviewStatus } from "@/lib/validation/partner-review";
+import { awaitingReview, type ReviewStatus } from "@/lib/validation/partner-review";
 
 type PartnerReviewCardProps = {
-  lang: string;
+  lang: Locale;
   organization: { slug: string; displayName: string };
   status: Exclude<ReviewStatus, "onboarding">;
   // The company was listed before: it stays listed during a re-review and while asked for information in one.
@@ -18,15 +20,6 @@ type PartnerReviewCardProps = {
   // Only the owner and admins submit the company again or complete the profile; a member reads the state.
   canManage: boolean;
 };
-
-const decided = {
-  info_requested: {
-    title: "Our team asked for more information",
-    text: "Check the step our team named, then submit your company again.",
-  },
-  listed: { title: "Your company is listed", text: "Employers can find it in the partner directories." },
-  declined: { title: "Your company is not listed", text: "Our team decided not to list it in the partner directories." },
-} as const;
 
 const decidedIcons = {
   info_requested: { icon: CircleAlert, tone: "bg-accent text-brand-ink" },
@@ -58,9 +51,10 @@ function StaffMessage({ outcome, label }: { outcome: ReviewOutcome; label: strin
 // the state of the review, the message of our team after a decision and what to do next. Each decision is also emailed
 // (partner_approved, partner_info_requested, partner_declined). Never "approved" or "verified" (decision 2.6).
 export function PartnerReviewCard({ lang, organization, status, wasListed, outcome, targetDays, canManage }: PartnerReviewCardProps) {
+  const t = dashboardPartnerMessages(lang);
   const profileLink = (
     <TextLink standalone href={workforceProfilePath(lang, organization.slug)}>
-      {canManage ? "Update your workforce profile" : "See your workforce profile"}
+      {canManage ? t.updateProfile : t.seeProfile}
     </TextLink>
   );
   return awaitingReview(status) ? (
@@ -71,13 +65,10 @@ export function PartnerReviewCard({ lang, organization, status, wasListed, outco
         </span>
         <div className="grid min-w-0 gap-1">
           <h2 id="review-heading" className="text-h3">
-            Your company is waiting for review
+            {t.waitingForReview}
           </h2>
           <p className="text-body text-muted-foreground">
-            Our team is reviewing {organization.displayName}. A review usually takes {reviewTimeText(targetDays)}.{" "}
-            {wasListed
-              ? "Your company stays listed while our team reviews the change."
-              : "Until it is done, your company is not shown to employers."}
+            {t.reviewing(organization.displayName, targetDays)} {wasListed ? t.staysListedDuringReview : t.notShownUntilDone}
           </p>
         </div>
       </div>
@@ -92,30 +83,28 @@ export function PartnerReviewCard({ lang, organization, status, wasListed, outco
         <DecidedIcon status={status} />
         <div className="grid min-w-0 flex-1 gap-1">
           <h2 id="review-heading" className="text-h3">
-            {decided[status].title}
+            {t.decided[status].title}
           </h2>
           <p className="text-body text-muted-foreground">
-            {status === "info_requested" && outcome?.infoStep
-              ? `Check ${infoStepLabels[outcome.infoStep]}, then submit your company again.`
-              : decided[status].text}
-            {status === "info_requested" && wasListed ? " Your company stays listed meanwhile." : ""}
+            {status === "info_requested" && outcome?.infoStep ? t.checkStep[outcome.infoStep] : t.decided[status].text}
+            {status === "info_requested" && wasListed ? ` ${t.staysListedMeanwhile}` : ""}
           </p>
         </div>
         {status === "info_requested" && canManage ? (
           <TextLink standalone href={onboardingPath(lang)}>
-            Review and submit again
+            {t.reviewAndSubmitAgain}
           </TextLink>
         ) : status === "declined" ? (
           // The same redress route as the decline email (NFR-C7, V78 review).
           <TextLink standalone href={`/${lang}/legal/${COMPLAINTS_SLUG}`}>
-            How to appeal this decision
+            {t.howToAppeal}
           </TextLink>
         ) : status === "info_requested" ? null : (
           profileLink
         )}
       </div>
-      {outcome && status === "info_requested" ? <StaffMessage outcome={outcome} label="Message from our team" /> : null}
-      {outcome && status === "declined" ? <StaffMessage outcome={outcome} label="Reason" /> : null}
+      {outcome && status === "info_requested" ? <StaffMessage outcome={outcome} label={t.messageFromTeam} /> : null}
+      {outcome && status === "declined" ? <StaffMessage outcome={outcome} label={t.reason} /> : null}
     </Card>
   );
 }

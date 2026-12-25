@@ -8,26 +8,32 @@ import { EnrolmentStartForm } from "@/components/mfa/enrolment-start-form";
 import { listVerifiedFactors } from "@/lib/dal/mfa";
 import { requireUser } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { mfaMessages } from "@/lib/i18n/messages/auth/mfa";
+import { authErrorMessages } from "@/lib/i18n/messages/auth/validation";
 import { homePath } from "@/lib/routes";
 import { mfaReturnPath } from "@/lib/safe-next";
-import { MAX_TOTP_FACTORS, TOO_MANY_FACTORS } from "@/lib/validation/mfa";
+import { MAX_TOTP_FACTORS } from "@/lib/validation/mfa";
 import { BRAND_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Two-step verification", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/mfa">): Promise<Metadata> {
+  return { title: mfaMessages((await params).lang).pageTitle, robots: { index: false } };
+}
 
 export default async function MfaPage({ params, searchParams }: PageProps<"/[lang]/mfa">) {
-  const { lang } = await params;
+  const lang = asLocale((await params).lang);
   const { next } = await searchParams;
   const user = await requireUser(lang);
   const nextPath = typeof next === "string" ? next : undefined;
   const home = homePath(lang, user.accountKind);
   const factors = await listVerifiedFactors(lang);
+  const t = mfaMessages(lang);
 
   if (factors.length === 0) {
     return (
       <AuthCard
         icon={ShieldCheck}
-        title="Set up two-step verification"
+        title={t.setUpTitle}
         wide
       >
         <EnrolmentStartForm first next={nextPath} />
@@ -39,9 +45,9 @@ export default async function MfaPage({ params, searchParams }: PageProps<"/[lan
     return (
       <AuthCard
         icon={ShieldCheck}
-        title="Verify it is you"
-        description="Enter a code from your authenticator app to continue."
-        footer={`Lost your device? Use your backup device if you added one. Otherwise contact ${BRAND_NAME} support: a platform administrator resets your two-step verification after checking your identity, and you then set it up again.`}
+        title={t.verifyTitle}
+        description={t.verifyDescription}
+        footer={t.lostDevice(BRAND_NAME)}
       >
         <ChallengeForm devices={factors} next={nextPath} />
       </AuthCard>
@@ -54,33 +60,31 @@ export default async function MfaPage({ params, searchParams }: PageProps<"/[lan
   return (
     <AuthCard
       icon={ShieldCheck}
-      title="Two-step verification is on"
+      title={t.onTitle}
       wide
-      description="Your account asks for a code from an authenticator app each time you log in."
+      description={t.onDescription}
     >
       <ul className="grid gap-2 text-body">
         {factors.map((factor) => (
           <li key={factor.id} className="rounded-lg border px-3.5 py-3">
             <span className="font-medium">{factor.name}</span>
-            <span className="text-muted-foreground"> · added {formatDate(factor.createdAt)}</span>
+            <span className="text-muted-foreground">{t.added(formatDate(factor.createdAt, lang))}</span>
           </li>
         ))}
       </ul>
       {factors.length < MAX_TOTP_FACTORS ? (
         <section aria-labelledby="mfa-backup-heading" className="grid gap-4">
           <h2 id="mfa-backup-heading" className="text-h2">
-            Add a backup device
+            {t.addBackupHeading}
           </h2>
-          <p className="text-body text-muted-foreground">
-            A second authenticator on another device lets you log in if you lose the first one.
-          </p>
+          <p className="text-body text-muted-foreground">{t.addBackupText}</p>
           <EnrolmentStartForm key={factors.length} />
         </section>
       ) : (
-        <p className="text-body text-muted-foreground">{TOO_MANY_FACTORS}</p>
+        <p className="text-body text-muted-foreground">{authErrorMessages(lang).tooManyFactors}</p>
       )}
       <TextLink standalone="flush" href={home}>
-        Continue
+        {t.continue}
       </TextLink>
     </AuthCard>
   );

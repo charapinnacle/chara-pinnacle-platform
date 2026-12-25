@@ -7,23 +7,20 @@ import { Card } from "@/components/layout/card";
 import { MessageButton } from "@/components/messaging/message-button";
 import type { RequirementInvitation } from "@/lib/dal/invitations";
 import { formatDate } from "@/lib/i18n/format";
-import { canWithdraw, invitationSourceLabels } from "@/lib/invitations/presentation";
-import { criterionTexts } from "@/lib/requirements/suggestions";
+import type { Locale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { invitationTrackingMessages } from "@/lib/i18n/messages/network/invitation-tracking";
+import { rich } from "@/lib/i18n/rich";
+import { canWithdraw } from "@/lib/invitations/presentation";
 import { partnerProfileForPath, requirementResponsePath } from "@/lib/routes";
 
-const typeLabels = { employer: "Employer", recruitment_company: "Recruitment company", staffing_company: "Staffing company" } as const;
-
-function DateLine({ label, value }: { label: string; value: string | null }) {
+function DateLine({ template, value, lang }: { template: (date: string) => string; value: string | null; lang: Locale }) {
   if (!value) return null;
-  return (
-    <span>
-      {label} <time dateTime={value}>{formatDate(value)}</time>
-    </span>
-  );
+  return <span>{rich(template(formatDate(value, lang)), { time: (chunk) => <time dateTime={value}>{chunk}</time> })}</span>;
 }
 
 type RequirementInvitationListProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   requirementId: string;
   invitations: RequirementInvitation[];
@@ -53,16 +50,18 @@ export function RequirementInvitationList({
   findPartnersHref,
   suggestionsHref,
 }: RequirementInvitationListProps) {
+  const t = invitationTrackingMessages(lang);
+  const typeLabels = formsMessages(lang).organizationTypes;
   if (invitations.length === 0) {
     return (
-      <EmptyState icon={Send} title="No partners invited yet" description="Invite recruitment and staffing companies from the directory, a partner profile or the suggestions for this requirement.">
+      <EmptyState icon={Send} title={t.noneInvited} description={t.noneInvitedDescription}>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <TextLink standalone href={findPartnersHref}>
-            Find partners
+            {t.findPartners}
           </TextLink>
           {suggestionsHref ? (
             <TextLink standalone href={suggestionsHref}>
-              Suggested partners
+              {t.suggestedPartners}
             </TextLink>
           ) : null}
         </div>
@@ -71,7 +70,7 @@ export function RequirementInvitationList({
   }
 
   return (
-    <ul className="grid gap-3" aria-label="Invited partners">
+    <ul className="grid gap-3" aria-label={t.invitedPartners}>
       {invitations.map((invitation) => {
         const messageable = messaging && (invitation.status === "accepted" || invitation.status === "responded");
         const withdrawable = canManage && canWithdraw(invitation.status);
@@ -88,33 +87,36 @@ export function RequirementInvitationList({
                 </h2>
                 <p className="text-small text-muted-foreground">{typeLabels[invitation.partnerType]}</p>
               </div>
-              <InvitationStatusBadge status={invitation.status} view="employer" />
+              <InvitationStatusBadge status={invitation.status} view="employer" lang={lang} />
             </div>
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-small text-muted-foreground">
-              <DateLine label="Invited" value={invitation.invitedAt} />
-              <DateLine label="Seen" value={invitation.viewedAt} />
-              <DateLine label="Answered" value={invitation.answeredAt} />
-              <DateLine label="Responded" value={invitation.respondedAt} />
-              <DateLine label="Withdrawn" value={invitation.withdrawnAt} />
-              <DateLine label="Expired" value={invitation.expiredAt} />
+              <DateLine template={t.dates.invited} value={invitation.invitedAt} lang={lang} />
+              <DateLine template={t.dates.seen} value={invitation.viewedAt} lang={lang} />
+              <DateLine template={t.dates.answered} value={invitation.answeredAt} lang={lang} />
+              <DateLine template={t.dates.responded} value={invitation.respondedAt} lang={lang} />
+              <DateLine template={t.dates.withdrawn} value={invitation.withdrawnAt} lang={lang} />
+              <DateLine template={t.dates.expired} value={invitation.expiredAt} lang={lang} />
             </p>
             {invitation.status === "responded" && responseOf[invitation.id] ? (
               <p>
                 <TextLink href={requirementResponsePath(lang, slug, requirementId, responseOf[invitation.id])}>
-                  See the response<span className="sr-only"> of {invitation.partnerName}</span>
+                  <span aria-hidden>{t.seeResponse}</span>
+                  <span className="sr-only">{t.seeResponseOf(invitation.partnerName)}</span>
                 </TextLink>
               </p>
             ) : null}
             {invitation.status === "declined" ? (
               <p className="text-body break-words whitespace-pre-line">
-                {invitation.declineReason ? `Reason: ${invitation.declineReason}` : "No reason given."}
+                {invitation.declineReason ? t.reason(invitation.declineReason) : t.noReason}
               </p>
             ) : null}
             <p className="text-small text-muted-foreground">
-              {invitationSourceLabels[invitation.source]}
               {invitation.suggestionCriteria && invitation.suggestionCriteria.length > 0
-                ? `. Criteria met then: ${invitation.suggestionCriteria.map((criterion) => criterionTexts[criterion].met.toLowerCase()).join("; ")}.`
-                : null}
+                ? t.sourceWithCriteria(
+                    t.sources[invitation.source],
+                    invitation.suggestionCriteria.map((criterion) => t.criteria[criterion]).join(t.criteriaSeparator),
+                  )
+                : t.sources[invitation.source]}
             </p>
             {messageable || withdrawable ? (
               <div className="flex flex-wrap gap-2">

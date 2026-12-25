@@ -12,21 +12,23 @@ import { SelectField } from "@/components/forms/select-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { grantRole } from "@/lib/actions/admin-staff";
-import { grantFormSchema, platformRoleLabels, type GrantForm, type GrantOutput } from "@/lib/validation/admin";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { staffMessages } from "@/lib/i18n/messages/admin/staff";
+import { useLang } from "@/lib/i18n/use-lang";
+import { grantFormSchema, type GrantForm, type GrantOutput } from "@/lib/validation/admin";
 
 const ids = { email: "grant-email", role: "grant-role", reason: "grant-reason" } as const;
 
-const roleOptions = Object.entries(platformRoleLabels).map(([value, label]) => ({ value, label }));
-
 export function GrantRoleDialog() {
   const [open, setOpen] = useState(false);
+  const t = staffMessages(useLang()).grant;
 
   return (
     <>
       <FormButton type="button" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Grant a role
+        {t.open}
       </FormButton>
-      <ModalDialog open={open} onClose={() => setOpen(false)} title="Grant a platform role">
+      <ModalDialog open={open} onClose={() => setOpen(false)} title={t.title}>
         <Form onClose={() => setOpen(false)} />
       </ModalDialog>
     </>
@@ -35,13 +37,17 @@ export function GrantRoleDialog() {
 
 function Form({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = staffMessages(lang).grant;
+  const common = adminMessages(lang);
+  const roleOptions = Object.entries(common.roles).map(([value, label]) => ({ value, label }));
   const form = useForm<GrantForm, unknown, GrantOutput>({
-    resolver: zodResolver(grantFormSchema),
+    resolver: zodResolver(grantFormSchema(lang)),
     defaultValues: { email: "", role: "", reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The role was not granted" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
 
   function onSubmit(values: GrantOutput) {
     return submit(
@@ -49,7 +55,7 @@ function Form({ onClose }: { onClose: () => void }) {
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: "The role is granted. The person is signed out and signs in again." });
+        toast({ title: t.done });
         router.refresh();
       },
     );
@@ -58,15 +64,15 @@ function Form({ onClose }: { onClose: () => void }) {
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={ids} />
-      <InputField control={control} name="email" id={ids.email} label="Email address of the person" type="email" autoComplete="off" />
-      <SelectField control={control} name="role" id={ids.role} label="Role" placeholder="Choose a role" options={roleOptions} />
-      <TextareaField control={control} name="reason" id={ids.reason} label="Reason" description="Required, 10 to 500 characters. It is written to the audit log." />
+      <InputField control={control} name="email" id={ids.email} label={t.email} type="email" autoComplete="off" />
+      <SelectField control={control} name="role" id={ids.role} label={t.role} placeholder={t.chooseRole} options={roleOptions} />
+      <TextareaField control={control} name="reason" id={ids.reason} label={common.reason} description={common.reasonAuditHint} />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {common.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Grant role
+          {t.submit}
         </FormButton>
       </div>
     </form>

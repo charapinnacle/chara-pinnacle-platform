@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { copyrightLine } from "@/lib/brand";
 
 // Dark because the monogram sits only on black (design-system.md section 0).
-export function SiteFooter({ links }: { links?: React.ReactNode }) {
+export function SiteFooter({ links, languages }: { links?: React.ReactNode; languages?: React.ReactNode }) {
   return (
     <footer className="dark bg-inverse text-small text-muted-foreground">
       <PageContainer className="grid gap-10 py-12 sm:py-14">
@@ -16,14 +16,7 @@ export function SiteFooter({ links }: { links?: React.ReactNode }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-t pt-6 text-caption">
           <p>{copyrightLine()}</p>
-          {/* GeoNames licenses the city names of the City suggestions under CC BY 4.0, which asks for this credit. */}
-          <p>
-            City names from{" "}
-            <a href="https://www.geonames.org" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground">
-              GeoNames
-            </a>
-            , CC BY 4.0
-          </p>
+          {languages}
         </div>
       </PageContainer>
     </footer>

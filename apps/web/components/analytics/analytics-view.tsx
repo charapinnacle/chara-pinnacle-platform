@@ -12,7 +12,6 @@ import {
   fewerThanText,
   hasDimension,
   metricLabel,
-  periodLabels,
   type AnalyticsFigure,
   type AnalyticsMetric,
   type AnalyticsPeriod,
@@ -20,11 +19,13 @@ import {
 } from "@/lib/analytics/presentation";
 import type { OrganizationType } from "@/lib/billing/limits";
 import { formatCount, formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { insightsAnalyticsMessages } from "@/lib/i18n/messages/company/insights-analytics";
 import { analyticsExportPath, analyticsPath, billingPath, organizationProfilePath, workforceProfilePath } from "@/lib/routes";
 import type { MemberRole } from "@/lib/validation/team";
 
 export type AnalyticsViewProps = {
-  lang: string;
+  lang: Locale;
   organization: { slug: string; type: OrganizationType; role: MemberRole };
   level: 0 | 1 | 2 | 3;
   hasFigures: boolean;
@@ -40,46 +41,32 @@ export type AnalyticsViewProps = {
 // occupation, and the CSV download of Enterprise. Counts only; a hidden count reads "fewer than 5".
 export function AnalyticsView(props: AnalyticsViewProps) {
   const { lang, organization, level, hasFigures } = props;
+  const t = insightsAnalyticsMessages(lang);
   const manager = organization.role !== "member";
   const partner = organization.type !== "employer";
+  const side = partner ? "partner" : "employer";
   const compare = manager ? (
     <TextLink standalone href={billingPath(lang, organization.slug)}>
-      Compare plans
+      {t.comparePlans}
     </TextLink>
   ) : null;
 
   if (level === 0) {
     return (
-      <EmptyState
-        icon={ChartColumn}
-        title="Your plan does not include analytics"
-        description={
-          partner
-            ? "The paid plans count profile views, invitations and responses."
-            : "The paid plans count the invitations you send, the responses you receive and the candidates partners submit."
-        }
-      >
-        {compare ?? <p className="text-small text-muted-foreground">An owner or admin of your company can change the plan.</p>}
+      <EmptyState icon={ChartColumn} title={t.notInPlan.title} description={t.notInPlan[side]}>
+        {compare ?? <p className="text-small text-muted-foreground">{t.notInPlan.ownerCanChange}</p>}
       </EmptyState>
     );
   }
 
   if (!hasFigures) {
     return (
-      <EmptyState
-        icon={ChartColumn}
-        title="No activity yet"
-        description={
-          partner
-            ? "Figures appear the day after employers or partners interact with your profile."
-            : "Figures appear the day after you invite partners or partners respond to your requirements."
-        }
-      >
+      <EmptyState icon={ChartColumn} title={t.noActivity.title} description={t.noActivity[side]}>
         <TextLink
           standalone
           href={partner ? workforceProfilePath(lang, organization.slug) : organizationProfilePath(lang, organization.slug)}
         >
-          Update your profile
+          {t.noActivity.updateProfile}
         </TextLink>
       </EmptyState>
     );
@@ -95,7 +82,7 @@ export function AnalyticsView(props: AnalyticsViewProps) {
             fields={{ period: props.period }}
             disabled={false}
             hint={null}
-            label="Download CSV"
+            label={t.downloadCsv}
             fileName={analyticsFileName(organization.slug, props.period)}
           />
         ) : null}
@@ -103,7 +90,7 @@ export function AnalyticsView(props: AnalyticsViewProps) {
       <Totals {...props} />
       {level === 1 ? (
         <Notice tone="info" role="status" className="grid gap-1">
-          <p>Breakdowns by country and occupation are included in Professional.</p>
+          <p>{t.breakdownsInProfessional}</p>
           {compare}
         </Notice>
       ) : (
@@ -111,64 +98,63 @@ export function AnalyticsView(props: AnalyticsViewProps) {
           <Breakdown
             id="by-country"
             dimension="country"
-            title="By country"
-            description={
-              partner ? "The country of the company that viewed your profile or acted with you." : "The country of the partner that acted with you."
-            }
-            rowHeader="Country"
+            title={t.byCountry.title}
+            description={t.byCountry[side]}
+            rowHeader={t.byCountry.rowHeader}
             rows={props.byCountry ?? []}
             {...props}
           />
           <Breakdown
             id="by-occupation"
             dimension="occupation"
-            title="By occupation"
-            description="The occupations of the workforce requirement. A requirement for several occupations counts in each."
-            rowHeader="Occupation"
+            title={t.byOccupation.title}
+            description={t.byOccupation.description}
+            rowHeader={t.byOccupation.rowHeader}
             rows={props.byOccupation ?? []}
             {...props}
           />
         </>
       )}
       <p className="text-small text-muted-foreground">
-        {organization.type === "employer" ? null : "A profile view is counted once per company and day. No one sees who viewed your profile. "}
-        A count below {props.fewerThan} reads &ldquo;{fewerThanText(props.fewerThan)}&rdquo;, so no company can be recognised
-        from it.
+        {partner ? `${t.profileViewNote} ` : null}
+        {t.thresholdNote(props.fewerThan, fewerThanText(props.fewerThan, lang))}
       </p>
     </div>
   );
 }
 
-function PeriodControl({ lang, slug, period }: { lang: string; slug: string; period: AnalyticsPeriod }) {
+function PeriodControl({ lang, slug, period }: { lang: Locale; slug: string; period: AnalyticsPeriod }) {
+  const t = insightsAnalyticsMessages(lang);
   return (
     <TabLinks
-      label="Period"
+      label={t.periodLabel}
       items={analyticsPeriods.map((option) => ({
         key: option,
         href: analyticsPath(lang, slug, option),
-        label: periodLabels[option],
+        label: t.periods[option],
         current: option === period,
       }))}
     />
   );
 }
 
-function countText(value: number | null | undefined, fewerThan: number): string {
-  return value === null || value === undefined ? fewerThanText(fewerThan) : formatCount(value);
+function countText(value: number | null | undefined, fewerThan: number, lang: Locale): string {
+  return value === null || value === undefined ? fewerThanText(fewerThan, lang) : formatCount(value, lang);
 }
 
-function Totals({ organization, totals, fewerThan }: AnalyticsViewProps) {
+function Totals({ lang, organization, totals, fewerThan }: AnalyticsViewProps) {
+  const t = insightsAnalyticsMessages(lang);
   const max = Math.max(0, ...totals.map((figure) => figure.value ?? 0));
   const first = totals[0];
   return (
     <Card as="section" aria-labelledby="totals-heading" padding="lg" elevated className="content-start gap-4">
       <div className="grid gap-0.5">
         <h2 id="totals-heading" className="text-h2">
-          Totals
+          {t.totals}
         </h2>
         {first ? (
           <p className="text-small text-muted-foreground">
-            {formatDate(first.periodStart)} to {formatDate(first.periodEnd)}
+            {t.periodRange(formatDate(first.periodStart, lang), formatDate(first.periodEnd, lang))}
           </p>
         ) : null}
       </div>
@@ -176,10 +162,10 @@ function Totals({ organization, totals, fewerThan }: AnalyticsViewProps) {
         <thead>
           <tr className="border-b text-small text-muted-foreground">
             <th scope="col" className="py-2 text-start font-medium">
-              Metric
+              {t.metric}
             </th>
             <th scope="col" className="py-2 text-end font-medium">
-              Count
+              {t.count}
             </th>
           </tr>
         </thead>
@@ -187,12 +173,12 @@ function Totals({ organization, totals, fewerThan }: AnalyticsViewProps) {
           {totals.map((figure) => (
             <tr key={figure.metric} className="border-b last:border-b-0">
               <th scope="row" className="py-2.5 text-start font-normal">
-                {metricLabel(organization.type, figure.metric)}
+                {metricLabel(organization.type, figure.metric, lang)}
               </th>
               <td className="py-2.5">
                 <span className="flex items-center justify-end gap-4">
                   {figure.value === null ? null : <StageBar value={figure.value} max={max} />}
-                  <span className="text-end whitespace-nowrap tabular-nums">{countText(figure.value, fewerThan)}</span>
+                  <span className="text-end whitespace-nowrap tabular-nums">{countText(figure.value, fewerThan, lang)}</span>
                 </span>
               </td>
             </tr>
@@ -212,7 +198,7 @@ type BreakdownProps = AnalyticsViewProps & {
   rows: BreakdownRow[];
 };
 
-function Breakdown({ id, dimension, title, description, rowHeader, rows, totals, organization, fewerThan }: BreakdownProps) {
+function Breakdown({ id, dimension, title, description, rowHeader, rows, lang, totals, organization, fewerThan }: BreakdownProps) {
   const metrics: AnalyticsMetric[] = totals.map((figure) => figure.metric).filter((metric) => hasDimension(metric, dimension));
   return (
     <Card as="section" padding="lg" elevated className="content-start gap-4">
@@ -223,7 +209,7 @@ function Breakdown({ id, dimension, title, description, rowHeader, rows, totals,
         <p className="text-small text-muted-foreground">{description}</p>
       </div>
       {rows.length === 0 ? (
-        <p className="text-body text-muted-foreground">Nothing to break down in this period.</p>
+        <p className="text-body text-muted-foreground">{insightsAnalyticsMessages(lang).nothingToBreakDown}</p>
       ) : (
         <div className="relative overflow-x-auto rounded-lg border" role="region" aria-labelledby={`${id}-heading`} tabIndex={0}>
           <table className="w-full border-collapse text-body">
@@ -234,7 +220,7 @@ function Breakdown({ id, dimension, title, description, rowHeader, rows, totals,
                 </th>
                 {metrics.map((metric) => (
                   <th key={metric} scope="col" className="min-w-32 border-b p-3 text-end font-medium">
-                    {metricLabel(organization.type, metric)}
+                    {metricLabel(organization.type, metric, lang)}
                   </th>
                 ))}
               </tr>
@@ -247,7 +233,7 @@ function Breakdown({ id, dimension, title, description, rowHeader, rows, totals,
                   </th>
                   {metrics.map((metric) => (
                     <td key={metric} className="border-b p-3 text-end whitespace-nowrap tabular-nums">
-                      {countText(row.cells[metric], fewerThan)}
+                      {countText(row.cells[metric], fewerThan, lang)}
                     </td>
                   ))}
                 </tr>

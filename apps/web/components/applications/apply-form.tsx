@@ -15,10 +15,12 @@ import { TextLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { applyToVacancy } from "@/lib/actions/applications";
 import type { RefusalLink } from "@/lib/applications/apply-refusal";
-import { CROSS_BORDER_NOTICE } from "@/lib/applications/presentation";
 import type { ApplyDocument } from "@/lib/dal/applications";
 import type { HiringRule } from "@/lib/dal/hiring-rules";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { asLocale } from "@/lib/i18n/locale";
+import { applyFormMessages } from "@/lib/i18n/messages/worker/apply-form";
+import { rich } from "@/lib/i18n/rich";
 import { applyFormSchema, type ApplyFormInput, type ApplyLimits } from "@/lib/validation/application";
 
 type ApplyFormProps = {
@@ -33,7 +35,9 @@ type ApplyFormProps = {
 const ids = { coverNote: "apply-cover-note", documentIds: "apply-documents", consent: "apply-consent" } as const;
 
 export function ApplyForm({ jobId, lang, employerName, limits, documents, hiringRule }: ApplyFormProps) {
-  const schema = useMemo(() => applyFormSchema(limits), [limits]);
+  const locale = asLocale(lang);
+  const t = applyFormMessages(locale);
+  const schema = useMemo(() => applyFormSchema(limits, asLocale(lang)), [limits, lang]);
   const form = useForm<ApplyFormInput>({
     resolver: zodResolver(schema),
     defaultValues: { coverNote: "", documentIds: [], consent: false },
@@ -41,7 +45,7 @@ export function ApplyForm({ jobId, lang, employerName, limits, documents, hiring
   const [notOpen, setNotOpen] = useState(false);
   const [links, setLinks] = useState<RefusalLink[]>([]);
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "Could not submit your application" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failureTitle });
   const noteLength = useWatch({ control, name: "coverNote" }).length;
 
   function onValid() {
@@ -84,8 +88,8 @@ export function ApplyForm({ jobId, lang, employerName, limits, documents, hiring
         control={control}
         name="coverNote"
         id={ids.coverNote}
-        label="Cover note (optional)"
-        description={`${characterCount(noteLength, limits.coverNoteMaxChars)}`}
+        label={t.coverNote}
+        description={characterCount(noteLength, limits.coverNoteMaxChars, locale)}
       />
 
       {documents.length > 0 ? (
@@ -93,26 +97,25 @@ export function ApplyForm({ jobId, lang, employerName, limits, documents, hiring
           control={control}
           name="documentIds"
           id={ids.documentIds}
-          legend="Documents to share"
+          legend={t.documents}
           options={documents.map(({ id, title }) => ({ value: id, label: title }))}
         />
       ) : (
         <p className="text-body">
-          You have no documents yet. You can still apply, or{" "}
-          <TextLink href={`/${lang}/passport#documents`}>add documents first</TextLink>.
+          {rich(t.noDocuments, { link: (chunk) => <TextLink href={`/${lang}/passport#documents`}>{chunk}</TextLink> })}
         </p>
       )}
 
       <CheckboxField control={control} name="consent" id={ids.consent}>
-        I agree to share the selected documents with {employerName} for this application
+        {t.consent(employerName)}
       </CheckboxField>
 
-      <Notice tone="info">{CROSS_BORDER_NOTICE}</Notice>
+      <Notice tone="info">{t.crossBorder}</Notice>
 
       {hiringRule ? <HiringRuleNotice lang={lang} hiringRule={hiringRule} /> : null}
 
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Submitting" : "Submit application"}
+        {formState.isSubmitting ? t.submitting : t.submit}
       </FormButton>
     </form>
   );

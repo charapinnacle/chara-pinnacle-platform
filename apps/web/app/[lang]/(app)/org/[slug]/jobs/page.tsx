@@ -13,17 +13,25 @@ import { isSubscriptionEnded, listJobs } from "@/lib/dal/hiring";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobPagesMessages } from "@/lib/i18n/messages/company/jobs-pages";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
 import { appealsPath, billingPath, jobPath, jobsPath } from "@/lib/routes";
-import { isEditable, STALE_OPEN_TEXT } from "@/lib/jobs/lifecycle";
-import { isJobStatus, jobDateText, jobStatusText, jobStatusTone, statusLabels } from "@/lib/jobs/presentation";
+import { isEditable, staleOpenText } from "@/lib/jobs/lifecycle";
+import { isJobStatus, jobDateText, jobStatusText, jobStatusTone } from "@/lib/jobs/presentation";
 import { parseJobCursor } from "@/lib/validation/job";
 
-export const metadata: Metadata = { title: "Vacancies", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/jobs">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: jobPagesMessages(lang).vacancies, robots: { index: false } };
+}
 
 export default async function JobsPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/jobs">) {
-  const [{ lang, slug }, { after, status: statusParam }] = await Promise.all([params, searchParams]);
+  const [{ lang: pageLang, slug }, { after, status: statusParam }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(pageLang);
+  const t = jobPagesMessages(lang);
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true });
-  if (organization.suspended) return <SuspendedOrganization title="Vacancies" subject="vacancies" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.vacancies} subject="vacancies" />;
   const cursor = parseJobCursor(after);
   const status = isJobStatus(statusParam) ? statusParam : null;
   const [page, ended, appeals] = await Promise.all([
@@ -35,32 +43,32 @@ export default async function JobsPage({ params, searchParams }: PageProps<"/[la
   const newJob = canCreate ? (
     <LinkButton href={`${jobsPath(lang, slug)}/new`} size="default" className="gap-2">
       <Plus aria-hidden className="size-4" />
-      Create vacancy
+      {t.createVacancy}
     </LinkButton>
   ) : null;
 
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Vacancies"
+        title={t.vacancies}
         description={organization.displayName}
         actions={page.jobs.length > 0 ? newJob : null}
-        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Vacancies" }]} />}
+        breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.vacancies }]} />}
       />
 
-      <ReadOnlyPlanNotice ended={ended} billingHref={organization.role === "member" ? null : billingPath(lang, slug)} />
+      <ReadOnlyPlanNotice lang={lang} ended={ended} billingHref={organization.role === "member" ? null : billingPath(lang, slug)} />
 
       {page.jobs.length === 0 && status ? (
-        <EmptyState icon={Briefcase} title={`No ${statusLabels[status].toLowerCase()} vacancies`}>
+        <EmptyState icon={Briefcase} title={t.noStatus[status]}>
           <TextLink standalone href={jobsPath(lang, slug)}>
-            Show all vacancies
+            {t.showAll}
           </TextLink>
         </EmptyState>
       ) : page.jobs.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No vacancies yet"
-          description={canCreate ? "Create the first vacancy as a draft and preview it before it goes public." : "An owner or admin creates the vacancies of your company."}
+          title={t.noneYet}
+          description={canCreate ? t.noneYetManager : t.noneYetMember}
         >
           {newJob}
         </EmptyState>
@@ -73,26 +81,28 @@ export default async function JobsPage({ params, searchParams }: PageProps<"/[la
               </TextLink>
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
                 <StatusBadge status={jobStatusTone(job.status, job.moderationState)}>
-                  {jobStatusText(job.status, job.moderationState)}
+                  {jobStatusText(job.status, job.moderationState, lang)}
                 </StatusBadge>
                 <span>
-                  {job.city}, {job.country} · {jobDateText(job)}
+                  {job.city}, {job.country} · {jobDateText(job, lang)}
                 </span>
-                {job.staleOpen ? <span className="font-medium text-foreground">{STALE_OPEN_TEXT}</span> : null}
+                {job.staleOpen ? <span className="font-medium text-foreground">{staleOpenText(lang)}</span> : null}
                 {job.moderationState === "hidden" ? (
                   appeals ? (
                     <TextLink href={appealsPath(lang)}>
-                      How to appeal<span className="sr-only"> {job.title}</span>
+                      {t.howToAppeal}
+                      <span className="sr-only"> {job.title}</span>
                     </TextLink>
                   ) : (
-                    <LegalLink slug={COMPLAINTS_SLUG} newTabLabel="(opens in a new tab)">
-                      How to appeal
+                    <LegalLink lang={lang} slug={COMPLAINTS_SLUG} newTabLabel={formsMessages(lang).opensInNewTab}>
+                      {t.howToAppeal}
                     </LegalLink>
                   )
                 ) : null}
                 {canCreate && isEditable(job.status) ? (
                   <TextLink href={`${jobPath(lang, slug, job.id)}/edit`}>
-                    Edit<span className="sr-only"> {job.title}</span>
+                    {t.edit}
+                    <span className="sr-only"> {job.title}</span>
                   </TextLink>
                 ) : null}
               </p>
@@ -103,12 +113,12 @@ export default async function JobsPage({ params, searchParams }: PageProps<"/[la
 
       {page.nextCursor ? (
         <TextLink standalone href={jobsPath(lang, slug, { status, after: page.nextCursor })}>
-          Show more vacancies
+          {t.showMore}
         </TextLink>
       ) : null}
       {cursor ? (
         <TextLink standalone href={jobsPath(lang, slug, { status })}>
-          Back to the newest vacancies
+          {t.backToNewest}
         </TextLink>
       ) : null}
     </div>

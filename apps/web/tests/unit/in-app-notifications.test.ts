@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { emailKindsSchema, markReadSchema } from "@/lib/validation/notifications";
+import { emailKindsSchemaIn, markReadSchema } from "@/lib/validation/notifications";
+
+const emailKindsSchema = emailKindsSchemaIn("en");
 
 const revalidateMock = vi.hoisted(() => vi.fn());
 type Result = { data: unknown; error: unknown };
@@ -7,6 +9,7 @@ let rpcResult: Result = { data: null, error: null };
 const rpcCalls: unknown[][] = [];
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({

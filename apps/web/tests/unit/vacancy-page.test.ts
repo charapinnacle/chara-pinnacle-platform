@@ -21,6 +21,7 @@ vi.mock("@/lib/dal/saved-jobs", () => ({ getSavedJobIds: getSavedJobIdsMock }));
 vi.mock("@/lib/dal/applications", () => ({ getApplicationStates: getApplicationStatesMock }));
 vi.mock("@/lib/dal/session", () => ({ getCurrentUser: getCurrentUserMock }));
 vi.mock("@/lib/dal/hiring-rules", () => ({ getApplyHiringRule: hiringRuleMock }));
+vi.mock("@/lib/dal/reference", () => ({ getCountries: async () => [{ code: "DE", name: "Germany" }] }));
 vi.mock("@/lib/jobs/vacancy-log", () => ({ logVacancy: logMock }));
 vi.mock("@/lib/jobs/job-posting", () => ({ jobPostingJsonLd: () => "{}" }));
 vi.mock("@/components/jobs/vacancy-view", () => ({ VacancyView: () => null }));

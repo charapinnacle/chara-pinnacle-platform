@@ -2,17 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { featurePlanName, limitRefusalMessage, type UsagePrompt } from "@/lib/billing/limits";
 import { listPublicPlans } from "@/lib/dal/pricing";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole } from "@/lib/dal/session";
 import { getUsagePrompts } from "@/lib/dal/usage";
 import { faultMessage, logFault } from "@/lib/fault";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { requestLang } from "@/lib/i18n/server";
 import { reportQuotaRefused } from "@/lib/quota-refused";
 import { ACTIVE_REQUIREMENTS, MULTI_COUNTRY_FEATURE, multiCountryText } from "@/lib/requirements/limits";
-import { lifecycleRefusal, REQUIREMENT_MESSAGES, requirementRefusal, vacanciesRefusal } from "@/lib/requirements/refusal";
+import { lifecycleRefusal, requirementRefusal, requirementRefusalMessages, vacanciesRefusal } from "@/lib/requirements/refusal";
 import { jobsPath, requirementPath, requirementsPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -22,10 +23,7 @@ import {
   type RequirementFormInput,
 } from "@/lib/validation/requirement";
 import { requirementTargetSchema, statusChangeSchema, type RequirementTarget as LifecycleTarget, type StatusChange } from "@/lib/validation/requirement-status-input";
-import {
-  publishFormSchema,
-  type PublishFormInput,
-} from "@/lib/validation/requirement-status";
+import { publishFormSchema, type PublishFormInput } from "@/lib/validation/requirement-status";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 import { slugSchema } from "@/lib/validation/team";
 
@@ -54,13 +52,14 @@ export async function saveRequirement(
   target: RequirementTarget | null,
   input: RequirementFormInput,
 ): Promise<RequirementResult> {
+  const lang = await requestLang();
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedTarget = target === null ? null : targetSchema.safeParse(target);
-  if (!parsedSlug.success || (parsedTarget && !parsedTarget.success)) return { message: GENERIC_FAILURE };
-  if (!(await isReleased("release_job_orders"))) return { message: REQUIREMENT_MESSAGES.releaseOff };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "admin", { hideFromOutsiders: true });
+  if (!parsedSlug.success || (parsedTarget && !parsedTarget.success)) return { message: errorMessages(lang).genericFailure };
+  if (!(await isReleased("release_job_orders"))) return { message: requirementRefusalMessages(lang).releaseOff };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "admin", { hideFromOutsiders: true });
 
-  const parsed = requirementFormSchema().safeParse(input);
+  const parsed = requirementFormSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: formErrors(fieldErrors(parsed.error)) };
 
   const supabase = await createClient();
@@ -71,18 +70,18 @@ export async function saveRequirement(
     ...toRequirementArgs(parsed.data),
   });
   if (error) {
-    const refusal = requirementRefusal(error);
+    const refusal = requirementRefusal(error, lang);
     if (refusal.kind === "field") return { errors: { [refusal.field]: refusal.message } };
-    if (refusal.kind === "feature") return { errors: { "destinations.root": multiCountryText(await multiCountryPlanName()) } };
+    if (refusal.kind === "feature") return { errors: { "destinations.root": multiCountryText(await multiCountryPlanName(), lang) } };
     if (refusal.kind === "message") {
       if (error.message === "CHARA_RATE_LIMITED") reportQuotaRefused("audited_write", "requirement");
       return { message: refusal.message };
     }
-    return { message: faultMessage(logFault("Saving the workforce requirement", error)) };
+    return { message: faultMessage(logFault("Saving the workforce requirement", error), lang) };
   }
-  revalidatePath(requirementsPath(defaultLocale, organization.slug));
-  revalidatePath(requirementPath(defaultLocale, organization.slug, data));
-  return { savedHref: requirementPath(defaultLocale, organization.slug, data) };
+  revalidatePath(requirementsPath(lang, organization.slug));
+  revalidatePath(requirementPath(lang, organization.slug, data));
+  return { savedHref: requirementPath(lang, organization.slug, data) };
 }
 
 // limitReached is the usage the upgrade prompt shows after a refusal at the open-requirements limit; multiCountry names
@@ -97,10 +96,10 @@ export type RequirementStatusResult = {
 
 // Read after the refusal, so the prompt shows what another admin's publish left behind; without the usage the refusal
 // is said in words.
-async function limitResult(organizationId: string): Promise<RequirementStatusResult> {
-  const prompts = await getUsagePrompts(organizationId, "employer", [ACTIVE_REQUIREMENTS]).catch(() => null);
+async function limitResult(organizationId: string, lang: Locale): Promise<RequirementStatusResult> {
+  const prompts = await getUsagePrompts(organizationId, "employer", [ACTIVE_REQUIREMENTS], lang).catch(() => null);
   const prompt = prompts?.[ACTIVE_REQUIREMENTS];
-  return prompt ? { limitReached: prompt } : { message: limitRefusalMessage(ACTIVE_REQUIREMENTS, "employer") };
+  return prompt ? { limitReached: prompt } : { message: limitRefusalMessage(ACTIVE_REQUIREMENTS, "employer", lang) };
 }
 
 type LifecycleCall = (organizationId: string, target: { id: string; expectedUpdatedAt: string }) => PromiseLike<{
@@ -110,32 +109,39 @@ type LifecycleCall = (organizationId: string, target: { id: string; expectedUpda
 // The status actions of the requirement page (FR-M2 AC1, AC7, AC10, AC12): an owner or admin at aal2 of the organisation
 // of the address, while release 2b is on; the function checks all of it again, with the transition and the version the
 // page was drawn with (a page that is out of date gets the stale message and is drawn again).
-async function runLifecycle(slug: string, target: LifecycleTarget, what: string, call: LifecycleCall): Promise<RequirementStatusResult> {
+async function runLifecycle(
+  lang: Locale,
+  slug: string,
+  target: LifecycleTarget,
+  what: string,
+  call: LifecycleCall,
+): Promise<RequirementStatusResult> {
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedTarget = requirementTargetSchema.safeParse(target);
-  if (!parsedSlug.success || !parsedTarget.success) return { message: GENERIC_FAILURE };
-  if (!(await isReleased("release_job_orders"))) return { message: REQUIREMENT_MESSAGES.releaseOff };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "admin", { hideFromOutsiders: true });
+  if (!parsedSlug.success || !parsedTarget.success) return { message: errorMessages(lang).genericFailure };
+  if (!(await isReleased("release_job_orders"))) return { message: requirementRefusalMessages(lang).releaseOff };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "admin", { hideFromOutsiders: true });
 
   const { error } = await call(organization.id, parsedTarget.data);
-  revalidatePath(requirementsPath(defaultLocale, organization.slug));
-  revalidatePath(requirementPath(defaultLocale, organization.slug, parsedTarget.data.id));
+  revalidatePath(requirementsPath(lang, organization.slug));
+  revalidatePath(requirementPath(lang, organization.slug, parsedTarget.data.id));
   if (!error) return { done: true };
-  const refusal = lifecycleRefusal(error);
-  if (refusal.kind === "limit") return limitResult(organization.id);
+  const refusal = lifecycleRefusal(error, lang);
+  if (refusal.kind === "limit") return limitResult(organization.id, lang);
   if (refusal.kind === "feature") return { multiCountry: { planName: await multiCountryPlanName() } };
   if (refusal.kind === "message") {
     if (error.message === "CHARA_RATE_LIMITED") reportQuotaRefused("audited_write", "requirement");
     return { message: refusal.message };
   }
-  return { message: faultMessage(logFault(what, error)) };
+  return { message: faultMessage(logFault(what, error), lang) };
 }
 
 export async function publishRequirement(slug: string, target: LifecycleTarget, input: PublishFormInput): Promise<RequirementStatusResult> {
-  const parsed = publishFormSchema.safeParse(input);
+  const lang = await requestLang();
+  const parsed = publishFormSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const supabase = await createClient();
-  return runLifecycle(slug, target, "Publishing the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
+  return runLifecycle(lang, slug, target, "Publishing the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
     supabase.rpc("publish_requirement", {
       p_org: organizationId,
       p_requirement: id,
@@ -147,10 +153,11 @@ export async function publishRequirement(slug: string, target: LifecycleTarget, 
 }
 
 export async function changeRequirementStatus(slug: string, target: LifecycleTarget, change: StatusChange): Promise<RequirementStatusResult> {
+  const lang = await requestLang();
   const parsed = statusChangeSchema.safeParse(change);
-  if (!parsed.success) return { message: GENERIC_FAILURE };
+  if (!parsed.success) return { message: errorMessages(lang).genericFailure };
   const supabase = await createClient();
-  return runLifecycle(slug, target, "Changing the status of the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
+  return runLifecycle(lang, slug, target, "Changing the status of the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
     supabase.rpc("set_requirement_status", {
       p_org: organizationId,
       p_requirement: id,
@@ -163,7 +170,7 @@ export async function changeRequirementStatus(slug: string, target: LifecycleTar
 
 export async function extendRequirement(slug: string, target: LifecycleTarget): Promise<RequirementStatusResult> {
   const supabase = await createClient();
-  return runLifecycle(slug, target, "Extending the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
+  return runLifecycle(await requestLang(), slug, target, "Extending the workforce requirement", (organizationId, { id, expectedUpdatedAt }) =>
     supabase.rpc("extend_requirement", { p_org: organizationId, p_requirement: id, p_expected_updated_at: expectedUpdatedAt }),
   );
 }
@@ -184,9 +191,10 @@ export async function createRequirementVacancies(
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedTarget = requirementTargetSchema.safeParse(target);
   const parsedLinked = linkedCountSchema.safeParse(expectedLinked);
-  if (!parsedSlug.success || !parsedTarget.success || !parsedLinked.success) return { message: GENERIC_FAILURE };
-  if (!(await isReleased("release_job_orders"))) return { message: REQUIREMENT_MESSAGES.releaseOff };
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "admin", { hideFromOutsiders: true });
+  const lang = await requestLang();
+  if (!parsedSlug.success || !parsedTarget.success || !parsedLinked.success) return { message: errorMessages(lang).genericFailure };
+  if (!(await isReleased("release_job_orders"))) return { message: requirementRefusalMessages(lang).releaseOff };
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "admin", { hideFromOutsiders: true });
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_vacancies_from_requirement", {
@@ -195,15 +203,15 @@ export async function createRequirementVacancies(
     p_expected_updated_at: parsedTarget.data.expectedUpdatedAt,
     p_expected_linked: parsedLinked.data,
   });
-  revalidatePath(requirementPath(defaultLocale, organization.slug, parsedTarget.data.id));
+  revalidatePath(requirementPath(lang, organization.slug, parsedTarget.data.id));
   if (!error) {
-    revalidatePath(jobsPath(defaultLocale, organization.slug));
+    revalidatePath(jobsPath(lang, organization.slug));
     return { created: data.length };
   }
-  const refusal = vacanciesRefusal(error);
+  const refusal = vacanciesRefusal(error, lang);
   if (refusal.kind === "message") {
     if (error.message === "CHARA_RATE_LIMITED") reportQuotaRefused("audited_write", "requirement");
     return { message: refusal.message };
   }
-  return { message: faultMessage(logFault("Creating vacancies from the workforce requirement", error)) };
+  return { message: faultMessage(logFault("Creating vacancies from the workforce requirement", error), lang) };
 }

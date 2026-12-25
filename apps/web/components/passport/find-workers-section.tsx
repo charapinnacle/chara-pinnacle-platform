@@ -2,7 +2,6 @@
 
 import { useId, useState, useTransition } from "react";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
-import { StatusBadge } from "@/components/feedback/status-badge";
 import { toast, toastError, toastNetworkError } from "@/components/feedback/toast-store";
 import { FormButton } from "@/components/forms/form-button";
 import { Notice } from "@/components/forms/notice";
@@ -11,13 +10,13 @@ import { LegalLink } from "@/components/forms/text-link";
 import { setCardSections, setFullProfileVisibility, setWorkerVisibility } from "@/lib/actions/worker-visibility";
 import type { CardSections } from "@/lib/dal/worker-visibility";
 import { formatDate } from "@/lib/i18n/format";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { passportCommonMessages } from "@/lib/i18n/messages/worker/passport-common";
+import { passportFindWorkersMessages } from "@/lib/i18n/messages/worker/passport-find-workers";
+import { useLang } from "@/lib/i18n/use-lang";
 import { parseLegalBody } from "@/lib/public/legal-body";
 import { isRedirectError } from "@/lib/redirect-error";
 import { displayTitle } from "@/lib/validation/consents";
-
-const VISIBILITY_FAILED = "Your Find Workers card was not changed";
-const SECTIONS_FAILED = "Your card sections were not changed";
-const FULL_PROFILE_FAILED = "Your full profile setting was not changed";
 
 // The consent text as the legal pages render it: "## " lines as headings, the rest as paragraphs, all as text.
 export function ConsentWording({ body }: { body: string }) {
@@ -38,7 +37,7 @@ export function ConsentWording({ body }: { body: string }) {
   );
 }
 
-export type VisibilityConsent = { slug: string; version: number; title: string; body: string; isDraft: boolean };
+export type VisibilityConsent = { slug: string; version: number; title: string; body: string };
 
 type FindWorkersSectionProps = {
   optedIn: boolean;
@@ -51,11 +50,7 @@ type FindWorkersSectionProps = {
   consent: VisibilityConsent | null;
 };
 
-const SECTION_LABELS: { key: keyof CardSections; label: string; description: string }[] = [
-  { key: "training", label: "Training", description: "Courses and qualifications, with the provider and the year." },
-  { key: "employmentHistory", label: "Employment history", description: "Roles, countries and months; never the employer's name." },
-  { key: "industries", label: "Preferred industries", description: "With your preferred employment types." },
-];
+const SECTION_KEYS: readonly (keyof CardSections)[] = ["training", "employmentHistory", "industries"];
 
 function SectionSwitch({
   label,
@@ -101,6 +96,9 @@ export function FindWorkersSection({
   fullProfile: initialFullProfile,
   consent,
 }: FindWorkersSectionProps) {
+  const lang = useLang();
+  const t = passportFindWorkersMessages(lang);
+  const common = passportCommonMessages(lang);
   const [visible, setVisible] = useState(optedIn);
   const [visibleSince, setVisibleSince] = useState(since);
   const [confirmBy, setConfirmBy] = useState(due);
@@ -127,19 +125,16 @@ export function FindWorkersSection({
         const result = await setWorkerVisibility(true, consent.version);
         if (result.message !== undefined) {
           setVisible(previous.visible);
-          toastError(VISIBILITY_FAILED, result.message);
+          toastError(t.visibilityFailed, result.message);
           return;
         }
         setVisibleSince(result.visibleSince);
         setConfirmBy(null);
-        toast({
-          title: confirmation ? "Your card stays visible in Find Workers" : "Your card is visible in Find Workers",
-          description: "You can turn it off at any time.",
-        });
+        toast({ title: confirmation ? t.staysOn : t.turnedOn, description: t.turnOffAnyTime });
       } catch (error) {
         if (isRedirectError(error)) return;
         setVisible(previous.visible);
-        toastNetworkError(VISIBILITY_FAILED);
+        toastNetworkError(t.visibilityFailed);
       }
     });
   }
@@ -151,17 +146,17 @@ export function FindWorkersSection({
         const result = await setWorkerVisibility(false, null);
         if (result.message !== undefined) {
           setVisible(true);
-          toastError(VISIBILITY_FAILED, result.message);
+          toastError(t.visibilityFailed, result.message);
           return;
         }
         setVisibleSince(null);
         setConfirmBy(null);
         setFullProfile(false);
-        toast({ title: "Your card is hidden from Find Workers", description: "Companies no longer find you. Your conversations stay." });
+        toast({ title: t.turnedOff, description: t.turnedOffDescription });
       } catch (error) {
         if (isRedirectError(error)) return;
         setVisible(true);
-        toastNetworkError(VISIBILITY_FAILED);
+        toastNetworkError(t.visibilityFailed);
       }
     });
   }
@@ -174,17 +169,17 @@ export function FindWorkersSection({
         const result = await setFullProfileVisibility(next);
         if (result.message !== undefined) {
           setFullProfile(!next);
-          toastError(FULL_PROFILE_FAILED, result.message);
+          toastError(t.fullProfileFailed, result.message);
           return;
         }
         toast({
-          title: next ? "Companies can now open your full profile" : "Your full profile is hidden again",
-          description: next ? "Every company that opens it appears in your access log." : "Companies see your card without your name.",
+          title: next ? t.fullOn : t.fullOff,
+          description: next ? t.fullOnDescription : t.fullOffDescription,
         });
       } catch (error) {
         if (isRedirectError(error)) return;
         setFullProfile(!next);
-        toastNetworkError(FULL_PROFILE_FAILED);
+        toastNetworkError(t.fullProfileFailed);
       }
     });
   }
@@ -198,14 +193,14 @@ export function FindWorkersSection({
         const result = await setCardSections(next);
         if (result.message !== undefined) {
           setSections(previous);
-          toastError(SECTIONS_FAILED, result.message);
+          toastError(t.sectionsFailed, result.message);
           return;
         }
-        toast({ title: "Your card sections were saved" });
+        toast({ title: t.sectionsSaved });
       } catch (error) {
         if (isRedirectError(error)) return;
         setSections(previous);
-        toastNetworkError(SECTIONS_FAILED);
+        toastNetworkError(t.sectionsFailed);
       }
     });
   }
@@ -215,14 +210,16 @@ export function FindWorkersSection({
       <div className="flex items-start justify-between gap-6">
         <div className="grid gap-1">
           <span id={labelId} className="font-medium">
-            Show my card in Find Workers
+            {t.showCard}
           </span>
           <p id={descriptionId} className="text-small text-muted-foreground">
             {!visible
-              ? "Not visible: companies cannot find you"
+              ? t.notVisible
               : hiddenByAccount
-                ? "Hidden while your account is suspended or being deleted"
-                : `Visible since ${visibleSince ? formatDate(visibleSince) : "today"}`}
+                ? t.hiddenByAccount
+                : visibleSince
+                  ? t.visibleSince(formatDate(visibleSince, lang))
+                  : t.visibleSinceToday}
           </p>
         </div>
         <SwitchControl
@@ -236,17 +233,14 @@ export function FindWorkersSection({
           }}
         />
       </div>
-      {!consent ? <p className="text-small text-muted-foreground">Find Workers cannot be turned on at the moment.</p> : null}
+      {!consent ? <p className="text-small text-muted-foreground">{t.unavailable}</p> : null}
 
       {visible && confirmBy ? (
         <Notice tone="warning" role="status">
           <div className="grid gap-3">
-            <p>
-              Please confirm by {formatDate(confirmBy)} that your card should stay in Find Workers. Without an answer it is hidden on that
-              date.
-            </p>
+            <p>{t.confirmBy(formatDate(confirmBy, lang))}</p>
             <FormButton type="button" className="w-auto justify-self-start" onClick={() => setConfirming(true)} disabled={pending || !consent}>
-              Keep my card visible
+              {t.keepVisible}
             </FormButton>
           </div>
         </Notice>
@@ -254,16 +248,16 @@ export function FindWorkersSection({
 
       {visible ? (
         <div className="grid gap-2">
-          <h3 className="text-body font-medium">Also show on my card</h3>
+          <h3 className="text-body font-medium">{t.alsoShow}</h3>
           <ul className="grid gap-3">
-            {SECTION_LABELS.map((item) => (
+            {SECTION_KEYS.map((key) => (
               <SectionSwitch
-                key={item.key}
-                label={item.label}
-                description={item.description}
-                checked={sections[item.key]}
+                key={key}
+                label={t.sections[key].label}
+                description={t.sections[key].description}
+                checked={sections[key]}
                 pending={sectionsPending}
-                onToggle={() => toggleSection(item.key)}
+                onToggle={() => toggleSection(key)}
               />
             ))}
           </ul>
@@ -274,12 +268,10 @@ export function FindWorkersSection({
         <div className="flex items-start justify-between gap-6 border-t pt-4">
           <div className="grid gap-1">
             <span id={fullLabelId} className="font-medium">
-              Make my full profile visible to companies
+              {t.fullLabel}
             </span>
             <p id={fullDescriptionId} className="text-small text-muted-foreground">
-              {fullProfile
-                ? "On: companies with a paid plan can open your name, city, experience and documents. Each opening is in your access log."
-                : "Off: companies see your card without your name or documents."}
+              {fullProfile ? t.fullOnState : t.fullOffState}
             </p>
           </div>
           <SwitchControl
@@ -295,52 +287,41 @@ export function FindWorkersSection({
         </div>
       ) : null}
 
-      <ModalDialog open={confirmingFull} onClose={() => setConfirmingFull(false)} title="Make your full profile visible?">
-        <p className="text-body leading-relaxed">
-          Employers, recruitment companies and staffing companies with a paid plan will be able to open your full profile from your card:
-          your name, city, headline, occupation, experience, skills, languages, employment history with employer names, training, work
-          authorisation, and the CV and certificates you uploaded.
-        </p>
-        <p className="text-body leading-relaxed">
-          Every company that opens it or downloads a document appears in your access log. You can turn this off at any time, and it turns off
-          when you hide your card.
-        </p>
+      <ModalDialog open={confirmingFull} onClose={() => setConfirmingFull(false)} title={t.fullDialogTitle}>
+        <p className="text-body leading-relaxed">{t.fullDialogWho}</p>
+        <p className="text-body leading-relaxed">{t.fullDialogLog}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirmingFull(false)}>
-            Cancel
+            {common.cancel}
           </FormButton>
           <FormButton type="button" onClick={() => changeFullProfile(true)}>
-            Make it visible
+            {t.makeVisible}
           </FormButton>
         </div>
       </ModalDialog>
 
       {consent ? (
-        <ModalDialog open={confirming} onClose={() => setConfirming(false)} title="Show your card in Find Workers?">
-          <p className="text-body leading-relaxed">
-            Employers and recruitment companies will see your card without your name, photo, contact details or documents. You can turn it
-            off at any time, and we ask you once a year whether it should stay.
-          </p>
+        <ModalDialog open={confirming} onClose={() => setConfirming(false)} title={t.showDialogTitle}>
+          <p className="text-body leading-relaxed">{t.showDialogBody}</p>
           <div
             role="region"
             tabIndex={0}
-            aria-label="Consent wording"
+            aria-label={t.consentWording}
             className="max-h-48 overflow-y-auto rounded-lg border bg-secondary p-4 text-small leading-relaxed"
           >
             <ConsentWording body={consent.body} />
           </div>
-          <p className="flex flex-wrap items-center gap-2 text-small">
-            <LegalLink slug={consent.slug} newTabLabel="(opens in a new tab)">
-              {displayTitle(consent.title)}, version {consent.version}
+          <p className="text-small">
+            <LegalLink lang={lang} slug={consent.slug} newTabLabel={formsMessages(lang).opensInNewTab}>
+              {t.documentVersion(displayTitle(consent.title), consent.version)}
             </LegalLink>
-            {consent.isDraft ? <StatusBadge status="warning">Draft</StatusBadge> : null}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormButton type="button" variant="secondary" className="w-full" onClick={() => setConfirming(false)}>
-              Cancel
+              {common.cancel}
             </FormButton>
             <FormButton type="button" onClick={turnOn}>
-              Confirm
+              {t.confirm}
             </FormButton>
           </div>
         </ModalDialog>

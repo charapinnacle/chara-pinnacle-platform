@@ -22,13 +22,13 @@ const valid: LicenceInput = {
 };
 
 function errors(input: Partial<LicenceInput>, schemaRules: Parameters<typeof licenceFormSchema>[0] = rules) {
-  const result = licenceFormSchema(schemaRules).safeParse({ ...valid, ...input });
+  const result = licenceFormSchema(schemaRules, "en").safeParse({ ...valid, ...input });
   return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join("."), issue.message]));
 }
 
 describe("the licence form schema (FR-J2 AC2)", () => {
   it("accepts a complete entry, trimmed and with the country code upper-cased", () => {
-    expect(licenceFormSchema(rules).parse(valid)).toEqual({
+    expect(licenceFormSchema(rules, "en").parse(valid)).toEqual({
       country: "PH",
       issuingAuthority: "Department of Migrant Workers",
       licenceNumber: "DMW-123-LB-031522-R",
@@ -87,7 +87,7 @@ describe("the licence form schema (FR-J2 AC2)", () => {
 
 describe("the evidence file and the settings", () => {
   it("takes a PDF, JPG or PNG of at most 15 MB", () => {
-    const file = (name: string, size: number, type: string) => evidenceFileSchema.safeParse({ name, size, type }).success;
+    const file = (name: string, size: number, type: string) => evidenceFileSchema("en").safeParse({ name, size, type }).success;
     expect(file("licence.pdf", 15_728_640, "application/pdf")).toBe(true);
     expect(file("licence.pdf", 15_728_641, "application/pdf")).toBe(false);
     expect(file("licence.jpg", 1000, "image/jpeg")).toBe(true);
@@ -98,8 +98,8 @@ describe("the evidence file and the settings", () => {
   });
 
   it("says why a chosen file is refused, and takes no file at all", () => {
-    expect(evidenceFormSchema.safeParse(undefined).success).toBe(true);
-    const refused = evidenceFormSchema.safeParse(new File(["not a pdf"], "notes.txt", { type: "text/plain" }));
+    expect(evidenceFormSchema("en").safeParse(undefined).success).toBe(true);
+    const refused = evidenceFormSchema("en").safeParse(new File(["not a pdf"], "notes.txt", { type: "text/plain" }));
     expect(refused.error?.issues.map((issue) => issue.message)).toEqual(["Choose a PDF, JPG or PNG file."]);
   });
 

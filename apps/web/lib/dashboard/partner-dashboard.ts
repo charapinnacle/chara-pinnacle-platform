@@ -1,8 +1,11 @@
-import { limitNoun, usageText, type OrgUsage } from "@/lib/billing/limits";
+import { defaultLocale } from "@/lib/i18n/locale";
+import { limitLabel, limitNoun, usageText, type OrgUsage } from "@/lib/billing/limits";
 import type { MatchingWorkers, PartnerRequests } from "@/lib/dashboard/connections";
 import type { SubmissionStatus } from "@/lib/submissions/presentation";
 import { classifyUsage } from "@/lib/billing/usage";
 import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { dashboardPartnerMessages } from "@/lib/i18n/messages/company/dashboard-partner";
 import { partnerSegments, segmentOf, type CompanySegment } from "@/lib/dashboard/segments";
 import type { PartnerType } from "@/lib/validation/sign-up";
 import type { ReviewStatus } from "@/lib/validation/partner-review";
@@ -42,12 +45,6 @@ export function dashboardTarget<T extends Membership>(
   const { type } = target;
   return type === "employer" ? { kind: "employer" } : { kind: "partner", organization: { ...target, type } };
 }
-
-// The question each dashboard answers (spec §30).
-export const dashboardQuestions = {
-  recruitment_company: "Which employers need workers I can recruit?",
-  staffing_company: "Which employers need the workforce I can provide?",
-} as const satisfies Record<PartnerType, string>;
 
 // The figures of get_partner_dashboard.
 export type PartnerFigures = {
@@ -89,25 +86,9 @@ export type NetworkFigures = {
   responsesDeclined: number;
 };
 
-
-// What is still missing from the workforce profile, as the name of what to add (private.partner_profile_missing).
-export const missingPartLabels: Readonly<Record<string, string>> = {
-  legal_entity_identifier: "your company registration number or other identifier",
-  sources_from: "the countries you source workers from",
-  serves_market: "the countries you serve",
-  occupations: "the occupations you recruit or supply",
-  recruitment_type: "your recruitment type",
-  staffing_types: "your staffing types",
-  employer_pays_commitment: "the employer-pays commitment",
-  agency_licence: "a current licence",
-  workforce_listing: "the workers you can supply",
-};
-
 export type NextActionTarget = "profile" | "availability" | "licences" | "onboarding" | "company" | "commitment";
 
 export type NextAction = { id: string; text: string; target: NextActionTarget };
-
-const plural = (count: number, one: string, other: string) => `${formatCount(count)} ${count === 1 ? one : other}`;
 
 function missingTarget(part: string): NextActionTarget {
   if (part === "legal_entity_identifier") return "company";
@@ -121,57 +102,32 @@ function missingTarget(part: string): NextActionTarget {
 // What the owner or an admin should do next, most urgent first (SOP P2-37 purpose, NFR-U4); empty when nothing waits.
 // Every action is one a member cannot take (the profile, listings, licences and the review are changed by the owner or
 // an admin), so a member is shown none.
-export function nextActions(figures: PartnerFigures, canManage: boolean, type: PartnerType = "staffing_company"): NextAction[] {
+export function nextActions(figures: PartnerFigures, canManage: boolean, type: PartnerType, lang: Locale): NextAction[] {
   if (!canManage) return [];
+  const t = dashboardPartnerMessages(lang);
   const actions: NextAction[] = [];
-  if (figures.reviewStatus === "info_requested") {
-    actions.push({ id: "review", text: "Answer the request of our team and submit your company again", target: "onboarding" });
-  }
+  if (figures.reviewStatus === "info_requested") actions.push({ id: "review", text: t.actions.review, target: "onboarding" });
   if (figures.profileMissing) {
-    const part = missingPartLabels[figures.profileMissing] ?? "the missing details";
-    actions.push({ id: "profile", text: `Add ${part} to complete your workforce profile`, target: missingTarget(figures.profileMissing) });
+    const { profileActions } = t;
+    const text = Object.hasOwn(profileActions, figures.profileMissing)
+      ? profileActions[figures.profileMissing as keyof typeof profileActions]
+      : t.profileActionOther;
+    actions.push({ id: "profile", text, target: missingTarget(figures.profileMissing) });
   }
-  if (figures.listingsStale > 0) {
-    actions.push({
-      id: "stale",
-      text: `Confirm ${plural(figures.listingsStale, "listing", "listings")} hidden from search`,
-      target: "availability",
-    });
-  }
-  if (figures.listingsDue > 0) {
-    actions.push({
-      id: "due",
-      text: `Confirm ${plural(figures.listingsDue, "listing", "listings")} due for confirmation`,
-      target: "availability",
-    });
-  }
+  if (figures.listingsStale > 0) actions.push({ id: "stale", text: t.actions.stale(figures.listingsStale), target: "availability" });
+  if (figures.listingsDue > 0) actions.push({ id: "due", text: t.actions.due(figures.listingsDue), target: "availability" });
   if (figures.listingsTotal === 0) {
     actions.push({
       id: "listings",
-      text:
-        type === "recruitment_company"
-          ? "Add your recruiting capacity, by country and occupation"
-          : "Add the workers you can supply, by country and occupation",
+      text: type === "recruitment_company" ? t.actions.listingsRecruitment : t.actions.listingsStaffing,
       target: "availability",
     });
   }
-  if (figures.licencesExpired > 0) {
-    actions.push({
-      id: "expired",
-      text: `Renew ${plural(figures.licencesExpired, "expired licence", "expired licences")}`,
-      target: "licences",
-    });
-  }
+  if (figures.licencesExpired > 0) actions.push({ id: "expired", text: t.actions.expired(figures.licencesExpired), target: "licences" });
   if (figures.licencesExpiring > 0) {
-    actions.push({
-      id: "expiring",
-      text: `Update ${plural(figures.licencesExpiring, "licence that expires", "licences that expire")} soon`,
-      target: "licences",
-    });
+    actions.push({ id: "expiring", text: t.actions.expiring(figures.licencesExpiring), target: "licences" });
   }
-  if (figures.licencesCurrent + figures.licencesExpired === 0) {
-    actions.push({ id: "licences", text: "Add the licence you hold for each country where you work", target: "licences" });
-  }
+  if (figures.licencesCurrent + figures.licencesExpired === 0) actions.push({ id: "licences", text: t.actions.licences, target: "licences" });
   return actions;
 }
 
@@ -191,16 +147,15 @@ export function planUsageKeys(released: { jobOrders: boolean; submissions: boole
 // "7 of 10 workforce listings", or "7 workforce listings (no limit)" when the plan has none (FR-R4 AC8): the limit of the
 // plan, as the billing page shows it, whether or not the limits are enforced yet. A limit of 0 not in use is something the
 // plan leaves out, so the line says that rather than "0 of 0".
-export function usageLine(usage: OrgUsage, key: string, type: PartnerType): string | null {
+export function usageLine(usage: OrgUsage, key: string, type: PartnerType, lang: Locale): string | null {
   const item = usage.items[key];
   if (!item) return null;
-  if (item.limit === 0 && item.used === 0) {
-    const noun = limitNoun(key, type).replace(/ this month$/, "");
-    return `${noun.charAt(0).toUpperCase()}${noun.slice(1)}: not included in your plan`;
-  }
+  const t = dashboardPartnerMessages(lang);
+  const label = limitLabel(key, type, lang);
+  if (item.limit === 0 && item.used === 0) return t.notIncluded(label.replace(/ this month$/, ""));
   return item.limit === null
-    ? `${formatCount(item.used)} ${limitNoun(key, type, item.used)} (no limit)`
-    : usageText(key, type, item.used, item.limit);
+    ? t.noLimit(limitNoun(key, type, item.used, lang), label, formatCount(item.used, lang))
+    : usageText(key, type, item.used, item.limit, lang);
 }
 
 // Whether a usage line needs the plan's attention: a limit of 0 already reached by the owner alone ("1 of 0 team
@@ -210,10 +165,6 @@ export function usageLine(usage: OrgUsage, key: string, type: PartnerType): stri
 export function usageAttention(usage: OrgUsage, key: string): "at_limit" | "over_limit" | null {
   const item = usage.items[key];
   if (!item || (item.limit === 0 && item.used === 0)) return null;
-  const { state } = classifyUsage(item.used, item.limit);
+  const { state } = classifyUsage(item.used, item.limit, defaultLocale);
   return state === "at_limit" || state === "over_limit" ? state : null;
 }
-
-
-
-

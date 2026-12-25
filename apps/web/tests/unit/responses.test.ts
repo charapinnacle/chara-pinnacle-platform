@@ -1,40 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addDocument, countedDocuments, mergePolled, STRANDED_AFTER_MS } from "@/lib/responses/documents";
+import { responseDecisionMessages } from "@/lib/i18n/messages/network/response-decisions";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
+import { responseRefusalMessages } from "@/lib/i18n/messages/network/response-refusals";
+import { workforceResponseMessages } from "@/lib/i18n/messages/network/workforce-response";
 import {
   decisionsFor,
-  decisionVerbs,
   documentsLimitText,
   feeText,
   isLive,
-  partnerStatusLabels,
   responseStatuses,
   submissionsOpen,
   versionChangeLines,
   type ResponseVersion,
 } from "@/lib/responses/presentation";
+import { decisionRefusal, documentRefusalMessage, documentRefusals, responseRefusal, withdrawRefusal } from "@/lib/responses/refusal";
 import {
-  DECISION_MESSAGES,
-  decisionRefusal,
-  documentRefusalMessage,
-  documentRefusals,
-  RESPONSE_MESSAGES,
-  responseRefusal,
-  withdrawRefusal,
-} from "@/lib/responses/refusal";
-import {
-  AMOUNT_REQUIRED,
-  AVAILABLE_FROM_LATE,
-  AVAILABLE_FROM_PAST,
-  CAPACITY_WHOLE,
   decisionFormSchema,
-  CURRENCY_REQUIRED,
   documentFileIssue,
-  DOCUMENT_NAME,
-  DOCUMENT_NOT_PDF,
-  DOCUMENT_TOO_LARGE,
-  EXPERIENCE_TEXT,
-  FEE_MODEL_REQUIRED,
-  PERCENT_RANGE,
+  EXPERIENCE_MAX,
+  EXPERIENCE_MIN,
   responseFormSchema,
   toleranceFormSchema,
   toResponseArgs,
@@ -43,6 +28,11 @@ import {
 } from "@/lib/validation/response";
 import { fieldErrors } from "@/lib/validation/sign-up";
 
+const RESPONSE_MESSAGES = responseRefusalMessages("en");
+const DECISION_MESSAGES = RESPONSE_MESSAGES.decisions;
+const FIELD_MESSAGES = workforceResponseMessages("en");
+const EXPERIENCE_TEXT = RESPONSE_MESSAGES.experienceLength(EXPERIENCE_MIN, EXPERIENCE_MAX);
+
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
@@ -50,6 +40,7 @@ const promptsMock = vi.hoisted(() => vi.fn());
 const countriesMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, getCurrentUser: vi.fn() }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -63,7 +54,7 @@ const { decideResponse, respondToRequirement, setCapacityTolerance, setResponseS
 );
 
 const TODAY = "2026-10-17";
-const schema = responseFormSchema({ maxCapacity: 100, kind: "both", today: TODAY });
+const schema = responseFormSchema({ lang: "en", maxCapacity: 100, kind: "both", today: TODAY });
 const REQUIREMENT = "3f0c2a8e-7b1d-4c5e-9a2f-6d8b1e4c7a90";
 const RESPONSE = "5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f";
 const PARTNER = { id: "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", slug: "p1", type: "recruitment_company", role: "member", suspended: false };
@@ -100,28 +91,28 @@ describe("the response form schema (FR-O2 AC2)", () => {
   });
 
   it("takes a whole number of workers of at least 1", () => {
-    expect(errorsFor({ capacity: "0" }).capacity).toBe(CAPACITY_WHOLE);
+    expect(errorsFor({ capacity: "0" }).capacity).toBe(RESPONSE_MESSAGES.capacityWhole);
     expect(errorsFor({ capacity: "1" }).capacity).toBeUndefined();
-    expect(errorsFor({ capacity: "1.5" }).capacity).toBe(CAPACITY_WHOLE);
+    expect(errorsFor({ capacity: "1.5" }).capacity).toBe(RESPONSE_MESSAGES.capacityWhole);
     expect(errorsFor({ capacity: "" }).capacity).toBe("Enter the number of workers you can supply.");
   });
 
   it("keeps the capacity within the employer's tolerance (AC4), but keeps an unchanged one on edit", () => {
     expect(errorsFor({ capacity: "100" }).capacity).toBeUndefined();
     expect(errorsFor({ capacity: "101" }).capacity).toBe("You can offer at most 100 workers.");
-    const tolerant = responseFormSchema({ maxCapacity: 110, kind: "both", today: TODAY });
+    const tolerant = responseFormSchema({ lang: "en", maxCapacity: 110, kind: "both", today: TODAY });
     expect(errorsFor({ capacity: "110" }, tolerant).capacity).toBeUndefined();
     expect(errorsFor({ capacity: "111" }, tolerant).capacity).toBe("You can offer at most 110 workers.");
-    const kept = responseFormSchema({ maxCapacity: 90, kind: "both", today: TODAY, kept: { capacity: 95, availableFrom: "2026-10-01" } });
+    const kept = responseFormSchema({ lang: "en", maxCapacity: 90, kind: "both", today: TODAY, kept: { capacity: 95, availableFrom: "2026-10-01" } });
     expect(errorsFor({ capacity: "95", availableFrom: "2026-10-01" }, kept)).toEqual({});
     expect(errorsFor({ capacity: "96" }, kept).capacity).toBe("You can offer at most 90 workers.");
   });
 
   it("takes an available date from today to 3 years ahead", () => {
-    expect(errorsFor({ availableFrom: "2026-10-16" }).availableFrom).toBe(AVAILABLE_FROM_PAST);
+    expect(errorsFor({ availableFrom: "2026-10-16" }).availableFrom).toBe(FIELD_MESSAGES.availableFromPast);
     expect(errorsFor({ availableFrom: TODAY }).availableFrom).toBeUndefined();
     expect(errorsFor({ availableFrom: "2029-10-17" }).availableFrom).toBeUndefined();
-    expect(errorsFor({ availableFrom: "2029-10-18" }).availableFrom).toBe(AVAILABLE_FROM_LATE);
+    expect(errorsFor({ availableFrom: "2029-10-18" }).availableFrom).toBe(RESPONSE_MESSAGES.availableFromLate);
     expect(errorsFor({ availableFrom: "2026-02-30" }).availableFrom).toBe("Choose a valid date.");
   });
 
@@ -140,21 +131,21 @@ describe("the response form schema (FR-O2 AC2)", () => {
   });
 
   it("refuses a fee model that is not in the list", () => {
-    expect(errorsFor({ feeModel: "commission" }).feeModel).toBe(FEE_MODEL_REQUIRED);
-    expect(errorsFor({ feeModel: "" }).feeModel).toBe(FEE_MODEL_REQUIRED);
+    expect(errorsFor({ feeModel: "commission" }).feeModel).toBe(RESPONSE_MESSAGES.feeModelRequired);
+    expect(errorsFor({ feeModel: "" }).feeModel).toBe(RESPONSE_MESSAGES.feeModelRequired);
   });
 
   it("asks for the amount and currency the fee model needs (AC3)", () => {
-    expect(errorsFor({ feeAmount: "" }).feeAmount).toBe(AMOUNT_REQUIRED);
-    expect(errorsFor({ feeCurrency: "" }).feeCurrency).toBe(CURRENCY_REQUIRED);
+    expect(errorsFor({ feeAmount: "" }).feeAmount).toBe(FIELD_MESSAGES.amountRequired);
+    expect(errorsFor({ feeCurrency: "" }).feeCurrency).toBe(RESPONSE_MESSAGES.currencyRequired);
     expect(errorsFor({ feeAmount: "-1" }).feeAmount).toBeDefined();
     expect(errorsFor({ feeAmount: "10000000" }).feeAmount).toBe("The amount cannot be more than 9,999,999.99.");
     expect(errorsFor({ feeAmount: "15.555" }).feeAmount).toBeDefined();
     expect(errorsFor({ feeModel: "hourly_rate", feeAmount: "18.50", feeCurrency: "usd", assignmentWeeks: "26" })).toEqual({});
     const percent = { feeModel: "percent_first_year_salary", feeCurrency: "" };
     expect(errorsFor({ ...percent, feeAmount: "12.5" })).toEqual({});
-    expect(errorsFor({ ...percent, feeAmount: "0" }).feeAmount).toBe(PERCENT_RANGE);
-    expect(errorsFor({ ...percent, feeAmount: "100.01" }).feeAmount).toBe(PERCENT_RANGE);
+    expect(errorsFor({ ...percent, feeAmount: "0" }).feeAmount).toBe(FIELD_MESSAGES.percentRange);
+    expect(errorsFor({ ...percent, feeAmount: "100.01" }).feeAmount).toBe(FIELD_MESSAGES.percentRange);
     expect(errorsFor({ feeModel: "on_request", feeAmount: "", feeCurrency: "" })).toEqual({});
   });
 
@@ -191,86 +182,87 @@ describe("the response form schema (FR-O2 AC2)", () => {
 describe("the documents checked before an upload (FR-O2 AC5)", () => {
   const pdf = (size: number, name = "proposal.pdf", type = "application/pdf") => ({ name, size, type });
   it("refuses a sixth file, a file over 15 MB, a non-PDF and a bad name", () => {
-    expect(documentFileIssue(pdf(2_000_000), 4, 5)).toBeNull();
-    expect(documentFileIssue(pdf(2_000_000), 5, 5)).toBe("You can attach up to five documents.");
-    expect(documentFileIssue(pdf(15 * 1024 * 1024), 0, 5)).toBeNull();
-    expect(documentFileIssue(pdf(15 * 1024 * 1024 + 1), 0, 5)).toBe(DOCUMENT_TOO_LARGE);
-    expect(documentFileIssue(pdf(10, "photo.png", "image/png"), 0, 5)).toBe(DOCUMENT_NOT_PDF);
-    expect(documentFileIssue(pdf(10, `${"a".repeat(117)}.pdf`), 0, 5)).toBe(DOCUMENT_NAME);
-    expect(documentFileIssue(pdf(10, "a.pdf"), 0, 5)).toBeNull();
+    expect(documentFileIssue(pdf(2_000_000), 4, 5, "en")).toBeNull();
+    expect(documentFileIssue(pdf(2_000_000), 5, 5, "en")).toBe("You can attach up to five documents.");
+    expect(documentFileIssue(pdf(15 * 1024 * 1024), 0, 5, "en")).toBeNull();
+    expect(documentFileIssue(pdf(15 * 1024 * 1024 + 1), 0, 5, "en")).toBe(FIELD_MESSAGES.documentTooLarge);
+    expect(documentFileIssue(pdf(10, "photo.png", "image/png"), 0, 5, "en")).toBe(FIELD_MESSAGES.documentNotPdf);
+    expect(documentFileIssue(pdf(10, `${"a".repeat(117)}.pdf`), 0, 5, "en")).toBe(FIELD_MESSAGES.documentName);
+    expect(documentFileIssue(pdf(10, "a.pdf"), 0, 5, "en")).toBeNull();
   });
   it("names the limit the administrator set", () => {
-    expect(documentsLimitText(5)).toBe("You can attach up to five documents");
-    expect(documentsLimitText(1)).toBe("You can attach one document");
-    expect(documentsLimitText(20)).toBe("You can attach up to twenty documents");
+    expect(documentsLimitText(5, "en")).toBe("You can attach up to five documents");
+    expect(documentsLimitText(1, "en")).toBe("You can attach one document");
+    expect(documentsLimitText(20, "en")).toBe("You can attach up to twenty documents");
   });
 });
 
 describe("the refusals of the response functions in words", () => {
   it("puts a refused field at its field", () => {
-    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "capacity_above_allowed:100" })).toEqual({
+    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "capacity_above_allowed:100" }, "en")).toEqual({
       kind: "field",
       field: "capacity",
       message: "You can offer at most 100 workers.",
     });
-    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "experience_note" })).toMatchObject({ field: "experienceNote" });
-    expect(responseRefusal({ code: "23514", message: "new row violates check constraint" })).toMatchObject({ field: "feeAmount" });
-    expect(responseRefusal({ code: "23503", message: "insert or update violates foreign key" })).toMatchObject({ field: "feeCurrency" });
-    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "something_else" })).toEqual({ kind: "fault" });
+    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "experience_note" }, "en")).toMatchObject({ field: "experienceNote" });
+    expect(responseRefusal({ code: "23514", message: "new row violates check constraint" }, "en")).toMatchObject({ field: "feeAmount" });
+    expect(responseRefusal({ code: "23503", message: "insert or update violates foreign key" }, "en")).toMatchObject({ field: "feeCurrency" });
+    expect(responseRefusal({ message: "CHARA_INVALID_INPUT", details: "something_else" }, "en")).toEqual({ kind: "fault" });
   });
 
   it("names the missing condition and the states (FR-N2 AC2, AC5, AC10, FR-J2 AC10)", () => {
-    expect(responseRefusal({ message: "CHARA_LIMIT_REACHED", details: "job_order_responses_per_month" })).toEqual({ kind: "limit" });
-    expect(responseRefusal({ message: "CHARA_LICENCE_REQUIRED", details: "DE" })).toEqual({ kind: "licence", country: "DE" });
-    expect(responseRefusal({ message: "CHARA_CONSENT_REQUIRED", details: "employer-pays-commitment" })).toEqual({
+    expect(responseRefusal({ message: "CHARA_LIMIT_REACHED", details: "job_order_responses_per_month" }, "en")).toEqual({ kind: "limit" });
+    expect(responseRefusal({ message: "CHARA_LICENCE_REQUIRED", details: "DE" }, "en")).toEqual({ kind: "licence", country: "DE" });
+    expect(responseRefusal({ message: "CHARA_CONSENT_REQUIRED", details: "employer-pays-commitment" }, "en")).toEqual({
       kind: "message",
       message: RESPONSE_MESSAGES.commitment,
     });
-    expect(responseRefusal({ message: "CHARA_FEATURE_NOT_IN_PLAN", details: "job_order_access" })).toMatchObject({ message: RESPONSE_MESSAGES.plan });
-    expect(responseRefusal({ message: "CHARA_FORBIDDEN", details: "served_country_missing", code: "42501" })).toMatchObject({
+    expect(responseRefusal({ message: "CHARA_FEATURE_NOT_IN_PLAN", details: "job_order_access" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.plan });
+    expect(responseRefusal({ message: "CHARA_FORBIDDEN", details: "served_country_missing", code: "42501" }, "en")).toMatchObject({
       message: RESPONSE_MESSAGES.conditions,
     });
-    expect(responseRefusal({ message: "CHARA_CONFLICT", details: "already_responded" })).toMatchObject({ message: RESPONSE_MESSAGES.alreadyResponded });
-    expect(responseRefusal({ message: "CHARA_CONFLICT", details: "stale" })).toMatchObject({ message: RESPONSE_MESSAGES.stale });
-    expect(responseRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" })).toMatchObject({ message: RESPONSE_MESSAGES.notOpen });
-    expect(responseRefusal({ message: "CHARA_INVALID_STATE", details: "shortlisted" })).toMatchObject({
+    expect(responseRefusal({ message: "CHARA_CONFLICT", details: "already_responded" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.alreadyResponded });
+    expect(responseRefusal({ message: "CHARA_CONFLICT", details: "stale" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.stale });
+    expect(responseRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.notOpen });
+    expect(responseRefusal({ message: "CHARA_INVALID_STATE", details: "shortlisted" }, "en")).toMatchObject({
       message: "This response is shortlisted and can no longer be changed. Reload the page.",
     });
-    expect(responseRefusal({ message: "CHARA_NOT_FOUND", details: null, code: "P0002" })).toMatchObject({ message: RESPONSE_MESSAGES.notFound });
-    expect(responseRefusal({ message: "boom", details: null, code: "XX000" })).toEqual({ kind: "fault" });
+    expect(responseRefusal({ message: "CHARA_NOT_FOUND", details: null, code: "P0002" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.notFound });
+    expect(responseRefusal({ message: "boom", details: null, code: "XX000" }, "en")).toEqual({ kind: "fault" });
   });
 
   it("says a document is still being checked (FR-O2 AC5)", () => {
-    expect(responseRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: "scanning" })).toEqual({
+    expect(responseRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: "scanning" }, "en")).toEqual({
       kind: "message",
       message: "A document is still being checked, try again in a minute.",
+      retry: "documents",
     });
-    expect(responseRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: "upload_missing" })).toMatchObject({
+    expect(responseRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: "upload_missing" }, "en")).toMatchObject({
       message: RESPONSE_MESSAGES.uploadMissing,
     });
   });
 
   it("maps the withdrawal's refusals", () => {
-    expect(withdrawRefusal({ message: "CHARA_INVALID_INPUT", details: "p_reason" })).toEqual({ kind: "field", message: RESPONSE_MESSAGES.reason });
-    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "selected" })).toMatchObject({
+    expect(withdrawRefusal({ message: "CHARA_INVALID_INPUT", details: "p_reason" }, "en")).toEqual({ kind: "field", message: RESPONSE_MESSAGES.atMostCharacters(500) });
+    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "selected" }, "en")).toMatchObject({
       message: "This response is selected and can no longer be withdrawn. Reload the page.",
     });
-    expect(withdrawRefusal({ message: "CHARA_NOT_FOUND", details: null, code: "P0002" })).toMatchObject({ message: RESPONSE_MESSAGES.responseNotFound });
+    expect(withdrawRefusal({ message: "CHARA_NOT_FOUND", details: null, code: "P0002" }, "en")).toMatchObject({ message: RESPONSE_MESSAGES.responseNotFound });
   });
 
   it("has words for every answer of document-url", () => {
-    for (const answer of documentRefusals) expect(documentRefusalMessage(answer, "You can attach up to five documents")).not.toBe("");
-    expect(documentRefusalMessage("documents_limit", "You can attach up to five documents")).toBe("You can attach up to five documents.");
+    for (const answer of documentRefusals) expect(documentRefusalMessage(answer, "You can attach up to five documents", "en")).not.toBe("");
+    expect(documentRefusalMessage("documents_limit", "You can attach up to five documents", "en")).toBe("You can attach up to five documents.");
   });
 });
 
 describe("the response in words", () => {
   it("writes the fee as the partner entered it", () => {
-    expect(feeText("fee_per_hire", 1500, "EUR")).toBe("EUR 1,500.00 per hire");
-    expect(feeText("percent_first_year_salary", 12.5, null)).toBe("12.5% of first-year salary");
-    expect(feeText("hourly_rate", 18.5, "USD")).toBe("USD 18.50 per hour");
-    expect(feeText("monthly_rate", 3200, "EUR")).toBe("EUR 3,200.00 per month");
-    expect(feeText("on_request", null, null)).toBe("On request");
+    expect(feeText("fee_per_hire", 1500, "EUR", "en")).toBe("EUR 1,500.00 per hire");
+    expect(feeText("percent_first_year_salary", 12.5, null, "en")).toBe("12.5% of first-year salary");
+    expect(feeText("hourly_rate", 18.5, "USD", "en")).toBe("USD 18.50 per hour");
+    expect(feeText("monthly_rate", 3200, "EUR", "en")).toBe("EUR 3,200.00 per month");
+    expect(feeText("on_request", null, null, "en")).toBe("On request");
   });
 
   it("lists what a version changed (FR-O2 AC9: fee 1500 to 1400 EUR, capacity 80 to 90)", () => {
@@ -282,8 +274,8 @@ describe("the response in words", () => {
       changedFields: ["capacity", "fee_amount"],
       payload: { ...payload, capacity: 90, feeAmount: 1400 },
     };
-    expect(versionChangeLines(first, undefined)).toEqual([]);
-    expect(versionChangeLines(second, first)).toEqual([
+    expect(versionChangeLines(first, undefined, "en")).toEqual([]);
+    expect(versionChangeLines(second, first, "en")).toEqual([
       { label: "Workers offered", before: "80 workers", after: "90 workers" },
       { label: "Fee", before: "EUR 1,500.00 per hire", after: "EUR 1,400.00 per hire" },
     ]);
@@ -291,7 +283,7 @@ describe("the response in words", () => {
 
   it("allows change and withdrawal only until the employer decides", () => {
     expect(responseStatuses.filter(isLive)).toEqual(["submitted", "updated"]);
-    expect(Object.keys(partnerStatusLabels).sort()).toEqual([...responseStatuses].sort());
+    expect(Object.keys(responseLabels("en").partnerStatus).sort()).toEqual([...responseStatuses].sort());
   });
 });
 
@@ -335,7 +327,7 @@ describe("the response actions", () => {
 
   it("returns field errors without calling the database", async () => {
     const result = await respondToRequirement("p1", REQUIREMENT, { ...valid, experienceNote: "", capacity: "0" });
-    expect(result.errors).toMatchObject({ capacity: CAPACITY_WHOLE, experienceNote: EXPERIENCE_TEXT });
+    expect(result.errors).toMatchObject({ capacity: RESPONSE_MESSAGES.capacityWhole, experienceNote: EXPERIENCE_TEXT });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
@@ -358,15 +350,15 @@ describe("the response actions", () => {
     const { revalidatePath } = await import("next/cache");
     vi.mocked(revalidatePath).mockClear();
     rpcMock.mockResolvedValue(refusal("CHARA_DOCUMENT_NOT_SCANNED", "upload_missing"));
-    expect(await respondToRequirement("p1", REQUIREMENT, valid)).toEqual({ message: RESPONSE_MESSAGES.uploadMissing });
+    expect(await respondToRequirement("p1", REQUIREMENT, valid)).toEqual({ message: RESPONSE_MESSAGES.uploadMissing, retry: "documents" });
     answers({ update_response: refusal("CHARA_DOCUMENT_NOT_SCANNED", null) });
-    expect(await updateMyResponse("p1", { responseId: RESPONSE, expectedVersion: 1 }, valid)).toEqual({ message: RESPONSE_MESSAGES.scanning });
+    expect(await updateMyResponse("p1", { responseId: RESPONSE, expectedVersion: 1 }, valid)).toEqual({ message: RESPONSE_MESSAGES.scanning, retry: "documents" });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("sends the expected version with an edit and says when it is stale", async () => {
     answers({ update_response: refusal("CHARA_CONFLICT", "stale") });
-    expect(await updateMyResponse("p1", { responseId: RESPONSE, expectedVersion: 1 }, valid)).toEqual({ message: RESPONSE_MESSAGES.stale });
+    expect(await updateMyResponse("p1", { responseId: RESPONSE, expectedVersion: 1 }, valid)).toEqual({ message: RESPONSE_MESSAGES.stale, retry: "stale" });
     expect(rpcMock).toHaveBeenCalledWith("update_response", expect.objectContaining({ p_response: RESPONSE, p_expected_version: 1 }));
   });
 
@@ -399,7 +391,7 @@ describe("the response actions", () => {
     expect(rpcMock).toHaveBeenCalledWith("update_response", expect.objectContaining({ p_available_from: "2026-10-01", p_notes: "Only the notes change." }));
     rpcMock.mockClear();
     expect((await updateMyResponse("p1", { responseId: RESPONSE, expectedVersion: 1 }, { ...edit, availableFrom: "2026-10-02" })).errors).toEqual({
-      availableFrom: AVAILABLE_FROM_PAST,
+      availableFrom: FIELD_MESSAGES.availableFromPast,
     });
     expect(rpcMock).not.toHaveBeenCalledWith("update_response", expect.anything());
   });
@@ -408,7 +400,7 @@ describe("the response actions", () => {
     rpcMock.mockResolvedValue({ data: RESPONSE, error: null });
     expect((await respondToRequirement("p1", REQUIREMENT, { ...valid, availableFrom: TODAY })).responseId).toBe(RESPONSE);
     vi.setSystemTime(new Date("2026-10-18T12:00:00Z"));
-    expect((await respondToRequirement("p1", REQUIREMENT, { ...valid, availableFrom: TODAY })).errors).toEqual({ availableFrom: AVAILABLE_FROM_PAST });
+    expect((await respondToRequirement("p1", REQUIREMENT, { ...valid, availableFrom: TODAY })).errors).toEqual({ availableFrom: FIELD_MESSAGES.availableFromPast });
   });
 
   it("withdraws with the reason, or without one when it is empty", async () => {
@@ -461,7 +453,7 @@ describe("the response actions", () => {
     rpcMock.mockResolvedValue(refusal("CHARA_INVALID_STATE", "requirement_not_open"));
     expect(await decideResponse("acme", target, "selected", { note: "" })).toEqual({ message: DECISION_MESSAGES.notOpen });
     rpcMock.mockResolvedValue(refusal("CHARA_INVALID_INPUT", "p_note"));
-    expect(await decideResponse("acme", target, "selected", { note: "ok" })).toEqual({ errors: { note: DECISION_MESSAGES.note } });
+    expect(await decideResponse("acme", target, "selected", { note: "ok" })).toEqual({ errors: { note: RESPONSE_MESSAGES.atMostCharacters(1000) } });
     releasedMock.mockResolvedValue(false);
     expect(await decideResponse("acme", target, "selected", { note: "" })).toEqual({ message: RESPONSE_MESSAGES.releaseOff });
   });
@@ -486,7 +478,7 @@ describe("the decisions on a response (FR-O3)", () => {
       declined: [],
       withdrawn: [],
     });
-    expect(Object.values(decisionVerbs)).toEqual(["Shortlist", "Select", "Decline"]);
+    expect(Object.values(responseDecisionMessages("en").verbs)).toEqual(["Shortlist", "Select", "Decline"]);
   });
 
   it("opens submissions on a selection, and on a shortlist only when allowed (AC8)", () => {
@@ -504,17 +496,17 @@ describe("the decisions on a response (FR-O3)", () => {
   });
 
   it("maps the refusals of the decision functions", () => {
-    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "aal2_required" })).toEqual({ kind: "message", message: DECISION_MESSAGES.notAllowed });
-    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: null })).toEqual({ kind: "message", message: DECISION_MESSAGES.notAllowed });
-    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "organization_suspended" })).toEqual({
+    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "aal2_required" }, "en")).toEqual({ kind: "message", message: DECISION_MESSAGES.notAllowed });
+    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: null }, "en")).toEqual({ kind: "message", message: DECISION_MESSAGES.notAllowed });
+    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "organization_suspended" }, "en")).toEqual({
       kind: "message",
       message: RESPONSE_MESSAGES.suspended,
     });
-    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" })).toEqual({ kind: "message", message: RESPONSE_MESSAGES.releaseOff });
-    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "employer_only" })).toEqual({ kind: "message", message: RESPONSE_MESSAGES.notAllowed });
-    expect(decisionRefusal({ message: "CHARA_NOT_FOUND", code: "P0002" })).toEqual({ kind: "message", message: RESPONSE_MESSAGES.responseNotFound });
-    expect(decisionRefusal({ message: "CHARA_RATE_LIMITED" })).toEqual({ kind: "message", message: RESPONSE_MESSAGES.tooManyChanges });
-    expect(decisionRefusal({ message: "boom" })).toEqual({ kind: "fault" });
+    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" }, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.releaseOff });
+    expect(decisionRefusal({ message: "CHARA_FORBIDDEN", details: "employer_only" }, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.notAllowed });
+    expect(decisionRefusal({ message: "CHARA_NOT_FOUND", code: "P0002" }, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.responseNotFound });
+    expect(decisionRefusal({ message: "CHARA_RATE_LIMITED" }, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.tooManyChanges });
+    expect(decisionRefusal({ message: "boom" }, "en")).toEqual({ kind: "fault" });
   });
 });
 
@@ -543,8 +535,8 @@ describe("the documents while files are sent and scanned (FR-O2 AC5)", () => {
 describe("a response hidden by moderation (V57)", () => {
   it("is neither changed nor withdrawn, and says why", () => {
     const hidden = { message: "CHARA_INVALID_STATE", details: "hidden" };
-    expect(responseRefusal(hidden)).toEqual({ kind: "message", message: RESPONSE_MESSAGES.hidden });
-    expect(withdrawRefusal(hidden)).toEqual({ kind: "message", message: RESPONSE_MESSAGES.hidden });
+    expect(responseRefusal(hidden, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.hidden });
+    expect(withdrawRefusal(hidden, "en")).toEqual({ kind: "message", message: RESPONSE_MESSAGES.hidden });
     expect(RESPONSE_MESSAGES.hidden).toContain("how to appeal");
   });
 });

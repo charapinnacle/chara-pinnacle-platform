@@ -41,7 +41,7 @@ describe("the saved partners page", () => {
   it("lists the saves of an employer", async () => {
     roleMock.mockResolvedValue({ organization: organization("employer") });
     await SavedPartnersPage(props);
-    expect(listMock).toHaveBeenCalledWith("org-1", null);
+    expect(listMock).toHaveBeenCalledWith("org-1", null, "en");
   });
 
   it("is not found while release 2a is off", async () => {

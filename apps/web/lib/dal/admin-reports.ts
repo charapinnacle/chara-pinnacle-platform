@@ -194,6 +194,39 @@ export const getReport = cache(async (id: number): Promise<ReportDetail | null> 
   };
 });
 
+const complaintFileSchema = z.object({
+  id: z.uuid(),
+  file_name: z.string(),
+  scan_status: z.enum(["pending", "skipped", "clean", "rejected"]),
+});
+
+export type ComplaintDetail = {
+  incidentOn: string | null;
+  requestedOutcome: string;
+  relatedReference: string | null;
+  files: { id: string; fileName: string; scanStatus: z.output<typeof complaintFileSchema>["scan_status"] }[];
+};
+
+// What a complaint adds to its report: the date, the outcome asked for, the reference and the files with their state.
+export async function getComplaint(id: number): Promise<ComplaintDetail | null> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.rpc("admin_get_complaint", { p_id: id });
+  if (error) {
+    if (error.message === "CHARA_NOT_FOUND") return null;
+    throw failure("The complaint", error);
+  }
+  const [row] = data;
+  return {
+    incidentOn: row.incident_on ?? null,
+    requestedOutcome: row.requested_outcome,
+    relatedReference: row.related_reference ?? null,
+    files: complaintFileSchema
+      .array()
+      .parse(row.files)
+      .map((file) => ({ id: file.id, fileName: file.file_name, scanStatus: file.scan_status })),
+  };
+}
+
 const listingSchema = z.object({
   id: z.string(),
   occupation: z.string(),

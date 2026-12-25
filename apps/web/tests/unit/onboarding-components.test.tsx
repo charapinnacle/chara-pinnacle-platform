@@ -13,7 +13,7 @@ function items(markup: string): string[] {
 
 describe("OnboardingSteps", () => {
   it("shows an employer Company, Security and Ready, with the done, current and upcoming states told apart", () => {
-    const markup = html(<OnboardingSteps kind="company" current={1} />);
+    const markup = html(<OnboardingSteps lang="en" kind="company" current={1} />);
     expect(markup).toContain('<ol aria-label="Setting up your account"');
     const [company, security, ready] = items(markup);
     expect(company).not.toContain("aria-current");
@@ -37,7 +37,7 @@ describe("OnboardingSteps", () => {
 
   it("shows the steps staff reopened as not done again, and says so to screen readers (FR-J4)", () => {
     const [company, where, offer, commitments, security, ready] = items(
-      html(<OnboardingSteps kind="partner" current={5} reopened={infoStepIndexes.where_you_serve} />),
+      html(<OnboardingSteps lang="en" kind="partner" current={5} reopened={infoStepIndexes.where_you_serve} />),
     );
     expect(company).toContain("(done)");
     expect(where).toContain("Step 2 of 6: </span>Where you serve<span class=\"sr-only\"> (more information requested)</span>");
@@ -50,17 +50,23 @@ describe("OnboardingSteps", () => {
   });
 
   it("gives What you offer its own step, so the indicator names the page that is shown (FR-J1)", () => {
-    const markup = html(<OnboardingSteps kind="partner" current={2} />);
+    const markup = html(<OnboardingSteps lang="en" kind="partner" current={2} />);
     expect(markup).toMatch(/<p aria-hidden="true"[^>]*>Step 3 of 6: What you offer<\/p>/);
     expect(markup).toMatch(/<li aria-current="step"[^>]*>.*Step 3 of 6: <\/span>What you offer/);
   });
 
   it("says which step it is in words for phones, hidden from screen readers that read the list", () => {
-    expect(html(<OnboardingSteps kind="company" current={0} />)).toMatch(/<p aria-hidden="true" class="[^"]*sm:hidden[^"]*">Step 1 of 3: Company<\/p>/);
+    expect(html(<OnboardingSteps lang="en" kind="company" current={0} />)).toMatch(/<p aria-hidden="true" class="[^"]*sm:hidden[^"]*">Step 1 of 3: Company<\/p>/);
+  });
+
+  it("names the steps and their states in the page's language", () => {
+    const [company, security] = items(html(<OnboardingSteps lang="de" kind="company" current={1} />));
+    expect(company).toContain("Schritt 1 von 3: </span>Unternehmen<span class=\"sr-only\"> (erledigt)</span>");
+    expect(security).toContain("Schritt 2 von 3: </span>Sicherheit");
   });
 
   it("shows a worker Your profile and Ready, and no step for the account or the account type", () => {
-    const markup = html(<OnboardingSteps kind="worker" current={1} />);
+    const markup = html(<OnboardingSteps lang="en" kind="worker" current={1} />);
     const labels = items(markup).map((item) => /Step \d of \d: <\/span>([^<]+)/.exec(item)?.[1]);
     expect(labels).toEqual(["Your profile", "Ready"]);
     expect(markup).not.toContain("Account type");
@@ -71,7 +77,7 @@ describe("OnboardingSteps", () => {
 describe("OnboardingPanel", () => {
   it("puts the steps first, then one h1 with its calm line, then the form", () => {
     const markup = html(
-      <OnboardingPanel steps={<ol />} title="Tell us about your company" description="This is how candidates see you.">
+      <OnboardingPanel lang="en" steps={<ol />} title="Tell us about your company" description="This is how candidates see you.">
         <form />
       </OnboardingPanel>,
     );

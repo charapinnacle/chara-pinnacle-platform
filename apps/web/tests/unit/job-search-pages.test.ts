@@ -59,11 +59,20 @@ describe("the heading of a job search page (D93)", () => {
   const [ae, de] = countries;
 
   it("names a country as it reads in a sentence, and a city with its country", () => {
-    expect(jobSearchPageHeading({ country: de })).toBe("Jobs in Germany");
-    expect(jobSearchPageHeading({ country: ae })).toBe("Jobs in the United Arab Emirates");
-    expect(jobSearchPageHeading({ city: "Dubai", country: ae })).toBe("Jobs in Dubai, United Arab Emirates");
-    expect(jobSearchPageHeading({ occupation: "Nursing professionals", city: "Dubai", country: ae })).toBe(
+    expect(jobSearchPageHeading({ country: de }, "en")).toBe("Jobs in Germany");
+    expect(jobSearchPageHeading({ country: ae }, "en")).toBe("Jobs in the United Arab Emirates");
+    expect(jobSearchPageHeading({ city: "Dubai", country: ae }, "en")).toBe("Jobs in Dubai, United Arab Emirates");
+    expect(jobSearchPageHeading({ occupation: "Nursing professionals", city: "Dubai", country: ae }, "en")).toBe(
       "Nursing professionals jobs in Dubai, United Arab Emirates",
+    );
+  });
+
+  it("names the place as a label, never inside a sentence, in a language whose nouns change with the case", () => {
+    const vokietija = { code: "DE", name: "Vokietija" };
+    expect(jobSearchPageHeading({ country: vokietija }, "lt")).toBe("Darbo skelbimai: Vokietija");
+    expect(jobSearchPageHeading({ city: "Berlynas", country: vokietija }, "lt")).toBe("Darbo skelbimai: Berlynas, Vokietija");
+    expect(jobSearchPageHeading({ occupation: "Nursing professionals", country: { code: "DE", name: "Niemcy" } }, "pl")).toBe(
+      "Oferty pracy: Nursing professionals – Niemcy",
     );
   });
 });
@@ -76,7 +85,7 @@ describe("the pages of the entries of the database (D93)", () => {
     { occupation: "0000", country: "AE", city: null, jobs: 2 },
     { occupation: null, country: "ZZ", city: null, jobs: 9 },
   ];
-  const pages = jobSearchPages(entries, countries, occupations);
+  const pages = jobSearchPages(entries, countries, occupations, "en");
 
   it("keeps the order and leaves out an unknown country, an unknown occupation and a place without an address", () => {
     expect(pages.map(({ slug }) => slug)).toEqual(["jobs-in-united-arab-emirates", "nursing-professionals-jobs-in-dubai-united-arab-emirates"]);
@@ -95,6 +104,16 @@ describe("the pages of the entries of the database (D93)", () => {
       searchWords: ["nurse", "registered nurse"],
     });
     expect(pages[0]).toMatchObject({ heading: "Jobs in the United Arab Emirates", occupationLabel: null, searchWords: [] });
+  });
+
+  it("keeps the English address and names the country of the heading in the page's language", () => {
+    const [country, nursing] = jobSearchPages(entries, countries, occupations, "de", new Map([["AE", "Vereinigte Arabische Emirate"]]));
+    expect(country).toMatchObject({ slug: "jobs-in-united-arab-emirates", heading: "Stellenangebote: Vereinigte Arabische Emirate" });
+    expect(nursing).toMatchObject({
+      slug: "nursing-professionals-jobs-in-dubai-united-arab-emirates",
+      heading: "Stellenangebote: Nursing professionals – Dubai, Vereinigte Arabische Emirate",
+      countryName: "United Arab Emirates",
+    });
   });
 });
 
@@ -136,7 +155,7 @@ describe("the job search pages in the sitemap (D93)", () => {
   it("lists them after the vacancies and before the partner profiles, without a date", () => {
     const entries = sitemapEntries({
       siteUrl: SITE,
-      lang: "en",
+      languages: ["en"],
       legalSlugs: [],
       vacancies,
       searchPageSlugs: ["jobs-in-germany", "jobs-in-hamburg-germany"],
@@ -155,7 +174,7 @@ describe("the job search pages in the sitemap (D93)", () => {
     const room = vacancyCapacity(0);
     const full = sitemapEntries({
       siteUrl: SITE,
-      lang: "en",
+      languages: ["en"],
       legalSlugs: [],
       vacancies: [],
       searchPageSlugs: Array.from({ length: room - 1 }, (_, index) => `jobs-in-${index}`),

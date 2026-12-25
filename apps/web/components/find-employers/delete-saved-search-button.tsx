@@ -3,21 +3,24 @@
 import { useActionCall } from "@/components/feedback/use-action-call";
 import { FormButton } from "@/components/forms/form-button";
 import { deleteSavedSearch } from "@/lib/actions/find-employers";
+import { findEmployersSearchMessages } from "@/lib/i18n/messages/network/find-employers-search";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export function DeleteSavedSearchButton({ slug, id, label }: { slug: string; id: string; label: string }) {
-  const { pending, run } = useActionCall("The saved search was not deleted");
+  const t = findEmployersSearchMessages(useLang());
+  const { pending, run } = useActionCall(t.notDeleted);
   return (
     <FormButton
       type="button"
       variant="secondary"
       className="w-auto"
       aria-busy={pending || undefined}
-      aria-label={`Delete saved search: ${label}`}
+      aria-label={t.deleteLabel(label)}
       onClick={() => {
-        if (!pending) run(() => deleteSavedSearch(slug, id), "Saved search deleted");
+        if (!pending) run(() => deleteSavedSearch(slug, id), t.deleted);
       }}
     >
-      Delete
+      {t.delete}
     </FormButton>
   );
 }

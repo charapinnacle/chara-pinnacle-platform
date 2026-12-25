@@ -7,6 +7,10 @@ import { hasConnectionActions, type ConnectionAccess } from "@/lib/connections/a
 import { getConnectionStates } from "@/lib/dal/connections";
 import type { Requirement } from "@/lib/dal/requirements";
 import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { requirementSuggestionTexts } from "@/lib/i18n/messages/network/requirement-suggestions";
+import { partnersDirectoryMessages } from "@/lib/i18n/messages/public/partners-directory";
+import { rich } from "@/lib/i18n/rich";
 import type { InvitationStatus, InvitationUsage } from "@/lib/invitations/presentation";
 import { partnerDirectoryPath, type PartnerDirectoryKind } from "@/lib/partners/search-params";
 import {
@@ -20,31 +24,27 @@ import {
 } from "@/lib/requirements/suggestions";
 import { partnerProfileForPath, partnerProfilePath } from "@/lib/routes";
 
-const directoryLabels: Record<PartnerDirectoryKind, string> = {
-  recruitment: "Find Recruitment Partners",
-  staffing: "Find Staffing Partners",
-};
-
 // The directories that hold the partner types the requirement asks for, filtered to its country and its largest
 // occupation (a directory search takes one occupation).
-function DirectoryLinks({ lang, requirement, kinds }: { lang: string; requirement: Requirement; kinds: PartnerDirectoryKind[] }) {
+function DirectoryLinks({ lang, requirement, kinds }: { lang: Locale; requirement: Requirement; kinds: PartnerDirectoryKind[] }) {
+  const directoryNames = partnersDirectoryMessages(lang).directoryNames;
   const filters = { destination: requirement.countryCode, occupation: requirement.occupations[0]?.code, limit: 20 };
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-2">
       {kinds.map((kind) => (
         <TextLink key={kind} standalone href={partnerDirectoryPath(lang, kind, filters)}>
-          {directoryLabels[kind]}
+          {directoryNames[kind]}
         </TextLink>
       ))}
     </div>
   );
 }
 
-function CriteriaList({ label, items, met }: { label: string; items: string[]; met: boolean }) {
+function CriteriaList({ heading, label, items }: { heading: string; label: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div className="grid content-start gap-1">
-      <p className="text-small font-medium">{met ? "Criteria met" : "Criteria not met"}</p>
+      <p className="text-small font-medium">{heading}</p>
       <ul aria-label={label} className="grid list-disc gap-0.5 ps-5 text-small text-muted-foreground">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -55,7 +55,7 @@ function CriteriaList({ label, items, met }: { label: string; items: string[]; m
 }
 
 type CardProps = {
-  lang: string;
+  lang: Locale;
   suggestion: Suggestion;
   connection: ConnectionAccess;
   saved: boolean;
@@ -71,8 +71,9 @@ type CardProps = {
 // profile and Save partner, and for an owner or admin of an open requirement the checkbox to invite it (step Act), or
 // the status of the invitation it already has. No score, rank, plan or word of verification [d1.1].
 function SuggestionCard({ lang, suggestion, connection, saved, following, invitation, selectable, forSlug }: CardProps) {
+  const t = requirementSuggestionTexts(lang);
   const profilePath = partnerProfilePath(lang, suggestion.slug);
-  const { met, notMet } = criteriaLists(suggestion);
+  const { met, notMet } = criteriaLists(suggestion, lang);
   const confirmedAt = latestConfirmation(suggestion);
   return (
     <li className="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-6">
@@ -83,23 +84,25 @@ function SuggestionCard({ lang, suggestion, connection, saved, following, invita
               {suggestion.displayName}
             </TextLink>
           </h2>
-          <p className="text-small text-muted-foreground">{partnerKindText(suggestion)}</p>
+          <p className="text-small text-muted-foreground">{partnerKindText(suggestion, lang)}</p>
         </div>
-        <p className="text-body break-words">{suggestionSentence(suggestion)}</p>
+        <p className="text-body break-words">{suggestionSentence(suggestion, lang)}</p>
         {confirmedAt ? (
           <p className="text-small text-muted-foreground">
-            Availability confirmed <time dateTime={confirmedAt}>{formatDate(confirmedAt)}</time>
+            {rich(t.availabilityConfirmed(formatDate(confirmedAt, lang)), {
+              time: (chunk) => <time dateTime={confirmedAt}>{chunk}</time>,
+            })}
           </p>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <CriteriaList label={`Criteria met by ${suggestion.displayName}`} items={met} met />
-          <CriteriaList label={`Criteria not met by ${suggestion.displayName}`} items={notMet} met={false} />
+          <CriteriaList heading={t.criteriaMet} label={t.criteriaMetBy(suggestion.displayName)} items={met} />
+          <CriteriaList heading={t.criteriaNotMet} label={t.criteriaNotMetBy(suggestion.displayName)} items={notMet} />
         </div>
       </div>
       {hasConnectionActions(connection) || invitation || selectable ? (
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {invitation ? (
-            <InvitationStatusBadge status={invitation} view="employer" />
+            <InvitationStatusBadge lang={lang} status={invitation} view="employer" />
           ) : selectable ? (
             <InviteCheckbox partnerId={suggestion.organizationId} name={suggestion.displayName} />
           ) : null}
@@ -119,7 +122,7 @@ function SuggestionCard({ lang, suggestion, connection, saved, following, invita
 }
 
 type PartnerSuggestionsProps = {
-  lang: string;
+  lang: Locale;
   // The employer whose page this is: Save partner saves for it.
   organizationId: string;
   requirement: Requirement;
@@ -137,20 +140,21 @@ export async function PartnerSuggestions({ lang, organizationId, requirement, su
   const kinds: PartnerDirectoryKind[] =
     requirement.partnerNeed === "both" ? ["recruitment", "staffing"] : requirement.partnerNeed === "staffing" ? ["staffing"] : ["recruitment"];
   const countries = [{ code: requirement.countryCode, name: requirement.country }, ...requirement.destinations];
+  const t = requirementSuggestionTexts(lang);
 
   if (suggestions.length === 0) {
     return (
       <div role="status">
         <EmptyState
-          title={noSuggestionsText(requirement.partnerNeed, countries)}
-          description="Look for partners in the directories, or come back later."
+          title={noSuggestionsText(requirement.partnerNeed, countries, lang)}
+          description={t.emptyDescription}
         >
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             <TextLink standalone href={partnerDirectoryPath(lang, "recruitment")}>
-              Recruitment Partners
+              {t.recruitmentPartners}
             </TextLink>
             <TextLink standalone href={partnerDirectoryPath(lang, "staffing")}>
-              Staffing Partners
+              {t.staffingPartners}
             </TextLink>
           </div>
         </EmptyState>
@@ -163,7 +167,7 @@ export async function PartnerSuggestions({ lang, organizationId, requirement, su
     organizationId,
   );
   const list = (
-    <ul className="animate-stagger divide-y border-y" aria-label="Suggested partners">
+    <ul className="animate-stagger divide-y border-y" aria-label={t.suggestedPartners}>
       {suggestions.map((suggestion) => (
         <SuggestionCard
           key={suggestion.organizationId}
@@ -182,7 +186,7 @@ export async function PartnerSuggestions({ lang, organizationId, requirement, su
   return (
     <div className="grid gap-4">
       <p role="status" aria-live="polite" className="text-body text-muted-foreground">
-        {suggestionCountText(suggestions.length, more)}
+        {suggestionCountText(suggestions.length, more, lang)}
       </p>
       {invite ? (
         <InviteSelection

@@ -1,0 +1,42 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./mfa";
+
+export default {
+  pageTitle: "التحقق بخطوتين",
+  setUpTitle: "إعداد التحقق بخطوتين",
+  verifyTitle: "تأكيد هويتك",
+  verifyDescription: "أدخل رمزًا من تطبيق المصادقة للمتابعة.",
+  lostDevice: (brand: string) =>
+    `فقدت جهازك؟ استخدم جهازك الاحتياطي إن كنت قد أضفته. وإلا فتواصل مع دعم ${brand}: يعيد أحد مسؤولي المنصة تعيين التحقق بخطوتين بعد التأكد من هويتك، ثم تُعدّه أنت من جديد.`,
+  onTitle: "التحقق بخطوتين مفعّل",
+  onDescription: "يطلب حسابك رمزًا من تطبيق المصادقة في كل مرة تسجّل فيها الدخول.",
+  added: (date: string) => ` · أُضيف في ${date}`,
+  addBackupHeading: "إضافة جهاز احتياطي",
+  addBackupText: "يتيح لك تطبيق مصادقة ثانٍ على جهاز آخر تسجيل الدخول إذا فقدت الجهاز الأول.",
+  continue: "متابعة",
+  challengeDescription: (brand: string) => `افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام الذي يعرضه لـ ${brand}.`,
+  verifyAndContinue: "تحقّق وتابع",
+  verifying: "جارٍ التحقق...",
+  couldNotVerify: "تعذّر التحقق من الرمز",
+  device: "الجهاز",
+  deviceDescription: "اختر تطبيق المصادقة الذي يعرض الرمز.",
+  code: "رمز المصادقة",
+  qrAlt: (brand: string) => `رمز QR لإضافة ${brand} إلى تطبيق المصادقة. إذا تعذّر عليك مسحه، فاستخدم مفتاح الإعداد أدناه.`,
+  cantScan: "لا يمكنك مسحه؟",
+  setupKey: "أدخل مفتاح الإعداد هذا في التطبيق بدلًا من ذلك:",
+  installApp: "ثبّت تطبيق مصادقة مجانيًا.",
+  appFor: (app: string) => `${app} لـ `,
+  opensInNewTab: " (يفتح في علامة تبويب جديدة)",
+  scan: "في التطبيق، اضغط + وامسح رمز QR.",
+  enterCode: "أدخل الرمز المكوّن من 6 أرقام الذي يعرضه التطبيق.",
+  shownUnder: (brand: string) => `يظهر في التطبيق تحت ${brand}.`,
+  backupAdded: "أُضيف الجهاز الاحتياطي",
+  couldNotStart: "تعذّر بدء الإعداد",
+  firstIntro:
+    "تمسح رمز QR باستخدام تطبيق مصادقة مجاني، مثل Google Authenticator أو Microsoft Authenticator أو تطبيق كلمات السر على iPhone، ثم تدخل الرمز الذي يعرضه. لا تحتاج أبدًا إلى الدفع مقابل ذلك.",
+  deviceName: "اسم الجهاز",
+  deviceNameDescription: "حتى 32 حرفًا، مثل اسم هاتفك الثاني.",
+  starting: "جارٍ البدء...",
+  showQr: "عرض رمز QR",
+  addBackup: "إضافة جهاز احتياطي",
+} satisfies Translation<typeof en>;

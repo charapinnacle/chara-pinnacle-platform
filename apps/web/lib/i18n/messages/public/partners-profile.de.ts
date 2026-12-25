@@ -1,0 +1,58 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./partners-profile";
+
+export default {
+  page: {
+    tooManyRequests: "Zu viele Anfragen",
+    rateLimited: "Zu viele Anfragen, bitte versuchen Sie es in einer Minute erneut",
+    reportCompany: "Unternehmen melden",
+    reportFeeDemand: "Gebührenforderung melden",
+    sendInquiry: "Anfrage senden",
+    contactCompany: "Dieses Unternehmen kontaktieren",
+    requestWorkforce: "Arbeitskräfte anfragen",
+    stepUp: "Inhaber und Administratoren schreiben Partnern nach der Zwei-Faktor-Prüfung.",
+    editProfile: "Profil bearbeiten",
+    signInToContact: "Anmelden, um Kontakt aufzunehmen",
+  },
+  notFound: { title: "Profil nicht verfügbar", heading: "Dieses Profil ist nicht verfügbar" },
+  view: {
+    kindBasedIn: (kind: string, country: string) => `${kind} · Sitz: ${country}`,
+    served: { recruitment_company: "Vermittelt für", staffing_company: "Stellt Arbeitskräfte bereit für" },
+    recruitmentType: "Vermittlungsart",
+    supplyType: "Bereitstellungsart",
+    staffingTypes: "Arten der Arbeitnehmerüberlassung",
+    yearsOperating: "Tätigkeitsdauer",
+    operatingSince: (year: number) => `Tätig seit ${year}`,
+    companySize: "Unternehmensgröße",
+    website: "Website",
+    overview: "Überblick",
+    whereWeServe: "Wo wir tätig sind",
+    basedIn: "Sitz",
+    sourcesFrom: "Herkunftsländer der Arbeitskräfte",
+    noneListed: "Keine Angabe",
+    lastUpdated: (date: string) => `Zuletzt aktualisiert am <time>${date}</time>`,
+    industriesAndOccupations: "Branchen und Berufe",
+    industries: "Branchen",
+    occupations: "Berufe",
+    workforceCapacity: "Personalkapazität",
+    signInToSee: "<link>Melden Sie sich an</link>, um die verfügbaren Arbeitskräfte und die monatliche Kapazität zu sehen.",
+    noAvailability: "Derzeit keine Verfügbarkeit angegeben",
+    listingTitle: (occupation: string, country: string) => `${occupation} – Herkunftsland: ${country}`,
+    listingLine: (available: string, monthly: string, date: string) => `${available} verfügbar, ${monthly} pro Monat, ab <time>${date}</time>`,
+    confirmedOn: (date: string) => `Bestätigt am <time>${date}</time>`,
+    standardTerms: "Standardkonditionen",
+    noStandardTerms: "Keine Standardkonditionen angegeben",
+    feeInResponse: "Die Gebühr für einen Personalauftrag steht im Angebot dazu.",
+    trackRecord: "Erfolgsbilanz",
+    platformHires: (count: number) =>
+      `<count>${formatCount(count, "de")}</count> ${plural("de", count, { one: "Einstellung", other: "Einstellungen" })} über ${BRAND_NAME}`,
+    statedByCompany: "Angaben des Unternehmens",
+    languages: "Sprachen",
+    commitment: "Verpflichtung",
+    commitmentAccepted: (name: string) => `${name} hat die Verpflichtung „Arbeitgeber zahlt“ angenommen.`,
+    readCommitment: "Verpflichtung „Arbeitgeber zahlt“ lesen",
+    listSeparator: ", ",
+  },
+} satisfies Translation<typeof en>;

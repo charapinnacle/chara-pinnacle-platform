@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(45);
 
 \ir search_fixture.inc
 
@@ -61,7 +61,7 @@ select is(
 );
 delete from public.jobs;
 
--- FR-C3 AC3: literal, accent-insensitive, whole-word matching.
+-- FR-C3 AC3: literal, accent-insensitive matching at the start of words.
 select pg_temp.seed_job($j${
   "title": "Schweisser", "status": "open", "city": "München", "country_code": "DE",
   "description": "Wir suchen einen Muenchen und München erfahrenen Schweisser fuer die Werkstatt."}$j$);
@@ -72,7 +72,9 @@ select is(pg_temp.search_titles('p_q => ''WELDER'''), 'Welder', 'the keyword is 
 select is(pg_temp.search_titles('p_q => ''welders'''), '', 'there is no stemming: welders does not find welder');
 select is(pg_temp.search_titles('p_q => ''welder hamburg'''), 'Welder', 'every word of the keyword must match');
 select is(pg_temp.search_titles('p_q => ''welder schweisser'''), '', 'a word that matches no vacancy together with the others finds nothing');
-select is(pg_temp.search_titles('p_q => ''elder'''), '', 'a part of a word does not match');
+select is(pg_temp.search_titles('p_q => ''elder'''), '', 'a part in the middle of a word does not match');
+select is(pg_temp.search_titles('p_q => ''Weld'''), 'Welder', 'the start of a word finds the word');
+select is(pg_temp.search_titles('p_q => ''weld hamb'''), 'Welder', 'every word of the keyword must match the start of a word');
 select is(pg_temp.search_titles('p_city => ''munchen'''), 'Schweisser', 'the city matches without the accent');
 select is(pg_temp.search_titles('p_city => ''MUNCHEN'''), 'Schweisser', 'the city is not case sensitive');
 select is(pg_temp.search_titles('p_city => ''Mün'''), '', 'the city matches as a whole value, not as a prefix');

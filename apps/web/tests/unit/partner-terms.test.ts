@@ -12,6 +12,7 @@ vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
 vi.mock("@/lib/dal/workforce-offer", () => ({ getPartnerKind: kindMock }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: rpcMock }) }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 
 const { saveStandardTerms, saveTrackRecord } = await import("@/lib/actions/partner-terms");
 
@@ -29,13 +30,13 @@ beforeEach(() => {
 
 describe("standardTermsSchema", () => {
   it("allows only the fee models of the kind", () => {
-    expect(standardTermsSchema("recruitment").safeParse(terms).success).toBe(true);
-    expect(standardTermsSchema("staffing").safeParse(terms).success).toBe(false);
-    expect(standardTermsSchema("staffing").safeParse({ ...terms, feeModel: "hourly_rate" }).success).toBe(true);
+    expect(standardTermsSchema("recruitment", "en").safeParse(terms).success).toBe(true);
+    expect(standardTermsSchema("staffing", "en").safeParse(terms).success).toBe(false);
+    expect(standardTermsSchema("staffing", "en").safeParse({ ...terms, feeModel: "hourly_rate" }).success).toBe(true);
   });
 
   it("asks for an amount and currency where the fee has them, and a percentage up to 100", () => {
-    const schema = standardTermsSchema("recruitment");
+    const schema = standardTermsSchema("recruitment", "en");
     expect(schema.safeParse({ ...terms, feeAmount: "" }).success).toBe(false);
     expect(schema.safeParse({ ...terms, feeCurrency: "" }).success).toBe(false);
     expect(schema.safeParse({ ...terms, feeModel: "percent_first_year_salary", feeAmount: "101", feeCurrency: "" }).success).toBe(false);
@@ -43,7 +44,7 @@ describe("standardTermsSchema", () => {
   });
 
   it("keeps the guarantee within a year and the note on one line", () => {
-    const schema = standardTermsSchema("recruitment");
+    const schema = standardTermsSchema("recruitment", "en");
     expect(schema.safeParse({ ...terms, guaranteeDays: "366" }).success).toBe(false);
     expect(schema.safeParse({ ...terms, note: "a\nb" }).success).toBe(false);
   });
@@ -67,7 +68,7 @@ describe("the lines of the public profile", () => {
         guaranteeDays: 90,
         minAssignmentWeeks: null,
         note: "Visa included",
-      }),
+      }, "en"),
     ).toEqual(["EUR 1,500.00 per hire", "Free replacement within 90 days", "Visa included"]);
     expect(
       standardTermsLines({
@@ -77,14 +78,14 @@ describe("the lines of the public profile", () => {
         guaranteeDays: null,
         minAssignmentWeeks: 1,
         note: null,
-      }),
+      }, "en"),
     ).toEqual(["EUR 18.50 per hour", "Shortest assignment 1 week"]);
   });
 
   it("states the record the company gives, and nothing without one", () => {
     const record = { placementsLastYear: 120, countriesPlaced: [{ code: "DE", name: "Germany" }], platformHires: 3 };
-    expect(trackRecordLines(record)).toEqual(["120 workers placed in the last 12 months", "Placed in Germany"]);
-    expect(trackRecordLines({ placementsLastYear: null, countriesPlaced: [], platformHires: 0 })).toEqual([]);
+    expect(trackRecordLines(record, "en")).toEqual(["120 workers placed in the last 12 months", "Placed in Germany"]);
+    expect(trackRecordLines({ placementsLastYear: null, countriesPlaced: [], platformHires: 0 }, "en")).toEqual([]);
   });
 });
 

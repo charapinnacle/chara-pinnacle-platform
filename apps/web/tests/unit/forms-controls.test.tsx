@@ -8,7 +8,10 @@ import { ConsentCheckbox } from "@/components/forms/consent-checkbox";
 import { ConsentSection } from "@/components/forms/consent-section";
 import { PasswordField } from "@/components/forms/password-field";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
-import { AGE_CONFIRMATION, type LegalDocumentSummary } from "@/lib/validation/consents";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import type { LegalDocumentSummary } from "@/lib/validation/consents";
+
+const AGE_CONFIRMATION = consentMessages("en").ageConfirmation;
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/actions/auth", () => ({ signUp: async () => undefined }));
@@ -139,11 +142,10 @@ describe("the consent rows (U67, FR-A8, FR-A9)", () => {
     expect(link).toContain('target="_blank"');
   });
 
-  it("marks a version 0 or a DRAFT title with a neutral Draft badge, and a published document with none", () => {
-    expect(consent(document("privacy-policy", "DRAFT: Privacy Policy", 0))).toMatch(/border-neutral-border[^>]*>Draft</);
-    expect(consent(document("privacy-policy", "Privacy Policy", 0))).toContain(">Draft<");
-    expect(consent(document("privacy-policy", "DRAFT: Privacy Policy", 3))).toContain(">Draft<");
-    expect(consent(document("privacy-policy", "Privacy Policy", 3))).not.toContain(">Draft<");
+  it("shows the version and no Draft badge, whatever the state of the text", () => {
+    const html = consent(document("privacy-policy", "DRAFT: Privacy Policy", 0));
+    expect(html).toContain("Version 0 · 4 October 2026");
+    expect(html).not.toMatch(/draft/i);
   });
 
   it("asks to have read the Privacy Policy and to accept the contracts", () => {
@@ -185,7 +187,8 @@ describe("the consent rows (U67, FR-A8, FR-A9)", () => {
       return <ConsentSection control={form.control} name="accepted.terms" id="consent-terms" document={document("terms", "DRAFT: Terms of Service", 0)} />;
     }
     const html = renderToStaticMarkup(<Harness />);
-    expect(html).toMatch(/<h2[^>]*>Terms of Service.*Draft/);
+    expect(html).toMatch(/<h2[^>]*>Terms of Service<\/h2>/);
+    expect(html).not.toContain("Draft");
     expect(html).toContain("Version 0 · 4 October 2026");
     expect(html).toContain("Changed the notice period.");
     expect(html).toMatch(/<a[^>]*href="\/en\/legal\/terms"[^>]*>Read the full text/);

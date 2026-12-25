@@ -13,6 +13,8 @@ import { getDocumentReminders, hasUsableCv } from "@/lib/dal/documents";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { getPartnerReview } from "@/lib/dal/partner-review";
 import { getPassport } from "@/lib/dal/passport";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
 import { isReleased } from "@/lib/dal/release";
 import { requireOrgRole, requireUser, type CurrentUser } from "@/lib/dal/session";
 import { computeCompleteness } from "@/lib/passport/completeness";
@@ -20,7 +22,9 @@ import { companyDashboardPath, dashboardSegments, homePath, isDashboardSegment, 
 import { todayUtc } from "@/lib/validation/passport";
 import { partnerTypeSchema } from "@/lib/validation/sign-up";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export async function generateMetadata({ params }: PageProps<"/[lang]/dashboard/[kind]">): Promise<Metadata> {
+  return { title: dashboardMessages(asLocale((await params).lang)).title };
+}
 
 // Whether the dashboard of a recruitment or staffing company is open: release 2a is on and the company was submitted for
 // review (FR-J1 AC11). Before that its onboarding is where it goes.
@@ -35,7 +39,7 @@ async function partnerDashboardOpen(organizationId: string): Promise<boolean> {
 // of segment and organisation is redirected. A partner account without an organisation, or whose organisation is not
 // submitted yet, is sent to its onboarding; a partner account in an employer organisation (one that joined before
 // invitations checked the type) keeps the employer dashboard, so it never bounces between this page and onboarding.
-async function companyDashboard(lang: string, user: CurrentUser, segment: CompanySegment, slug: string | undefined) {
+async function companyDashboard(lang: Locale, user: CurrentUser, segment: CompanySegment, slug: string | undefined) {
   const organizations = await getMyOrganizations(user.id);
   if (organizations.length === 0 && partnerTypeSchema.safeParse(user.intendedOrganizationType).success) {
     redirect(onboardingPath(lang));
@@ -58,12 +62,13 @@ async function companyDashboard(lang: string, user: CurrentUser, segment: Compan
     partner: true,
     hideFromOutsiders: true,
   });
-  if (organization.suspended) return <SuspendedOrganization title="Dashboard" subject="figures" />;
+  if (organization.suspended) return <SuspendedOrganization title={dashboardMessages(lang).title} subject="figures" />;
   return <PartnerDashboard lang={lang} user={user} organization={{ ...organization, type: target.organization.type }} />;
 }
 
 export default async function DashboardPage({ params, searchParams }: PageProps<"/[lang]/dashboard/[kind]">) {
-  const [{ lang, kind }, { org }] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, kind }, { org }] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
   if (!isDashboardSegment(kind)) notFound();
   const user = await requireUser(lang);
   if (user.accountKind !== dashboardSegments[kind]) {
@@ -73,7 +78,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   // A company account can be invited to a team after it registered; the invitation shows here as well as by email.
   const invitations = (
     <Suspense fallback={null}>
-      <PendingInvitations />
+      <PendingInvitations lang={lang} />
     </Suspense>
   );
   if (kind !== "worker") {
@@ -108,7 +113,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         {outcomes}
         <WorkerDashboard
           lang={lang}
-          completeness={computeCompleteness({ ...passport, hasCv }, today, findWorkers)}
+          completeness={computeCompleteness({ ...passport, hasCv }, today, findWorkers, lang)}
           availability={passport.availability}
           availableFrom={passport.availableFrom}
           reminders={reminders}

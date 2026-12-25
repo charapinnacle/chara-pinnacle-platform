@@ -217,16 +217,17 @@ select is(
 );
 
 -- FR-B5 AC11: the grant is the one function that hands out a storage path of a candidate document, and no policy gives a
--- third party a read. The brokers of partner licence evidence (FR-J2) and of a user's own data export (FR-S3, V29, the
--- caller's own zip in dsar-exports) serve other buckets.
+-- third party a read. The brokers of partner licence evidence (FR-J2), of a user's own data export (FR-S3, V29, the
+-- caller's own zip in dsar-exports) and of complaint files (20270401100100, the complaint-files bucket) serve other buckets,
+-- as does submit_complaint, which names the path of each file a complainant is about to send.
 select set_eq(
   $$select p.proname::text from pg_proc p
     where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace, 'audit'::regnamespace)
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
       and (p.prosrc ~* '(passport-documents|storage_path|object_path|createSignedUrl|storage\.objects)')$$,
   $$values ('document_access_grant'), ('delete_worker_document'), ('data_export_access_grant'), ('register_response_document'),
-    ('response_document_access_grant'), ('set_organization_logo')$$,
-  'AC11: of the functions open to anon or authenticated, only the grant, the owner delete, the export broker, the response document brokers (FR-O2, their own bucket) and the logo confirmation (the public organization-logos bucket) mention the bucket or a storage path'
+    ('response_document_access_grant'), ('set_organization_logo'), ('submit_complaint'), ('complaint_file_access_grant')$$,
+  'AC11: of the functions open to anon or authenticated, only the grant, the owner delete, the export broker, the response document brokers (FR-O2, their own bucket), the logo confirmation (the public organization-logos bucket) and the complaint functions (the complaint-files bucket) mention the bucket or a storage path'
 );
 select is(
   (select count(*) from pg_proc p
@@ -234,7 +235,7 @@ select is(
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
           or has_function_privilege('service_role', p.oid, 'execute'))
      and pg_get_function_result(p.oid) ~* '(object_path|storage_path|bucket_id|url)'),
-  5::bigint, 'AC11: exactly five functions open to an API role return a path, a bucket or a link'
+  6::bigint, 'AC11: exactly six functions open to an API role return a path, a bucket or a link'
 );
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
@@ -242,16 +243,17 @@ select is(
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
           or has_function_privilege('service_role', p.oid, 'execute'))
      and pg_get_function_result(p.oid) ~* '(object_path|storage_path|bucket_id|url)'),
-  array['data_export_access_grant', 'document_access_grant', 'partner_document_access_grant', 'register_response_document',
-    'response_document_access_grant'],
-  'AC11: they are document_access_grant and the brokers of partner licence evidence (FR-J2), of the own data export (FR-S3) and of response documents (FR-O2), which serve other buckets'
+  array['complaint_file_access_grant', 'data_export_access_grant', 'document_access_grant', 'partner_document_access_grant',
+    'register_response_document', 'response_document_access_grant'],
+  'AC11: they are document_access_grant and the brokers of partner licence evidence (FR-J2), of the own data export (FR-S3), of response documents (FR-O2) and of complaint files, which serve other buckets'
 );
 select is(
   (select count(*) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace, 'audit'::regnamespace)
      and p.prosrc ~* '(passport-documents|storage_path|object_path|createSignedUrl|storage\.objects)'
      and p.proname not in ('document_access_grant', 'delete_worker_document', 'data_export_access_grant',
-       'register_response_document', 'response_document_access_grant', 'set_organization_logo')
+       'register_response_document', 'response_document_access_grant', 'set_organization_logo', 'submit_complaint',
+       'complaint_file_access_grant')
      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))),
   0::bigint, 'AC11: every other function that mentions the bucket is closed to anon and authenticated'
 );

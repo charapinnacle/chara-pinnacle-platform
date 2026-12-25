@@ -3,14 +3,15 @@
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { CheckboxField } from "@/components/forms/checkbox-field";
 import { LegalLink } from "@/components/forms/text-link";
-import { StatusBadge } from "@/components/feedback/status-badge";
 import { formatDate } from "@/lib/i18n/format";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
   AGE_ATTESTATION_SLUG,
   ageConfirmationLabel,
-  consentVerb,
+  consentLabel,
   displayTitle,
-  isDraftDocument,
   type LegalDocumentSummary,
 } from "@/lib/validation/consents";
 
@@ -31,13 +32,18 @@ export function ConsentCheckbox<T extends FieldValues>({
   document,
   attestationWording,
 }: ConsentCheckboxProps<T>) {
+  const lang = useLang();
+  const t = consentMessages(lang);
   if (document.slug === AGE_ATTESTATION_SLUG) {
     return (
       <CheckboxField control={control} name={name} id={id} compact className="py-1.5">
-        {ageConfirmationLabel(document, attestationWording)}
+        {ageConfirmationLabel(document, attestationWording, lang)}
       </CheckboxField>
     );
   }
+  const label = consentLabel(document, lang);
+  const title = displayTitle(document.title);
+  const at = label.indexOf(title);
   return (
     <CheckboxField
       control={control}
@@ -45,21 +51,15 @@ export function ConsentCheckbox<T extends FieldValues>({
       id={id}
       compact
       className="py-1.5"
-      accessibleName={`${consentVerb(document.slug)} ${displayTitle(document.title)}`}
-      meta={
-        <>
-          <span>
-            Version {document.version} · {formatDate(document.publishedAt)}
-          </span>
-          {isDraftDocument(document) ? <StatusBadge className="px-1.5 py-0 text-caption">Draft</StatusBadge> : null}
-        </>
-      }
+      accessibleName={label}
+      meta={<span>{t.version(String(document.version), formatDate(document.publishedAt, lang))}</span>}
     >
       <span>
-        {consentVerb(document.slug)}{" "}
-        <LegalLink slug={document.slug} newTabLabel="(opens in a new tab)" tone="plain" className="relative z-10">
-          {displayTitle(document.title)}
+        {label.slice(0, at)}
+        <LegalLink lang={lang} slug={document.slug} newTabLabel={formsMessages(lang).opensInNewTab} tone="plain" className="relative z-10">
+          {title}
         </LegalLink>
+        {label.slice(at + title.length)}
       </span>
     </CheckboxField>
   );

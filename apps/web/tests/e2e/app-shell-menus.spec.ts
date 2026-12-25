@@ -17,7 +17,7 @@ const panelOf = (page: Parameters<typeof accountButton>[0]) =>
     .then((id) => page.locator(`[id="${id}"]`));
 
 test.describe("the menus of the header (UX-01, UX-08)", () => {
-  test("below 768 px the links are behind a Menu button that opens, follows a link and closes with Escape", async ({ browser }) => {
+  test("on a phone the links are behind a Menu button that covers the page, follows a link, closes with Escape and stays in reach", async ({ browser }) => {
     const worker = await createCommittedUser("worker");
     const { context, page } = await signedInPage(browser, worker, PHONE);
     await page.goto("/en/dashboard/worker");
@@ -25,25 +25,43 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await waitForHydration(menu);
     await expect(mainNavigation(page)).toBeHidden();
 
+    const heading = page.getByRole("heading", { level: 1, name: "Dashboard", includeHidden: true });
+    await expect(heading).toBeVisible();
+    const before = await heading.boundingBox();
     await menu.click();
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const panel = page.getByRole("dialog", { name: "Menu" });
+    await expect(panel).toBeVisible();
+    expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, ...PHONE.viewport });
+    expect(await heading.boundingBox(), "the menu does not push the page down").toEqual(before);
+    await expect(panel.getByRole("button", { name: "Close menu" })).toBeFocused();
     expect(await linkLabels(mainNavigation(page))).toEqual(WORKER_LINKS);
     await expect(page.getByText("Test Candidate").filter({ visible: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Edit profile" }).filter({ visible: true })).toHaveAttribute("href", "/en/passport");
+    await expect(panel.getByRole("link", { name: "Edit profile" }), "the passport is already among the links").toHaveCount(0);
     await expect(page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/en/settings");
     await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
     await expectNoAxeViolations(page);
 
     await mainNavigation(page).getByRole("link", { name: "Saved" }).click();
     await expect(page).toHaveURL("/en/saved");
+    await expect(panel).toBeHidden();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(mainNavigation(page)).toBeHidden();
 
     await menu.click();
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await expect(panel).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
+
+    await page.goto("/en/settings");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(menu, "the bar stays at the top of a scrolled page").toBeInViewport();
+    await waitForHydration(menu);
+    await menu.click();
+    await panel.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/en\/login$/);
     await context.close();
   });
 
@@ -94,11 +112,14 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     }
   });
 
-  test("below 768 px without JavaScript the links and the way out are on the page and there is no Menu button", async ({ browser }) => {
+  test("on a phone without JavaScript Menu is a link that shows the same menu", async ({ browser }) => {
     const worker = await createCommittedUser("worker");
     const { context, page } = await signedInPage(browser, worker, { ...PHONE, javaScriptEnabled: false });
     await page.goto("/en/dashboard/worker");
-    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
+    await expect(mainNavigation(page)).toBeHidden();
+    await page.getByRole("link", { name: "Menu", exact: true }).click();
+    expect(await page.getByRole("dialog", { name: "Menu" }).boundingBox()).toEqual({ x: 0, y: 0, ...PHONE.viewport });
     expect(await linkLabels(mainNavigation(page))).toEqual(WORKER_LINKS);
     await expect(mainNavigation(page).getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
     await mainNavigation(page).getByRole("link", { name: "Applications" }).click();
@@ -240,7 +261,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await expect(legal.getByRole("link", { name: "All legal documents" })).toHaveAttribute("href", "/en/legal");
     await legal.getByRole("link", { name: "All legal documents" }).click();
     await expect(page).toHaveURL("/en/legal");
-    await expect(page.getByRole("main").getByRole("link")).toHaveCount(10);
+    await expect(page.getByRole("main").getByRole("listitem").getByRole("link")).toHaveCount(10);
     await expect(page.getByRole("main").locator('a[href="/en/legal/subscription-and-billing-terms"]')).toHaveCount(0);
 
     await page.goto("/en/pricing");
@@ -258,7 +279,7 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await employer.context.close();
   });
 
-  test("the console keeps its own navigation, has the account menu in the header and wraps without overflow on a phone", async ({ page }) => {
+  test("the console keeps its own navigation, has the account menu in the header, and on a phone has both behind the Menu button", async ({ page }) => {
     await signInStaff(page, "admin");
     const administration = page.getByRole("navigation", { name: "Administration" });
     await expect(administration.getByRole("link")).toHaveText(ADMIN_ENTRIES);
@@ -270,12 +291,17 @@ test.describe("the menus of the header (UX-01, UX-08)", () => {
     await page.setViewportSize(PHONE.viewport);
     await page.goto("/en/admin");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    for (const link of await administration.getByRole("link").all()) {
-      const box = await link.boundingBox();
-      expect(box && box.x >= 0 && box.x + box.width <= PHONE.viewport.width, await link.innerText()).toBe(true);
-    }
-    await expect(accountButton(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
+    await expect(administration).toBeHidden();
+    await expect(accountButton(page)).toBeHidden();
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
+    await waitForHydration(menu);
+    await menu.click();
+    const panel = page.getByRole("dialog", { name: "Menu" });
+    await expect(administration.getByRole("link")).toHaveText(ADMIN_ENTRIES);
+    await expect(administration.locator('[aria-current="page"]')).toHaveText("Dashboard");
+    await expect(panel).toContainText("Platform Administrator");
+    await expect(panel.getByRole("button", { name: "Log out" })).toBeVisible();
+    expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
     await expectNoAxeViolations(page);
   });
 });

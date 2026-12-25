@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { daysLeft, daysLeftText, graceEnd, trialAlert } from "@/lib/dashboard/plan-status";
+import { daysLeft, graceEnd, trialAlert } from "@/lib/dashboard/plan-status";
+import { dashboardMessages } from "@/lib/i18n/messages/company/dashboard";
 
 const now = new Date("2026-10-08T12:00:00.000Z");
 const MINUTE = 60_000;
@@ -62,8 +63,8 @@ describe("grace period of the overdue check (FR-G4 AC4)", () => {
   });
 });
 
-describe("daysLeftText", () => {
+describe("daysLeft message", () => {
   it("says day for one and days for the others", () => {
-    expect([0, 1, 2, 11].map(daysLeftText)).toEqual(["0 days left", "1 day left", "2 days left", "11 days left"]);
+    expect([0, 1, 2, 11].map(dashboardMessages("en").daysLeft)).toEqual(["0 days left", "1 day left", "2 days left", "11 days left"]);
   });
 });

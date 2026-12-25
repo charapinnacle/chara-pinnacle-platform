@@ -8,7 +8,7 @@ const vacancies = [
   { id: "6f1c2d52-8a64-4d0e-a1c4-6b0b1d7b4d11", updatedAt: "2026-10-06T23:59:59.123456+00:00" },
   { id: "0a1b2c3d-0000-4000-8000-000000000002", updatedAt: "2026-09-01T00:00:00+00:00" },
 ];
-const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs, vacancies });
+const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs, vacancies });
 const paths = entries.map((entry) => new URL(entry.url).pathname);
 
 describe("the sitemap entries (FR-H5 AC3)", () => {
@@ -39,7 +39,7 @@ describe("the sitemap entries (FR-H5 AC3)", () => {
   });
 
   it("lists only the legal pages that the database reports as published", () => {
-    const some = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: ["terms-of-service"], vacancies: [] });
+    const some = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: ["terms-of-service"], vacancies: [] });
     expect(some.map((entry) => new URL(entry.url).pathname).slice(9)).toEqual(["/en/legal/terms-of-service"]);
   });
 
@@ -49,9 +49,9 @@ describe("the sitemap entries (FR-H5 AC3)", () => {
 });
 
 describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
-  const networkPaths = (released: Parameters<typeof networkMenu>[0]) => networkMenu(released).links.map(({ path }) => path);
+  const networkPaths = (released: Parameters<typeof networkMenu>[0]) => networkMenu(released, "en").links.map(({ path }) => path);
   const pathsOf = (released: Parameters<typeof networkMenu>[0]) =>
-    sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], networkPaths: networkPaths(released), vacancies: [] }).map(
+    sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], networkPaths: networkPaths(released), vacancies: [] }).map(
       (entry) => new URL(entry.url).pathname,
     );
 
@@ -63,7 +63,7 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
   });
 
   it("lists the two partner directories after the static pages, without a date, once release 2a is on, Find companies and the job orders page with release 2b, and Find workers and Request workers with 2c", () => {
-    const entriesOn = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], networkPaths: networkPaths(["release_partner_directories"]), vacancies });
+    const entriesOn = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], networkPaths: networkPaths(["release_partner_directories"]), vacancies });
     expect(entriesOn.map((entry) => new URL(entry.url).pathname).slice(9, 11)).toEqual(["/en/partners/recruitment", "/en/partners/staffing"]);
     expect(entriesOn.slice(9, 11).every((entry) => entry.lastModified === undefined)).toBe(true);
     const every = pathsOf(["release_partner_directories", "release_job_orders", "release_find_workers", "release_candidate_submissions", "release_messaging"]);
@@ -87,7 +87,7 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
     expect(pathsOf(["release_partner_directories"])).not.toContain("/en/corridors");
     const withCorridors = sitemapEntries({
       siteUrl: SITE,
-      lang: "en",
+      languages: ["en"],
       legalSlugs: [],
       networkPaths: [...networkPaths(["release_corridors"]), "corridors/ph-de"],
       vacancies: [],
@@ -100,7 +100,7 @@ describe("the pages of the network in the sitemap (FR-L5 AC3)", () => {
     const network = networkPaths(["release_partner_directories"]);
     const full = sitemapEntries({
       siteUrl: SITE,
-      lang: "en",
+      languages: ["en"],
       legalSlugs: [],
       networkPaths: network,
       vacancies: [],
@@ -143,5 +143,19 @@ describe("private areas never enter the sitemap (FR-H5 AC5)", () => {
   it("is not blocked by the robots file for any of its addresses", () => {
     const blocked = robotsDisallow.map((rule) => new RegExp(`^${rule.replaceAll("*", "[^/]*").replace(/[.+?^${}()|[\]\\]/g, "\\$&")}`));
     for (const path of paths) expect(blocked.some((rule) => rule.test(path)), path).toBe(false);
+  });
+});
+
+describe("the sitemap in several languages", () => {
+  it("lists each page in each language, with the address without a language as the default", () => {
+    const listed = sitemapEntries({ siteUrl: SITE, languages: ["en", "lt"], legalSlugs: [], vacancies: vacancies.slice(0, 1) });
+    const vacancy = listed.filter((entry) => entry.url.endsWith(vacancies[0].id));
+    expect(vacancy.map((entry) => entry.url)).toEqual([`${SITE}/en/jobs/${vacancies[0].id}`, `${SITE}/lt/jobs/${vacancies[0].id}`]);
+    expect(vacancy[0].alternates?.languages).toEqual({
+      en: `${SITE}/en/jobs/${vacancies[0].id}`,
+      lt: `${SITE}/lt/jobs/${vacancies[0].id}`,
+      "x-default": `${SITE}/jobs/${vacancies[0].id}`,
+    });
+    expect(listed.find((entry) => entry.url === `${SITE}/lt`)?.alternates?.languages?.["x-default"]).toBe(`${SITE}/`);
   });
 });

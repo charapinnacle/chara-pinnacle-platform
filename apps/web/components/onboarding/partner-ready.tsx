@@ -6,6 +6,8 @@ import type { PartnerStepNavigation } from "@/components/onboarding/onboarding-s
 import { ReviewChecks } from "@/components/onboarding/review-checks";
 import { SubmitForReview } from "@/components/onboarding/submit-for-review";
 import { WelcomeTiles } from "@/components/onboarding/welcome-tiles";
+import type { Locale } from "@/lib/i18n/locale";
+import { partnerOnboardingMessages } from "@/lib/i18n/messages/onboarding/partner";
 import {
   billingPath,
   homePath,
@@ -14,30 +16,25 @@ import {
   whereYouServePath,
   workforceProfilePath,
 } from "@/lib/routes";
-import {
-  infoStepIndexes,
-  infoStepLabels,
-  reviewTimeText,
-  type InfoStep,
-} from "@/lib/validation/partner-review";
+import { infoStepIndexes, type InfoStep } from "@/lib/validation/partner-review";
 
 type Organization = { slug: string; displayName: string };
 
 // Where a request for information about a step leads (FR-J4 AC7): the step itself, reopened, or for the licences their
 // section of the workforce profile.
 const reopenLinks = {
-  company: (lang: string) => ({ href: partnerStepPath(lang, "company"), label: "Change your company details" }),
-  where_you_serve: (lang: string) => ({ href: whereYouServePath(lang), label: "Change where you serve" }),
-  commitments: (lang: string) => ({ href: partnerStepPath(lang, "commitments"), label: "Review the commitment" }),
-  licences: (lang: string, slug: string) => ({ href: licencesPath(lang, slug), label: "Update your licences" }),
-} as const satisfies Record<InfoStep, (lang: string, slug: string) => { href: string; label: string }>;
+  company: (lang: string) => partnerStepPath(lang, "company"),
+  where_you_serve: (lang: string) => whereYouServePath(lang),
+  commitments: (lang: string) => partnerStepPath(lang, "commitments"),
+  licences: (lang: string, slug: string) => licencesPath(lang, slug),
+} as const satisfies Record<InfoStep, (lang: string, slug: string) => string>;
 
 function licencesPath(lang: string, slug: string): string {
   return `${workforceProfilePath(lang, slug)}#licences-heading`;
 }
 
 type PartnerReadyStepProps = {
-  lang: string;
+  lang: Locale;
   organization: Organization;
   // The owner or an admin submits; a member reads the step.
   manager: boolean;
@@ -73,28 +70,27 @@ export function PartnerReadyStep({
   staffing,
   nav,
 }: PartnerReadyStepProps) {
-  const reopen = infoStep ? reopenLinks[infoStep](lang, organization.slug) : null;
+  const p = partnerOnboardingMessages(lang);
+  const t = p.ready;
   return (
     <OnboardingPanel
+      lang={lang}
       partnerStep={{ current: 5, reopened: infoStep ? infoStepIndexes[infoStep] : undefined, ...nav }}
-      title={infoRequested ? "Submit your company again" : "Submit your company for review"}
-      description={`Our team reviews ${organization.displayName} before it is listed in the partner directories. A review usually takes ${reviewTimeText(targetDays)}.`}
+      title={infoRequested ? t.againTitle : t.title}
+      description={t.description(organization.displayName, targetDays)}
     >
       {infoRequested ? (
         <Notice tone="warning" role="status">
-          <p>
-            Our team asked for more information about {infoStep ? infoStepLabels[infoStep] : "your company"}. Check and update{" "}
-            {infoStep ? "that step" : "your details"}, then submit your company again.
-          </p>
+          <p>{t.infoRequested[infoStep ?? "none"]}</p>
           {message ? (
             <>
-              <p className="mt-2 font-medium">Message from our team</p>
+              <p className="mt-2 font-medium">{t.messageFromTeam}</p>
               <p className="whitespace-pre-line break-words">{message}</p>
             </>
           ) : null}
-          {manager && reopen ? (
-            <TextLink href={reopen.href} className="mt-2 inline-block">
-              {reopen.label}
+          {manager && infoStep ? (
+            <TextLink href={reopenLinks[infoStep](lang, organization.slug)} className="mt-2 inline-block">
+              {p.reopen[infoStep]}
             </TextLink>
           ) : null}
         </Notice>
@@ -103,13 +99,9 @@ export function PartnerReadyStep({
         <Card as="section" padding="lg" elevated aria-labelledby="ready-availability-heading" className="gap-5">
           <div className="grid gap-1">
             <h2 id="ready-availability-heading" className="text-h3">
-              Your available workforce
+              {t.availabilityHeading}
             </h2>
-            <p className="text-body text-muted-foreground">
-              The workers you can supply now, per occupation and source country, for example 40 welders from the Philippines.
-              Employers find you by them. You can change them any time on your workforce profile.
-              {staffing ? " List at least one group before you submit." : null}
-            </p>
+            <p className="text-body text-muted-foreground">{staffing ? t.availabilityTextStaffing : t.availabilityText}</p>
           </div>
           {availability}
         </Card>
@@ -117,18 +109,13 @@ export function PartnerReadyStep({
       <Card as="section" padding="lg" elevated aria-labelledby="ready-licences-heading" className="gap-5">
         <div className="grid gap-1">
           <h2 id="ready-licences-heading" className="text-h3">
-            {staffing ? "Your agency licence" : "Your recruitment licence"}
+            {staffing ? t.agencyLicenceHeading : t.recruitmentLicenceHeading}
           </h2>
-          <p className="text-body text-muted-foreground">
-            {staffing
-              ? "A staffing company needs at least one current agency licence before it submits: the permit that lets you lease workers to employers, such as a German temporary agency work permit."
-              : "A recruitment company needs at least one current licence before it submits: the licence to recruit and place workers, such as an Overseas Employment Promoter licence in Pakistan or a DMW licence in the Philippines."}{" "}
-            Only our team sees it.
-          </p>
+          <p className="text-body text-muted-foreground">{staffing ? t.agencyLicenceText : t.recruitmentLicenceText}</p>
         </div>
         {licences ?? (
           <TextLink standalone href={licencesPath(lang, organization.slug)}>
-            See the licences on the workforce profile
+            {t.seeLicences}
           </TextLink>
         )}
       </Card>
@@ -138,7 +125,7 @@ export function PartnerReadyStep({
           <SubmitForReview slug={organization.slug} again={infoRequested} backHref={partnerStepPath(lang, "commitments")} />
         ) : (
           <Notice tone="info" role="status">
-            The owner or an admin of {organization.displayName} submits the company for review.
+            {t.memberSubmits(organization.displayName)}
           </Notice>
         )}
       </Card>
@@ -147,7 +134,7 @@ export function PartnerReadyStep({
 }
 
 type PartnerReviewPendingProps = {
-  lang: string;
+  lang: Locale;
   organization: Organization;
   targetDays: number;
   wasListed: boolean;
@@ -159,39 +146,29 @@ type PartnerReviewPendingProps = {
 // usually takes and what staff check, and offers what can be done meanwhile: the workforce profile, and for the owner and
 // admins choosing a plan and inviting the team. Never "approved" or "verified" (decision 2.6).
 export function PartnerReviewPending({ lang, organization, targetDays, wasListed, manager }: PartnerReviewPendingProps) {
+  const t = partnerOnboardingMessages(lang).pending;
   return (
     <OnboardingPanel
+      lang={lang}
       partnerStep={{ current: 5 }}
-      title="Your company is waiting for review"
-      description={`Our team is reviewing ${organization.displayName}. A review usually takes ${reviewTimeText(targetDays)}. ${wasListed ? "Your company stays listed while our team reviews the change." : "Until it is done, your company is not shown to employers."}`}
+      title={t.title}
+      description={(wasListed ? t.descriptionListed : t.description)(organization.displayName, targetDays)}
     >
       <ReviewChecks id="review-checks" />
       <section aria-labelledby="next-heading" className="grid gap-3">
         <h2 id="next-heading" className="text-h3">
-          What you can do now
+          {t.nextHeading}
         </h2>
         <WelcomeTiles
           tiles={[
-            {
-              href: workforceProfilePath(lang, organization.slug),
-              title: "Complete your workforce profile",
-              text: "Check the countries and occupations employers will find you by.",
-            },
+            { href: workforceProfilePath(lang, organization.slug), ...t.tiles.profile },
             ...(manager
               ? [
-                  {
-                    href: billingPath(lang, organization.slug),
-                    title: "Choose a plan",
-                    text: "Compare the plans for your company.",
-                  },
-                  {
-                    href: membersPath(lang, organization.slug),
-                    title: "Invite your team",
-                    text: "Keep your profile and listings up to date together.",
-                  },
+                  { href: billingPath(lang, organization.slug), ...t.tiles.plan },
+                  { href: membersPath(lang, organization.slug), ...t.tiles.invite },
                 ]
               : []),
-            { href: homePath(lang, "company"), title: "Go to your dashboard", text: "See where your review stands." },
+            { href: homePath(lang, "company"), ...t.tiles.dashboard },
           ]}
         />
       </section>

@@ -59,6 +59,7 @@ const workerPages = (applyJobId: string, applicationId: string): Pages => ({
   "/[lang]/jobs/[id]/apply": `/en/jobs/${applyJobId}/apply`,
   "/[lang]/saved": "/en/saved",
   "/[lang]/reports": "/en/reports",
+  "/[lang]/complaints": "/en/complaints",
   "/[lang]/settings": "/en/settings",
   "/[lang]/settings/notifications": "/en/settings/notifications",
   "/[lang]/forbidden": "/en/forbidden",
@@ -101,6 +102,7 @@ const adminPages = (userId: string, organizationId: string, reportId: number): P
   "/[lang]/admin/retention": "/en/admin/retention",
   "/[lang]/admin/direct-hiring-rules": "/en/admin/direct-hiring-rules",
   "/[lang]/admin/industries": "/en/admin/industries",
+  "/[lang]/admin/occupations": "/en/admin/occupations",
 });
 
 const trustSafetyPages = (jobId: string): Pages => ({

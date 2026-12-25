@@ -1,4 +1,6 @@
 import type { Database } from "@chara-pinnacle/db-types";
+import { type Locale } from "@/lib/i18n/locale";
+import { connectionDetailsMessages } from "@/lib/i18n/messages/network/connections-details";
 
 type AccountKind = Database["public"]["Enums"]["account_kind"];
 type OrganizationType = Database["public"]["Enums"]["organization_type"];
@@ -39,6 +41,7 @@ export function hasConnectionActions(access: ConnectionAccess): boolean {
 // "Followers: 7", or "Followers: fewer than 5" below the minimum count, which names no number (FR-L4 AC5, AC11).
 export type FollowerCount = { count: number } | { fewerThan: number };
 
-export function followerCountText(followers: FollowerCount): string {
-  return "count" in followers ? `Followers: ${followers.count}` : `Followers: fewer than ${followers.fewerThan}`;
+export function followerCountText(followers: FollowerCount, lang: Locale): string {
+  const t = connectionDetailsMessages(lang);
+  return "count" in followers ? t.followers(followers.count) : t.followersFewerThan(followers.fewerThan);
 }

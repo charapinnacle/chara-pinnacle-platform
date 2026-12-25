@@ -1,5 +1,9 @@
 import * as z from "zod";
-import { employmentTypeLabels, employmentTypes } from "@/lib/validation/job";
+import { intlLocale, type Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { findWorkersCardMessages } from "@/lib/i18n/messages/network/find-workers-card";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
+import { employmentTypes } from "@/lib/validation/job";
 
 // The Find Workers card (FR-Q1): the columns of public.worker_search, which the worker's preview (my_card_preview) and
 // the search of V69 return alike. Codes are named through the reference lists by the component; nothing here is a name,
@@ -31,39 +35,26 @@ export const workerCardSchema = z.object({
 
 export type WorkerCardData = z.infer<typeof workerCardSchema>;
 
-export function experienceText(years: number | null): string | null {
+export function experienceText(years: number | null, lang: Locale): string | null {
   if (years === null) return null;
-  if (years === 0) return "No experience yet";
-  return years === 1 ? "1 year of experience" : `${years} years of experience`;
+  const t = findWorkersCardMessages(lang);
+  return years === 0 ? t.noExperience : t.yearsOfExperience(years);
 }
 
-const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const monthFormat = byLang((lang) => new Intl.DateTimeFormat(intlLocale(lang), { month: "short", year: "numeric", timeZone: "UTC" }));
 
 // "2020-01" -> "Jan 2020"
-export function monthText(month: string): string {
-  return monthFormat.format(new Date(`${month}-01T00:00:00Z`));
+export function monthText(month: string, lang: Locale): string {
+  return monthFormat(lang).format(new Date(`${month}-01T00:00:00Z`));
 }
 
 // "Jan 2020 to Jun 2022", or "since Jan 2020" for the current job.
-export function periodText(from: string, to: string | null): string {
-  return to === null ? `since ${monthText(from)}` : `${monthText(from)} to ${monthText(to)}`;
+export function periodText(from: string, to: string | null, lang: Locale): string {
+  const t = findWorkersCardMessages(lang);
+  return to === null ? t.since(monthText(from, lang)) : t.period(monthText(from, lang), monthText(to, lang));
 }
 
-export function employmentTypeText(types: readonly (keyof typeof employmentTypeLabels)[]): string {
-  return types.map((type) => employmentTypeLabels[type]).join(", ");
+export function employmentTypeText(types: readonly (typeof employmentTypes)[number][], lang: Locale): string {
+  const labels = jobFieldMessages(lang).employmentTypes;
+  return types.map((type) => labels[type]).join(", ");
 }
-
-// What companies see and never see, said in the passport and in the dialog (FR-Q1 AC9).
-export const CARD_SHOWS = [
-  "Your headline, occupation, skills and years of experience",
-  "Your languages and availability",
-  "The country you live in, your preferred countries and the countries where you may work",
-  "Training, employment history and preferred industries, only if you switch them on",
-] as const;
-
-export const CARD_NEVER_SHOWS = [
-  "Your name or photo",
-  "Your email address, phone number or other contact details",
-  "Your documents, such as your CV",
-  "The names of your past employers",
-] as const;

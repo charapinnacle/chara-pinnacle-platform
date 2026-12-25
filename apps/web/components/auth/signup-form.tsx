@@ -2,8 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { accountChoiceOptions, KIND_IS_FINAL } from "@/components/forms/account-kind-options";
-import { StatusBadge } from "@/components/feedback/status-badge";
+import { accountChoiceOptions } from "@/components/forms/account-kind-options";
+import { defaultLocale } from "@/lib/i18n/locale";
+import { accountMessages } from "@/lib/i18n/messages/auth/account";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { CheckboxField } from "@/components/forms/checkbox-field";
 import { FormButton } from "@/components/forms/form-button";
 import { FormErrorSummary } from "@/components/forms/form-error-summary";
@@ -12,9 +16,8 @@ import { PasswordField } from "@/components/forms/password-field";
 import { RadioGroupField } from "@/components/forms/radio-group-field";
 import { LegalLink } from "@/components/forms/text-link";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
-import { PartnerDraftNotice } from "@/components/consent/partner-draft-notice";
 import { signUp } from "@/lib/actions/auth";
-import { agreementParts, agreementText, displayTitle, isDraftDocument } from "@/lib/validation/consents";
+import { agreementParts, agreementText, displayTitle } from "@/lib/validation/consents";
 import { invitationAccounts, type OrganizationType } from "@/lib/validation/team";
 import {
   signUpFormSchema,
@@ -40,11 +43,13 @@ const ids = {
 };
 
 export function SignupForm({ documents, attestationWording, invitation, preselectedKind, defaultEmail = "" }: SignUpFormProps) {
-  const choices = accountChoiceOptions(documents);
+  const lang = useLang();
+  const t = accountMessages(lang).signUp;
+  const choices = accountChoiceOptions(documents, lang);
   const partners = choices.length > 2;
   const form = useForm<SignUpFormInput, undefined, SignUpFormOutput>({
     resolver: (values, context, options) =>
-      zodResolver(signUpFormSchema((values.kind && documents[values.kind]) || [], partners))(
+      zodResolver(signUpFormSchema((values.kind && documents[values.kind]) || [], partners, lang))(
         values,
         context,
         options,
@@ -64,11 +69,9 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
   const { control, formState, handleSubmit, setValue } = form;
   const kind = useWatch({ control, name: "kind" });
   const shown = (kind && documents[kind]) || [];
-  const agreement = agreementParts(shown, attestationWording);
-  // A partner choice says so in a notice above the box (PartnerDraftNotice).
-  const drafts = (kind === "worker" || kind === "company") && shown.some(isDraftDocument);
+  const agreement = agreementParts(shown, attestationWording, lang);
   const { summaryRef, submit } = useServerFormSubmit(form, {
-    failureTitle: "Could not create the account",
+    failureTitle: t.failure,
     clearOnFailure: "password",
   });
 
@@ -103,16 +106,15 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={summaryIds} />
       {invitation ? (
         <p className="text-body leading-relaxed">
-          You are creating {invitationAccounts[invitation.organizationType].label} to join {invitation.organizationName}. Use
-          the address the invitation was sent to.
+          {t.invitation(t.invitationAccount[invitation.organizationType], invitation.organizationName)}
         </p>
       ) : (
         <RadioGroupField
           control={control}
           name="kind"
           id={ids.kind}
-          legend={partners ? "Account type" : "I want to register as"}
-          description={KIND_IS_FINAL}
+          legend={partners ? t.accountType : t.registerAs}
+          description={formsMessages(lang).kindIsFinal}
           options={choices}
           onValueChange={() => {
             setValue("agreed", false);
@@ -124,7 +126,7 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
         control={control}
         name="email"
         id={ids.email}
-        label="Email address"
+        label={t.email}
         type="email"
         autoComplete="email"
         readOnly={invitation !== undefined}
@@ -133,11 +135,10 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
         control={control}
         name="password"
         id={ids.password}
-        label="Password"
+        label={t.password}
         autoComplete="new-password"
         checklist
       />
-      {kind ? <PartnerDraftNotice choice={kind} documents={shown} /> : null}
       {shown.length > 0 ? (
         <CheckboxField
           control={control}
@@ -146,21 +147,13 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
           compact
           className="py-1.5"
           accessibleName={agreementText(agreement)}
-          meta={
-            drafts ? (
-              <>
-                <StatusBadge className="px-1.5 py-0 text-caption">Draft</StatusBadge>
-                <span>Some of these documents are not yet approved by legal counsel.</span>
-              </>
-            ) : undefined
-          }
         >
           <span>
             {agreement.map((part) =>
               typeof part === "string" ? (
                 part
               ) : (
-                <LegalLink key={part.slug} slug={part.slug} newTabLabel="(opens in a new tab)" tone="plain" className="relative z-10">
+                <LegalLink key={part.slug} lang={lang} slug={part.slug} newTabLabel={formsMessages(lang).opensInNewTab} tone="plain" className="relative z-10">
                   {displayTitle(part.title)}
                 </LegalLink>
               ),
@@ -168,8 +161,11 @@ export function SignupForm({ documents, attestationWording, invitation, preselec
           </span>
         </CheckboxField>
       ) : null}
+      {shown.length > 0 && lang !== defaultLocale ? (
+        <p className="-mt-3 text-small text-muted-foreground">{consentMessages(lang).englishOnly}</p>
+      ) : null}
       <FormButton fullWidth type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Creating account..." : "Create account"}
+        {formState.isSubmitting ? t.submitting : t.submit}
       </FormButton>
     </form>
   );

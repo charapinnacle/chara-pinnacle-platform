@@ -1,4 +1,7 @@
 import { formatCount } from "@/lib/i18n/format";
+import { defaultLocale, intlLocale, locales, type Locale } from "@/lib/i18n/locale";
+import { industryMessages } from "@/lib/i18n/messages/common/industries";
+import { corridorMessages } from "@/lib/i18n/messages/public/corridors";
 import { formFilters, partnerDirectoryPath } from "@/lib/partners/search-params";
 import { CORRIDORS_PATH, NETWORK_PATH } from "@/lib/public/navigation";
 
@@ -48,12 +51,25 @@ export function corridorDirectoryPaths(lang: string, source: string, destination
 }
 
 // A count the database held back (null) is fewer than its threshold; it is never shown as a number (D73).
-export function countText(count: number | null, minCount: number): string {
-  return count === null ? `Fewer than ${minCount}` : formatCount(count);
+export function countText(count: number | null, minCount: number, lang: Locale): string {
+  return count === null ? corridorMessages(lang).fewerThan(minCount) : formatCount(count, lang);
 }
 
-export function workforceText(range: string | null): string {
-  return range === null ? "Not shown yet" : range;
+export function workforceText(range: string | null, lang: Locale): string {
+  return range === null ? corridorMessages(lang).notShownYet : range;
+}
+
+const regionNames = new Map(locales.map((lang) => [lang, new Intl.DisplayNames(intlLocale(lang), { type: "region", fallback: "none" })]));
+
+// The database names countries and industries in English. Another language names a country by its code, as the reference
+// lists do (getCountries), and an industry by its ISIC section; a code that has no name there keeps the English one.
+export function countryName(code: string, name: string, lang: Locale): string {
+  return lang === defaultLocale ? name : (regionNames.get(lang)?.of(code) ?? name);
+}
+
+export function industryName(code: string, name: string, lang: Locale): string {
+  const names: Partial<Record<string, string>> = industryMessages(lang);
+  return lang === defaultLocale ? name : (names[code] ?? name);
 }
 
 // The address filters of the index: two-letter codes, any case; anything else is ignored.

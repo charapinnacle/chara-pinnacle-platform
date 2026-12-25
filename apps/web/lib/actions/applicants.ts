@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { resolveApplicantTarget } from "@/lib/actions/applicant-target";
-import { applicationStatusLabels } from "@/lib/applications/presentation";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
+import { applicationStatusLabel } from "@/lib/applications/presentation";
 import { type BoardCounts, getBoardCounts } from "@/lib/dal/applicant-list";
 import { bulkSetApplicationStatus, setApplicationStatus, type BulkItem, type StageRefusal } from "@/lib/dal/applicants";
 import { requireOrgRole } from "@/lib/dal/session";
-import { defaultLocale } from "@/lib/i18n/locale";
+import type { Locale } from "@/lib/i18n/locale";
+import { applicantsActionMessages } from "@/lib/i18n/messages/company/applicants-actions";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { requestLang } from "@/lib/i18n/server";
 import { applicantPath } from "@/lib/routes";
 import { bulkActionInputSchema, stageChangeInputSchema, type BulkActionInput, type StageChangeInput } from "@/lib/validation/applicant";
 import { slugSchema } from "@/lib/validation/team";
@@ -16,27 +18,21 @@ import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 
 type StageActionResult = { errors?: FieldErrors; message?: string; done?: true };
 
-const ALREADY_MOVED = "This applicant was already moved. Reload to see the current stage";
-
-function refusalMessage(refusal: StageRefusal): StageActionResult {
+function refusalMessage(refusal: StageRefusal, lang: Locale): StageActionResult {
+  const t = applicantsActionMessages(lang);
   switch (refusal.kind) {
     case "already_moved":
-      return { message: ALREADY_MOVED };
+      return { message: t.stages.alreadyMoved };
     case "not_found":
-      return { message: "This applicant could not be found." };
+      return { message: t.notFound };
     case "blocked":
-      return {
-        message:
-          refusal.reason === "organization_suspended"
-            ? "Your organisation is suspended, so stages cannot be changed."
-            : "Your organisation has no active paid plan, so stages cannot be changed.",
-      };
+      return { message: refusal.reason === "organization_suspended" ? t.stages.suspended : t.stages.readOnly };
     case "shortlisting_not_in_plan":
-      return { message: "Your plan does not include shortlisting." };
+      return { message: t.stages.noShortlisting };
     case "note_too_long":
-      return { errors: { note: "The note is too long." } };
+      return { errors: { note: t.stages.noteTooLong } };
     case "failed":
-      return { message: GENERIC_FAILURE };
+      return { message: errorMessages(lang).genericFailure };
   }
 }
 
@@ -46,14 +42,15 @@ export async function changeApplicantStage(
   applicationId: string,
   input: StageChangeInput,
 ): Promise<StageActionResult> {
+  const lang = await requestLang();
   const target = await resolveApplicantTarget(slug, applicationId);
-  if (!target) return refusalMessage({ kind: "not_found" });
-  const parsed = stageChangeInputSchema.safeParse(input);
+  if (!target) return refusalMessage({ kind: "not_found" }, lang);
+  const parsed = stageChangeInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const refusal = await setApplicationStatus(target.applicationId, parsed.data.status, parsed.data.note);
-  revalidatePath(applicantPath(defaultLocale, target.organization.slug, target.applicationId));
-  return refusal ? refusalMessage(refusal) : { done: true };
+  revalidatePath(applicantPath(lang, target.organization.slug, target.applicationId));
+  return refusal ? refusalMessage(refusal, lang) : { done: true };
 }
 
 // What the polling board asks, every few seconds: the count of each stage of a vacancy, or null for an id that is none.
@@ -69,18 +66,19 @@ type BulkSummary = { updated: string[]; refused: { id: string; message: string }
 
 type BulkActionResult = StageActionResult & { summary?: BulkSummary };
 
-function itemMessage({ errorCode, status }: BulkItem): string {
+function itemMessage({ errorCode, status }: BulkItem, lang: Locale): string {
+  const t = applicantsActionMessages(lang);
   switch (errorCode) {
     case "CHARA_INVALID_TRANSITION":
-      return status ? `Not allowed from ${applicationStatusLabels[status]}` : "Not allowed from its current stage";
+      return status ? t.stages.notAllowedFrom(applicationStatusLabel(status, lang)) : t.stages.notAllowedFromCurrent;
     case "CHARA_NOT_FOUND":
-      return "This applicant could not be found.";
+      return t.notFound;
     case "CHARA_FEATURE_NOT_IN_PLAN":
-      return "Your plan does not include shortlisting.";
+      return t.stages.noShortlisting;
     case "CHARA_FORBIDDEN":
-      return "Your organisation is suspended, so stages cannot be changed.";
+      return t.stages.suspended;
     default:
-      return GENERIC_FAILURE;
+      return errorMessages(lang).genericFailure;
   }
 }
 
@@ -88,19 +86,20 @@ function itemMessage({ errorCode, status }: BulkItem): string {
 // (owners and admins at aal2) and the DAL sends on only the ids of that organization, as the single change does; the
 // database judges every item (the transition table, the plan), so the stage rules are not repeated here.
 export async function bulkChangeApplicantStage(slug: string, input: BulkActionInput): Promise<BulkActionResult> {
+  const lang = await requestLang();
   const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) return refusalMessage({ kind: "not_found" });
-  const { organization } = await requireOrgRole(defaultLocale, parsedSlug.data, "member", { hideFromOutsiders: true });
-  if (organization.suspended) return refusalMessage({ kind: "blocked", reason: "organization_suspended" });
-  const parsed = bulkActionInputSchema.safeParse(input);
+  if (!parsedSlug.success) return refusalMessage({ kind: "not_found" }, lang);
+  const { organization } = await requireOrgRole(lang, parsedSlug.data, "member", { hideFromOutsiders: true });
+  if (organization.suspended) return refusalMessage({ kind: "blocked", reason: "organization_suspended" }, lang);
+  const parsed = bulkActionInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const outcome = await bulkSetApplicationStatus(organization.id, parsed.data.applicationIds, parsed.data.status, parsed.data.note);
-  if ("refusal" in outcome) return refusalMessage(outcome.refusal);
+  if ("refusal" in outcome) return refusalMessage(outcome.refusal, lang);
   return {
     summary: {
       updated: outcome.items.filter((item) => item.ok).map((item) => item.applicationId),
-      refused: outcome.items.filter((item) => !item.ok).map((item) => ({ id: item.applicationId, message: itemMessage(item) })),
+      refused: outcome.items.filter((item) => !item.ok).map((item) => ({ id: item.applicationId, message: itemMessage(item, lang) })),
     },
   };
 }

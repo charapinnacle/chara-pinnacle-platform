@@ -9,9 +9,11 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { moderatePartnerProfile } from "@/lib/actions/admin-reports";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { partnerProfileModerationMessages } from "@/lib/i18n/messages/admin/partner-profile-moderation";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
-import { moderationFormSchema, type ModerationForm } from "@/lib/validation/admin";
+import { moderationFormSchemaIn, type ModerationForm } from "@/lib/validation/admin";
 
 const REASON_ID = "partner-profile-reason";
 
@@ -19,13 +21,15 @@ const REASON_ID = "partner-profile-reason";
 // reasons that the owner and administrators are sent.
 export function PartnerProfileModerationForm({ id, action }: { id: string; action: "hide" | "unhide" }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = partnerProfileModerationMessages(lang);
   const form = useForm<ModerationForm>({
-    resolver: zodResolver(moderationFormSchema),
+    resolver: zodResolver(moderationFormSchemaIn(lang)),
     defaultValues: { reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit, reset } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The decision was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const count = characters((useWatch({ control, name: "reason" }) ?? "").trim());
   const hiding = action === "hide";
 
@@ -35,7 +39,7 @@ export function PartnerProfileModerationForm({ id, action }: { id: string; actio
       (result) => {
         if (!result.done) return;
         reset();
-        toast({ title: hiding ? "The partner profile is hidden" : "The partner profile is shown again" });
+        toast({ title: hiding ? t.hidden : t.shown });
         router.refresh();
       },
     );
@@ -48,12 +52,12 @@ export function PartnerProfileModerationForm({ id, action }: { id: string; actio
         control={control}
         name="reason"
         id={REASON_ID}
-        label="Statement of reasons"
-        description={`Required, 10 to 2000 characters. ${characterCount(count, 2000)} used. The owner and administrators are sent it${hiding ? " with the appeal route" : ""}.`}
+        label={t.statementOfReasons}
+        description={(hiding ? t.hideHint : t.showHint)(characterCount(count, 2000, lang))}
       />
       <div>
         <FormButton type="submit" variant={hiding ? "destructive" : "primary"} busy={formState.isSubmitting} className="w-full sm:w-auto">
-          {hiding ? "Hide partner profile" : "Show partner profile again"}
+          {hiding ? t.hide : t.show}
         </FormButton>
       </div>
     </form>

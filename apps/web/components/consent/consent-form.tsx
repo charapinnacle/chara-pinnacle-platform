@@ -11,6 +11,9 @@ import { ConsentSection } from "@/components/forms/consent-section";
 import { FormButton } from "@/components/forms/form-button";
 import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import type { ConsentActionResult } from "@/lib/actions/consents";
+import { defaultLocale, type Locale } from "@/lib/i18n/locale";
+import { consentMessages } from "@/lib/i18n/messages/auth/consents";
+import { useLang } from "@/lib/i18n/use-lang";
 import { isRedirectError } from "@/lib/redirect-error";
 import {
   acceptedSchema,
@@ -26,8 +29,8 @@ type ConsentFormProps = {
   onAccept: (entries: ConsentEntry[]) => Promise<ConsentActionResult>;
 };
 
-function formSchema(documents: readonly LegalDocumentSummary[]) {
-  return z.object({ accepted: acceptedSchema(documents) });
+function formSchema(documents: readonly LegalDocumentSummary[], lang: Locale) {
+  return z.object({ accepted: acceptedSchema(documents, lang) });
 }
 
 type FormInput = z.input<ReturnType<typeof formSchema>>;
@@ -42,8 +45,10 @@ export function ConsentForm({
   submitLabel,
   onAccept,
 }: ConsentFormProps) {
+  const lang = useLang();
+  const t = consentMessages(lang);
   const form = useForm<FormInput, undefined, z.output<ReturnType<typeof formSchema>>>({
-    resolver: zodResolver(formSchema(documents)),
+    resolver: zodResolver(formSchema(documents, lang)),
     defaultValues: {
       accepted: Object.fromEntries(documents.map((document) => [document.slug, false])),
     },
@@ -65,7 +70,7 @@ export function ConsentForm({
       if (result) setError("root.server", { message: result.error });
     } catch (error) {
       if (isRedirectError(error)) return;
-      toastNetworkError("Could not save your answer");
+      toastNetworkError(t.couldNotSave);
     }
   }
 
@@ -95,8 +100,9 @@ export function ConsentForm({
           ),
         )}
       </ConsentList>
+      {lang === defaultLocale ? null : <p className="text-small text-muted-foreground">{t.englishOnly}</p>}
       <FormButton type="submit" busy={formState.isSubmitting}>
-        {formState.isSubmitting ? "Saving..." : submitLabel}
+        {formState.isSubmitting ? t.saving : submitLabel}
       </FormButton>
     </form>
   );

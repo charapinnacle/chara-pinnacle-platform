@@ -15,8 +15,10 @@ import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { InvitationLink } from "@/components/team/invitation-link";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { inviteMember, type InviteResult } from "@/lib/actions/team";
+import { orgTeamMessages } from "@/lib/i18n/messages/company/org-team";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
-  invitableRoles,
   inviteFormSchema,
   memberLimitMessage,
   type InviteFormInput,
@@ -35,6 +37,8 @@ const ids = { email: "invite-email", role: "invite-role" } as const;
 
 export function InviteDialog({ slug, billingHref, allowance }: InviteDialogProps) {
   const router = useRouter();
+  const lang = useLang();
+  const t = orgTeamMessages(lang);
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
   const [refusedLimit, setRefusedLimit] = useState<{ limit: number | null } | null>(null);
@@ -51,16 +55,16 @@ export function InviteDialog({ slug, billingHref, allowance }: InviteDialogProps
   return (
     <>
       <FormButton type="button" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Invite member
+        {t.inviteMember}
       </FormButton>
-      <ModalDialog open={open} onClose={close} title={created ? "Invitation link" : "Invite a team member"}>
+      <ModalDialog open={open} onClose={close} title={created ? t.invitationLink : t.inviteTitle}>
         {created ? (
           <InvitationLink {...created} onDone={close} />
         ) : (
           <InviteForm
             slug={slug}
             billingHref={billingHref}
-            limitMessage={atLimit ? memberLimitMessage(limit) : null}
+            limitMessage={atLimit ? memberLimitMessage(limit, lang) : null}
             onCreated={setCreated}
             onLimitReached={setRefusedLimit}
             onClose={close}
@@ -81,13 +85,16 @@ type InviteFormProps = {
 };
 
 function InviteForm({ slug, billingHref, limitMessage, onCreated, onLimitReached, onClose }: InviteFormProps) {
+  const lang = useLang();
+  const t = orgTeamMessages(lang);
+  const roles = formsMessages(lang).memberRoles;
   const form = useForm<InviteFormInput, undefined, InviteFormOutput>({
-    resolver: zodResolver(inviteFormSchema),
+    resolver: zodResolver(inviteFormSchema(lang)),
     defaultValues: { email: "", role: "member" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "Could not create the invitation" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.couldNotCreate });
 
   // A toast sits outside the modal, so the dialog closes before it is shown.
   function onSubmit(values: InviteFormOutput) {
@@ -98,7 +105,7 @@ function InviteForm({ slug, billingHref, limitMessage, onCreated, onLimitReached
         if (result.limitReached) onLimitReached(result.limitReached);
         if (result.message) {
           onClose();
-          toastError("Could not create the invitation", result.message);
+          toastError(t.couldNotCreate, result.message);
         }
       },
     );
@@ -111,25 +118,28 @@ function InviteForm({ slug, billingHref, limitMessage, onCreated, onLimitReached
         <Notice tone="info" role="status">
           {limitMessage}{" "}
           <TextLink href={billingHref} className="whitespace-nowrap">
-            View plans
+            {t.viewPlans}
           </TextLink>
         </Notice>
       ) : null}
-      <InputField control={control} name="email" id={ids.email} label="Email address" type="email" autoComplete="off" />
+      <InputField control={control} name="email" id={ids.email} label={t.emailAddress} type="email" autoComplete="off" />
       <SelectField
         control={control}
         name="role"
         id={ids.role}
-        label="Role"
-        placeholder="Choose a role"
-        options={invitableRoles}
+        label={t.role}
+        placeholder={t.chooseRole}
+        options={[
+          { value: "admin", label: roles.admin },
+          { value: "member", label: roles.member },
+        ]}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" className="w-full" onClick={onClose}>
-          Cancel
+          {t.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting} disabled={limitMessage !== null}>
-          {formState.isSubmitting ? "Creating invitation..." : "Create invitation"}
+          {formState.isSubmitting ? t.creating : t.create}
         </FormButton>
       </div>
     </form>

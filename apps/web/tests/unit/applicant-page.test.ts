@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
@@ -24,6 +25,7 @@ const notFoundMock = vi.hoisted(() =>
 );
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock, redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, requireUser: requireUserMock }));
 vi.mock("@/lib/dal/applicants", () => ({
@@ -107,7 +109,8 @@ beforeEach(() => {
 describe("the applicant page of FR-D5", () => {
   it("shows no applicant of a suspended organization and reads nothing about one", async () => {
     requireOrgRoleMock.mockResolvedValue({ user: { id: "user-1" }, organization: { ...organization, suspended: true } });
-    const html = renderToStaticMarkup(await ApplicantPage(props()));
+    const { prelude } = await prerender(await ApplicantPage(props()));
+    const html = await new Response(prelude).text();
     expect(html).toContain("This organisation is suspended, so its applicants are not available.");
     expect(html).not.toContain("Ana Silva");
     expect(getApplicantMock).not.toHaveBeenCalled();

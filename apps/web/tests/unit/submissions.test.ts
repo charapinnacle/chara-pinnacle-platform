@@ -1,26 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  candidateNextSteps,
-  candidateSubmissionLabels,
-  isWithdrawable,
-  partnerNextSteps,
-  partnerSubmissionLabels,
-  submissionCountText,
-  submissionTones,
-  submissionUsageText,
-  type SubmissionStatus,
-} from "@/lib/submissions/presentation";
-import { answerRefusal, SUBMISSION_MESSAGES, submitRefusal, withdrawRefusal } from "@/lib/submissions/refusal";
-import {
-  approveFormSchema,
-  CANDIDATE_EMAIL_INVALID,
-  CANDIDATE_EMAIL_REQUIRED,
-  CANDIDATE_EMAIL_TOO_LONG,
-  SHARE_CONSENT_REQUIRED,
-  SUBMISSION_NOTE_TOO_LONG,
-  submitCandidateFormSchema,
-} from "@/lib/validation/submission";
+import { submissionCandidateMessages } from "@/lib/i18n/messages/network/submission-candidate";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
+import { submissionPartnerMessages } from "@/lib/i18n/messages/network/submission-partner";
+import { submissionRefusalMessages } from "@/lib/i18n/messages/network/submission-refusals";
+import { workforceSubmissionMessages } from "@/lib/i18n/messages/network/workforce-submission";
+import { isWithdrawable, partnerSubmissionLabels, submissionTones, type SubmissionStatus } from "@/lib/submissions/presentation";
+import { answerRefusal, submitRefusal, withdrawRefusal } from "@/lib/submissions/refusal";
+import { approveFormSchema, SUBMISSION_NOTE_MAX, submitCandidateFormSchema } from "@/lib/validation/submission";
 import { fieldErrors } from "@/lib/validation/sign-up";
+
+const SUBMISSION_FIELDS = workforceSubmissionMessages("en");
 
 const rpcMock = vi.fn();
 const requireOrgRoleMock = vi.hoisted(() => vi.fn());
@@ -31,6 +20,7 @@ const eligibilityMock = vi.hoisted(() => vi.fn());
 const responseMock = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/dal/session", () => ({ requireOrgRole: requireOrgRoleMock, requireUser: requireUserMock }));
 vi.mock("@/lib/dal/release", () => ({ isReleased: releasedMock }));
@@ -44,6 +34,9 @@ const { revalidatePath } = await import("next/cache");
 const { getMySubmission, getSubmissionTarget, listPartnerSubmissions, listRequirementSubmissions, submissionsReleased } = await import(
   "@/lib/dal/submissions"
 );
+
+const SUBMISSION_MESSAGES = submissionRefusalMessages("en");
+const partner = submissionPartnerMessages("en");
 
 const REQUIREMENT = "3f0c2a8e-7b1d-4c5e-9a2f-6d8b1e4c7a90";
 const SUBMISSION = "5d6e7f80-9a1b-4c2d-8e3f-4a5b6c7d8e9f";
@@ -71,27 +64,27 @@ describe("the submission request form (FR-O4 AC12)", () => {
       email: "worker@example.com",
       note: "Hello",
     });
-    expect(errorsFor({ email: "" }).email).toBe(CANDIDATE_EMAIL_REQUIRED);
-    expect(errorsFor({ email: "not-an-email" }).email).toBe(CANDIDATE_EMAIL_INVALID);
-    expect(errorsFor({ email: `${"a".repeat(243)}@example.com` }).email).toBe(CANDIDATE_EMAIL_TOO_LONG);
+    expect(errorsFor({ email: "" }).email).toBe(SUBMISSION_FIELDS.candidateEmailRequired);
+    expect(errorsFor({ email: "not-an-email" }).email).toBe(SUBMISSION_FIELDS.candidateEmailInvalid);
+    expect(errorsFor({ email: `${"a".repeat(243)}@example.com` }).email).toBe(SUBMISSION_FIELDS.candidateEmailTooLong);
     expect(errorsFor({ email: `${"a".repeat(242)}@example.com` }).email).toBeUndefined();
   });
 
   it("bounds the note to 1,000 characters without control characters", () => {
     expect(errorsFor({ note: "n".repeat(1000) }).note).toBeUndefined();
-    expect(errorsFor({ note: "n".repeat(1001) }).note).toBe(SUBMISSION_NOTE_TOO_LONG);
+    expect(errorsFor({ note: "n".repeat(1001) }).note).toBe(SUBMISSION_FIELDS.noteTooLong(SUBMISSION_NOTE_MAX));
     expect(errorsFor({ note: "line one\nline two" }).note).toBeUndefined();
     expect(errorsFor({ note: "bell\u0007" }).note).toBe("Remove the special characters.");
   });
 });
 
 describe("the candidate's approval form (FR-O4 AC5)", () => {
-  const schema = approveFormSchema(2);
+  const schema = approveFormSchema(2, "en");
 
   it("needs the consent and allows no document", () => {
     expect(schema.safeParse({ documentIds: [], consent: true }).success).toBe(true);
     const refused = schema.safeParse({ documentIds: [], consent: false });
-    expect(refused.success ? {} : fieldErrors(refused.error)).toEqual({ consent: SHARE_CONSENT_REQUIRED });
+    expect(refused.success ? {} : fieldErrors(refused.error)).toEqual({ consent: SUBMISSION_FIELDS.shareConsentRequired });
   });
 
   it("counts each document once, up to the apply limit", () => {
@@ -103,42 +96,42 @@ describe("the candidate's approval form (FR-O4 AC5)", () => {
 
 describe("the submission refusals in words", () => {
   it("maps submit_candidate's refusals to the fields, the limit and messages (AC3, AC4)", () => {
-    expect(submitRefusal({ message: "CHARA_INVALID_INPUT", details: "p_email" })).toEqual({ kind: "field", field: "email", message: CANDIDATE_EMAIL_INVALID });
-    expect(submitRefusal({ message: "CHARA_INVALID_INPUT", details: "p_note" })).toEqual({ kind: "field", field: "note", message: SUBMISSION_NOTE_TOO_LONG });
-    expect(submitRefusal({ message: "CHARA_LIMIT_REACHED", details: "candidate_submissions_per_month" })).toEqual({ kind: "limit" });
-    expect(submitRefusal({ message: "CHARA_LIMIT_REACHED", details: "markets" })).toEqual({ kind: "fault" });
-    expect(submitRefusal({ message: "CHARA_FORBIDDEN", details: "submissions_not_open" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.notOpenToYou });
-    expect(submitRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.releaseOff });
-    expect(submitRefusal({ message: "CHARA_CONSENT_REQUIRED", details: "employer-pays-commitment" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.commitment });
-    expect(submitRefusal({ message: "CHARA_FEATURE_NOT_IN_PLAN", details: "job_order_access" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.plan });
-    expect(submitRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" })).toEqual({
+    expect(submitRefusal({ message: "CHARA_INVALID_INPUT", details: "p_email" }, "en")).toEqual({ kind: "field", field: "email", message: SUBMISSION_FIELDS.candidateEmailInvalid });
+    expect(submitRefusal({ message: "CHARA_INVALID_INPUT", details: "p_note" }, "en")).toEqual({ kind: "field", field: "note", message: SUBMISSION_FIELDS.noteTooLong(SUBMISSION_NOTE_MAX) });
+    expect(submitRefusal({ message: "CHARA_LIMIT_REACHED", details: "candidate_submissions_per_month" }, "en")).toEqual({ kind: "limit" });
+    expect(submitRefusal({ message: "CHARA_LIMIT_REACHED", details: "markets" }, "en")).toEqual({ kind: "fault" });
+    expect(submitRefusal({ message: "CHARA_FORBIDDEN", details: "submissions_not_open" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.notOpenToYou });
+    expect(submitRefusal({ message: "CHARA_FORBIDDEN", details: "release_off" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.releaseOff });
+    expect(submitRefusal({ message: "CHARA_CONSENT_REQUIRED", details: "employer-pays-commitment" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.commitment });
+    expect(submitRefusal({ message: "CHARA_FEATURE_NOT_IN_PLAN", details: "job_order_access" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.plan });
+    expect(submitRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" }, "en")).toEqual({
       kind: "message",
       message: SUBMISSION_MESSAGES.requirementNotOpen,
     });
-    expect(submitRefusal({ message: "boom", details: null })).toEqual({ kind: "fault" });
+    expect(submitRefusal({ message: "boom", details: null }, "en")).toEqual({ kind: "fault" });
   });
 
   it("maps the candidate's refusals: the passport, another partner, the states (AC5, AC8)", () => {
-    expect(answerRefusal({ message: "CHARA_PROFILE_INCOMPLETE", details: "occupation_id, last_name" })).toEqual({
+    expect(answerRefusal({ message: "CHARA_PROFILE_INCOMPLETE", details: "occupation_id, last_name" }, "en")).toEqual({
       kind: "profile",
       missing: ["occupation_id", "last_name"],
     });
-    expect(answerRefusal({ message: "CHARA_CONFLICT", details: "already_submitted" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.alreadySubmitted });
-    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "expired" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.expired });
-    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "declined_by_candidate" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.answered });
-    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.closed });
-    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "submissions_closed" })).toEqual({
+    expect(answerRefusal({ message: "CHARA_CONFLICT", details: "already_submitted" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.alreadySubmitted });
+    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "expired" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.expired });
+    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "declined_by_candidate" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.answered });
+    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "requirement_not_open" }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.closed });
+    expect(answerRefusal({ message: "CHARA_INVALID_STATE", details: "submissions_closed" }, "en")).toEqual({
       kind: "message",
       message: "This request is no longer open because the employer is no longer taking candidates from this partner.",
     });
-    expect(answerRefusal({ message: "CHARA_INVALID_INPUT", details: "p_document_ids" })).toEqual({ kind: "field", message: SUBMISSION_MESSAGES.documents });
-    expect(answerRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: null })).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.scanning });
-    expect(answerRefusal({ message: "CHARA_SETTING_MISSING", details: "sharing-notice" })).toEqual({ kind: "fault" });
+    expect(answerRefusal({ message: "CHARA_INVALID_INPUT", details: "p_document_ids" }, "en")).toEqual({ kind: "field", message: SUBMISSION_MESSAGES.documents });
+    expect(answerRefusal({ message: "CHARA_DOCUMENT_NOT_SCANNED", details: null }, "en")).toEqual({ kind: "message", message: SUBMISSION_MESSAGES.scanning });
+    expect(answerRefusal({ message: "CHARA_SETTING_MISSING", details: "sharing-notice" }, "en")).toEqual({ kind: "fault" });
   });
 
   it("answers a withdrawal of a withdrawn submission as done", () => {
-    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "withdrawn" })).toEqual({ kind: "withdrawn" });
-    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "declined_by_candidate" })).toEqual({
+    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "withdrawn" }, "en")).toEqual({ kind: "withdrawn" });
+    expect(withdrawRefusal({ message: "CHARA_INVALID_STATE", details: "declined_by_candidate" }, "en")).toEqual({
       kind: "message",
       message: SUBMISSION_MESSAGES.notWithdrawable,
     });
@@ -150,10 +143,10 @@ describe("the submission in words (NFR-U4)", () => {
     const statuses = Object.keys(partnerSubmissionLabels) as SubmissionStatus[];
     expect(statuses).toHaveLength(11);
     for (const status of statuses) {
-      expect(candidateSubmissionLabels[status]).toBeTruthy();
+      expect(submissionLabels("en").candidate[status]).toBeTruthy();
       expect(submissionTones[status]).toBeTruthy();
-      expect(partnerNextSteps[status]).toBeTruthy();
-      if (status !== "awaiting_candidate") expect(candidateNextSteps[status]).toBeTruthy();
+      expect(partner.nextSteps[status]).toBeTruthy();
+      if (status !== "awaiting_candidate") expect(submissionCandidateMessages("en").nextSteps[status]).toBeTruthy();
     }
     expect(partnerSubmissionLabels.awaiting_candidate).toBe("Awaiting candidate");
     expect(partnerSubmissionLabels.declined_by_candidate).toBe("Declined by candidate");
@@ -167,9 +160,9 @@ describe("the submission in words (NFR-U4)", () => {
   });
 
   it("writes the usage and the count", () => {
-    expect(submissionUsageText(5, 25)).toBe("5 of 25 submissions used this month");
-    expect(submissionCountText(1, false)).toBe("1 candidate");
-    expect(submissionCountText(20, true)).toBe("The newest 20 candidates");
+    expect(partner.usage(5, 25)).toBe("5 of 25 submissions used this month");
+    expect(partner.count(1)).toBe("1 candidate");
+    expect(partner.newest(20)).toBe("The newest 20 candidates");
   });
 });
 
@@ -184,8 +177,8 @@ describe("the partner's submission action", () => {
 
   it("returns field errors without calling the database", async () => {
     expect((await submitCandidate("s1", REQUIREMENT, { email: "not-an-email", note: "x".repeat(1001) })).errors).toEqual({
-      email: CANDIDATE_EMAIL_INVALID,
-      note: SUBMISSION_NOTE_TOO_LONG,
+      email: SUBMISSION_FIELDS.candidateEmailInvalid,
+      note: SUBMISSION_FIELDS.noteTooLong(SUBMISSION_NOTE_MAX),
     });
     expect(rpcMock).not.toHaveBeenCalled();
   });
@@ -222,7 +215,7 @@ describe("the candidate's actions", () => {
   });
 
   it("refuses an approval without the consent, and a company user, without calling the database", async () => {
-    expect((await approveSubmission(SUBMISSION, { documentIds: [], consent: false })).errors).toEqual({ consent: SHARE_CONSENT_REQUIRED });
+    expect((await approveSubmission(SUBMISSION, { documentIds: [], consent: false })).errors).toEqual({ consent: SUBMISSION_FIELDS.shareConsentRequired });
     requireUserMock.mockResolvedValue({ id: "c", accountKind: "company" });
     expect(await approveSubmission(SUBMISSION, { documentIds: [], consent: true })).toEqual({ message: SUBMISSION_MESSAGES.requestNotFound });
     expect(rpcMock).not.toHaveBeenCalled();

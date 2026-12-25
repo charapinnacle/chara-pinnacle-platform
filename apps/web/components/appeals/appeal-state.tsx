@@ -2,40 +2,41 @@ import { AppealButton } from "@/components/appeals/appeal-button";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import type { AppealableDecision } from "@/lib/dal/appeals";
 import { formatDate } from "@/lib/i18n/format";
-import { appealableDecisionLabel, appealStatusLabels, appealStatusTones } from "@/lib/validation/appeal";
+import type { Locale } from "@/lib/i18n/locale";
+import { appealMessages } from "@/lib/i18n/messages/moderation/appeals";
+import { appealableDecisionLabel, appealStatusTones } from "@/lib/validation/appeal";
 
-export function decisionSubject(decision: Pick<AppealableDecision, "action" | "title" | "targetType">): string {
-  return `${appealableDecisionLabel(decision.action, decision.targetType)}: ${decision.title}`;
+export function decisionSubject(decision: Pick<AppealableDecision, "action" | "title" | "targetType">, lang: Locale): string {
+  return `${appealableDecisionLabel(decision.action, decision.targetType, lang)}: ${decision.title}`;
 }
 
 // Where an appeal of the decision stands for the person reading it (FR-S1 AC12): under review or decided with the reasons,
 // the Appeal button for an owner or admin, or why there is none (a member, the window ended, the decision was undone).
-export function AppealState({ decision, now = new Date() }: { decision: AppealableDecision; now?: Date }) {
+export function AppealState({ decision, lang, now = new Date() }: { decision: AppealableDecision; lang: Locale; now?: Date }) {
   const { appeal } = decision;
+  const t = appealMessages(lang);
+  const date = (value: string) => formatDate(value, lang);
   if (appeal) {
     return (
       <div className="grid gap-2">
         <p>
-          <StatusBadge status={appealStatusTones[appeal.status]}>{appealStatusLabels[appeal.status]}</StatusBadge>
+          <StatusBadge status={appealStatusTones[appeal.status]}>{t.statuses[appeal.status]}</StatusBadge>
         </p>
         {appeal.status === "open" ? (
-          <p>
-            Appeal sent on {formatDate(appeal.lodgedAt)}. A moderator who did not take the decision reviews it; we aim to
-            decide by {formatDate(appeal.dueAt)}.
-          </p>
+          <p>{t.sentOn(date(appeal.lodgedAt), date(appeal.dueAt))}</p>
         ) : (
           <>
-            <p>{appeal.decidedAt ? `The appeal was decided on ${formatDate(appeal.decidedAt)}.` : "The appeal was decided."}</p>
+            <p>{appeal.decidedAt ? t.appealDecidedOn(date(appeal.decidedAt)) : t.appealDecided}</p>
             {appeal.reasons ? (
               <div className="grid gap-1">
-                <p className="font-semibold">Reasons for the outcome</p>
+                <p className="font-semibold">{t.reasonsForOutcome}</p>
                 <blockquote className="border-s-2 border-border ps-3 whitespace-pre-line wrap-anywhere">{appeal.reasons}</blockquote>
               </div>
             ) : null}
           </>
         )}
         <details className="text-small">
-          <summary className="cursor-pointer font-medium">Your grounds</summary>
+          <summary className="cursor-pointer font-medium">{t.yourGrounds}</summary>
           <p className="mt-1 whitespace-pre-line wrap-anywhere">{appeal.grounds}</p>
         </details>
       </div>
@@ -44,22 +45,15 @@ export function AppealState({ decision, now = new Date() }: { decision: Appealab
   if (decision.canAppeal) {
     return (
       <div className="grid gap-2">
-        <p>If you think this was a mistake, you can appeal until {formatDate(decision.appealUntil)}.</p>
+        <p>{t.mistake(date(decision.appealUntil))}</p>
         <div>
-          <AppealButton decision={decision.id} subject={decisionSubject(decision)} targetDays={decision.targetDays} />
+          <AppealButton decision={decision.id} subject={decisionSubject(decision, lang)} targetDays={decision.targetDays} />
         </div>
       </div>
     );
   }
-  if (!decision.inEffect) return <p>This decision is no longer in effect.</p>;
-  if (new Date(decision.appealUntil) < now) return <p>The time to appeal this decision ended on {formatDate(decision.appealUntil)}.</p>;
-  const who =
-    decision.targetType === "message"
-      ? `The member who sent the message, or the owner or an admin of ${decision.organizationName ?? "the company"},`
-      : `The owner or an admin of ${decision.organizationName ?? "the company"}`;
-  return (
-    <p>
-      {who} can appeal this decision until {formatDate(decision.appealUntil)}.
-    </p>
-  );
+  if (!decision.inEffect) return <p>{t.notInEffect}</p>;
+  if (new Date(decision.appealUntil) < now) return <p>{t.windowEnded(date(decision.appealUntil))}</p>;
+  const who = decision.targetType === "message" ? t.whoMessage : t.whoOrganisation;
+  return <p>{who(decision.organizationName, date(decision.appealUntil))}</p>;
 }

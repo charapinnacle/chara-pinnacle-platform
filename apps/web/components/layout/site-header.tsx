@@ -1,7 +1,7 @@
 import { BrandLink } from "@/components/layout/brand";
 import { PageContainer } from "@/components/layout/page-container";
 
-export function SiteHeader({ actions, homeHref = "/" }: { actions?: React.ReactNode; homeHref?: string }) {
+export function SiteHeader({ actions, homeHref }: { actions?: React.ReactNode; homeHref: string }) {
   return (
     <header className="border-b bg-background">
       <PageContainer className="flex min-h-18 flex-wrap items-center justify-between gap-x-6">

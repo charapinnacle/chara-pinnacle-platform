@@ -2,24 +2,17 @@
 
 import * as z from "zod";
 import { redirect } from "next/navigation";
-import { GENERIC_FAILURE } from "@/lib/auth-errors";
 import { submitReport as storeReport } from "@/lib/dal/reports";
-import { defaultLocale } from "@/lib/i18n/locale";
+import { errorMessages } from "@/lib/i18n/messages/common/errors";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
+import { requestLang } from "@/lib/i18n/server";
 import { contentPathFrom, vacancyIdFrom } from "@/lib/reports/target";
 import { mfaPath } from "@/lib/routes";
-import { PAGE_LINK, VACANCY_LINK, isParticipantReport, reportInputSchema, type ReportInput } from "@/lib/validation/report";
+import { isParticipantReport, reportInputSchema, reportLinkError, type ReportInput } from "@/lib/validation/report";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/sign-up";
 import { slugSchema } from "@/lib/validation/team";
 
 type ReportResult = { errors?: FieldErrors; message?: string; reference?: string };
-
-const RATE_LIMITED = "You have sent several reports in a short time. Try again in a while.";
-const VACANCY_NOT_PUBLIC = "This vacancy cannot be reported: it is not public. Check the address.";
-const APPLICANT_NOT_FOUND = "This applicant could not be found.";
-const MEMBERS_ONLY = "Only members of a company can report an applicant of that company.";
-const PARTNER_NOT_PUBLIC = "This company profile cannot be reported: it is not public.";
-const ITEM_NOT_FOUND = "This cannot be reported from your account. It may have been removed or it is not shared with you.";
-const SIGN_IN_TO_REPORT = "Sign in to report this.";
 
 const fieldByDetail: Record<string, string> = {
   details: "details",
@@ -61,33 +54,35 @@ function resolveTarget(type: ReportInput["type"], target: string) {
 // organisation, or a job order, response, submission, message or contact request the caller takes part in) and counts the attempt against the
 // visitor throttle, so nothing here repeats those rules.
 export async function submitReport(input: ReportInput): Promise<ReportResult> {
-  const parsed = reportInputSchema.safeParse(input);
+  const lang = await requestLang();
+  const t = reportMessages(lang);
+  const parsed = reportInputSchema(lang).safeParse(input);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const { type, target, category, details, email } = parsed.data;
   const resolved = resolveTarget(type, target);
   if (!resolved) {
-    if (isParticipantReport(type)) return { message: ITEM_NOT_FOUND };
-    return type === "partner_profile" ? { message: PARTNER_NOT_PUBLIC } : { errors: { link: type === "content" ? PAGE_LINK : VACANCY_LINK } };
+    if (isParticipantReport(type)) return { message: t.itemNotFound };
+    return type === "partner_profile" ? { message: t.partnerNotPublic } : { errors: { link: reportLinkError(type, lang) } };
   }
 
   const stored = await storeReport(resolved, { category, details, email });
   if (stored.ok) return { reference: stored.reference };
   const { error } = stored;
 
-  if (error.message === "CHARA_RATE_LIMITED") return { message: RATE_LIMITED };
+  if (error.message === "CHARA_RATE_LIMITED") return { message: t.rateLimited };
   if (error.message === "CHARA_NOT_FOUND") {
-    if (isParticipantReport(type)) return { message: ITEM_NOT_FOUND };
-    if (type === "partner_profile") return { message: PARTNER_NOT_PUBLIC };
-    return type === "profile" ? { message: APPLICANT_NOT_FOUND } : { errors: { link: VACANCY_NOT_PUBLIC } };
+    if (isParticipantReport(type)) return { message: t.itemNotFound };
+    if (type === "partner_profile") return { message: t.partnerNotPublic };
+    return type === "profile" ? { message: t.applicantNotFound } : { errors: { link: t.vacancyNotPublic } };
   }
   if (error.message === "CHARA_FORBIDDEN") {
-    if (error.details === "aal2_required") redirect(mfaPath(defaultLocale));
-    if (error.details === "sign_in_required" && isParticipantReport(type)) return { message: SIGN_IN_TO_REPORT };
+    if (error.details === "aal2_required") redirect(mfaPath(lang));
+    if (error.details === "sign_in_required" && isParticipantReport(type)) return { message: t.signInToReport };
     // A failed proof of the throttle is also CHARA_FORBIDDEN; it is a fault of ours and is never put on a member.
-    if (error.details === "sign_in_required" || (type === "profile" && error.details !== "p_proof")) return { message: MEMBERS_ONLY };
+    if (error.details === "sign_in_required" || (type === "profile" && error.details !== "p_proof")) return { message: t.membersOnly };
   }
   const field = error.message === "CHARA_INVALID_INPUT" && error.details ? fieldByDetail[error.details] : undefined;
-  if (field) return { errors: { [field]: "Check this value." } };
+  if (field) return { errors: { [field]: t.checkValue } };
   console.error("Submitting the report failed", { code: error.code, message: /^CHARA_[A-Z_]+$/.test(error.message) ? error.message : undefined });
-  return { message: GENERIC_FAILURE };
+  return { message: errorMessages(lang).genericFailure };
 }

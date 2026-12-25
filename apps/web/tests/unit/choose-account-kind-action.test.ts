@@ -11,6 +11,7 @@ const documentsMock = vi.hoisted(() => vi.fn());
 const refreshShellMock = vi.hoisted(() => vi.fn());
 const releasedMock = vi.hoisted(() => vi.fn());
 
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/app/refresh-shell", () => ({ refreshAppShell: refreshShellMock }));

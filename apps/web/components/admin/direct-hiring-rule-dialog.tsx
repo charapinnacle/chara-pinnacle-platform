@@ -1,5 +1,6 @@
 "use client";
 
+import { workforceHiringRulesMessages } from "@/lib/i18n/messages/network/workforce-hiring-rules";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,23 +14,21 @@ import { InputField, TextareaField } from "@/components/forms/form-field";
 import { SelectField } from "@/components/forms/select-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { saveDirectHiringRule } from "@/lib/actions/direct-hiring-rules";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { directHiringRulesMessages } from "@/lib/i18n/messages/admin/direct-hiring-rules";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
-  destinationText,
   emptyRuleForm,
   NOTICE_MAX,
   NOTICE_MIN,
   REFERENCE_MAX,
-  RULE_UNCHANGED,
   ruleFormFrom,
-  ruleFormSchema,
-  ruleLabels,
+  ruleFormSchemaIn,
   ruleValues,
   type DirectHiringRule,
   type RuleForm,
 } from "@/lib/validation/direct-hiring-rules";
-
-const FAILURE = "The rule was not saved";
-const ruleOptions = ruleValues.map((value) => ({ value, label: ruleLabels[value] }));
 
 type Country = { code: string; name: string };
 
@@ -38,17 +37,13 @@ type Country = { code: string; name: string };
 // already has one changes that rule.
 export function DirectHiringRuleDialog({ countries = [], rule }: { countries?: readonly Country[]; rule?: DirectHiringRule }) {
   const [open, setOpen] = useState(false);
-  const title = rule ? `Edit the rule for ${rule.sourceName}, ${destinationText(rule.destinationName)}` : "Add a rule";
+  const t = directHiringRulesMessages(useLang());
+  const pair = rule ? `${rule.sourceName}, ${rule.destinationName ?? t.allDestinations}` : "";
+  const title = rule ? t.dialog.editTitle(pair) : t.dialog.addTitle;
   return (
     <>
       <FormButton type="button" variant={rule ? "secondary" : "primary"} className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        {rule ? (
-          <>
-            Edit<span className="sr-only"> the rule for {rule.sourceName}, {destinationText(rule.destinationName)}</span>
-          </>
-        ) : (
-          "Add rule"
-        )}
+        {rule ? rich(t.dialog.edit(pair), { sr: (chunk) => <span className="sr-only">{chunk}</span> }) : t.dialog.add}
       </FormButton>
       <ModalDialog open={open} onClose={() => setOpen(false)} title={title}>
         {open ? <RuleFormView countries={countries} rule={rule} onClose={() => setOpen(false)} /> : null}
@@ -59,13 +54,16 @@ export function DirectHiringRuleDialog({ countries = [], rule }: { countries?: r
 
 function RuleFormView({ countries, rule, onClose }: { countries: readonly Country[]; rule?: DirectHiringRule; onClose: () => void }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = directHiringRulesMessages(lang);
+  const failure = t.dialog.failure;
   const form = useForm<RuleForm>({
-    resolver: zodResolver(ruleFormSchema),
+    resolver: zodResolver(ruleFormSchemaIn(lang)),
     defaultValues: rule ? ruleFormFrom(rule) : emptyRuleForm(),
     shouldFocusError: true,
   });
   const { control, formState, handleSubmit } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { submit } = useServerFormSubmit(form, { failureTitle: failure });
   const prefix = rule ? `rule-${rule.id}` : "rule-new";
   const ids = {
     sourceCountry: `${prefix}-source`,
@@ -76,15 +74,16 @@ function RuleFormView({ countries, rule, onClose }: { countries: readonly Countr
     reason: `${prefix}-reason`,
   };
   const countryOptions = countries.map(({ code, name }) => ({ value: code, label: name }));
+  const ruleOptions = ruleValues.map((value) => ({ value, label: t.rules[value] }));
 
   function onSubmit(values: RuleForm) {
     return submit(
       () => saveDirectHiringRule(values),
       (result) => {
-        if (result.message && result.message !== RULE_UNCHANGED) toastError(FAILURE, result.message);
+        if (result.message && result.message !== workforceHiringRulesMessages(lang).unchanged) toastError(failure, result.message);
         if (!result.done) return;
         onClose();
-        toast({ title: "The rule is saved" });
+        toast({ title: t.dialog.saved });
         router.refresh();
       },
     );
@@ -92,20 +91,17 @@ function RuleFormView({ countries, rule, onClose }: { countries: readonly Countr
 
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
-      <p className="text-small text-muted-foreground">
-        Set a rule only after legal review. The notice is shown to employers and workers; the legal opinion reference is seen by
-        administrators only. This is not legal advice to anyone.
-      </p>
+      <p className="text-small text-muted-foreground">{t.dialog.intro}</p>
       <FormErrorSummary form={form} ids={ids} />
       {rule ? (
         <dl className="grid gap-1 text-body">
           <div>
-            <dt className="inline font-medium">Source country: </dt>
+            <dt className="inline font-medium">{t.dialog.sourceCountry}: </dt>
             <dd className="inline">{rule.sourceName}</dd>
           </div>
           <div>
-            <dt className="inline font-medium">Destination: </dt>
-            <dd className="inline">{destinationText(rule.destinationName)}</dd>
+            <dt className="inline font-medium">{t.dialog.destination}: </dt>
+            <dd className="inline">{rule.destinationName ?? t.allDestinations}</dd>
           </div>
         </dl>
       ) : (
@@ -114,48 +110,48 @@ function RuleFormView({ countries, rule, onClose }: { countries: readonly Countr
             control={control}
             name="sourceCountry"
             id={ids.sourceCountry}
-            label="Source country"
-            description="The country where the worker lives now, never a nationality."
-            placeholder="Choose a country"
+            label={t.dialog.sourceCountry}
+            description={t.dialog.sourceHint}
+            placeholder={t.dialog.chooseCountry}
             options={countryOptions}
-            emptyText="No matching country"
+            emptyText={t.dialog.noCountry}
           />
           <ComboboxField
             control={control}
             name="destinationCountry"
             id={ids.destinationCountry}
-            label="Destination country"
-            description="Leave as all destinations for a rule that applies to every country of work."
-            placeholder="All destinations"
+            label={t.dialog.destinationCountry}
+            description={t.dialog.destinationHint}
+            placeholder={t.allDestinations}
             options={countryOptions}
-            emptyText="No matching country"
+            emptyText={t.dialog.noCountry}
           />
         </>
       )}
-      <SelectField control={control} name="rule" id={ids.rule} label="Rule" placeholder="Choose a rule" options={ruleOptions} />
+      <SelectField control={control} name="rule" id={ids.rule} label={t.dialog.rule} placeholder={t.dialog.chooseRule} options={ruleOptions} />
       <TextareaField
         control={control}
         name="notice"
         id={ids.notice}
-        label="Notice"
-        description={`Shown where the rule applies. ${NOTICE_MIN} to ${NOTICE_MAX.toLocaleString("en-GB")} characters, one paragraph.`}
+        label={t.dialog.notice}
+        description={t.dialog.noticeHint(NOTICE_MIN, NOTICE_MAX)}
       />
       <InputField
         control={control}
         name="legalOpinionRef"
         id={ids.legalOpinionRef}
-        label="Legal opinion reference"
-        description={`Required. The opinion this rule rests on, 1 to ${REFERENCE_MAX} characters.`}
+        label={t.dialog.reference}
+        description={t.dialog.referenceHint(REFERENCE_MAX)}
         autoComplete="off"
         maxLength={REFERENCE_MAX}
       />
-      <TextareaField control={control} name="reason" id={ids.reason} label="Reason for the change" description="Required, 10 to 500 characters." />
+      <TextareaField control={control} name="reason" id={ids.reason} label={adminMessages(lang).reasonForChange} description={adminMessages(lang).reasonHint} />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {adminMessages(lang).cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Save rule
+          {t.dialog.save}
         </FormButton>
       </div>
     </form>

@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { readResponseDocuments, removeResponseDocument, startResponseDocumentUpload } from "@/lib/actions/responses";
 import type { DocumentScanStatus, ResponseDocument } from "@/lib/dal/responses";
 import { formatFileSize } from "@/lib/documents/presentation";
+import { responseDocumentMessages } from "@/lib/i18n/messages/network/response-documents";
+import { useLang } from "@/lib/i18n/use-lang";
 import { addDocument, countedDocuments, mergePolled } from "@/lib/responses/documents";
 import { documentsLimitText } from "@/lib/responses/presentation";
 import type { StatusTone } from "@/lib/status-tone";
@@ -19,13 +21,6 @@ import { DOCUMENT_TYPE, documentFileIssue } from "@/lib/validation/response";
 const POLL_MS = 3_000;
 const POLL_ROUNDS = 40;
 const SEND_TIMEOUT_MS = 120_000;
-
-const scanLabels: Record<DocumentScanStatus, string> = {
-  pending: "Being checked",
-  skipped: "Ready",
-  clean: "Ready",
-  rejected: "Refused: not a valid PDF",
-};
 
 const scanTones: Record<DocumentScanStatus, StatusTone> = {
   pending: "info",
@@ -79,6 +74,8 @@ type ResponseDocumentsProps = {
 // can be removed while it may change, once its upload settled. Rejected files do not count against the limit. Leaving the
 // page stops the uploads still running and releases their places.
 export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, onSendingChange }: ResponseDocumentsProps) {
+  const lang = useLang();
+  const t = responseDocumentMessages(lang);
   const id = useId();
   const [documents, setDocuments] = useState(initial);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -121,18 +118,18 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
         const polled = mergePolled(result.documents, uploading);
         const before = new Map(documents.map((document) => [document.id, document.scanStatus]));
         const done = polled.filter((document) => before.get(document.id) === "pending" && document.scanStatus !== "pending");
-        if (done.length > 0) setAnnouncement(done.map((document) => `${document.fileName}: ${scanLabels[document.scanStatus]}.`).join(" "));
+        if (done.length > 0) setAnnouncement(done.map((document) => t.scanDone(document.fileName, t.scan[document.scanStatus])).join(" "));
         setDocuments(polled);
       }
       setRounds((value) => value + 1);
     }, POLL_MS);
     return () => clearTimeout(timer);
-  }, [pending, rounds, documents, slug, requirementId]);
+  }, [pending, rounds, documents, slug, requirementId, t]);
 
   async function upload(file: File, attached: number): Promise<boolean> {
-    const issue = documentFileIssue(file, attached, max);
+    const issue = documentFileIssue(file, attached, max, lang);
     if (issue) {
-      setProblem(`${file.name}: ${issue}`);
+      setProblem(t.fileProblem(file.name, issue));
       return false;
     }
     const key = `${file.name}-${Date.now()}`;
@@ -142,7 +139,7 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
     try {
       const started = await startResponseDocumentUpload(slug, requirementId, { name: file.name, size: file.size, type: file.type });
       if (!started.upload) {
-        setProblem(`${file.name}: ${started.message ?? "The file could not be sent."}`);
+        setProblem(t.fileProblem(file.name, started.message ?? t.fileNotSent));
         return false;
       }
       const { url, documentId } = started.upload;
@@ -154,21 +151,17 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
       if (sent === "aborted") return false;
       if (sent !== "sent") {
         await removeResponseDocument(slug, documentId).catch(() => null);
-        setProblem(
-          sent === "timeout"
-            ? `${file.name}: sending took too long, so it was stopped. Check your connection and try again.`
-            : `${file.name}: the file could not be sent. Try again.`,
-        );
+        setProblem(sent === "timeout" ? t.sendTimeout(file.name) : t.sendFailed(file.name));
         return false;
       }
       setDocuments((list) =>
         addDocument(list, { id: documentId, responseId: null, fileName: file.name, sizeBytes: file.size, scanStatus: "pending", createdAt: new Date().toISOString() }),
       );
       setRounds(0);
-      setAnnouncement(`${file.name} was sent and is being checked.`);
+      setAnnouncement(t.sentChecking(file.name));
       return true;
     } catch {
-      setProblem(`${file.name}: the file could not be sent. Try again.`);
+      setProblem(t.sendFailed(file.name));
       return false;
     } finally {
       running.current.delete(key);
@@ -188,14 +181,14 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
 
   async function remove(document: ResponseDocument) {
     setRemoving(document.id);
-    const result = await removeResponseDocument(slug, document.id).catch(() => ({ message: "The document was not removed. Try again." }));
+    const result = await removeResponseDocument(slug, document.id).catch(() => ({ message: t.notRemovedTryAgain }));
     setRemoving(null);
     if (result.message) {
-      toastError("The document was not removed", result.message);
+      toastError(t.notRemoved, result.message);
       return;
     }
     setDocuments((list) => list.filter((item) => item.id !== document.id));
-    setAnnouncement(`${document.fileName} was removed.`);
+    setAnnouncement(t.removed(document.fileName));
   }
 
   const inputId = `${id}-file`;
@@ -203,22 +196,22 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
   const problemId = `${id}-problem`;
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-1.5 text-body font-medium">Supporting documents (optional)</legend>
+      <legend className="mb-1.5 text-body font-medium">{t.legend}</legend>
       <p id={descriptionId} className="text-small leading-normal text-muted-foreground">
-        {documentsLimitText(max)}: PDF files of up to 15 MB each. Only the employer&apos;s members and your company can open them.
+        {t.description(documentsLimitText(max, lang))}
       </p>
       {documents.length > 0 || uploads.length > 0 ? (
-        <ul className="grid gap-2" aria-label="Attached documents">
+        <ul className="grid gap-2" aria-label={t.attached}>
           {documents.map((document) => (
             <li key={document.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card p-3">
               <span className="flex min-w-0 items-center gap-2">
                 <FileText aria-hidden className="size-5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 break-words">
-                  {document.fileName} <span className="text-small text-muted-foreground">({formatFileSize(document.sizeBytes)})</span>
+                  {document.fileName} <span className="text-small text-muted-foreground">({formatFileSize(document.sizeBytes, lang)})</span>
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={scanTones[document.scanStatus]}>{scanLabels[document.scanStatus]}</StatusBadge>
+                <StatusBadge status={scanTones[document.scanStatus]}>{t.scan[document.scanStatus]}</StatusBadge>
                 <FormButton
                   type="button"
                   variant="secondary"
@@ -226,7 +219,8 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
                   busy={removing === document.id}
                   onClick={() => remove(document)}
                 >
-                  Remove<span className="sr-only normal-case"> {document.fileName}</span>
+                  {t.remove}
+                  <span className="sr-only normal-case"> {document.fileName}</span>
                 </FormButton>
               </span>
             </li>
@@ -234,7 +228,7 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
           {uploads.map((item) => (
             <li key={item.key} className="grid gap-2 rounded-xl border bg-card p-3">
               <span className="break-words">{item.name}</span>
-              <progress className="h-2 w-full accent-primary" max={100} value={item.percent} aria-label={`Sending ${item.name}`}>
+              <progress className="h-2 w-full accent-primary" max={100} value={item.percent} aria-label={t.sending(item.name)}>
                 {item.percent}%
               </progress>
             </li>
@@ -242,7 +236,7 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
         </ul>
       ) : null}
       <label htmlFor={inputId} className="text-small font-medium">
-        Add PDF files
+        {t.addFiles}
       </label>
       <Input
         ref={input}
@@ -258,9 +252,9 @@ export function ResponseDocuments({ slug, requirementId, initial, max, pollKey, 
       />
       {waited ? (
         <div className="grid justify-items-start gap-2 text-small">
-          <p>A file is still being checked. If this stays, remove it and add the file again.</p>
+          <p>{t.stillChecking}</p>
           <FormButton type="button" variant="secondary" className="w-auto" onClick={() => setRounds(0)}>
-            Check again
+            {t.checkAgain}
           </FormButton>
         </div>
       ) : null}

@@ -102,23 +102,23 @@ beforeEach(() => {
 
 describe("the contact request form (FR-Q3 AC2)", () => {
   it("takes 1 to 1,000 characters after trimming, and an optional vacancy", () => {
-    expect(contactRequestFormSchema.safeParse({ message: "x", jobId: "" }).success).toBe(true);
-    expect(contactRequestFormSchema.safeParse({ message: "y".repeat(CONTACT_MESSAGE_MAX), jobId: REQUEST }).success).toBe(true);
-    expect(contactRequestFormSchema.safeParse({ message: "", jobId: "" }).success).toBe(false);
-    expect(contactRequestFormSchema.safeParse({ message: " \n\t ", jobId: "" }).success).toBe(false);
-    expect(contactRequestFormSchema.safeParse({ message: "y".repeat(CONTACT_MESSAGE_MAX + 1), jobId: "" }).success).toBe(false);
-    expect(contactRequestFormSchema.safeParse({ message: "Hello\u0007there", jobId: "" }).success).toBe(false);
-    expect(contactRequestFormSchema.safeParse({ message: "Hello", jobId: "not-a-vacancy" }).success).toBe(false);
-    expect(contactRequestFormSchema.parse({ message: "  Line one\r\nLine two  ", jobId: "" }).message).toBe("Line one\nLine two");
+    expect(contactRequestFormSchema("en").safeParse({ message: "x", jobId: "" }).success).toBe(true);
+    expect(contactRequestFormSchema("en").safeParse({ message: "y".repeat(CONTACT_MESSAGE_MAX), jobId: REQUEST }).success).toBe(true);
+    expect(contactRequestFormSchema("en").safeParse({ message: "", jobId: "" }).success).toBe(false);
+    expect(contactRequestFormSchema("en").safeParse({ message: " \n\t ", jobId: "" }).success).toBe(false);
+    expect(contactRequestFormSchema("en").safeParse({ message: "y".repeat(CONTACT_MESSAGE_MAX + 1), jobId: "" }).success).toBe(false);
+    expect(contactRequestFormSchema("en").safeParse({ message: "Hello\u0007there", jobId: "" }).success).toBe(false);
+    expect(contactRequestFormSchema("en").safeParse({ message: "Hello", jobId: "not-a-vacancy" }).success).toBe(false);
+    expect(contactRequestFormSchema("en").parse({ message: "  Line one\r\nLine two  ", jobId: "" }).message).toBe("Line one\nLine two");
   });
 
   it("says why the database refused, so the dialog can keep the message (AC12)", () => {
-    expect(sendRefusalText({ message: "CHARA_RATE_LIMITED", details: "contact_requests_per_day" })).toContain("today");
-    expect(sendRefusalText({ message: "CHARA_CONFLICT", details: "declined" })).toContain("90 days");
-    expect(sendRefusalText({ message: "CHARA_CONFLICT", details: "pending" })).toContain("30 days");
-    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: "licensed_partner_required" })).toContain("licensed recruitment partner");
-    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: "direct_hiring_blocked" })).toContain("not allowed");
-    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: null })).toBeNull();
+    expect(sendRefusalText({ message: "CHARA_RATE_LIMITED", details: "contact_requests_per_day" }, "en")).toContain("today");
+    expect(sendRefusalText({ message: "CHARA_CONFLICT", details: "declined" }, "en")).toContain("90 days");
+    expect(sendRefusalText({ message: "CHARA_CONFLICT", details: "pending" }, "en")).toContain("30 days");
+    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: "licensed_partner_required" }, "en")).toContain("licensed recruitment partner");
+    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: "direct_hiring_blocked" }, "en")).toContain("not allowed");
+    expect(sendRefusalText({ message: "CHARA_FORBIDDEN", details: null }, "en")).toBeNull();
   });
 });
 
@@ -191,16 +191,16 @@ describe("when the organisation may ask a worker again (FR-Q3 AC3, AC5; NFR-U4)"
   });
 
   it("asks before a withdrawal, saying it cannot be undone and from when the organisation may ask again", () => {
-    expect(withdrawConfirmText("2027-03-12T09:00:00.000Z")).toBe(
+    expect(withdrawConfirmText("2027-03-12T09:00:00.000Z", "en")).toBe(
       "The worker can no longer answer it. This cannot be undone. Your organisation can send this worker a new request from 12 March 2027.",
     );
-    expect(withdrawConfirmText(null)).toBe("The worker can no longer answer it. This cannot be undone. You can send a new request from Find Workers.");
+    expect(withdrawConfirmText(null, "en")).toBe("The worker can no longer answer it. This cannot be undone. You can send a new request from Find Workers.");
   });
 
   it("names the date from the settings in the next step of a withdrawn and a declined request", () => {
-    expect(sentNextStep(withdrawn, periods, now)).toBe("You withdrew this request. Your organisation can send this worker a new request from 12 March 2027.");
-    expect(sentNextStep(withdrawn, { ...periods, repeatDays: 7 }, now)).toBe("You withdrew this request. You can send a new request from Find Workers.");
-    expect(sentNextStep({ ...withdrawn, status: "declined", respondedAt: "2027-02-11T09:00:00+00:00" }, { ...periods, declineDays: 60 }, now)).toBe(
+    expect(sentNextStep(withdrawn, periods, "en", now)).toBe("You withdrew this request. Your organisation can send this worker a new request from 12 March 2027.");
+    expect(sentNextStep(withdrawn, { ...periods, repeatDays: 7 }, "en", now)).toBe("You withdrew this request. You can send a new request from Find Workers.");
+    expect(sentNextStep({ ...withdrawn, status: "declined", respondedAt: "2027-02-11T09:00:00+00:00" }, { ...periods, declineDays: 60 }, "en", now)).toBe(
       "The worker declined. Your organisation can send this worker a new request from 12 April 2027.",
     );
   });

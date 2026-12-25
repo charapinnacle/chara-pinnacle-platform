@@ -1,4 +1,6 @@
-import { formatCount, formatDate, workerCount } from "@/lib/i18n/format";
+import { formatDate, workerCount } from "@/lib/i18n/format";
+import { type Locale } from "@/lib/i18n/locale";
+import { workforceAvailabilityFreshnessMessages } from "@/lib/i18n/messages/network/workforce-availability-freshness";
 
 // Without zod, so that the client part of the partner dashboard does not load the validation library (bundle budget).
 
@@ -22,8 +24,6 @@ export function listingFreshness(confirmedAt: string, now: Date, rules: Availabi
   return { state: "fresh", ageDays };
 }
 
-const days = (n: number) => `${formatCount(n)} ${n === 1 ? "day" : "days"}`;
-
 // The days between the UTC calendar dates of the confirmation and now: a confirmation at 23:50 is "yesterday" ten minutes
 // later, although less than a day has passed (ageDays, which decides the state, counts whole days).
 function calendarDaysBetween(confirmedAt: string, now: Date): number {
@@ -31,10 +31,12 @@ function calendarDaysBetween(confirmedAt: string, now: Date): number {
   return Math.max(0, day(now.getTime()) - day(Date.parse(confirmedAt)));
 }
 
-export function confirmedAgo(confirmedAt: string, now: Date): string {
+export function confirmedAgo(confirmedAt: string, now: Date, lang: Locale): string {
+  const t = workforceAvailabilityFreshnessMessages(lang);
   const daysAgo = calendarDaysBetween(confirmedAt, now);
-  if (daysAgo === 0) return "Confirmed today.";
-  return `Confirmed ${daysAgo === 1 ? "yesterday" : `${days(daysAgo)} ago`}, on ${formatDate(confirmedAt)}.`;
+  if (daysAgo === 0) return t.confirmedToday;
+  const date = formatDate(confirmedAt, lang);
+  return daysAgo === 1 ? t.confirmedYesterday(date) : t.confirmedDaysAgo(daysAgo, date);
 }
 
 // The words of the list: the badge of a listing hidden from search and the sentence that always says when it was last
@@ -43,12 +45,12 @@ export function freshnessLabel(
   freshness: ListingFreshness,
   confirmedAt: string,
   now: Date,
+  lang: Locale,
 ): { badge: string | null; text: string } {
-  const ago = confirmedAgo(confirmedAt, now);
-  if (freshness.state === "hidden") return { badge: "Hidden from search", text: `${ago} Confirm to show it again.` };
-  if (freshness.state === "due") {
-    return { badge: null, text: `${ago} Confirm within ${days(freshness.daysLeft)} to stay visible.` };
-  }
+  const t = workforceAvailabilityFreshnessMessages(lang);
+  const ago = confirmedAgo(confirmedAt, now, lang);
+  if (freshness.state === "hidden") return { badge: t.hiddenFromSearch, text: `${ago} ${t.confirmToShowAgain}` };
+  if (freshness.state === "due") return { badge: null, text: `${ago} ${t.confirmWithin(freshness.daysLeft)}` };
   return { badge: null, text: ago };
 }
 
@@ -57,9 +59,12 @@ export function freshnessLabel(
 export function availabilityText(
   listing: { available: number | string; monthlyCapacity: number | string; availableFrom: string },
   now: Date,
+  lang: Locale,
 ): string {
-  const later = listing.availableFrom > now.toISOString().slice(0, 10);
-  return later
-    ? `${workerCount(listing.available)} available from ${formatDate(listing.availableFrom)}, ${workerCount(listing.monthlyCapacity)} per month`
-    : `${workerCount(listing.available)} available now, ${workerCount(listing.monthlyCapacity)} per month`;
+  const t = workforceAvailabilityFreshnessMessages(lang);
+  const available = workerCount(listing.available, lang);
+  const monthly = workerCount(listing.monthlyCapacity, lang);
+  return listing.availableFrom > now.toISOString().slice(0, 10)
+    ? t.availableFrom(available, formatDate(listing.availableFrom, lang), monthly)
+    : t.availableNow(available, monthly);
 }

@@ -12,13 +12,6 @@ const GRACE_DAYS = 7;
 export const planStatuses = ["trialing", "active", "past_due", "free"] as const;
 export type PlanStatus = (typeof planStatuses)[number];
 
-export const planStatusLabels: Record<PlanStatus, string> = {
-  trialing: "Trial",
-  active: "Active",
-  past_due: "Past due",
-  free: "Free plan",
-};
-
 export const planStatusTones: Record<PlanStatus, StatusTone> = {
   trialing: "info",
   active: "success",
@@ -40,8 +33,4 @@ export function trialAlert(status: PlanStatus | "canceled", trialEndsAt: Date | 
 
 export function graceEnd(pastDueSince: Date): Date {
   return new Date(pastDueSince.getTime() + GRACE_DAYS * DAY_MS);
-}
-
-export function daysLeftText(days: number): string {
-  return `${days} ${days === 1 ? "day" : "days"} left`;
 }

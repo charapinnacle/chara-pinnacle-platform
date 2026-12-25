@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CompanyPageView } from "@/components/companies/company-page-view";
-import { companyPageFrom, companyViewerOf, type CompanyPage } from "@/lib/companies/page";
+import { companyPageFrom, companyPageIn, companyViewerOf, type CompanyPage } from "@/lib/companies/page";
 import { robotsDisallow } from "@/lib/seo/private-routes";
 import { companyPageMetadata } from "@/lib/seo/metadata";
 import { sitemapEntries, vacancyCapacity } from "@/lib/seo/sitemap";
@@ -60,6 +60,7 @@ describe("companyPageFrom (FR-K5 AC3)", () => {
       id: vacancy(1).id,
       title: "Welder 1",
       city: "Hamburg",
+      countryCode: "DE",
       country: "Germany",
       employmentType: "full_time",
       salaryMin: 2800,
@@ -85,8 +86,8 @@ describe("companyPageFrom (FR-K5 AC3)", () => {
     const page = companyPageFrom({ ...row, job_order_count: 2, job_orders: [{ ...jobOrder, id: ORDER }, jobOrder] });
     expect(page.jobOrderCount).toBe(2);
     expect(page.jobOrders).toEqual([
-      { id: ORDER, title: "Welders for the Hamburg yard", country: "Germany", workersNeeded: 30, publishedOn: "2026-11-02" },
-      { id: null, title: "Welders for the Hamburg yard", country: "Germany", workersNeeded: 30, publishedOn: "2026-11-02" },
+      { id: ORDER, title: "Welders for the Hamburg yard", countryCode: "DE", country: "Germany", workersNeeded: 30, publishedOn: "2026-11-02" },
+      { id: null, title: "Welders for the Hamburg yard", countryCode: "DE", country: "Germany", workersNeeded: 30, publishedOn: "2026-11-02" },
     ]);
     expect(() => companyPageFrom({ ...row, job_orders: [{ title: 1 }] })).toThrow();
   });
@@ -141,7 +142,7 @@ describe("the sitemap entries of the company pages (FR-K5 AC10)", () => {
   const partners = [{ slug: "manila-skills", updatedAt: "2026-10-19T08:00:00+00:00" }];
 
   it("lists each given page after the vacancies and partner profiles with the date of its last change", () => {
-    const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies: [], partners, companies });
+    const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies: [], partners, companies });
     expect(entries.slice(-2)).toEqual([
       { url: `${SITE}/en/partners/manila-skills`, lastModified: "2026-10-19" },
       { url: `${SITE}/en/companies/acme-bau`, lastModified: "2026-10-20" },
@@ -149,7 +150,7 @@ describe("the sitemap entries of the company pages (FR-K5 AC10)", () => {
   });
 
   it("lists no company page when the database gives none (release off, page off or no open vacancy)", () => {
-    const entries = sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies: [] });
+    const entries = sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies: [] });
     expect(entries.some(({ url }) => url.includes("/companies/"))).toBe(false);
   });
 
@@ -157,8 +158,8 @@ describe("the sitemap entries of the company pages (FR-K5 AC10)", () => {
     const capacity = vacancyCapacity(0);
     const vacancies = Array.from({ length: capacity - 1 }, (_, n) => ({ id: String(n), updatedAt: "2026-10-01T00:00:00Z" }));
     const many = [...companies, { slug: "beta-works", updatedAt: "2026-10-20T08:00:00+00:00" }];
-    expect(sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies, companies: many }).filter(({ url }) => url.includes("/companies/"))).toHaveLength(1);
-    expect(sitemapEntries({ siteUrl: SITE, lang: "en", legalSlugs: [], vacancies, partners, companies: many }).filter(({ url }) => url.includes("/companies/"))).toHaveLength(0);
+    expect(sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies, companies: many }).filter(({ url }) => url.includes("/companies/"))).toHaveLength(1);
+    expect(sitemapEntries({ siteUrl: SITE, languages: ["en"], legalSlugs: [], vacancies, partners, companies: many }).filter(({ url }) => url.includes("/companies/"))).toHaveLength(0);
   });
 
   it("leaves the company pages out of the robots disallow list", () => {
@@ -211,5 +212,23 @@ describe("CompanyPageView (FR-K5 AC3, AC10)", () => {
     const partnerHtml = renderToStaticMarkup(<CompanyPageView lang="en" page={partner} partnerSlug="manila" />);
     expect(partnerHtml).toContain(`href="/en/org/manila/job-orders/${ORDER}"`);
     expect(partnerHtml).toContain("The 1 newest of 120 job orders.");
+  });
+});
+
+describe("the company page in another language", () => {
+  it("names the countries and the industry in the page's language and keeps the company's own texts", () => {
+    const page = companyPageIn(companyPageFrom({ ...row, job_order_count: 1, job_orders: [jobOrder] }), "de");
+    expect(page.basedIn).toEqual({ code: "DE", name: "Deutschland" });
+    expect(page.industry).toEqual({ code: "F", name: "Baugewerbe" });
+    expect(page.vacancies[0]).toMatchObject({ title: "Welder 1", city: "Hamburg", country: "Deutschland" });
+    expect(page.jobOrders[0]).toMatchObject({ title: "Welders for the Hamburg yard", country: "Deutschland" });
+    expect(companyPageIn(withVacancies, "en")).toEqual(withVacancies);
+  });
+
+  it("shows the Lithuanian page with the country after a label, never inside a sentence", () => {
+    const html = renderToStaticMarkup(<CompanyPageView lang="lt" page={companyPageIn({ ...withVacancies, openVacancyCount: 130 }, "lt")} />);
+    expect(html).toContain("Būstinė: Vokietija");
+    expect(html).toContain("Naujausios laisvos darbo vietos: 2 iš 130.");
+    expect(html).not.toContain("Based in");
   });
 });

@@ -59,7 +59,9 @@ describe("statusActions", () => {
 
 describe("inProgressText (FR-C2 AC9)", () => {
   it("counts the applications that still wait for a decision in words", () => {
-    expect(inProgressText(4)).toBe("4 applications are still in progress");
-    expect(inProgressText(1)).toBe("1 application is still in progress");
+    expect(inProgressText(4, "en")).toBe("4 applications are still in progress");
+    expect(inProgressText(1, "en")).toBe("1 application is still in progress");
+    expect(inProgressText(5, "pl")).toBe("5 aplikacji jest nadal w toku");
+    expect(inProgressText(2, "de")).toBe("2 Bewerbungen sind noch in Bearbeitung");
   });
 });

@@ -1,5 +1,9 @@
 import type { Database } from "@chara-pinnacle/db-types";
 import * as z from "zod";
+import type { Locale } from "@/lib/i18n/locale";
+import { byLang } from "@/lib/i18n/messages";
+import { jobValidationMessages } from "@/lib/i18n/messages/company/jobs-validation";
+import { jobFieldMessages } from "@/lib/i18n/messages/public/jobs-fields";
 import { characters } from "@/lib/utils";
 
 type JobInsertRow = Database["public"]["Tables"]["jobs"]["Insert"];
@@ -33,125 +37,111 @@ export const employmentTypes = ["full_time", "part_time", "contract", "temporary
 export const salaryPeriods = ["hour", "month", "year"] as const;
 export const recruitmentPreferences = ["local", "international", "both"] as const;
 
-export const employmentTypeLabels: Record<(typeof employmentTypes)[number], string> = {
-  full_time: "Full time",
-  part_time: "Part time",
-  contract: "Contract",
-  temporary: "Temporary",
-  seasonal: "Seasonal",
-};
-
-export const salaryPeriodLabels: Record<(typeof salaryPeriods)[number], string> = {
-  hour: "Per hour",
-  month: "Per month",
-  year: "Per year",
-};
-
-export const recruitmentPreferenceLabels: Record<(typeof recruitmentPreferences)[number], string> = {
-  local: "Local candidates",
-  international: "International candidates",
-  both: "Local and international candidates",
-};
-
-export const employmentTypeOptions = employmentTypes.map((value) => ({ value, label: employmentTypeLabels[value] }));
-export const salaryPeriodOptions = salaryPeriods.map((value) => ({ value, label: salaryPeriodLabels[value] }));
-export const recruitmentPreferenceOptions = recruitmentPreferences.map((value) => ({
-  value,
-  label: recruitmentPreferenceLabels[value],
-}));
+export const employmentTypeOptionsIn = byLang((lang) =>
+  employmentTypes.map((value) => ({ value, label: jobFieldMessages(lang).employmentTypes[value] })),
+);
+export const salaryPeriodOptionsIn = byLang((lang) => salaryPeriods.map((value) => ({ value, label: jobFieldMessages(lang).salaryPeriods[value] })));
+export const recruitmentPreferenceOptionsIn = byLang((lang) =>
+  recruitmentPreferences.map((value) => ({ value, label: jobFieldMessages(lang).recruitment[value] })),
+);
 
 const MAX_AMOUNT = 9_999_999.99;
 export const MAX_REQUIRED_EXPERIENCE = 40;
-const REQUIRED_EXPERIENCE_FORMAT = `Enter a whole number of years from 0 to ${MAX_REQUIRED_EXPERIENCE}, or leave it empty.`;
-const AMOUNT_FORMAT = "Enter an amount of 0 or more, for example 2800 or 2800.50.";
 
 export const CONTROL_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 export const LINE_BREAKS_AND_TABS = /[\t\n\r]/g;
 
-export const NO_CONTROL_CHARACTERS = "Remove the special characters.";
-
-export function amountField(label: string) {
+// label names the field in the language of lang, as jobValidationMessages(lang).minimumSalary does.
+export function amountField(label: string, lang: Locale) {
+  const t = jobValidationMessages(lang);
   return z
     .string()
     .trim()
     .superRefine((value, context) => {
       if (value === "") return;
       if (!/^\d+(\.\d+)?$/.test(value)) {
-        context.addIssue({ code: "custom", message: AMOUNT_FORMAT });
+        context.addIssue({ code: "custom", message: t.amountFormat });
       } else if (value.includes(".") && value.split(".")[1].length > 2) {
-        context.addIssue({ code: "custom", message: `The ${label} can have at most 2 decimals.` });
+        context.addIssue({ code: "custom", message: t.amountDecimals(label) });
       } else if (Number(value) > MAX_AMOUNT) {
-        context.addIssue({ code: "custom", message: `The ${label} cannot be more than 9,999,999.99.` });
+        context.addIssue({ code: "custom", message: t.amountTooLarge(label) });
       }
     });
 }
 
 // The form's own schema: the amounts stay strings so that the form can use it as its resolver; toJobUpdate converts them.
 // Keys the form does not own, such as status or created_by, are dropped by the parse.
-export const jobFormSchema = z
-  .object({
-    title: z
-      .string({ error: "Enter the title." })
-      .trim()
-      .min(1, { error: "Enter the title." })
-      .refine((value) => characters(value) >= 5, { error: "The title must have at least 5 characters." })
-      .refine((value) => characters(value) <= 120, { error: "The title must have 120 characters or fewer." })
-      .refine((value) => !CONTROL_CHARACTER.test(value), { error: NO_CONTROL_CHARACTERS }),
-    description: z
-      .string({ error: "Enter the description." })
-      .trim()
-      .min(1, { error: "Enter the description." })
-      .refine((value) => characters(value) >= 50, { error: "The description must have at least 50 characters." })
-      .refine((value) => characters(value) <= 10_000, { error: "The description must have 10,000 characters or fewer." })
-      .refine((value) => !CONTROL_CHARACTER.test(value.replace(LINE_BREAKS_AND_TABS, "")), {
-        error: NO_CONTROL_CHARACTERS,
-      }),
-    occupation: z
-      .string({ error: "Select an occupation from the list." })
-      .trim()
-      .regex(/^\d{4}$/, { error: "Select an occupation from the list." }),
-    industry: z
-      .string({ error: "Select an industry from the list." })
-      .trim()
-      .toUpperCase()
-      .min(1, { error: "Select an industry from the list." }),
-    country: z
-      .string({ error: "Select a country from the list." })
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z]{2}$/, { error: "Select a country from the list." }),
-    city: z
-      .string({ error: "Enter the city." })
-      .trim()
-      .min(1, { error: "Enter the city." })
-      .refine((value) => characters(value) <= 100, { error: "The city must have 100 characters or fewer." })
-      .refine((value) => !CONTROL_CHARACTER.test(value), { error: NO_CONTROL_CHARACTERS }),
-    employmentType: z
-      .string({ error: "Select an employment type." })
-      .pipe(z.enum(employmentTypes, { error: "Select an employment type." })),
-    salaryMin: amountField("minimum salary"),
-    salaryMax: amountField("maximum salary"),
-    salaryCurrency: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .refine((value) => value === "" || /^[A-Z]{3}$/.test(value), { error: "Select a currency from the list." }),
-    salaryPeriod: z.union([z.literal(""), z.enum(salaryPeriods)], { error: "Select a pay period." }),
-    accommodation: z.boolean().default(false),
-    visaSupport: z.boolean().default(false),
-    recruitmentPreference: z
-      .string({ error: "Select a recruitment preference." })
-      .pipe(z.enum(recruitmentPreferences, { error: "Select a recruitment preference." })),
-    requiredExperience: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || (/^\d{1,2}$/.test(value) && Number(value) <= MAX_REQUIRED_EXPERIENCE), {
-        error: REQUIRED_EXPERIENCE_FORMAT,
-      }),
-  })
-  .check((context) => salaryIssues(context.value, (path, message) =>
-    context.issues.push({ code: "custom", input: context.value, path: [path], message }),
-  ));
+export const jobFormSchema = byLang((lang) => {
+  const t = jobValidationMessages(lang);
+  return z
+    .object({
+      title: z
+        .string({ error: t.titleRequired })
+        .trim()
+        .min(1, { error: t.titleRequired })
+        .refine((value) => characters(value) >= 5, { error: t.titleTooShort })
+        .refine((value) => characters(value) <= 120, { error: t.titleTooLong })
+        .refine((value) => !CONTROL_CHARACTER.test(value), { error: t.noControlCharacters }),
+      description: z
+        .string({ error: t.descriptionRequired })
+        .trim()
+        .min(1, { error: t.descriptionRequired })
+        .refine((value) => characters(value) >= 50, { error: t.descriptionTooShort })
+        .refine((value) => characters(value) <= 10_000, { error: t.descriptionTooLong })
+        .refine((value) => !CONTROL_CHARACTER.test(value.replace(LINE_BREAKS_AND_TABS, "")), {
+          error: t.noControlCharacters,
+        }),
+      occupation: z
+        .string({ error: t.selectOccupation })
+        .trim()
+        .regex(/^\d{4}$/, { error: t.selectOccupation }),
+      industry: z
+        .string({ error: t.selectIndustry })
+        .trim()
+        .toUpperCase()
+        .min(1, { error: t.selectIndustry }),
+      country: z
+        .string({ error: t.selectCountry })
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{2}$/, { error: t.selectCountry }),
+      city: z
+        .string({ error: t.cityRequired })
+        .trim()
+        .min(1, { error: t.cityRequired })
+        .refine((value) => characters(value) <= 100, { error: t.cityTooLong })
+        .refine((value) => !CONTROL_CHARACTER.test(value), { error: t.noControlCharacters }),
+      employmentType: z
+        .string({ error: t.selectEmploymentType })
+        .pipe(z.enum(employmentTypes, { error: t.selectEmploymentType })),
+      salaryMin: amountField(t.minimumSalary, lang),
+      salaryMax: amountField(t.maximumSalary, lang),
+      salaryCurrency: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .refine((value) => value === "" || /^[A-Z]{3}$/.test(value), { error: t.selectCurrency }),
+      salaryPeriod: z.union([z.literal(""), z.enum(salaryPeriods)], { error: t.selectPayPeriod }),
+      accommodation: z.boolean().default(false),
+      visaSupport: z.boolean().default(false),
+      recruitmentPreference: z
+        .string({ error: t.selectRecruitmentPreference })
+        .pipe(z.enum(recruitmentPreferences, { error: t.selectRecruitmentPreference })),
+      requiredExperience: z
+        .string()
+        .trim()
+        .refine((value) => value === "" || (/^\d{1,2}$/.test(value) && Number(value) <= MAX_REQUIRED_EXPERIENCE), {
+          error: t.requiredExperienceFormat(MAX_REQUIRED_EXPERIENCE),
+        }),
+    })
+    .check((context) =>
+      salaryIssues(
+        context.value,
+        (path, message) => context.issues.push({ code: "custom", input: context.value, path: [path], message }),
+        lang,
+      ),
+    );
+});
 
 type SalaryValues = { salaryMin: string; salaryMax: string; salaryCurrency: string; salaryPeriod: string };
 
@@ -160,17 +150,17 @@ type SalaryValues = { salaryMin: string; salaryMax: string; salaryCurrency: stri
 export function salaryIssues(
   { salaryMin, salaryMax, salaryCurrency, salaryPeriod }: SalaryValues,
   issue: (path: keyof SalaryValues, message: string) => void,
+  lang: Locale,
 ): void {
   if (salaryMin === "" && salaryMax === "") return;
-  if (salaryMin !== "" && salaryMax !== "" && Number(salaryMin) > Number(salaryMax)) {
-    issue("salaryMin", "The minimum salary cannot be higher than the maximum.");
-  }
-  if (salaryCurrency === "") issue("salaryCurrency", "Select a currency when you enter a salary.");
-  if (salaryPeriod === "") issue("salaryPeriod", "Select a pay period when you enter a salary.");
+  const t = jobValidationMessages(lang);
+  if (salaryMin !== "" && salaryMax !== "" && Number(salaryMin) > Number(salaryMax)) issue("salaryMin", t.salaryOrder);
+  if (salaryCurrency === "") issue("salaryCurrency", t.currencyWithSalary);
+  if (salaryPeriod === "") issue("salaryPeriod", t.payPeriodWithSalary);
 }
 
-export type JobFormInput = z.input<typeof jobFormSchema>;
-export type JobFormValues = z.output<typeof jobFormSchema>;
+export type JobFormInput = z.input<ReturnType<typeof jobFormSchema>>;
+export type JobFormValues = z.output<ReturnType<typeof jobFormSchema>>;
 
 // The currency and the pay period only mean something with an amount, so they are not sent without one. An edit sends
 // every content column, so an emptied salary is cleared rather than kept.

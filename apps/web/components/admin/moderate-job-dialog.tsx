@@ -12,41 +12,28 @@ import { TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { ModalDialog } from "@/components/feedback/modal-dialog";
 import { moderateJob } from "@/lib/actions/admin-moderation";
-import { moderationFormSchema, type ModerationForm } from "@/lib/validation/admin";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { vacancyModerationMessages } from "@/lib/i18n/messages/admin/vacancy-moderation";
+import { useLang } from "@/lib/i18n/use-lang";
+import { moderationFormSchemaIn, type ModerationForm } from "@/lib/validation/admin";
 
 type Action = "hide" | "unhide";
 
 type ModerateJobDialogProps = { id: string; title: string; organizationName: string; action: Action };
-
-const words = {
-  hide: {
-    open: "Hide this vacancy",
-    title: "Hide a vacancy",
-    confirm: "Hide vacancy",
-    description: "Required, 10 to 2000 characters. The owner and administrators of the organisation are emailed the reasons.",
-    done: "The vacancy is hidden",
-  },
-  unhide: {
-    open: "Unhide this vacancy",
-    title: "Unhide a vacancy",
-    confirm: "Unhide vacancy",
-    description: "Required, 10 to 2000 characters. It is written to the record. No email is sent.",
-    done: "The vacancy is unhidden",
-  },
-} as const;
 
 const REASON_ID = "moderate-job-reason";
 
 export function ModerateJobDialog(props: ModerateJobDialogProps) {
   const [open, setOpen] = useState(false);
   const { action } = props;
+  const words = vacancyModerationMessages(useLang()).dialog[action];
 
   return (
     <>
       <FormButton type="button" variant={action === "hide" ? "destructive" : "secondary"} className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        {words[action].open}
+        {words.open}
       </FormButton>
-      <ModalDialog open={open} onClose={() => setOpen(false)} title={words[action].title}>
+      <ModalDialog open={open} onClose={() => setOpen(false)} title={words.title}>
         <Form {...props} onClose={() => setOpen(false)} />
       </ModalDialog>
     </>
@@ -55,13 +42,16 @@ export function ModerateJobDialog(props: ModerateJobDialogProps) {
 
 function Form({ id, title, organizationName, action, onClose }: ModerateJobDialogProps & { onClose: () => void }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = vacancyModerationMessages(lang);
+  const words = t.dialog[action];
   const form = useForm<ModerationForm>({
-    resolver: zodResolver(moderationFormSchema),
+    resolver: zodResolver(moderationFormSchemaIn(lang)),
     defaultValues: { reason: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The change was not saved" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.notSaved });
 
   function onSubmit(values: ModerationForm) {
     return submit(
@@ -69,7 +59,7 @@ function Form({ id, title, organizationName, action, onClose }: ModerateJobDialo
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({ title: words[action].done });
+        toast({ title: words.done });
         router.refresh();
       },
     );
@@ -78,14 +68,14 @@ function Form({ id, title, organizationName, action, onClose }: ModerateJobDialo
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={{ reason: REASON_ID }} />
-      <DetailList items={[{ label: "Vacancy", value: title }, { label: "Organisation", value: organizationName }]} />
-      <TextareaField control={control} name="reason" id={REASON_ID} label="Statement of reasons" description={words[action].description} />
+      <DetailList items={[{ label: t.vacancy, value: title }, { label: t.details.organisation, value: organizationName }]} />
+      <TextareaField control={control} name="reason" id={REASON_ID} label={t.statement} description={words.description} />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {adminMessages(lang).cancel}
         </FormButton>
         <FormButton type="submit" variant={action === "hide" ? "destructive" : "primary"} busy={formState.isSubmitting}>
-          {words[action].confirm}
+          {words.confirm}
         </FormButton>
       </div>
     </form>

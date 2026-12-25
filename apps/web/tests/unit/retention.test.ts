@@ -14,6 +14,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: revalidateMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("@/lib/dal/session", () => ({ requirePlatformRole: requireRoleMock }));
+vi.mock("@/lib/i18n/server", () => ({ requestLang: async () => "en" }));
 vi.mock("@/lib/dal/admin", () => ({
   adminClient: async () => ({ rpc: rpcMock }),
   failure: (what: string, cause: unknown) => new Error(`${what} could not be loaded`, { cause }),
@@ -34,19 +35,27 @@ beforeEach(() => {
 
 describe("the period in days and months (FR-S3 AC10)", () => {
   it("shows 730 days as 24 months and rounds to one decimal", () => {
-    expect(monthsText(730)).toBe("24 months");
-    expect(monthsText(365)).toBe("12 months");
-    expect(monthsText(30)).toBe("1 month");
-    expect(monthsText(35)).toBe("1.1 months");
-    expect(monthsText(29)).toBe("less than 1 month");
-    expect(monthsText(3650)).toBe("119.9 months");
-    expect(periodText(2191)).toBe("2,191 days (72 months)");
-    expect(periodText(1)).toBe("1 day (less than 1 month)");
+    expect(monthsText(730, "en")).toBe("24 months");
+    expect(monthsText(365, "en")).toBe("12 months");
+    expect(monthsText(30, "en")).toBe("1 month");
+    expect(monthsText(35, "en")).toBe("1.1 months");
+    expect(monthsText(29, "en")).toBe("less than 1 month");
+    expect(monthsText(3650, "en")).toBe("119.9 months");
+    expect(periodText(2191, "en")).toBe("2,191 days (72 months)");
+    expect(periodText(1, "en")).toBe("1 day (less than 1 month)");
+  });
+
+  it("says the period with the plural forms and digit grouping of the page's language", () => {
+    expect(periodText(35, "lt")).toBe("35 dienos (1,1 mėnesio)");
+    expect(periodText(730, "lt")).toBe("730 dienų (24 mėnesiai)");
+    expect(periodText(22, "pl")).toBe("22 dni (mniej niż 1 miesiąc)");
+    expect(periodText(730, "de")).toBe("730 Tage (24 Monate)");
+    expect(monthsText(61, "ar")).toBe("شهران");
   });
 });
 
 describe("the period form (FR-S3 AC10)", () => {
-  const days = (value: string) => retentionFormSchema.safeParse({ days: value, reason });
+  const days = (value: string) => retentionFormSchema("en").safeParse({ days: value, reason });
 
   it("accepts whole numbers from 1 to 3,650 days", () => {
     expect(days("1").success).toBe(true);
@@ -63,17 +72,17 @@ describe("the period form (FR-S3 AC10)", () => {
   });
 
   it("asks for a reason of 10 to 500 characters", () => {
-    expect(retentionFormSchema.safeParse({ days: "365", reason: "too short" }).error?.issues[0].message).toBe(
+    expect(retentionFormSchema("en").safeParse({ days: "365", reason: "too short" }).error?.issues[0].message).toBe(
       "Give a reason of at least 10 characters.",
     );
-    expect(retentionFormSchema.safeParse({ days: "365", reason: "r".repeat(501) }).success).toBe(false);
+    expect(retentionFormSchema("en").safeParse({ days: "365", reason: "r".repeat(501) }).success).toBe(false);
   });
 
   it("checks the entity key and the bounds again before the server call", () => {
-    expect(retentionInputSchema.safeParse({ entity: "conversations", days: 365, reason }).success).toBe(true);
-    expect(retentionInputSchema.safeParse({ entity: "Conversations; drop", days: 365, reason }).success).toBe(false);
-    expect(retentionInputSchema.safeParse({ entity: "conversations", days: 0, reason }).success).toBe(false);
-    expect(retentionInputSchema.safeParse({ entity: "conversations", days: 3651, reason }).success).toBe(false);
+    expect(retentionInputSchema("en").safeParse({ entity: "conversations", days: 365, reason }).success).toBe(true);
+    expect(retentionInputSchema("en").safeParse({ entity: "Conversations; drop", days: 365, reason }).success).toBe(false);
+    expect(retentionInputSchema("en").safeParse({ entity: "conversations", days: 0, reason }).success).toBe(false);
+    expect(retentionInputSchema("en").safeParse({ entity: "conversations", days: 3651, reason }).success).toBe(false);
   });
 });
 
@@ -124,19 +133,32 @@ describe("saveRetentionPolicy (FR-S3 AC1, AC10)", () => {
 });
 
 describe("listRetentionPolicies (FR-S3 AC10)", () => {
-  it("maps every period of the editor", async () => {
+  it("maps every period of the editor, in English as the row names it", async () => {
     rpcMock.mockResolvedValueOnce({
       data: [{ entity: "conversations", label: "Conversations", description: "Days a conversation is kept.", days: 730, editable: true }],
       error: null,
     });
-    expect(await listRetentionPolicies()).toEqual([
+    expect(await listRetentionPolicies("en")).toEqual([
       { entity: "conversations", label: "Conversations", description: "Days a conversation is kept.", days: 730, editable: true },
     ]);
     expect(rpcMock).toHaveBeenCalledWith("admin_list_retention_policies");
   });
 
+  it("names a period in the page's language by its entity, and keeps the row's text for one without a translation", async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: [
+        { entity: "conversations", label: "Conversations", description: "Days a conversation is kept.", days: 730, editable: true },
+        { entity: "new_entity", label: "New data", description: "Days new data is kept.", days: 30, editable: true },
+      ],
+      error: null,
+    });
+    const [known, unknown] = await listRetentionPolicies("de");
+    expect(known.label).toBe("Unterhaltungen");
+    expect(unknown).toMatchObject({ label: "New data", description: "Days new data is kept." });
+  });
+
   it("throws for the error boundary when the periods cannot be read", async () => {
     rpcMock.mockResolvedValueOnce({ data: null, error: { message: "permission denied", code: "42501" } });
-    await expect(listRetentionPolicies()).rejects.toThrow("The retention periods could not be loaded");
+    await expect(listRetentionPolicies("en")).rejects.toThrow("The retention periods could not be loaded");
   });
 });

@@ -5,12 +5,15 @@ import { FormButton } from "@/components/forms/form-button";
 import { TextLink } from "@/components/forms/text-link";
 import { SubmissionPipeline } from "@/components/submissions/submission-pipeline";
 import { SUBMISSIONS_PAGE_SIZE, listEmployerSubmissions, listSubmissionBoard } from "@/lib/dal/submission-pipeline";
+import type { Locale } from "@/lib/i18n/locale";
+import { submissionEmployerMessages } from "@/lib/i18n/messages/network/submission-employer";
+import { submissionLabels } from "@/lib/i18n/messages/network/submission-labels";
 import { applicantsPath, requirementResponsesPath, submissionPipelinePath } from "@/lib/routes";
-import { employerSubmissionLabels, pipelineSubmissionStages } from "@/lib/submissions/presentation";
+import { pipelineSubmissionStages } from "@/lib/submissions/presentation";
 import type { SubmissionListParams } from "@/lib/validation/submission-pipeline";
 
 type SubmissionPipelineViewProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   organizationId: string;
   params: SubmissionListParams;
@@ -18,10 +21,6 @@ type SubmissionPipelineViewProps = {
   shortlisting: boolean;
   noteMaxChars: number;
 };
-
-const stageOptions = pipelineSubmissionStages.map((value) => ({ value, label: employerSubmissionLabels[value] }));
-
-const CANDIDATE = "Candidate";
 
 // The submitted candidates on the applicants page (FR-O5 AC1, AC12): of one requirement as a list or a board, or of every
 // requirement as a list, filtered by stage. A requirement without any submitted candidate says so and leads to the
@@ -35,11 +34,13 @@ export async function SubmissionPipelineView({
   shortlisting,
   noteMaxChars,
 }: SubmissionPipelineViewProps) {
+  const t = submissionEmployerMessages(lang);
+  const labels = submissionLabels(lang);
   const board = params.view === "board" && params.requirement ? await listSubmissionBoard(organizationId, params.requirement) : null;
   const list = board ? null : await listEmployerSubmissions(organizationId, params);
   const rows = (board ? board.flatMap((column) => column.rows) : (list?.rows ?? [])).map((row) => ({
     id: row.id,
-    candidateName: row.candidateName ?? CANDIDATE,
+    candidateName: row.candidateName ?? labels.candidateFallback,
     partnerName: row.partnerName,
     requirementTitle: params.requirement ? null : row.requirementTitle,
     status: row.status,
@@ -56,11 +57,11 @@ export async function SubmissionPipelineView({
     return (
       <EmptyState
         icon={UserRoundCheck}
-        title="No candidates have been submitted yet"
-        description="Candidates proposed by the partners you selected appear here once each candidate approves the submission."
+        title={t.emptyTitle}
+        description={t.emptyDescription}
       >
         <TextLink standalone href={requirementResponsesPath(lang, slug, params.requirement)}>
-          See the partners selected for this requirement
+          {t.seeSelectedPartners}
         </TextLink>
       </EmptyState>
     );
@@ -68,15 +69,15 @@ export async function SubmissionPipelineView({
 
   return (
     <div className="grid gap-4">
-      {board ? null : <StageFilter basePath={submissionPipelinePath(lang, slug, withoutStage)} stage={params.stage} options={stageOptions} />}
+      {board ? null : <StageFilter basePath={submissionPipelinePath(lang, slug, withoutStage)} stage={params.stage} options={pipelineSubmissionStages.map((value) => ({ value, label: labels.employer[value] }))} />}
       {total === 0 ? (
-        <EmptyState icon={UserRoundCheck} title="No candidates match this filter">
+        <EmptyState icon={UserRoundCheck} title={t.noMatch}>
           <form action={clearPath}>
             {[...new URLSearchParams(clearQuery)].map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
             <FormButton type="submit" variant="secondary" className="w-auto">
-              Clear filter
+              {t.clearFilter}
             </FormButton>
           </form>
         </EmptyState>
@@ -93,18 +94,18 @@ export async function SubmissionPipelineView({
         />
       )}
       {list && lastPage > 1 ? (
-        <nav aria-label="Pagination" className="flex flex-wrap items-center gap-x-6">
+        <nav aria-label={t.pagination} className="flex flex-wrap items-center gap-x-6">
           {list.page > 1 ? (
             <TextLink standalone rel="prev" href={submissionPipelinePath(lang, slug, { ...params, page: list.page - 1 })}>
-              Previous page
+              {t.previousPage}
             </TextLink>
           ) : null}
           <span className="text-body text-muted-foreground">
-            Page {list.page} of {lastPage}
+            {t.pageOf(list.page, lastPage)}
           </span>
           {list.page < lastPage ? (
             <TextLink standalone rel="next" href={submissionPipelinePath(lang, slug, { ...params, page: list.page + 1 })}>
-              Next page
+              {t.nextPage}
             </TextLink>
           ) : null}
         </nav>

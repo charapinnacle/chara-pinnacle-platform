@@ -2,8 +2,10 @@ import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { listMyReports } from "@/lib/dal/reports";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { reportMessages } from "@/lib/i18n/messages/reports/report";
+import { rich } from "@/lib/i18n/rich";
 import { myReportsPath } from "@/lib/routes";
-import { reportStatusLabels } from "@/lib/validation/report";
 
 const RECENT_DAYS = 14;
 
@@ -21,22 +23,29 @@ export async function ReportOutcomes({ lang }: { lang: string }) {
     return null;
   }
   if (closed.length === 0) return null;
+  const t = reportMessages(lang);
 
   return (
-    <Notice tone="info" role="status" aria-label="Your closed reports">
+    <Notice tone="info" role="status" aria-label={t.outcomes.label}>
       <ul className="grid gap-2">
         {closed.map((report) => (
           <li key={report.id} className="grid gap-0.5">
             <p>
-              Your report <span className="font-mono font-medium">{report.reference}</span> was closed as{" "}
-              <strong>{reportStatusLabels[report.status].toLowerCase()}</strong> on {formatDate(report.handledAt ?? report.createdAt)}.
+              {rich(t.outcomes.closed(report.reference, t.closedAs[report.status], formatDate(report.handledAt ?? report.createdAt, asLocale(lang))), {
+                ref: (text) => (
+                  <span dir="ltr" className="font-mono font-medium">
+                    {text}
+                  </span>
+                ),
+                b: (text) => <strong>{text}</strong>,
+              })}
             </p>
             <p className="wrap-anywhere whitespace-pre-line">{report.resolutionNote}</p>
           </li>
         ))}
       </ul>
       <TextLink href={myReportsPath(lang)} className="mt-2">
-        See your reports
+        {t.outcomes.seeYourReports}
       </TextLink>
     </Notice>
   );

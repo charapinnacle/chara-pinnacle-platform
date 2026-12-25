@@ -11,24 +11,30 @@ import { getSuggestionInvitations } from "@/lib/dal/invitations";
 import { isReleased } from "@/lib/dal/release";
 import { getRequirement, suggestPartners } from "@/lib/dal/requirements";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { requirementPageTexts } from "@/lib/i18n/messages/network/requirement-pages";
 import { RANKING_PATH } from "@/lib/public/navigation";
-import { canSuggestPartners, destinationsText, suggestionPlanDisclosure } from "@/lib/requirements/suggestions";
+import { canSuggestPartners, destinationsText, suggestionPlanDisclosureIn } from "@/lib/requirements/suggestions";
 import { billingPath, requirementPath, requirementsPath } from "@/lib/routes";
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
-export const metadata: Metadata = { title: "Find partners for this requirement", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/partners">): Promise<Metadata> {
+  return { title: requirementPageTexts(asLocale((await params).lang)).findPartners, robots: { index: false } };
+}
 
 // The partners suggested for one requirement (FR-M3, SOP P2-17), for the members of the employer while releases 2a and 2b
 // are on: rule-based, with the reasons on every card and the order published on the ranking page [d1.1, NFR-C8]. Nothing
 // here tells a partner that it was suggested. An owner or admin of an open requirement selects partners and invites
 // them (step Act, AC7; FR-O1 AC12); every member sees which partners already have an invitation.
 export default async function RequirementPartnersPage({ params }: PageProps<"/[lang]/org/[slug]/requirements/[id]/partners">) {
-  const { lang, slug, id } = await params;
+  const { lang: pageLang, slug, id } = await params;
+  const lang = asLocale(pageLang);
+  const t = requirementPageTexts(lang);
   const [jobOrders, directories] = await Promise.all([isReleased("release_job_orders"), isReleased("release_partner_directories")]);
   if (!jobOrders || !directories) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { hideFromOutsiders: true, partner: "either" });
   if (organization.type !== "employer") notFound();
-  if (organization.suspended) return <SuspendedOrganization title="Find partners for this requirement" subject="workforce requirements" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.findPartners} subject="workforce requirements" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const requirement = await getRequirement(organization.id, parsedId.data);
@@ -36,7 +42,7 @@ export default async function RequirementPartnersPage({ params }: PageProps<"/[l
   const result = canSuggestPartners(requirement.status, requirement.partnerNeed)
     ? await suggestPartners(organization.id, requirement.id)
     : ({ state: "unavailable" } as const);
-  const countries = destinationsText([{ code: requirement.countryCode, name: requirement.country }, ...requirement.destinations]);
+  const countries = destinationsText([{ code: requirement.countryCode, name: requirement.country }, ...requirement.destinations], lang);
   const published = result.state === "found" && requirement.status !== "draft";
   // A failed read of the invitations leaves the suggestions without the invite controls rather than failing the page.
   const invitationState = published ? await getSuggestionInvitations(organization.id, requirement.id) : null;
@@ -48,39 +54,36 @@ export default async function RequirementPartnersPage({ params }: PageProps<"/[l
   return (
     <div className="grid w-full gap-section">
       <PageHeader
-        title="Find partners for this requirement"
+        title={t.findPartners}
         breadcrumb={
           <Breadcrumbs
             items={[
               organizationCrumb(lang, organization),
-              { label: "Workforce requirements", href: requirementsPath(lang, slug) },
+              { label: t.requirements, href: requirementsPath(lang, slug) },
               { label: requirement.title, href: requirementPath(lang, slug, requirement.id) },
-              { label: "Find partners" },
+              { label: t.findPartnersCrumb },
             ]}
           />
         }
       >
         <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Listed partners that serve {countries} and list at least one occupation of this requirement. They are ordered by
-          the number of criteria they meet, then by how recently they updated their profile. {suggestionPlanDisclosure}{" "}
-          Partners are not told that they were suggested.{" "}
-          <TextLink href={`/${lang}/${RANKING_PATH}`}>How suggestions are ordered</TextLink>
+          {t.partnersLead(countries)} {suggestionPlanDisclosureIn(lang)} {t.notTold}{" "}
+          <TextLink href={`/${lang}/${RANKING_PATH}`}>{t.howOrdered}</TextLink>
         </p>
       </PageHeader>
       {result.state === "unavailable" ? (
         <Notice tone="info" role="status">
-          Partners are suggested for requirements that need partners and are not closed or filled.{" "}
-          <TextLink href={requirementPath(lang, slug, requirement.id)}>Back to the requirement</TextLink>
+          {t.notSuggested} <TextLink href={requirementPath(lang, slug, requirement.id)}>{t.backToRequirement}</TextLink>
         </Notice>
       ) : result.state === "rate_limited" ? (
         <Notice tone="warning" role="alert">
-          <p className="font-semibold">Too many searches. Please wait a minute and try again.</p>
+          <p className="font-semibold">{t.tooManySearches}</p>
         </Notice>
       ) : (
         <>
           {requirement.status === "draft" ? (
             <Notice tone="info" role="status">
-              This requirement is a draft. These suggestions are a preview; publish the requirement to work with partners.
+              {t.draftPreview}
             </Notice>
           ) : null}
           <PartnerSuggestions

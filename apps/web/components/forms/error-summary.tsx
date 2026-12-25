@@ -1,5 +1,7 @@
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export type ErrorSummaryItem = {
   key: string;
@@ -15,6 +17,7 @@ type ErrorSummaryProps = {
 };
 
 export function ErrorSummary({ ref, items, onSelect, action }: ErrorSummaryProps) {
+  const t = formsMessages(useLang());
   if (items.length === 0) return null;
   return (
     <Notice
@@ -25,7 +28,7 @@ export function ErrorSummary({ ref, items, onSelect, action }: ErrorSummaryProps
       className="rounded-lg border-border border-s-4 border-s-destructive bg-card py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="grid gap-1">
-        <p className="font-semibold text-destructive">There is a problem</p>
+        <p className="font-semibold text-destructive">{t.thereIsAProblem}</p>
         <ul role="list" className="grid">
           {items.map((item) => (
             <li key={item.key}>
@@ -39,10 +42,10 @@ export function ErrorSummary({ ref, items, onSelect, action }: ErrorSummaryProps
                     onSelect(item.key);
                   }}
                 >
-                  {item.message}
+                  {item.message || t.invalidField}
                 </TextLink>
               ) : (
-                item.message
+                item.message || t.invalidField
               )}
             </li>
           ))}

@@ -51,7 +51,7 @@ test.describe("U67: the page after sign-up and after a password reset request", 
     expect(new URL(page.url()).search).toBe("");
 
     const cookie = (await pendingCookie(context))!;
-    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/en", secure: false });
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", secure: false });
     expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(29 * 60);
     expect(cookie.expires - Date.now() / 1000).toBeLessThanOrEqual(30 * 60);
     expect(await page.evaluate(() => document.cookie)).not.toContain(COOKIE);
@@ -200,7 +200,7 @@ test.describe("U67: the page after sign-up and after a password reset request", 
     await expect(page.getByLabel("Email address")).toHaveValue(email);
     expect(page.url()).not.toContain("@");
     const prefill = (await context.cookies()).find((cookie) => cookie.name === "chara_prefill_email")!;
-    expect(prefill).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/en" });
+    expect(prefill).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
     expect(prefill.expires - Date.now() / 1000).toBeLessThanOrEqual(60);
   });
 
@@ -251,7 +251,7 @@ test.describe("U67: after a password reset request", () => {
     await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
     expect(page.url()).not.toContain("@");
     const cookie = (await pendingCookie(context))!;
-    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/en" });
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
     await expect(resend(page)).toHaveText(/^Resend in \d+ s$/);
     await expect(resend(page)).toHaveAttribute("aria-disabled", "true");
     for (const width of [1280, 360]) {

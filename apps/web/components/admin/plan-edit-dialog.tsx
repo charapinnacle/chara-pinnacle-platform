@@ -13,6 +13,10 @@ import { FormErrorSummary } from "@/components/forms/form-error-summary";
 import { InputField, TextareaField } from "@/components/forms/form-field";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { savePlan } from "@/lib/actions/plan-editor";
+import { adminMessages } from "@/lib/i18n/messages/admin/common";
+import { planMessages } from "@/lib/i18n/messages/admin/plans";
+import { rich } from "@/lib/i18n/rich";
+import { useLang } from "@/lib/i18n/use-lang";
 import {
   changeLine,
   planChanges,
@@ -26,20 +30,21 @@ import {
 } from "@/lib/validation/plan-editor";
 
 const CONFIRM_ID = "plan-edit-confirm";
-const FAILURE = "The changes were not saved";
+const sr = (chunk: string) => <span className="sr-only">{chunk}</span>;
 
 // The edit dialog of one plan (FR-R2 AC10): name, visibility, trial length, every limit and feature of its type and the
 // reason for the change. A submit first lists every change ("Members: 1 → 2"); nothing is saved before the
 // confirmation. A failed save keeps the values entered.
 export function PlanEditDialog({ plan }: { plan: EditorPlan }) {
   const [open, setOpen] = useState(false);
+  const t = planMessages(useLang());
 
   return (
     <>
       <FormButton type="button" variant="secondary" className="w-auto" onClick={() => setOpen(true)}>
-        Edit<span className="sr-only"> {plan.name} ({plan.code})</span>
+        {rich(t.edit(plan.name, plan.code), { sr })}
       </FormButton>
-      <ModalDialog open={open} onClose={() => setOpen(false)} title={`Edit ${plan.name}`}>
+      <ModalDialog open={open} onClose={() => setOpen(false)} title={t.editTitle(plan.name)}>
         <PlanEditForm plan={plan} onClose={() => setOpen(false)} />
       </ModalDialog>
     </>
@@ -52,13 +57,16 @@ function fieldId(code: string, name: string): string {
 
 function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void }) {
   const router = useRouter();
+  const lang = useLang();
+  const t = planMessages(lang);
+  const common = adminMessages(lang);
   const form = useForm<PlanForm, unknown, PlanFormOutput>({
-    resolver: zodResolver(planFormSchema),
+    resolver: zodResolver(planFormSchema(lang)),
     defaultValues: planFormValues(plan),
     shouldFocusError: true,
   });
   const { control, formState, handleSubmit, getValues, setError } = form;
-  const { submit } = useServerFormSubmit(form, { failureTitle: FAILURE });
+  const { submit } = useServerFormSubmit(form, { failureTitle: t.editFailure });
   const [pending, setPending] = useState<PlanChanges | null>(null);
   const ids = {
     name: fieldId(plan.code, "name"),
@@ -69,9 +77,9 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
   };
 
   function onReview(values: PlanFormOutput) {
-    const changes = planChanges(plan, values);
+    const changes = planChanges(plan, values, lang);
     if (changes.lines.length === 0) {
-      setError("root.server", { type: "server", message: "Nothing was changed. Change at least one value." });
+      setError("root.server", { type: "server", message: t.nothingChanged });
       return;
     }
     setPending(changes);
@@ -90,12 +98,12 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
       (result) => {
         if (result.done) {
           onClose();
-          toast({ title: `${changes.plan?.name ?? plan.name} is saved`, description: `${changes.lines.length} ${changes.lines.length === 1 ? "change" : "changes"}` });
+          toast({ title: t.saved(changes.plan?.name ?? plan.name), description: t.changeCount(changes.lines.length) });
           router.refresh();
           return;
         }
         setPending(null);
-        if (result.message) toastError(FAILURE, result.message);
+        if (result.message) toastError(t.editFailure, result.message);
       },
     );
   }
@@ -105,22 +113,22 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
       <div className="grid gap-4">
         <FocusOnMount targetId={CONFIRM_ID} />
         <p id={CONFIRM_ID} tabIndex={-1} className="text-body font-medium focus:outline-none">
-          Save these changes to {plan.name}?
+          {t.confirmSave(plan.name)}
         </p>
         <ul className="grid gap-1 text-body">
           {pending.lines.map((line) => (
             <li key={line.label} className="break-words">
-              {changeLine(line)}
+              {changeLine(line, lang)}
             </li>
           ))}
         </ul>
-        <p className="text-small text-muted-foreground">They apply at once to every organisation on this plan and are recorded with your reason.</p>
+        <p className="text-small text-muted-foreground">{t.applyAtOnce}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormButton type="button" variant="secondary" onClick={() => setPending(null)}>
-            Back
+            {t.back}
           </FormButton>
           <FormButton type="button" busy={formState.isSubmitting} onClick={() => void handleSubmit(() => onConfirm(pending))()}>
-            Save changes
+            {t.saveChanges}
           </FormButton>
         </div>
       </div>
@@ -129,25 +137,27 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
 
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onReview)}>
-      <p className="text-small text-muted-foreground wrap-break-word">Plan code {plan.code}. Codes never change.</p>
+      <p className="text-small text-muted-foreground wrap-break-word">
+        {rich(t.codesNeverChange(plan.code), { code: (chunk) => <span dir="ltr">{chunk}</span> })}
+      </p>
       <FormErrorSummary form={form} ids={ids} />
-      <InputField control={control} name="name" id={ids.name} label="Name" autoComplete="off" maxLength={60} />
+      <InputField control={control} name="name" id={ids.name} label={t.fields.name} autoComplete="off" maxLength={60} />
       {plan.priceMinor > 0 ? (
         <CheckboxField control={control} name="isPublic" id={ids.isPublic}>
-          Public: shown on the pricing page and sold
+          {t.publicCheckbox}
         </CheckboxField>
       ) : (
-        <p className="text-small text-muted-foreground">A free plan is never public.</p>
+        <p className="text-small text-muted-foreground">{t.freeNeverPublic}</p>
       )}
-      <InputField control={control} name="trialDays" id={ids.trialDays} label="Trial days" description="0 to 365" inputMode="numeric" autoComplete="off" maxLength={3} />
+      <InputField control={control} name="trialDays" id={ids.trialDays} label={t.fields.trialDays} description={t.trialDaysHint} inputMode="numeric" autoComplete="off" maxLength={3} />
       <fieldset className="grid gap-4">
-        <legend className="mb-2 text-body font-semibold">Limits</legend>
+        <legend className="mb-2 text-body font-semibold">{t.limits}</legend>
         {plan.limits.map((limit) => (
           <LimitField key={limit.key} control={control} code={plan.code} limit={limit} />
         ))}
       </fieldset>
       <fieldset className="grid gap-1">
-        <legend className="mb-2 text-body font-semibold">Features</legend>
+        <legend className="mb-2 text-body font-semibold">{t.features}</legend>
         {plan.features.map((feature) => (
           <CheckboxField key={feature.key} control={control} name={`features.${feature.key}`} id={fieldId(plan.code, `features.${feature.key}`)} compact>
             {feature.label}
@@ -158,14 +168,14 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
         control={control}
         name="reason"
         id={ids.reason}
-        label="Reason for the change"
-        description="Required, 10 to 500 characters. It is recorded with the old and new values."
+        label={common.reasonForChange}
+        description={t.reasonValuesHint}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {common.cancel}
         </FormButton>
-        <FormButton type="submit">Review changes</FormButton>
+        <FormButton type="submit">{t.reviewChanges}</FormButton>
       </div>
     </form>
   );
@@ -173,11 +183,13 @@ function PlanEditForm({ plan, onClose }: { plan: EditorPlan; onClose: () => void
 
 function LimitField({ control, code, limit }: { control: Control<PlanForm, unknown, PlanFormOutput>; code: string; limit: EditorLimit }) {
   const unlimited = useWatch({ control, name: `limits.${limit.key}.unlimited` });
+  const lang = useLang();
+  const t = planMessages(lang);
   return (
     <div className="grid gap-1">
       {unlimited ? (
         <p className="text-small">
-          <span className="font-medium">{limit.label}</span>: Unlimited
+          <span className="font-medium">{limit.label}</span>: {t.unlimited}
         </p>
       ) : (
         <InputField
@@ -191,7 +203,8 @@ function LimitField({ control, code, limit }: { control: Control<PlanForm, unkno
         />
       )}
       <CheckboxField control={control} name={`limits.${limit.key}.unlimited`} id={fieldId(code, `limits.${limit.key}.unlimited`)} compact>
-        Unlimited<span className="sr-only"> {limit.label.toLowerCase()}</span>
+        {/* English reads the label inside a sentence ("Unlimited members"); the other languages set it after a colon. */}
+        {rich(t.unlimitedFor(lang === "en" ? limit.label.toLowerCase() : limit.label), { sr })}
       </CheckboxField>
     </div>
   );

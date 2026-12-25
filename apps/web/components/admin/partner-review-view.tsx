@@ -4,68 +4,63 @@ import { PartnerDecisionControls, ReviewChecklist } from "@/components/admin/par
 import { PartnerEvidenceButton } from "@/components/admin/partner-evidence-button";
 import { cell, ResultsTable } from "@/components/admin/results-table";
 import { StatusBadge } from "@/components/feedback/status-badge";
-import { partnerTypeLabels } from "@/components/forms/account-kind-options";
 import { Notice } from "@/components/forms/notice";
 import { TextLink } from "@/components/forms/text-link";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { getPartnerReviewDetail, type PartnerReviewDetail } from "@/lib/dal/admin-partner-reviews";
-import { getCountries, getIndustries } from "@/lib/dal/reference";
+import { getCountries, getIndustries, getLanguages, type ReferenceItem } from "@/lib/dal/reference";
 import { formatDate, formatDateTime } from "@/lib/i18n/format";
+import { asLocale, type Locale } from "@/lib/i18n/locale";
+import { rich } from "@/lib/i18n/rich";
+import { partnerReviewMessages } from "@/lib/i18n/messages/admin/partner-review";
+import { partnerReviewsMessages } from "@/lib/i18n/messages/admin/partner-reviews";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
 import { adminPath } from "@/lib/routes";
 import type { PlatformRole } from "@/lib/validation/admin";
-import { evidenceStatusLabels } from "@/lib/validation/licence-status";
-import { identifierKindLabels } from "@/lib/validation/organization";
-import {
-  awaitingReview,
-  decisionLabels,
-  infoStepStaffLabels,
-  reviewOverdue,
-  reviewStatusLabels,
-} from "@/lib/validation/partner-review";
-import { recruitmentTypeLabels, sizeBandLabels, staffingTypeLabels } from "@/lib/validation/workforce-offer";
+import { awaitingReview, reviewOverdue } from "@/lib/validation/partner-review";
 
-const organizationTypeLabels = { employer: "Employer", ...partnerTypeLabels } as const;
+// The names of the codes in the order of the list, which is sorted in the page's language.
+const namesOf = (items: readonly ReferenceItem[], codes: readonly string[]) => items.filter(({ code }) => codes.includes(code)).map(({ name }) => name);
 
-const serviceLabels: Record<PartnerReviewDetail["serviceTypes"][number], string> = { staffing: "Staffing", ...staffingTypeLabels };
+type LicencesProps = { lang: Locale; review: PartnerReviewDetail; canOpen: boolean; countryName: ReadonlyMap<string, string> };
 
-const listed = (items: readonly string[]) => (items.length > 0 ? items.join(", ") : "None chosen");
-
-type LicencesProps = { review: PartnerReviewDetail; canOpen: boolean; countryName: ReadonlyMap<string, string> };
-
-function Licences({ review, canOpen, countryName }: LicencesProps) {
+function Licences({ lang, review, canOpen, countryName }: LicencesProps) {
+  const t = partnerReviewsMessages(lang);
   if (review.licences.length === 0) {
-    return <p className="text-body">The company has declared no licences.</p>;
+    return <p className="text-body">{t.licencesNone}</p>;
   }
   return (
-    <ResultsTable caption="Licences" columns={["Country", "Authority and number", "Valid until", "Evidence"]}>
+    <ResultsTable caption={t.licences} columns={[t.columns.country, t.licenceColumns.authority, t.licenceColumns.validUntil, t.licenceColumns.evidence]}>
       {review.licences.map((licence) => (
         <tr key={licence.id}>
           <td className={cell}>{countryName.get(licence.country) ?? licence.country}</td>
           <td className={`${cell} break-words`}>
             {licence.issuingAuthority}
-            <span className="block font-mono text-small">{licence.licenceNumber}</span>
+            <span dir="ltr" className="block font-mono text-small">
+              {licence.licenceNumber}
+            </span>
           </td>
           <td className={cell}>
-            {formatDate(licence.validUntil)}
+            {formatDate(licence.validUntil, lang)}
             {licence.status === "expired" ? (
               <StatusBadge status="danger" className="mt-1 block w-fit">
-                Expired
+                {t.expired}
               </StatusBadge>
             ) : null}
           </td>
           <td className={cell}>
             {licence.evidence === null ? (
-              "No file"
+              t.noFile
             ) : licence.evidence.status === "clean" || licence.evidence.status === "skipped" ? (
               canOpen ? (
                 <PartnerEvidenceButton licenceId={licence.id} country={countryName.get(licence.country) ?? licence.country} />
               ) : (
-                "File received. Reviewers open it."
+                t.fileReceivedReviewersOpen
               )
             ) : (
-              evidenceStatusLabels[licence.evidence.status]
+              t.evidenceStatuses[licence.evidence.status]
             )}
           </td>
         </tr>
@@ -80,10 +75,21 @@ type PartnerReviewViewProps = { lang: string; id: string; roles: readonly Platfo
 // identifier, where it serves, what it offers, its licences with their evidence, its commitment and the decisions so far.
 // No worker data and no member contact details other than the owner's email. Trust & Safety decide; the two other roles
 // read.
-export async function PartnerReviewView({ lang, id, roles }: PartnerReviewViewProps) {
-  const [review, countries, industries] = await Promise.all([getPartnerReviewDetail(id), getCountries(), getIndustries()]);
+export async function PartnerReviewView({ lang: page, id, roles }: PartnerReviewViewProps) {
+  const lang = asLocale(page);
+  const [review, countries, industries, languages] = await Promise.all([
+    getPartnerReviewDetail(id),
+    getCountries(lang),
+    getIndustries(lang),
+    getLanguages(lang),
+  ]);
   if (!review) notFound();
+  const t = partnerReviewsMessages(lang);
+  const types = formsMessages(lang).organizationTypes;
+  const steps = partnerReviewMessages(lang).infoSteps;
+  const identifierKinds: Partial<Record<string, string>> = t.identifierKinds;
   const countryName = new Map(countries.map(({ code, name }) => [code, name]));
+  const listed = (items: readonly string[]) => (items.length > 0 ? items.join(", ") : t.noneChosen);
   const canDecide = roles.includes("trust_safety");
   const canOpenEvidence = roles.includes("trust_safety") || roles.includes("verification_reviewer");
   const canOpenOrganizations = roles.includes("trust_safety") || roles.includes("admin");
@@ -93,73 +99,77 @@ export async function PartnerReviewView({ lang, id, roles }: PartnerReviewViewPr
     <div className="grid gap-page">
       <PageHeader title={review.displayName}>
         <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={awaitingReview(review.status) ? "warning" : "neutral"}>{reviewStatusLabels[review.status]}</StatusBadge>
-          {review.organizationStatus === "active" ? null : <AccountStatusBadge status={review.organizationStatus} />}
+          <StatusBadge status={awaitingReview(review.status) ? "warning" : "neutral"}>{t.reviewStatuses[review.status]}</StatusBadge>
+          {review.organizationStatus === "active" ? null : <AccountStatusBadge status={review.organizationStatus} lang={lang} />}
         </div>
         <TextLink standalone href={adminPath(lang, "partners")}>
-          Back to the partners to review
+          {t.backToQueue}
         </TextLink>
       </PageHeader>
 
-      <Section id="company" title="Company">
+      <Section id="company" title={t.company}>
         <DetailList
           items={[
-            { label: "Legal name", value: review.legalName },
-            { label: "Display name", value: review.displayName },
-            { label: "Type", value: partnerTypeLabels[review.type] },
+            { label: t.fields.legalName, value: review.legalName },
+            { label: t.fields.displayName, value: review.displayName },
+            { label: t.columns.type, value: types[review.type] },
             {
-              label: "Identifier",
+              label: t.columns.identifier,
               value: (
                 <>
-                  <span className="font-mono">{review.identifier ?? "None"}</span>
+                  {review.identifier ? (
+                    <span dir="ltr" className="font-mono">
+                      {review.identifier}
+                    </span>
+                  ) : (
+                    <span className="font-mono">{t.none}</span>
+                  )}
                   {review.identifierKind ? (
-                    <span className="block text-small text-muted-foreground">{identifierKindLabels[review.identifierKind]}</span>
+                    <span className="block text-small text-muted-foreground">
+                      {identifierKinds[review.identifierKind] ?? review.identifierKind}
+                    </span>
                   ) : null}
                 </>
               ),
             },
-            { label: "Country", value: countryName.get(review.country) ?? review.country },
-            { label: "Industry", value: industries.find(({ code }) => code === review.industryCode)?.name ?? "None given" },
+            { label: t.columns.country, value: countryName.get(review.country) ?? review.country },
+            { label: t.fields.industry, value: industries.find(({ code }) => code === review.industryCode)?.name ?? t.noneGiven },
             {
-              label: "Website",
+              label: t.columns.website,
               value: review.website ? (
                 <TextLink href={review.website} target="_blank" rel="noopener noreferrer">
-                  {review.website}
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  <span dir="ltr">{review.website}</span>
+                  <span className="sr-only"> {formsMessages(lang).opensInNewTab}</span>
                 </TextLink>
               ) : (
-                "None given"
+                t.noneGiven
               ),
             },
-            { label: "Description", value: review.description ? <p className="whitespace-pre-line">{review.description}</p> : "None given" },
-            { label: "Owner email", value: review.ownerEmail ?? "No owner" },
-            { label: "Created", value: formatDateTime(review.createdAt) },
-            { label: "Submitted", value: review.submittedAt ? formatDateTime(review.submittedAt) : "Not submitted" },
+            { label: t.fields.description, value: review.description ? <p className="whitespace-pre-line">{review.description}</p> : t.noneGiven },
+            { label: t.fields.ownerEmail, value: review.ownerEmail ? <span dir="ltr">{review.ownerEmail}</span> : t.noOwner },
+            { label: t.fields.created, value: formatDateTime(review.createdAt, lang) },
+            { label: t.fields.submitted, value: review.submittedAt ? formatDateTime(review.submittedAt, lang) : t.notSubmitted },
             ...(review.dueAt
               ? [
                   {
-                    label: "Review target",
+                    label: t.columns.target,
                     value: (
                       <>
-                        {formatDateTime(review.dueAt)}{" "}
-                        {reviewOverdue(review.dueAt, now) ? <StatusBadge status="danger">Overdue</StatusBadge> : null}
+                        {formatDateTime(review.dueAt, lang)}{" "}
+                        {reviewOverdue(review.dueAt, now) ? <StatusBadge status="danger">{t.overdue}</StatusBadge> : null}
                       </>
                     ),
                   },
                 ]
               : []),
-            ...(review.listedAt ? [{ label: "First listed", value: formatDateTime(review.listedAt) }] : []),
+            ...(review.listedAt ? [{ label: t.fields.firstListed, value: formatDateTime(review.listedAt, lang) }] : []),
           ]}
         />
       </Section>
 
-      <Section
-        id="identifier-links"
-        title="Same identifier"
-        description="Other organisations that name the same identifier. Only staff see this; the company is never told."
-      >
+      <Section id="identifier-links" title={t.sameIdentifier} description={t.sameIdentifierDescription}>
         {review.links.length === 0 ? (
-          <p className="text-body">No other organisation names this identifier.</p>
+          <p className="text-body">{t.noLinks}</p>
         ) : (
           <ul role="list" className="grid gap-2">
             {review.links.map((link) => (
@@ -169,85 +179,86 @@ export async function PartnerReviewView({ lang, id, roles }: PartnerReviewViewPr
                 ) : (
                   <span className="font-medium">{link.legalName}</span>
                 )}
-                <span className="text-muted-foreground">{organizationTypeLabels[link.type]}</span>
-                {link.sameType ? <StatusBadge status="warning">Same type</StatusBadge> : null}
+                <span className="text-muted-foreground">{types[link.type]}</span>
+                {link.sameType ? <StatusBadge status="warning">{t.sameType}</StatusBadge> : null}
               </li>
             ))}
           </ul>
         )}
       </Section>
 
-      <Section id="workforce" title="Where it serves and what it offers">
+      <Section id="workforce" title={t.workforce}>
         <DetailList
           items={[
-            { label: "Sources workers from", value: listed(review.sourcesFrom) },
-            { label: review.type === "staffing_company" ? "Supplies workers for" : "Recruits for", value: listed(review.servesMarkets) },
-            { label: "Occupations", value: listed(review.occupations) },
-            { label: "Industries", value: listed(review.industries) },
-            { label: "Languages", value: listed(review.languages) },
-            { label: "Recruitment type", value: review.recruitmentType ? recruitmentTypeLabels[review.recruitmentType] : "Not chosen" },
-            { label: "Services", value: listed(review.serviceTypes.map((service) => serviceLabels[service])) },
-            { label: "Size", value: review.sizeBand ? sizeBandLabels[review.sizeBand] : "Not given" },
-            { label: "Founded", value: review.foundedYear ? String(review.foundedYear) : "Not given" },
+            { label: t.fields.sourcesFrom, value: listed(namesOf(countries, review.sourcesFrom)) },
+            {
+              label: review.type === "staffing_company" ? t.fields.suppliesFor : t.fields.recruitsFor,
+              value: listed(namesOf(countries, review.servesMarkets)),
+            },
+            { label: t.fields.occupations, value: listed(review.occupations) },
+            { label: t.fields.industries, value: listed(namesOf(industries, review.industries)) },
+            { label: t.fields.languages, value: listed(namesOf(languages, review.languages)) },
+            { label: t.fields.recruitmentType, value: review.recruitmentType ? t.recruitmentTypes[review.recruitmentType] : t.notChosen },
+            { label: t.fields.services, value: listed(review.serviceTypes.map((service) => t.services[service])) },
+            { label: t.fields.size, value: review.sizeBand ? t.sizeBands[review.sizeBand] : t.notGiven },
+            { label: t.fields.founded, value: review.foundedYear ? String(review.foundedYear) : t.notGiven },
           ]}
         />
       </Section>
 
-      <Section
-        id="licences"
-        title="Licences"
-        description="As the company declared them. Opening a file is logged with your name and role."
-      >
-        <Licences review={review} canOpen={canOpenEvidence} countryName={countryName} />
+      <Section id="licences" title={t.licences} description={t.licencesDescription}>
+        <Licences lang={lang} review={review} canOpen={canOpenEvidence} countryName={countryName} />
       </Section>
 
-      <Section id="commitment" title="Employer-pays commitment">
+      <Section id="commitment" title={steps.commitments}>
         <p className="text-body">
           {review.commitment.current
-            ? `The owner has accepted the current version (${review.commitment.currentVersion ?? "draft"}).`
+            ? review.commitment.currentVersion !== null
+              ? t.commitmentCurrent(review.commitment.currentVersion)
+              : t.commitmentCurrentDraft
             : review.commitment.acceptedVersion !== null
-              ? `The owner accepted version ${review.commitment.acceptedVersion}, not the current version.`
-              : "The owner has not accepted the commitment."}
+              ? t.commitmentOld(review.commitment.acceptedVersion)
+              : t.commitmentNone}
         </p>
       </Section>
 
-      <Section
-        id="decision"
-        title="Decision"
-        description="Tick each point before you approve. The list is not saved."
-      >
+      <Section id="decision" title={t.decision} description={t.decisionDescription}>
         {awaitingReview(review.status) && canDecide ? (
           <PartnerDecisionControls lang={lang} organizationId={review.id} companyName={review.legalName} />
         ) : (
           <>
-            <ReviewChecklist />
+            <ReviewChecklist lang={lang} />
             <Notice tone="info" role="status">
-              {awaitingReview(review.status)
-                ? "Read only. Trust & Safety decides on partners."
-                : `This company is not waiting for a decision: ${reviewStatusLabels[review.status].toLowerCase()}.`}
+              {awaitingReview(review.status) ? t.readOnly : t.notWaiting[review.status]}
             </Notice>
           </>
         )}
       </Section>
 
-      <Section id="history" title="Decisions so far">
+      <Section id="history" title={t.history}>
         {review.decisions.length === 0 ? (
-          <p className="text-body">No decision yet.</p>
+          <p className="text-body">{t.noDecision}</p>
         ) : (
           <ol role="list" className="grid gap-4">
-            {review.decisions.map((decision) => (
-              <li key={decision.id} className="grid gap-1 border-b pb-4 last:border-b-0 last:pb-0">
-                <p className="font-medium">
-                  {decisionLabels[decision.decision]}
-                  {decision.infoStep ? `: ${infoStepStaffLabels[decision.infoStep]}` : ""}
-                </p>
-                <p className="text-small text-muted-foreground">
-                  <time dateTime={decision.decidedAt}>{formatDateTime(decision.decidedAt)}</time>
-                  {decision.decidedByEmail ? ` by ${decision.decidedByEmail}` : ""}
-                </p>
-                <p className="whitespace-pre-line break-words">{decision.reason}</p>
-              </li>
-            ))}
+            {review.decisions.map((decision) => {
+              const decidedAt = formatDateTime(decision.decidedAt, lang);
+              const time = (chunk: string) => <time dateTime={decision.decidedAt}>{chunk}</time>;
+              return (
+                <li key={decision.id} className="grid gap-1 border-b pb-4 last:border-b-0 last:pb-0">
+                  <p className="font-medium">
+                    {decision.infoStep
+                      ? t.decisionWithStep(t.decisions[decision.decision], steps[decision.infoStep])
+                      : t.decisions[decision.decision]}
+                  </p>
+                  <p className="text-small text-muted-foreground">
+                    {decision.decidedByEmail
+                      ? rich(t.decidedBy(decidedAt, decision.decidedByEmail), { time, email: (chunk) => <span dir="ltr">{chunk}</span> })
+                      : time(decidedAt)}
+                  </p>
+                  <p className="whitespace-pre-line break-words">{decision.reason}</p>
+                </li>
+              );
+            })}
           </ol>
         )}
       </Section>

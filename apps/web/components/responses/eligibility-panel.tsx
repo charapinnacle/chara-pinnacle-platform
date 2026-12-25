@@ -8,16 +8,15 @@ import { ResponseStatusBadge } from "@/components/responses/response-status";
 import type { OrganizationType, UsagePrompt } from "@/lib/billing/limits";
 import { jobOrderReasons, type JobOrderReason } from "@/lib/dal/job-orders";
 import type { ResponseEligibility } from "@/lib/dal/responses";
-import { formatCount, formatDate } from "@/lib/i18n/format";
+import { formatDate } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { responseEligibilityMessages } from "@/lib/i18n/messages/network/response-eligibility";
 import { reasonOf } from "@/lib/job-orders/presentation";
-import { workersOfferedText } from "@/lib/responses/presentation";
 import { billingPath, responsePath, workforceProfilePath } from "@/lib/routes";
 import type { CommitmentBlock } from "@/lib/validation/commitment";
 
-export const ELIGIBILITY_HEADING = "Your eligibility to respond";
-
 type EligibilityPanelProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   // canManage: an owner or admin (plan, licences); owner: the one who accepts the commitment.
   organization: { id: string; type: OrganizationType; canManage: boolean; owner: boolean };
@@ -44,13 +43,13 @@ function isJobOrderReason(detail: string | null): detail is JobOrderReason {
 export function EligibilityPanel(props: EligibilityPanelProps) {
   const { eligibility } = props;
   const { used, limit, applies } = eligibility;
-  const counted = applies && limit !== null;
+  const t = responseEligibilityMessages(props.lang);
   return (
     <section aria-labelledby="eligibility-heading" className="grid gap-3 rounded-xl border bg-card p-card">
       <h2 id="eligibility-heading" className="text-h2">
-        {ELIGIBILITY_HEADING}
+        {t.heading}
       </h2>
-      <PanelBody {...props} usage={counted ? `${formatCount(used)} of ${formatCount(limit)} responses used this month` : null} />
+      <PanelBody {...props} usage={applies && limit !== null ? t.canRespondUsage(used, limit) : null} />
     </section>
   );
 }
@@ -67,16 +66,17 @@ function PanelBody({
   commitment,
   usage,
 }: EligibilityPanelProps & { usage: string | null }) {
+  const t = responseEligibilityMessages(lang);
   const { refusal, detail, responseId, responseStatus } = eligibility;
   if (responseId && responseStatus) {
     return (
       <>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
-          Your company responded to this job order. <ResponseStatusBadge status={responseStatus} view="partner" />
+          {t.responded} <ResponseStatusBadge lang={lang} status={responseStatus} view="partner" />
         </p>
         <p>
           <TextLink standalone href={responsePath(lang, slug, responseId)}>
-            See your response
+            {t.seeResponse}
           </TextLink>
         </p>
       </>
@@ -85,13 +85,13 @@ function PanelBody({
   if (eligibility.canRespond) {
     return (
       <>
-        <p className="text-body font-medium">{usage ? `You can respond: ${usage}` : "You can respond to this job order."}</p>
+        <p className="text-body font-medium">{usage ?? t.canRespond}</p>
         {eligibility.maxCapacity !== null ? (
-          <p className="text-small text-muted-foreground">You can offer up to {workersOfferedText(eligibility.maxCapacity)}.</p>
+          <p className="text-small text-muted-foreground">{t.offerUpTo(eligibility.maxCapacity)}</p>
         ) : null}
         <div className="flex flex-wrap gap-3">
           <LinkButton href={respondHref} size="default">
-            Respond
+            {t.respond}
           </LinkButton>
         </div>
       </>
@@ -101,9 +101,7 @@ function PanelBody({
     case "CHARA_LIMIT_REACHED":
       return (
         <Notice tone="warning" role="status">
-          <p className="font-medium">
-            You have used {formatCount(eligibility.used)} of {formatCount(eligibility.limit ?? eligibility.used)} responses this month.
-          </p>
+          <p className="font-medium">{t.usedThisMonth(eligibility.used, eligibility.limit ?? eligibility.used)}</p>
           {limitPrompt ? (
             <UpgradePrompt
               organizationId={organization.id}
@@ -113,7 +111,7 @@ function PanelBody({
               canUpgrade={organization.canManage}
             />
           ) : eligibility.resetsAt ? (
-            <p>The count starts again on {formatDate(eligibility.resetsAt)}.</p>
+            <p>{t.countRestarts(formatDate(eligibility.resetsAt, lang))}</p>
           ) : null}
         </Notice>
       );
@@ -123,17 +121,17 @@ function PanelBody({
       return (
         <>
           {commitment ? (
-            <CommitmentGate slug={slug} owner={organization.owner} commitment={commitment} reasonId="respond-blocked-reason" />
+            <CommitmentGate slug={slug} owner={organization.owner} commitment={commitment} reasonId="respond-blocked-reason" lang={lang} />
           ) : (
             <Notice tone="warning" role="status">
               <p id="respond-blocked-reason" className="font-medium">
-                The employer-pays commitment must be accepted by your company&apos;s owner before your company can respond.
+                {t.commitmentOwner}
               </p>
             </Notice>
           )}
           <div className="flex flex-wrap gap-3">
             <FormButton type="button" className="w-auto" disabled aria-describedby="respond-blocked-reason">
-              Respond
+              {t.respond}
             </FormButton>
           </div>
         </>
@@ -141,26 +139,26 @@ function PanelBody({
     case "CHARA_FEATURE_NOT_IN_PLAN":
       return (
         <Notice tone="warning" role="status">
-          <p className="font-medium">Responding to job orders needs a paid partner plan.</p>
+          <p className="font-medium">{t.plan}</p>
           {organization.canManage ? (
             <p className="mt-1">
-              <TextLink href={billingPath(lang, slug)}>Choose a plan</TextLink>
+              <TextLink href={billingPath(lang, slug)}>{t.choosePlan}</TextLink>
             </p>
           ) : (
-            <p className="mt-1">Your company&apos;s owners and admins choose the plan.</p>
+            <p className="mt-1">{t.ownersChoosePlan}</p>
           )}
         </Notice>
       );
     case "CHARA_LICENCE_REQUIRED":
       return (
         <Notice tone="warning" role="status">
-          <p className="font-medium">A licence for {countryName(detail ?? "")} is required to respond to this job order.</p>
+          <p className="font-medium">{t.licence(countryName(detail ?? ""))}</p>
           {organization.canManage ? (
             <p className="mt-1">
-              <TextLink href={`${workforceProfilePath(lang, slug)}#licences-heading`}>Add a licence</TextLink>
+              <TextLink href={`${workforceProfilePath(lang, slug)}#licences-heading`}>{t.addLicence}</TextLink>
             </p>
           ) : (
-            <p className="mt-1">Your company&apos;s owners and admins add licences in the workforce profile.</p>
+            <p className="mt-1">{t.ownersAddLicences}</p>
           )}
         </Notice>
       );
@@ -180,19 +178,19 @@ function PanelBody({
       }
       return (
         <Notice tone="info" role="status">
-          Your company cannot respond to this job order at the moment.
+          {t.cannotRespond}
         </Notice>
       );
     case "CHARA_INVALID_STATE":
       return (
         <Notice tone="info" role="status">
-          This job order is not open to responses at the moment.
+          {t.notOpen}
         </Notice>
       );
     default:
       return (
         <Notice tone="info" role="status">
-          Your company cannot respond to this job order at the moment.
+          {t.cannotRespond}
         </Notice>
       );
   }

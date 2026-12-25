@@ -1,0 +1,81 @@
+import { type Translation } from "@/lib/i18n/messages";
+import type { en } from "./partners-directory";
+
+export default {
+  recruitment: {
+    title: "Znajdź partnerów rekrutacyjnych",
+    lead: "Agencje rekrutacyjne, które rekrutują dla twojego kraju i zawodów. Wyniki są uporządkowane według pasujących filtrów i tego, jak niedawno firma zaktualizowała profil; żadna firma nie płaci za wyższą pozycję.",
+  },
+  staffing: {
+    title: "Znajdź partnerów pracy tymczasowej",
+    lead: "Agencje pracy tymczasowej oraz agencje rekrutacyjne, które również udostępniają pracowników, dla twoich rynków, zawodów i rodzajów pracy tymczasowej. Wyniki są uporządkowane według pasujących filtrów i tego, jak niedawno firma zaktualizowała profil; żadna firma nie płaci za wyższą pozycję. Wyświetlana jest tylko dostępność potwierdzona w ostatnich tygodniach.",
+  },
+  howRanked: "Jak ustalana jest kolejność wyników",
+  ignored: "Niektóre opcje wyszukiwania zostały pominięte",
+  directoryNames: { recruitment: "Znajdź partnerów rekrutacyjnych", staffing: "Znajdź partnerów pracy tymczasowej" },
+  matchedFilters: {
+    destination: "kraj docelowy",
+    occupation: "zawód",
+    based_in: "siedziba",
+    sources_from: "kraj pochodzenia",
+    industry: "branża",
+    language: "język",
+    recruitment_type: "rodzaj rekrutacji",
+    staffing_type: "rodzaj pracy tymczasowej",
+    workforce_size: "wielkość zatrudnienia",
+    capacity: "liczba pracowników",
+    timeframe: "termin",
+  },
+  listSeparator: ", ",
+  card: {
+    alsoOffersStaffing: "Agencja rekrutacyjna, oferuje też pracę tymczasową",
+    basedIn: (country: string) => `Siedziba: ${country}`,
+    marketsServed: (countries: string) => `Obsługiwane rynki: ${countries}`,
+    recruitsFor: (countries: string) => `Rekrutuje dla krajów: ${countries}`,
+    staffingTypes: (types: string) => `Rodzaje pracy tymczasowej: ${types}`,
+    mainOccupations: (occupations: string) => `Główne zawody: ${occupations}`,
+    signIn: "Zaloguj się",
+    toSeeWorkforceOf: (name: string) => `, aby zobaczyć dostępnych pracowników firmy ${name}`,
+    toSeeWorkforce: ", aby zobaczyć dostępnych pracowników",
+    workforceOf: (name: string) => `Dostępni pracownicy firmy ${name}`,
+    workforceLine: (occupation: string, available: string, date: string) => `${occupation}: dostępnych ${available}, potwierdzono <time>${date}</time>`,
+    capacityConfirmed: (date: string) => `Dostępność potwierdzona <time>${date}</time>`,
+    matches: (filters: string) => `Dopasowania: ${filters}`,
+    signInToContact: "Zaloguj się, aby skontaktować się",
+    signInToContactName: (name: string) => ` z firmą ${name}`,
+  },
+  rateLimited: "Zbyt wiele wyszukiwań. Poczekaj minutę i spróbuj ponownie.",
+  advanced: {
+    signInTitle: "Zaloguj się, aby filtrować według dostępności pracowników.",
+    signInStaffing: "Dostępność i liczba pracowników są widoczne tylko dla zalogowanych firm.",
+    signInRecruitment: "Liczba pracowników, dostępność i kilka krajów pochodzenia naraz są tylko dla zalogowanych firm.",
+    signIn: "Zaloguj się",
+    searchWithout: "Szukaj bez nich",
+    planTitle: "Te filtry wymagają planu z zaawansowanym wyszukiwaniem partnerów.",
+    planStaffing: "Liczba pracowników i dostępność nie są objęte twoim planem.",
+    planRecruitment: "Liczba pracowników, dostępność i kilka krajów pochodzenia naraz nie są objęte twoim planem.",
+  },
+  empty: {
+    noMatch: {
+      recruitment: "Brak partnerów rekrutacyjnych pasujących do wyszukiwania",
+      staffing: "Brak partnerów pracy tymczasowej pasujących do wyszukiwania",
+    },
+    noneListed: {
+      recruitment: "Nie ma jeszcze żadnych partnerów rekrutacyjnych",
+      staffing: "Nie ma jeszcze żadnych partnerów pracy tymczasowej",
+    },
+    tryFewer: "Spróbuj użyć mniej filtrów lub innego kraju docelowego.",
+    checkBack: "Zajrzyj tu wkrótce.",
+    clearFilters: "Wyczyść filtry",
+  },
+  shown: {
+    recruitment: (count: number) => `Wyświetleni partnerzy rekrutacyjni: ${count}`,
+    staffing: (count: number) => `Wyświetleni partnerzy pracy tymczasowej: ${count}`,
+  },
+  shownWithMore: {
+    recruitment: (count: number) => `Wyświetleni partnerzy rekrutacyjni: ${count}, więcej na następnej stronie`,
+    staffing: (count: number) => `Wyświetleni partnerzy pracy tymczasowej: ${count}, więcej na następnej stronie`,
+  },
+  showMore: "Pokaż więcej partnerów",
+  backToFirst: "Wróć do pierwszej strony",
+} satisfies Translation<typeof en>;

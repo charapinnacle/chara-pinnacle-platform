@@ -4,11 +4,15 @@ import { ResponseDocumentList } from "@/components/responses/response-document-l
 import { ResponseStatusBadge } from "@/components/responses/response-status";
 import type { ComparedResponse, ResponseDocument, ResponseTerms } from "@/lib/dal/responses";
 import { formatDate } from "@/lib/i18n/format";
-import { employerStatusLabels, feeModelLabels, feeText, termsLines, workersOfferedText } from "@/lib/responses/presentation";
+import type { Locale } from "@/lib/i18n/locale";
+import { responseLabels } from "@/lib/i18n/messages/network/response-labels";
+import { responseViewMessages } from "@/lib/i18n/messages/network/response-view";
+import { rich } from "@/lib/i18n/rich";
+import { feeText, termsLines, workersOfferedText } from "@/lib/responses/presentation";
 import { partnerProfileForPath, requirementResponsePath } from "@/lib/routes";
 
 type ResponseComparisonProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   requirementId: string;
   responses: ComparedResponse[];
@@ -21,8 +25,6 @@ type ResponseComparisonProps = {
 };
 
 const columnId = (id: string) => `response-column-${id}`;
-
-const COMPARISON_NAME = "Responses compared side by side";
 
 type Row = { label: string; cell: (response: ComparedResponse) => React.ReactNode };
 
@@ -42,52 +44,58 @@ export function ResponseComparison({
   terms,
   languageNames,
 }: ResponseComparisonProps) {
+  const t = responseViewMessages(lang);
+  const labels = responseLabels(lang);
+  const comparisonName = t.compared;
   // Every partner on the same rows, "Not stated" where it added nothing.
-  const termsRows: Row[] = termsLines(undefined, (code) => code, true).map(([label], index) => ({
+  const termsRows: Row[] = termsLines(undefined, (code) => code, true, lang).map(([label], index) => ({
     label,
-    cell: (response) => termsLines(terms.get(response.id), (code) => languageNames.get(code) ?? code, true)[index][1],
+    cell: (response) => termsLines(terms.get(response.id), (code) => languageNames.get(code) ?? code, true, lang)[index][1],
   }));
   const rows: Row[] = [
-    { label: "Status", cell: (response) => <ResponseStatusBadge status={response.status} view="employer" updatedUnseen={response.updatedUnseen} /> },
-    { label: "Workers offered", cell: (response) => workersOfferedText(response.capacity) },
-    { label: "Earliest start", cell: (response) => <time dateTime={response.availableFrom}>{formatDate(response.availableFrom)}</time> },
-    { label: "Fee model", cell: (response) => feeModelLabels[response.feeModel] },
-    { label: "Fee", cell: (response) => feeText(response.feeModel, response.feeAmount, response.feeCurrency) },
+    {
+      label: t.status,
+      cell: (response) => <ResponseStatusBadge lang={lang} status={response.status} view="employer" updatedUnseen={response.updatedUnseen} />,
+    },
+    { label: t.workersOffered, cell: (response) => workersOfferedText(response.capacity, lang) },
+    { label: t.earliestStart, cell: (response) => <time dateTime={response.availableFrom}>{formatDate(response.availableFrom, lang)}</time> },
+    { label: t.feeModel, cell: (response) => labels.feeModels[response.feeModel] },
+    { label: labels.fee, cell: (response) => feeText(response.feeModel, response.feeAmount, response.feeCurrency, lang) },
     ...termsRows,
     {
-      label: "Relevant experience",
+      label: t.experience,
       cell: (response) => <p className="max-w-[40ch] break-words whitespace-pre-line">{response.experienceNote}</p>,
     },
     {
-      label: "Timeline",
-      cell: (response) => <p className="max-w-[40ch] break-words whitespace-pre-line">{response.timelineNote ?? "Not given"}</p>,
+      label: t.timeline,
+      cell: (response) => <p className="max-w-[40ch] break-words whitespace-pre-line">{response.timelineNote ?? labels.notGiven}</p>,
     },
     {
-      label: "Served countries",
+      label: t.servedCountries,
       cell: (response) =>
         response.servedCountries.length > 0
-          ? response.servedCountries.map((code) => countryNames.get(code) ?? code).join(", ")
-          : "Not given",
+          ? response.servedCountries.map((code) => countryNames.get(code) ?? code).join(labels.listSeparator)
+          : labels.notGiven,
     },
-    { label: "Response date", cell: (response) => <time dateTime={response.createdAt}>{formatDate(response.createdAt)}</time> },
+    { label: t.responseDate, cell: (response) => <time dateTime={response.createdAt}>{formatDate(response.createdAt, lang)}</time> },
     {
-      label: "Supporting documents",
+      label: t.documents,
       cell: (response) => {
-        if (documents === null) return "Could not be loaded";
+        if (documents === null) return t.notLoaded;
         return <ResponseDocumentList slug={slug} documents={documents.filter((document) => document.responseId === response.id)} />;
       },
     },
     {
-      label: "Note to the partner",
-      cell: (response) => (response.decisionNote ? <p className="max-w-[40ch] break-words whitespace-pre-line">{response.decisionNote}</p> : "None"),
+      label: t.noteToPartner,
+      cell: (response) => (response.decisionNote ? <p className="max-w-[40ch] break-words whitespace-pre-line">{response.decisionNote}</p> : t.none),
     },
   ];
   if (canDecide) {
     rows.push({
-      label: "Decision",
+      label: t.decision,
       cell: (response) =>
         response.status === "selected" || response.status === "declined" ? (
-          employerStatusLabels[response.status]
+          labels.employerStatus[response.status]
         ) : (
           <DecisionControls
             slug={slug}
@@ -103,9 +111,9 @@ export function ResponseComparison({
   }
 
   return (
-    <div className="relative overflow-x-auto rounded-xl border" role="region" aria-label={COMPARISON_NAME} tabIndex={0}>
+    <div className="relative overflow-x-auto rounded-xl border" role="region" aria-label={comparisonName} tabIndex={0}>
       <table className="w-full border-collapse text-start text-body">
-        <caption className="sr-only">{COMPARISON_NAME}</caption>
+        <caption className="sr-only">{comparisonName}</caption>
         <thead>
           <tr>
             <td className="sticky start-0 z-10 min-w-36 border-b bg-card p-3" />
@@ -118,10 +126,10 @@ export function ResponseComparison({
                     response.partnerName
                   )}
                   <TextLink href={requirementResponsePath(lang, slug, requirementId, response.id)} className="text-small">
-                    Read the response<span className="sr-only"> of {response.partnerName}</span>
+                    {rich(t.readResponse(response.partnerName), { sr: (chunk) => <span className="sr-only">{chunk}</span> })}
                   </TextLink>
                   <span className="text-small font-normal text-muted-foreground">
-                    {response.invitationId ? "Invited partner" : "From the job order marketplace"}
+                    {response.invitationId ? t.invited : t.marketplace}
                   </span>
                 </span>
               </th>

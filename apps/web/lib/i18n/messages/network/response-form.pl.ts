@@ -1,0 +1,62 @@
+import { BRAND_NAME } from "@/lib/brand";
+import { formatCount } from "@/lib/i18n/format";
+import { plural, type Translation } from "@/lib/i18n/messages";
+import type { en } from "./response-form";
+
+export default {
+  notSaved: "Nie zapisano twoich zmian",
+  notSent: "Nie wysłano twojej odpowiedzi",
+  limitReached: "Osiągnięto limit odpowiedzi w twoim planie na ten miesiąc.",
+  savedTermsMissing: "Zmiany zapisane, brak warunków",
+  sentTermsMissing: "Odpowiedź wysłana, brak warunków",
+  saved: "Zmiany zapisane",
+  sent: "Odpowiedź wysłana",
+  reload: "Odśwież stronę",
+  capacity: "Liczba pracowników, których możesz zapewnić",
+  capacityDescription: (needed: number, max: number) =>
+    `Pracodawca potrzebuje: ${formatCount(needed, "pl")}. Możesz zaoferować najwyżej ${formatCount(max, "pl")}.`,
+  availableFrom: "Dostępni od",
+  availableFromDescription: "Dzisiaj lub później, w ciągu najbliższych 3 lat.",
+  timeline: "Harmonogram (opcjonalnie)",
+  timelineDescription: (max: number) =>
+    `Jak i kiedy zapewnisz pracowników. Do ${formatCount(max, "pl")} ${plural("pl", max, { one: "znaku", few: "znaków", many: "znaków", other: "znaku" })}.`,
+  experience: "Odpowiednie doświadczenie",
+  experienceDescription: (count: string) => `Twoje doświadczenie z tymi zawodami i tym krajem docelowym. ${count}.`,
+  skills: "Umiejętności pracowników (opcjonalnie)",
+  language: "Język",
+  chooseLanguage: "Wybierz język",
+  noLanguage: "Brak pasującego języka",
+  languageDescription: "Zwykle język kraju docelowego.",
+  level: "Poziom, co najmniej",
+  chooseLevel: "Wybierz poziom",
+  minExperience: "Doświadczenie, co najmniej (w latach)",
+  certificates: "Certyfikaty i testy",
+  certificatesDescription: (max: number) =>
+    `Na przykład „spawacze ISO 9606-1, 3G i 6G, po teście zawodowym”. Do ${formatCount(max, "pl")} ${plural("pl", max, { one: "znaku", few: "znaków", many: "znaków", other: "znaku" })}.`,
+  proposal: "Twoja propozycja",
+  notAParty: `${BRAND_NAME} nie jest stroną żadnej umowy ani płatności między tobą a pracodawcą. Pracodawca i twoja firma uzgadniają umowę i wszelkie płatności poza platformą.`,
+  feeModel: "Model opłaty",
+  percentage: "Procent",
+  amount: "Kwota",
+  percentageDescription: "Powyżej 0 i najwyżej 100, na przykład 12.5.",
+  amountDescription: "Na przykład 1500 lub 1500.50.",
+  currency: "Waluta",
+  chooseCurrency: "Wybierz walutę",
+  noCurrency: "Brak pasującej waluty",
+  feeIncludes: "Opłata obejmuje (opcjonalnie)",
+  guarantee: "Okres gwarancji (dni)",
+  guaranteeOptional: "Okres gwarancji (dni, opcjonalnie)",
+  guaranteeDescription: "Bezpłatne zastępstwo, jeśli zatrudniona osoba odejdzie w tym czasie; 0, jeśli bez gwarancji.",
+  assignment: "Długość oddelegowania (tygodnie)",
+  assignmentOptional: "Długość oddelegowania (tygodnie, opcjonalnie)",
+  assignmentDescription: "Jak długo pracownicy pozostają na twojej liście płac u pracodawcy.",
+  leadTime: "Czas realizacji (tygodnie, opcjonalnie)",
+  leadTimeDescription: "Od wyboru przez pracodawcę do przyjazdu pracowników.",
+  notes: "Uwagi (opcjonalnie)",
+  notesDescription: (max: number) =>
+    `Wszystko inne, co pracodawca powinien wiedzieć o twojej propozycji. Do ${formatCount(max, "pl")} ${plural("pl", max, { one: "znaku", few: "znaków", many: "znaków", other: "znaku" })}.`,
+  sendingNew: "Dokument jest jeszcze wysyłany. Odpowiedź możesz wysłać, gdy dotrze.",
+  sendingEdit: "Dokument jest jeszcze wysyłany. Zmiany możesz zapisać, gdy dotrze.",
+  save: "Zapisz zmiany",
+  send: "Wyślij odpowiedź",
+} satisfies Translation<typeof en>;

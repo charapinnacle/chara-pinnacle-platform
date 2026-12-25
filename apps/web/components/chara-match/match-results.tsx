@@ -5,8 +5,6 @@ import { TextLink } from "@/components/forms/text-link";
 import { Card } from "@/components/layout/card";
 import { TabLinks } from "@/components/layout/tab-links";
 import {
-  MATCH_DISCLAIMER,
-  matchKindLabels,
   matchKinds,
   matchViewOf,
   pointsText,
@@ -17,12 +15,16 @@ import {
   type MatchSummary,
 } from "@/lib/chara-match/presentation";
 import { listMatches, type PartnerMatch, type WorkerMatch } from "@/lib/dal/chara-match";
-import { directContactTitles } from "@/lib/find-workers/presentation";
 import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { formsMessages } from "@/lib/i18n/messages/common/forms";
+import { insightsMatchMessages } from "@/lib/i18n/messages/company/insights-match";
+import { insightsMatchFormMessages } from "@/lib/i18n/messages/company/insights-match-form";
+import { findWorkersMessages } from "@/lib/i18n/messages/network/find-workers";
 import { charaMatchPath, partnerProfilePath } from "@/lib/routes";
 
 type MatchResultsProps = {
-  lang: string;
+  lang: Locale;
   slug: string;
   runId: string;
   kind: MatchKind;
@@ -33,23 +35,25 @@ type MatchResultsProps = {
   findWorkers: boolean;
 };
 
-function countOf(kind: MatchKind, summary: MatchSummary): string {
-  if (kind === "recruitment_partner") return formatCount(summary.recruitmentPartners);
-  if (kind === "staffing_partner") return formatCount(summary.staffingPartners);
-  return summary.matchingWorkers === null ? `<${formatCount(summary.workersFewerThan ?? 5)}` : formatCount(summary.matchingWorkers);
+function countOf(kind: MatchKind, summary: MatchSummary, lang: Locale): string {
+  if (kind === "recruitment_partner") return formatCount(summary.recruitmentPartners, lang);
+  if (kind === "staffing_partner") return formatCount(summary.staffingPartners, lang);
+  return summary.matchingWorkers === null ? `<${formatCount(summary.workersFewerThan ?? 5, lang)}` : formatCount(summary.matchingWorkers, lang);
 }
 
-export function WhyThisMatch({ reasons, kind, names, id }: { reasons: MatchReason[]; kind: MatchKind; names: MatchNames; id: string }) {
+type WhyThisMatchProps = { lang: Locale; reasons: MatchReason[]; kind: MatchKind; names: MatchNames; id: string };
+
+export function WhyThisMatch({ lang, reasons, kind, names, id }: WhyThisMatchProps) {
   return (
     <div className="grid gap-1">
       <h4 id={id} className="text-body font-medium">
-        Why this match
+        {insightsMatchMessages(lang).whyThisMatch}
       </h4>
       <ul aria-labelledby={id} className="grid gap-0.5 text-body">
         {reasons.map((reason) => (
           <li key={reason.rule} className="flex flex-wrap justify-between gap-x-4">
-            <span>{reasonText(reason, kind, names)}</span>
-            <span className="text-muted-foreground">{pointsText(reason.points)}</span>
+            <span>{reasonText(reason, kind, names, lang)}</span>
+            <span className="text-muted-foreground">{pointsText(reason.points, lang)}</span>
           </li>
         ))}
       </ul>
@@ -57,11 +61,8 @@ export function WhyThisMatch({ reasons, kind, names, id }: { reasons: MatchReaso
   );
 }
 
-function scoreText(score: number): string {
-  return `Match score ${formatCount(score)} of 100`;
-}
-
-function PartnerResult({ lang, match, kind, names }: { lang: string; match: PartnerMatch; kind: MatchKind; names: MatchNames }) {
+function PartnerResult({ lang, match, kind, names }: { lang: Locale; match: PartnerMatch; kind: MatchKind; names: MatchNames }) {
+  const types = formsMessages(lang).organizationTypes;
   return (
     <Card as="li" padding="lg" className="gap-4">
       <div className="grid gap-1">
@@ -69,27 +70,27 @@ function PartnerResult({ lang, match, kind, names }: { lang: string; match: Part
           <TextLink href={partnerProfilePath(lang, match.slug)}>{match.displayName}</TextLink>
         </h3>
         <p className="text-small text-muted-foreground">
-          {match.recruitmentCompany ? "Recruitment company" : "Staffing company"} · {scoreText(match.score)}
+          {match.recruitmentCompany ? types.recruitment_company : types.staffing_company} · {insightsMatchMessages(lang).score(match.score)}
         </p>
       </div>
-      <WhyThisMatch reasons={match.reasons} kind={kind} names={names} id={`why-${kind}-${match.id}`} />
+      <WhyThisMatch lang={lang} reasons={match.reasons} kind={kind} names={names} id={`why-${kind}-${match.id}`} />
     </Card>
   );
 }
 
-function WorkerResult({ match, names }: { match: WorkerMatch; names: CardNames & MatchNames }) {
+function WorkerResult({ lang, match, names }: { lang: Locale; match: WorkerMatch; names: CardNames & MatchNames }) {
   return (
     <li className="grid gap-3">
-      <WorkerCard card={match.card} names={names} />
+      <WorkerCard card={match.card} names={names} lang={lang} />
       <div className="grid gap-3 px-1">
-        <p className="text-small text-muted-foreground">{scoreText(match.score)}</p>
+        <p className="text-small text-muted-foreground">{insightsMatchMessages(lang).score(match.score)}</p>
         {match.directContact !== "allowed" ? (
           <Notice tone="info">
-            <p className="font-semibold">{directContactTitles[match.directContact]}</p>
+            <p className="font-semibold">{findWorkersMessages(lang).directContact[match.directContact]}</p>
             <p>{match.notice}</p>
           </Notice>
         ) : null}
-        <WhyThisMatch reasons={match.reasons} kind="worker" names={names} id={`why-worker-${match.id}`} />
+        <WhyThisMatch lang={lang} reasons={match.reasons} kind="worker" names={names} id={`why-worker-${match.id}`} />
       </div>
     </li>
   );
@@ -98,15 +99,16 @@ function WorkerResult({ match, names }: { match: WorkerMatch; names: CardNames &
 // View matches (brief section 7): one tab per kind with the count of the run, then the matches of the tab best first, each
 // with why it matched. Partners link to their public profile; nothing else can be done from here.
 export async function MatchResults({ lang, slug, runId, kind, cursor, summary, names, findWorkers }: MatchResultsProps) {
+  const t = insightsMatchMessages(lang);
   const href = (view: MatchKind, after?: string) =>
     charaMatchPath(lang, slug, new URLSearchParams({ run: runId, view: matchViewOf[view], ...(after ? { cursor: after } : {}) }).toString());
   const tabs = (
     <TabLinks
-      label="Matches"
+      label={t.matches}
       items={matchKinds.map((item) => ({
         key: item,
         href: href(item),
-        label: `${matchKindLabels[item]} (${countOf(item, summary)})`,
+        label: `${t.kindLabels[item]} (${countOf(item, summary, lang)})`,
         current: item === kind,
       }))}
     />
@@ -116,11 +118,11 @@ export async function MatchResults({ lang, slug, runId, kind, cursor, summary, n
     return (
       <section aria-labelledby="matches-heading" className="grid gap-4">
         <h2 id="matches-heading" className="text-h2">
-          Matches
+          {t.matches}
         </h2>
         {tabs}
         <Notice tone="info" role="status">
-          The worker profiles behind this count can be viewed once worker search is available on the platform.
+          {t.workersLater}
         </Notice>
       </section>
     );
@@ -130,25 +132,25 @@ export async function MatchResults({ lang, slug, runId, kind, cursor, summary, n
   return (
     <section aria-labelledby="matches-heading" className="grid gap-4">
       <h2 id="matches-heading" className="text-h2">
-        Matches
+        {t.matches}
       </h2>
       {tabs}
-      <p className="text-small text-muted-foreground">{MATCH_DISCLAIMER}</p>
+      <p className="text-small text-muted-foreground">{t.disclaimer}</p>
       {page.state === "rate_limited" ? (
         <Notice tone="warning" role="alert">
-          <p className="font-semibold">Too many searches. Please wait a minute and try again.</p>
+          <p className="font-semibold">{insightsMatchFormMessages(lang).tooManySearches}</p>
         </Notice>
       ) : page.state === "unavailable" ? (
         <Notice tone="info" role="status">
-          These matches are not available for this organisation.
+          {t.unavailable}
         </Notice>
       ) : page.matches.length === 0 ? (
-        <EmptyState title={`No ${matchKindLabels[kind].toLowerCase()} matched`} description="Try another occupation, destination or recruitment type." />
+        <EmptyState title={t.noMatches[kind]} description={t.tryAnother} />
       ) : (
-        <ul aria-label={matchKindLabels[kind]} className="animate-stagger grid gap-6">
+        <ul aria-label={t.kindLabels[kind]} className="animate-stagger grid gap-6">
           {page.matches.map((match) =>
             match.kind === "worker" ? (
-              <WorkerResult key={match.id} match={match} names={names} />
+              <WorkerResult key={match.id} lang={lang} match={match} names={names} />
             ) : (
               <PartnerResult key={match.id} lang={lang} match={match} kind={kind} names={names} />
             ),
@@ -159,12 +161,12 @@ export async function MatchResults({ lang, slug, runId, kind, cursor, summary, n
         <div className="flex flex-wrap items-center gap-x-6">
           {page.nextCursor ? (
             <TextLink standalone href={href(kind, page.nextCursor)}>
-              Show more matches
+              {t.showMore}
             </TextLink>
           ) : null}
           {cursor ? (
             <TextLink standalone href={href(kind)}>
-              Back to the first page
+              {t.backToFirst}
             </TextLink>
           ) : null}
         </div>

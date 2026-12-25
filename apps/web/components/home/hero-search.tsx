@@ -5,6 +5,7 @@ import { Combobox } from "@/components/forms/combobox";
 import { FormButton } from "@/components/forms/form-button";
 import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import type { ComboboxOption } from "@/lib/combobox";
+import { heroSearchMessages } from "@/lib/i18n/messages/public/hero-search";
 
 export type HeroSearchProps = {
   lang: string;
@@ -23,7 +24,7 @@ const inputClassName =
 // The popup is wider than a narrow field and floats as a rounded card; the highlighted row has a brand bar at its start.
 const listClassName = "mt-2 min-w-64 rounded-xl border-border p-1.5 shadow-lg";
 const optionClassName =
-  "min-h-10 rounded-lg px-3 py-2 hover:bg-muted aria-selected:bg-accent aria-selected:shadow-[inset_3px_0_0_var(--color-brand)]";
+  "min-h-10 rounded-lg px-3 py-2 hover:bg-muted aria-selected:bg-accent aria-selected:shadow-[inset_3px_0_0_var(--color-brand)] rtl:aria-selected:shadow-[inset_-3px_0_0_var(--color-brand)]";
 const popup = { listClassName, optionClassName, checkChosen: true } as const;
 const aria = { "aria-invalid": false, "aria-describedby": undefined } as const;
 const ignore = () => {};
@@ -34,6 +35,7 @@ const ignore = () => {};
 // and still takes any city typed. Without a country City is plain text. Without JavaScript the What and City inputs are
 // sent as typed and Country is a native select.
 export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
+  const t = heroSearchMessages(lang);
   const [q, setQ] = useState("");
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
@@ -55,13 +57,14 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
       action={`/${lang}/jobs`}
       method="get"
       role="search"
-      aria-label="Search jobs"
+      aria-label={t.searchJobs}
       onSubmit={leaveOutEmptyFields}
       className="grid rounded-2xl border bg-card p-2 text-start shadow-card md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center"
     >
       <div className={fieldClassName}>
         <label htmlFor="hero-what" className="text-caption font-semibold">
-          What<span className="sr-only">: Job title, skill or occupation</span>
+          {t.what}
+          <span className="sr-only">{`: ${t.whatHint}`}</span>
         </label>
         <Combobox
           {...aria}
@@ -71,11 +74,11 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
           maxLength={100}
           inputClassName={inputClassName}
           {...popup}
-          label="What"
-          placeholder="Job title, skill or occupation"
+          label={t.what}
+          placeholder={t.whatHint}
           value={q}
           options={what}
-          emptyText="No suggestion"
+          emptyText={t.noSuggestion}
           freeText
           noScriptSelect={false}
           inputRef={null}
@@ -85,7 +88,8 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
       </div>
       <div className={fieldClassName}>
         <label htmlFor="hero-country" className="text-caption font-semibold">
-          Country<span className="sr-only">: Any country</span>
+          {t.country}
+          <span className="sr-only">{`: ${t.anyCountry}`}</span>
         </label>
         <Combobox
           {...aria}
@@ -93,11 +97,11 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
           name="country"
           inputClassName={inputClassName}
           {...popup}
-          label="Country"
-          placeholder="Any country"
+          label={t.country}
+          placeholder={t.anyCountry}
           value={country}
           options={countries}
-          emptyText="No country matches"
+          emptyText={t.noCountryMatches}
           freeText={false}
           noScriptSelect
           inputRef={null}
@@ -109,7 +113,8 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
       </div>
       <div className={fieldClassName}>
         <label htmlFor="hero-city" className="text-caption font-semibold">
-          City<span className="sr-only">: Any city</span>
+          {t.city}
+          <span className="sr-only">{`: ${t.anyCity}`}</span>
         </label>
         <Combobox
           {...aria}
@@ -119,11 +124,11 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
           maxLength={100}
           inputClassName={inputClassName}
           {...popup}
-          label="City"
-          placeholder="Any city"
+          label={t.city}
+          placeholder={t.anyCity}
           value={city}
           options={cities}
-          emptyText="No suggestion"
+          emptyText={t.noSuggestion}
           prefiltered
           onQueryChange={setCityQuery}
           freeText
@@ -134,7 +139,7 @@ export function HeroSearch({ lang, what, countries }: HeroSearchProps) {
         />
       </div>
       <FormButton type="submit" className="min-h-14 text-base max-md:mt-1.5 md:w-auto md:px-7">
-        Search jobs
+        {t.searchJobs}
       </FormButton>
     </form>
   );

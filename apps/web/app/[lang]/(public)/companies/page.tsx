@@ -5,7 +5,10 @@ import { ContentPage, ContentSection } from "@/components/public/content-page";
 import { getMyOrganizations } from "@/lib/dal/organizations";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser } from "@/lib/dal/session";
-import { COMPANY_NOT_NAMED } from "@/lib/job-orders/presentation";
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
+import { jobOrderLabels } from "@/lib/i18n/messages/network/job-order-labels";
+import { companyMessages } from "@/lib/i18n/messages/public/companies";
+import { rich } from "@/lib/i18n/rich";
 import { FIND_COMPANIES_PATH } from "@/lib/public/navigation";
 import { findEmployersPath, loginPath, signUpPath } from "@/lib/routes";
 import { findCompaniesPageMetadata } from "@/lib/seo/metadata";
@@ -26,51 +29,42 @@ export default async function FindCompaniesPage({ params }: PageProps<"/[lang]/c
   const organizations = user?.accountKind === "company" ? await getMyOrganizations(user.id) : [];
   const partners = organizations.filter(({ type, suspended }) => type !== "employer" && !suspended);
   if (partners.length === 1) redirect(findEmployersPath(lang, partners[0].slug));
+  const t = companyMessages(lang).find;
 
   return (
-    <ContentPage
-      title="Find companies"
-      lead="Recruitment and staffing companies on a paid partner plan find employers that need workers: employers with a public company page and open job orders, by destination country, industry, occupation and number of workers."
-    >
-      <ContentSection heading="Find employers">
+    <ContentPage title={t.title} lead={t.lead}>
+      <ContentSection heading={t.findEmployers}>
         {partners.length > 1 ? (
           <ul className="grid gap-3">
             {partners.map((partner) => (
               <li key={partner.slug}>
                 <LinkButton href={findEmployersPath(lang, partner.slug)} variant="secondary">
-                  Find employers for <span className="normal-case">{partner.displayName}</span>
+                  {rich(t.findEmployersFor(partner.displayName), { name: (name) => <span className="normal-case">{name}</span> })}
                 </LinkButton>
               </li>
             ))}
           </ul>
         ) : user ? (
-          <p>Find Employers is for recruitment and staffing companies listed in the partner directories.</p>
+          <p>{t.partnersOnly}</p>
         ) : (
           <>
-            <p>Sign in with your recruitment or staffing company to find employers, or register your company.</p>
+            <p>{t.signInOrRegister}</p>
             <div className="flex flex-wrap gap-3">
-              <LinkButton href={loginPath(lang, `/${lang}/${FIND_COMPANIES_PATH}`)}>Sign in</LinkButton>
+              <LinkButton href={loginPath(lang, `/${lang}/${FIND_COMPANIES_PATH}`)}>{navigationMessages(lang).signIn}</LinkButton>
               <LinkButton href={signUpPath(lang, "company")} variant="secondary" className="h-auto min-h-11 max-w-full py-2.5 text-center whitespace-normal">
-                Sign up as a recruitment or staffing company
+                {t.signUpAsPartner}
               </LinkButton>
             </div>
           </>
         )}
       </ContentSection>
-      <ContentSection heading="What the search shows">
-        <p>
-          Employers that publish a company page, with their public vacancies, and the open job orders that fit the countries
-          a company serves and the occupations it lists. Destination and industry filters come with every paid partner plan;
-          occupation, number of workers and saved searches with Professional and Enterprise.
-        </p>
-        <p>Results are ordered by the latest activity of each employer, newest first. No employer pays to appear higher.</p>
+      <ContentSection heading={t.whatTheSearchShows}>
+        <p>{t.searchShows}</p>
+        <p>{t.ordering}</p>
       </ContentSection>
-      <ContentSection heading="Employers that are not named">
-        <p>
-          An employer may publish a job order without its name. The job order is then listed on its own as “{COMPANY_NOT_NAMED}”,
-          with the industry and the destination, and never next to the employer’s company page.
-        </p>
-        <p>Companies contact employers only by responding to a job order, never by email or phone from the search.</p>
+      <ContentSection heading={t.notNamedHeading}>
+        <p>{t.notNamed(jobOrderLabels(lang).companyNotNamed)}</p>
+        <p>{t.contactOnlyByResponse}</p>
       </ContentSection>
     </ContentPage>
   );

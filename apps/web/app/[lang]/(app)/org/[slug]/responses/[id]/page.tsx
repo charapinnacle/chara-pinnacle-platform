@@ -22,9 +22,12 @@ import { isReleased } from "@/lib/dal/release";
 import { getResponse, getResponseTerms, listResponseChanges, listResponseDocuments, listResponseVersions } from "@/lib/dal/responses";
 import { requireOrgRole } from "@/lib/dal/session";
 import { formatDate } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { responsePageMessages } from "@/lib/i18n/messages/network/response-pages";
+import { responseViewMessages } from "@/lib/i18n/messages/network/response-view";
+import { rich } from "@/lib/i18n/rich";
 import { employerLabel } from "@/lib/job-orders/presentation";
-import { isLive, partnerNextSteps, submissionsOpen } from "@/lib/responses/presentation";
-import { requirementStatusLabels } from "@/lib/requirements/presentation";
+import { isLive, submissionsOpen } from "@/lib/responses/presentation";
 import {
   invitationPath,
   jobOrderPath,
@@ -36,7 +39,11 @@ import {
 import { requirementIdSchema } from "@/lib/validation/requirement";
 
 // The tab names no requirement or employer (NFR-S11).
-export const metadata: Metadata = { title: "Response", robots: { index: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/responses/[id]">): Promise<Metadata> {
+  return { title: responsePageMessages((await params).lang).response, robots: { index: false } };
+}
+
+const withTime = (text: string, dateTime: string) => rich(text, { time: (chunk) => <time dateTime={dateTime}>{chunk}</time> });
 
 // One response of the partner in read view (FR-O2 AC1, AC8, AC10; FR-N2 AC8, AC10; NFR-U4), for every member while
 // release 2b is on: the status with the next step, the proposal with the statement that the platform is not a party,
@@ -46,10 +53,13 @@ export const metadata: Metadata = { title: "Response", robots: { index: false } 
 // selection names the employer. Another company's response and an unknown id end in the same 404. A response hidden by
 // moderation shows the badge, the statement of reasons and the appeal (FR-S1 AC12).
 export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[slug]/responses/[id]">) {
-  const { lang, slug, id } = await params;
+  const { lang: langParam, slug, id } = await params;
+  const lang = asLocale(langParam);
+  const t = responsePageMessages(lang);
+  const view = responseViewMessages(lang);
   if (!(await isReleased("release_job_orders"))) notFound();
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true, partner: true });
-  if (organization.suspended) return <SuspendedOrganization title="Response" subject="responses" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.response} subject="responses" />;
   const parsedId = requirementIdSchema.safeParse(id);
   if (!parsedId.success) notFound();
   const response = await getResponse(organization.id, parsedId.data);
@@ -58,13 +68,13 @@ export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[s
     listResponseVersions(organization.id, response.id).catch(() => null),
     listResponseDocuments({ responseId: response.id }).catch(() => null),
     listResponseChanges(organization.id, response.id).catch(() => null),
-    getCountries(),
-    getIndustries(),
+    getCountries(lang),
+    getIndustries(lang),
     isReleased("release_candidate_submissions"),
     getItemModeration(organization.id, "partner_response", response.id),
     isReleased("release_messaging"),
     getResponseTerms([response.id]),
-    getLanguages(),
+    getLanguages(lang),
   ]);
   const appeal = moderation?.decision ? await listMyAppeals(moderation.decision.id).catch(() => null) : null;
   // A response hidden by moderation is neither changed nor withdrawn until a decision restores it (V57).
@@ -82,69 +92,74 @@ export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[s
         title={response.title}
         actions={
           messaging && response.status !== "withdrawn" ? (
-            <MessageButton contextType="partner_response" contextId={response.id} slug={slug} recipient={employerLabel(response.employerName)} />
+            <MessageButton contextType="partner_response" contextId={response.id} slug={slug} recipient={employerLabel(response.employerName, lang)} />
           ) : undefined
         }
         breadcrumb={
-          <Breadcrumbs items={[organizationCrumb(lang, organization), { label: "Responses", href: responsesPath(lang, slug) }, { label: response.title }]} />
+          <Breadcrumbs items={[organizationCrumb(lang, organization), { label: t.responses, href: responsesPath(lang, slug) }, { label: response.title }]} />
         }
       >
         <p className="text-body text-muted-foreground">
-          {employerLabel(response.employerName)} · Sent <time dateTime={response.createdAt}>{formatDate(response.createdAt)}</time>
+          {employerLabel(response.employerName, lang)} · {withTime(view.sentOn(formatDate(response.createdAt, lang)), response.createdAt)}
         </p>
       </PageHeader>
 
-      <ItemModerationNotice lang={lang} kind="response" effect="The employer no longer sees it and cannot decide on it" moderation={moderation} appeal={appeal} />
+      <ItemModerationNotice lang={lang} kind="response" effect={t.hiddenEffect} moderation={moderation} appeal={appeal} />
 
       <section aria-labelledby="response-status-heading" className="grid gap-3">
         <h2 id="response-status-heading" className="text-h2">
-          Status
+          {t.status}
         </h2>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <ResponseStatusBadge status={response.status} view="partner" />
-          <span className="text-small text-muted-foreground">Version {response.version}</span>
+          <ResponseStatusBadge lang={lang} status={response.status} view="partner" />
+          <span className="text-small text-muted-foreground">{t.version(response.version)}</span>
         </p>
-        <p className="max-w-[65ch] text-body leading-relaxed">{partnerNextSteps[response.status]}</p>
+        <p className="max-w-[65ch] text-body leading-relaxed">{t.partnerNextSteps[response.status]}</p>
         {response.status === "withdrawn" && response.withdrawnAt ? (
           <p className="text-body text-muted-foreground">
-            Withdrawn <time dateTime={response.withdrawnAt}>{formatDate(response.withdrawnAt)}</time>
-            {response.withdrawalReason ? `. Your reason: ${response.withdrawalReason}` : null}
+            {withTime(
+              response.withdrawalReason
+                ? t.withdrawnWithReason(formatDate(response.withdrawnAt, lang), response.withdrawalReason)
+                : view.withdrawnOn(formatDate(response.withdrawnAt, lang)),
+              response.withdrawnAt,
+            )}
           </p>
         ) : null}
         {response.decidedAt ? (
           <Notice tone="info" role="status">
             <p>
-              Decided <time dateTime={response.decidedAt}>{formatDate(response.decidedAt)}</time>.
-              {submissionsOpen(response.status, response.submissionsAllowed)
-                ? " The employer allows your company to submit candidates for this requirement."
-                : null}
+              {withTime(
+                submissionsOpen(response.status, response.submissionsAllowed)
+                  ? t.decidedOnSubmissions(formatDate(response.decidedAt, lang))
+                  : t.decidedOn(formatDate(response.decidedAt, lang)),
+                response.decidedAt,
+              )}
             </p>
-            {response.decisionNote ? <p className="break-words whitespace-pre-line">Note from the employer: {response.decisionNote}</p> : null}
+            {response.decisionNote ? <p className="break-words whitespace-pre-line">{t.noteFromEmployer(response.decisionNote)}</p> : null}
           </Notice>
         ) : null}
         {submissions && submissionsOpen(response.status, response.submissionsAllowed) ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {response.requirementStatus === "open" ? (
               <LinkButton href={newSubmissionPath(lang, slug, response.requirementId)} size="default">
-                Submit a candidate
+                {t.submitCandidate}
               </LinkButton>
             ) : null}
             <TextLink standalone href={requirementSubmissionsPath(lang, slug, response.requirementId)}>
-              See your candidates
+              {t.seeCandidates}
             </TextLink>
           </div>
         ) : null}
         {isLive(response.status) && !hidden && response.requirementStatus !== "open" ? (
           <Notice tone="info" role="status">
-            The requirement is {requirementStatusLabels[response.requirementStatus].toLowerCase()} at the moment.
-            {changeable ? " You can still change or withdraw your response." : " You can still withdraw your response."}
+            {`${t.requirementIs[response.requirementStatus]} ${changeable ? t.stillChangeOrWithdraw : t.stillWithdraw}`}
           </Notice>
         ) : null}
         {isLive(response.status) && !hidden ? (
           <div className="flex flex-wrap gap-3">
             {changeable ? (
               <LinkButton href={responseEditPath(lang, slug, response.id)} size="default">
-                Change response
+                {t.changeResponse}
               </LinkButton>
             ) : null}
             <WithdrawResponse slug={slug} responseId={response.id} />
@@ -153,6 +168,7 @@ export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[s
       </section>
 
       <ResponseView
+        lang={lang}
         response={response}
         view="partner"
         terms={termsById.get(response.id)}
@@ -161,25 +177,26 @@ export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[s
 
       <section aria-labelledby="response-documents-heading" className="grid gap-3">
         <h2 id="response-documents-heading" className="text-h2">
-          Supporting documents
+          {view.documents}
         </h2>
         {documents === null ? (
           <Notice tone="warning" role="status">
-            The documents could not be loaded. Reload the page to try again.
+            {t.documentsNotLoaded}
           </Notice>
         ) : (
           <ResponseDocumentList slug={slug} documents={documents} />
         )}
       </section>
 
-      <ResponseVersions versions={versions} />
+      <ResponseVersions lang={lang} versions={versions} />
 
       {isLive(response.status) || response.status === "shortlisted" || response.status === "selected" ? (
         <RequirementHistory
+          lang={lang}
           id="changes"
-          title="Changes to the requirement since you responded"
-          intro="The employer's saved changes to the requirement since your response, with the values before and after."
-          empty="The employer has not changed the requirement since you responded."
+          title={t.changesTitle}
+          intro={t.changesIntro}
+          empty={t.changesEmpty}
           versions={changes}
           names={names}
         />
@@ -187,7 +204,7 @@ export default async function ResponsePage({ params }: PageProps<"/[lang]/org/[s
 
       <p>
         <TextLink standalone href={requirementHref}>
-          {response.invitationId ? "See the invitation" : "See the job order"}
+          {response.invitationId ? t.seeInvitation : t.seeJobOrder}
         </TextLink>
       </p>
     </div>

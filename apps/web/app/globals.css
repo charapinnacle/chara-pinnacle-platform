@@ -23,7 +23,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -284,6 +284,19 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  /* The bar of the signed-in area stays at the top: what the page scrolls to, or a field in focus, stops below it
+     (WCAG 2.4.11). */
+  html:has([data-app-header]) {
+    scroll-padding-top: 5rem;
+  }
+  /* A word longer than the line (German "Arbeitskräftenetzwerk" at hero size on a phone) breaks instead of widening the
+     page, with a hyphen in the languages that build long compounds. */
+  :is(h1, h2, h3) {
+    overflow-wrap: break-word;
+  }
+  :is(h1, h2, h3):is(:lang(de), :lang(lt), :lang(pl), :lang(cs)) {
+    hyphens: auto;
   }
   @media (min-width: 40rem) {
     :root {

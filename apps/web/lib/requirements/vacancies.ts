@@ -1,5 +1,6 @@
 import type { Database } from "@chara-pinnacle/db-types";
-import { formatCount } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
+import { requirementVacancyTexts } from "@/lib/i18n/messages/network/requirement-vacancies";
 
 type RequirementStatus = Database["public"]["Enums"]["requirement_status"];
 
@@ -9,11 +10,8 @@ export function canCreateVacancies(status: RequirementStatus): boolean {
   return status === "open";
 }
 
-export function draftVacanciesText(count: number): string {
-  return `${formatCount(count)} draft ${count === 1 ? "vacancy" : "vacancies"}`;
+// The toast after a copy, counting what the database created.
+export function createdVacanciesText(count: number, lang: Locale): string {
+  return requirementVacancyTexts(lang).created(count);
 }
 
-// The question asked before a further copy (FR-M1 AC10: the page asks first when linked vacancies exist).
-export function moreVacanciesText(linked: number, occupations: number): string {
-  return `This requirement already has ${formatCount(linked)} linked ${linked === 1 ? "vacancy" : "vacancies"}. ${draftVacanciesText(occupations)} will be added, one per occupation.`;
-}

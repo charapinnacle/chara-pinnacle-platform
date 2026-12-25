@@ -8,15 +8,22 @@ import { VacancyView } from "@/components/jobs/vacancy-view";
 import { organizationCrumb } from "@/lib/app/navigation";
 import { getEmployer, getJob } from "@/lib/dal/hiring";
 import { requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { jobPagesMessages } from "@/lib/i18n/messages/company/jobs-pages";
 import { jobPath, jobsPath } from "@/lib/routes";
 import { jobIdSchema } from "@/lib/validation/job";
 
-export const metadata: Metadata = { title: "Preview", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: PageProps<"/[lang]/org/[slug]/jobs/[id]/preview">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: jobPagesMessages(lang).preview, robots: { index: false, follow: false } };
+}
 
 export default async function JobPreviewPage({ params }: PageProps<"/[lang]/org/[slug]/jobs/[id]/preview">) {
-  const { lang, slug, id } = await params;
+  const { lang: pageLang, slug, id } = await params;
+  const lang = asLocale(pageLang);
+  const t = jobPagesMessages(lang);
   const { organization } = await requireOrgRole(lang, slug, "member", { mfa: false, hideFromOutsiders: true });
-  if (organization.suspended) return <SuspendedOrganization title="Preview" subject="vacancies" />;
+  if (organization.suspended) return <SuspendedOrganization title={t.preview} subject="vacancies" />;
   const parsedId = jobIdSchema.safeParse(id);
   const [job, employer] = await Promise.all([
     parsedId.success ? getJob(organization.id, parsedId.data) : null,
@@ -29,15 +36,15 @@ export default async function JobPreviewPage({ params }: PageProps<"/[lang]/org/
       <Breadcrumbs
         items={[
           organizationCrumb(lang, organization),
-          { label: "Vacancies", href: jobsPath(lang, slug) },
+          { label: t.vacancies, href: jobsPath(lang, slug) },
           { label: job.title, href: jobPath(lang, slug, job.id) },
-          { label: "Preview" },
+          { label: t.preview },
         ]}
       />
       <Notice tone="info" role="status">
-        Preview - not public
+        {t.previewNotPublic}
       </Notice>
-      <VacancyView job={job} employer={employer} actions={<PreviewActions />} />
+      <VacancyView job={job} employer={employer} actions={<PreviewActions lang={lang} />} lang={lang} />
     </div>
   );
 }

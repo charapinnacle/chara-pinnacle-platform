@@ -10,6 +10,8 @@ import { MessageComposer, type ComposerOrganization } from "@/components/messagi
 import { fetchEarlierMessages, markConversationRead } from "@/lib/actions/messaging";
 import { typedMessageCard, type ConversationConnection } from "@/lib/connections/typed-messages";
 import { formatDateTime } from "@/lib/i18n/format";
+import { asLocale } from "@/lib/i18n/locale";
+import { messagingThreadMessages } from "@/lib/i18n/messages/network/messaging-thread";
 import { useConversationMessages } from "@/lib/messaging/hooks";
 import { senderLabel } from "@/lib/messaging/present";
 import { MESSAGES_PAGE_SIZE, type MessageItem } from "@/lib/messaging/thread";
@@ -54,6 +56,8 @@ export function ConversationThread({
   reader = "organization",
   children,
 }: ConversationThreadProps) {
+  const locale = asLocale(lang);
+  const t = messagingThreadMessages(locale).thread;
   const { messages, connections, refresh, add } = useConversationMessages(conversationId, initialMessages, pageConnections);
   const [hasEarlier, setHasEarlier] = useState(initialMessages.length >= MESSAGES_PAGE_SIZE);
   const [loadingEarlier, startLoadingEarlier] = useTransition();
@@ -85,7 +89,7 @@ export function ConversationThread({
     startLoadingEarlier(async () => {
       const page = await fetchEarlierMessages(conversationId, { at: oldest.createdAt, id: oldest.id });
       if (!page) {
-        toastNetworkError("The earlier messages could not be loaded");
+        toastNetworkError(t.earlierFailed);
         return;
       }
       add(page);
@@ -97,18 +101,18 @@ export function ConversationThread({
     <div className="grid gap-section">
       <section aria-labelledby="thread-heading" className="grid gap-4">
         <h2 id="thread-heading" className="sr-only">
-          Messages
+          {t.heading}
         </h2>
         {hasEarlier ? (
           <div>
             <FormButton type="button" variant="secondary" className="w-full sm:w-auto" busy={loadingEarlier} onClick={showEarlier}>
-              Show earlier messages
+              {t.showEarlier}
             </FormButton>
           </div>
         ) : null}
-        <div role="log" aria-label={`Messages with ${counterpart}`} aria-live="polite" className="grid gap-3">
+        <div role="log" aria-label={t.log(counterpart)} aria-live="polite" className="grid gap-3">
           {messages.length === 0 ? (
-            <p className="text-body text-muted-foreground">No messages yet. Write the first one below.</p>
+            <p className="text-body text-muted-foreground">{t.empty}</p>
           ) : (
             <ol className="grid gap-3">
               {messages.toReversed().map((message) => (
@@ -120,20 +124,21 @@ export function ConversationThread({
                   )}
                 >
                   <p className="flex flex-wrap gap-x-2 text-small text-muted-foreground">
-                    <span className="font-medium text-foreground wrap-anywhere">{senderLabel(message)}</span>
-                    <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
+                    <span className="font-medium text-foreground wrap-anywhere">{senderLabel(message, locale)}</span>
+                    <time dateTime={message.createdAt}>{formatDateTime(message.createdAt, locale)}</time>
                   </p>
-                  <MessageCard lang={lang} card={typedMessageCard(message.kind, connections[message.id], reader)} />
+                  <MessageCard lang={lang} card={typedMessageCard(message.kind, connections[message.id], reader, asLocale(lang))} />
                   <p className="text-body whitespace-pre-wrap wrap-anywhere">{message.body}</p>
                   {message.hiddenBy !== null ? (
                     <p className="text-small">
-                      <strong>Hidden by moderation.</strong> The other side no longer sees this message.{" "}
-                      <TextLink href={appealPath(lang, message.hiddenBy)}>See the reasons and how to appeal</TextLink>
+                      <strong>{t.hiddenTitle}</strong> {t.hiddenBody}{" "}
+                      <TextLink href={appealPath(lang, message.hiddenBy)}>{t.seeReasons}</TextLink>
                     </p>
                   ) : message.mine ? null : (
                     <p className="text-small">
                       <TextLink href={reportPath(lang, "message", message.id, undefined, pathname)}>
-                        Report<span className="sr-only"> the message of {senderLabel(message)}, {formatDateTime(message.createdAt)}</span>
+                        <span aria-hidden>{t.report}</span>
+                        <span className="sr-only">{t.reportMessage(senderLabel(message, locale), formatDateTime(message.createdAt, locale))}</span>
                       </TextLink>
                     </p>
                   )}

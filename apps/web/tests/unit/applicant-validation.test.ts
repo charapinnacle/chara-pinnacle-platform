@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   bulkActionInputSchema,
-  bulkSelectionSchema,
-  declineReasonOptions,
+  bulkSelectionSchemaIn,
+  declineReasonOptionsIn,
   noteInputSchema,
   stageChangeFormSchema,
   stageChangeInputSchema,
@@ -10,28 +10,28 @@ import {
 
 describe("stageChangeInputSchema", () => {
   it.each(["shortlisted", "interview", "offer", "hired"])("accepts the target %s with no note", (status) => {
-    expect(stageChangeInputSchema.parse({ status, note: "" })).toEqual({ status, note: "" });
+    expect(stageChangeInputSchema("en").parse({ status, note: "" })).toEqual({ status, note: "" });
   });
 
   it.each(["", "applied", "viewed", "withdrawn", "Interview", "elsewhere"])("refuses the target '%s'", (status) => {
-    const result = stageChangeInputSchema.safeParse({ status, note: "" });
+    const result = stageChangeInputSchema("en").safeParse({ status, note: "" });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe("Choose a stage.");
   });
 
   it("trims the note and keeps an empty one empty", () => {
-    expect(stageChangeInputSchema.parse({ status: "offer", note: "  Start in May  " }).note).toBe("Start in May");
-    expect(stageChangeInputSchema.parse({ status: "offer", note: "   " }).note).toBe("");
+    expect(stageChangeInputSchema("en").parse({ status: "offer", note: "  Start in May  " }).note).toBe("Start in May");
+    expect(stageChangeInputSchema("en").parse({ status: "offer", note: "   " }).note).toBe("");
   });
 
   it("takes no limit on the note, which the database enforces", () => {
-    expect(stageChangeInputSchema.safeParse({ status: "offer", note: "a".repeat(5000) }).success).toBe(true);
+    expect(stageChangeInputSchema("en").safeParse({ status: "offer", note: "a".repeat(5000) }).success).toBe(true);
   });
 
   it("needs a reason for a decline, and trims it", () => {
-    expect(stageChangeInputSchema.parse({ status: "rejected", note: "  Position filled  " })).toEqual({ status: "rejected", note: "Position filled" });
+    expect(stageChangeInputSchema("en").parse({ status: "rejected", note: "  Position filled  " })).toEqual({ status: "rejected", note: "Position filled" });
     for (const note of ["", "   ", "\n\t"]) {
-      const result = stageChangeInputSchema.safeParse({ status: "rejected", note });
+      const result = stageChangeInputSchema("en").safeParse({ status: "rejected", note });
       expect(result.success).toBe(false);
       expect(result.error?.issues[0]).toMatchObject({ path: ["note"], message: "Enter a reason." });
     }
@@ -39,7 +39,7 @@ describe("stageChangeInputSchema", () => {
 });
 
 describe("stageChangeFormSchema", () => {
-  const schema = stageChangeFormSchema(1000);
+  const schema = stageChangeFormSchema(1000, 1, "en");
 
   it("accepts a note of the limit and refuses one character more, after trimming", () => {
     expect(schema.safeParse({ status: "offer", reason: "", note: `  ${"a".repeat(1000)}  ` }).success).toBe(true);
@@ -49,7 +49,7 @@ describe("stageChangeFormSchema", () => {
   });
 
   it("quotes the limit it was built with", () => {
-    expect(stageChangeFormSchema(5).safeParse({ status: "offer", reason: "", note: "abcdef" }).error?.issues[0].message).toBe(
+    expect(stageChangeFormSchema(5, 1, "en").safeParse({ status: "offer", reason: "", note: "abcdef" }).error?.issues[0].message).toBe(
       "Note must be at most 5 characters",
     );
   });
@@ -66,7 +66,7 @@ describe("stageChangeFormSchema", () => {
   });
 
   it("offers the two templates and Other, with the wording the candidate reads", () => {
-    expect(declineReasonOptions).toEqual([
+    expect(declineReasonOptionsIn("en")).toEqual([
       { value: "position_filled", label: "Position filled" },
       { value: "qualifications_not_matching", label: "Qualifications do not match the requirements of this role" },
       { value: "other", label: "Other" },
@@ -98,18 +98,18 @@ describe("stageChangeFormSchema", () => {
 
 describe("noteInputSchema", () => {
   it("trims a note and keeps it as typed text", () => {
-    expect(noteInputSchema.parse({ body: "  <b>x</b>  " })).toEqual({ body: "<b>x</b>" });
+    expect(noteInputSchema("en").parse({ body: "  <b>x</b>  " })).toEqual({ body: "<b>x</b>" });
   });
 
   it("blocks an empty or blank note", () => {
     for (const body of ["", "   ", "\n \t"]) {
-      expect(noteInputSchema.safeParse({ body }).error?.issues[0].message).toBe("Enter a note.");
+      expect(noteInputSchema("en").safeParse({ body }).error?.issues[0].message).toBe("Enter a note.");
     }
   });
 
   it("accepts 2000 characters and blocks 2001", () => {
-    expect(noteInputSchema.safeParse({ body: "a".repeat(2000) }).success).toBe(true);
-    expect(noteInputSchema.safeParse({ body: "a".repeat(2001) }).error?.issues[0].message).toBe("Note must be at most 2000 characters");
+    expect(noteInputSchema("en").safeParse({ body: "a".repeat(2000) }).success).toBe(true);
+    expect(noteInputSchema("en").safeParse({ body: "a".repeat(2001) }).error?.issues[0].message).toBe("Note must be at most 2000 characters");
   });
 });
 
@@ -117,19 +117,19 @@ const idList = (count: number) => Array.from({ length: count }, (_, index) => `0
 
 describe("bulkSelectionSchema", () => {
   it("allows 1 to 100 ids and refuses 0, 101 and an id that is not valid", () => {
-    for (const count of [1, 3, 100]) expect(bulkSelectionSchema.safeParse(idList(count)).success).toBe(true);
+    for (const count of [1, 3, 100]) expect(bulkSelectionSchemaIn("en").safeParse(idList(count)).success).toBe(true);
     for (const count of [0, 101]) {
-      expect(bulkSelectionSchema.safeParse(idList(count)).error?.issues[0].message).toBe("Select between 1 and 100 applicants");
+      expect(bulkSelectionSchemaIn("en").safeParse(idList(count)).error?.issues[0].message).toBe("Select between 1 and 100 applicants");
     }
-    expect(bulkSelectionSchema.safeParse(["nope"]).success).toBe(false);
+    expect(bulkSelectionSchemaIn("en").safeParse(["nope"]).success).toBe(false);
   });
 });
 
 describe("bulkActionInputSchema", () => {
   it("takes 1 to 100 ids, a stage an employer can choose and a trimmed note, and needs a reason for a decline", () => {
-    expect(bulkActionInputSchema.parse({ applicationIds: idList(100), status: "offer", note: " Week 41 " }).note).toBe("Week 41");
-    expect(bulkActionInputSchema.safeParse({ applicationIds: idList(101), status: "offer", note: "" }).success).toBe(false);
-    expect(bulkActionInputSchema.safeParse({ applicationIds: [], status: "offer", note: "" }).success).toBe(false);
-    expect(bulkActionInputSchema.safeParse({ applicationIds: idList(1), status: "rejected", note: " " }).error?.issues[0].message).toBe("Enter a reason.");
+    expect(bulkActionInputSchema("en").parse({ applicationIds: idList(100), status: "offer", note: " Week 41 " }).note).toBe("Week 41");
+    expect(bulkActionInputSchema("en").safeParse({ applicationIds: idList(101), status: "offer", note: "" }).success).toBe(false);
+    expect(bulkActionInputSchema("en").safeParse({ applicationIds: [], status: "offer", note: "" }).success).toBe(false);
+    expect(bulkActionInputSchema("en").safeParse({ applicationIds: idList(1), status: "rejected", note: " " }).error?.issues[0].message).toBe("Enter a reason.");
   });
 });

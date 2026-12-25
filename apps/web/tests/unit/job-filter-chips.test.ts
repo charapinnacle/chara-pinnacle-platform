@@ -7,7 +7,7 @@ const names = {
   occupations: new Map([["7212", "7212 · Welders and flame cutters"]]),
   industries: new Map([["F", "Construction"]]),
 };
-const chipsOf = (search: Record<string, string>) => filterChips("en", parseSearchParams(search).filters, names);
+const chipsOf = (search: Record<string, string>) => filterChips("en", parseSearchParams(search, "en").filters, names);
 
 describe("filterChips", () => {
   it("has no chip for a search without filters", () => {
@@ -49,10 +49,10 @@ describe("filterChips", () => {
     expect(chips[1].href).toBe("/en/jobs?salary_min=2800&salary_currency=EUR&salary_period=month&visa_support=true");
   });
 
-  it("shows the code when the name is not known, and drops the page cursor from every link", () => {
+  it("shows the code when the name is not known, in the page's language, and drops the page cursor from every link", () => {
     const cursor = "1|2026-09-01T10:00:00.000000Z|8d4f0a2e-1b3c-4d5e-8f60-123456789abc";
-    const [chip] = filterChips("de", parseSearchParams({ country: "FR", city: "Lyon", cursor }).filters, names);
-    expect(chip.label).toBe("Country: FR");
+    const [chip] = filterChips("de", parseSearchParams({ country: "FR", city: "Lyon", cursor }, "en").filters, names);
+    expect(chip.label).toBe("Land: FR");
     expect(chip.href).toBe("/de/jobs?city=Lyon");
   });
 

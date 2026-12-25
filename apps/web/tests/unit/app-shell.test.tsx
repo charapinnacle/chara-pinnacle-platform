@@ -38,19 +38,21 @@ const beta: NavOrganization = { slug: "beta", displayName: "Beta GmbH", role: "m
 function nav(props: Partial<Parameters<typeof AppNav>[0]> = {}, pathname = "/en/dashboard/worker", org: string | null = null) {
   navigation.pathname = pathname;
   navigation.org = org;
-  return renderToStaticMarkup(<AppNav lang="en" name="ana@example.test" accountKind="worker" organizations={[]} {...props} />);
+  return renderToStaticMarkup(<AppNav homeHref="/en/dashboard/worker" lang="en" name="ana@example.test" accountKind="worker" organizations={[]} {...props} />);
 }
 
 const mainLabels = (html: string) => {
   const main = /<nav aria-label="Main"[^>]*>(.*?)<\/nav>/.exec(html)?.[1] ?? "";
-  return [...main.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((match) => match[1]);
+  return [...main.matchAll(/<a [^>]*>.*?<span[^>]*>([^<]*)<\/span><\/a>/g)].map((match) => match[1]);
 };
+
+const menu = (html: string) => /<dialog .*<\/dialog>/.exec(html)?.[0] ?? "";
 
 describe("the header of the signed-in area", () => {
   it("offers a candidate the five pages, marks the current one and shows the account with its role", () => {
     const html = nav({}, "/en/applications");
     expect(mainLabels(html)).toEqual(["Dashboard", "Find jobs", "Saved", "Applications", "Passport"]);
-    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>Applications<\/a>/);
+    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Applications<\/span><\/a>/);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toContain("ana@example.test");
     expect(html).toContain("Worker");
@@ -59,13 +61,17 @@ describe("the header of the signed-in area", () => {
     expect(html).toContain("Log out");
   });
 
-  it("renders the links and the account items visible, and the Menu button hidden, until JavaScript takes over", () => {
+  it("opens the menu with a link to its panel until JavaScript takes over", () => {
     const html = nav();
-    const button = /<button[^>]*aria-controls="([^"]*)"[^>]*class="([^"]*)"/.exec(html);
-    const panel = new RegExp(`<div id="${button?.[1]}" class="([^"]*)"`).exec(html);
-    expect(button?.[2].split(" ")).toContain("hidden");
-    expect(panel?.[1].split(" ")).not.toContain("hidden");
-    expect(html).toMatch(/>Settings<\/a>/);
+    expect(html).toMatch(/<a href="#site-menu" class="[^"]*\blg:hidden\b[^"]*">.*?Menu<\/span><\/a>/);
+    expect(html).toMatch(/<dialog id="site-menu"[^>]*class="[^"]*\btarget:flex\b/);
+    expect(menu(html)).toMatch(/>Settings<\/span><\/a>/);
+  });
+
+  it("leaves an account link out of the menu when the page is already among its links", () => {
+    expect(menu(nav())).not.toContain("Edit profile");
+    expect(menu(nav()).match(/href="\/en\/passport"/g)).toHaveLength(1);
+    expect(menu(nav({}, "/en/consent")), "the consent page has no page links").toContain("Edit profile");
   });
 
   it("offers an owner Billing and a member not, for the organisation in the address", () => {
@@ -98,7 +104,7 @@ describe("the header of the signed-in area", () => {
 
   it("keeps the links, the organisations and the account in the menu panel below 1024 px, where a partner's row would not fit", () => {
     const html = nav({ accountKind: "company", organizations: [acme, beta] }, "/en/dashboard/employer", "acme");
-    expect(html).toMatch(/<button[^>]*class="[^"]*\blg:hidden\b[^"]*"[^>]*>.*?Menu<\/button>/);
+    for (const text of ["Vacancies", "Your organisations", "Beta GmbH", "Settings", "Log out"]) expect(menu(html)).toContain(text);
     expect(html).toMatch(/<div class="[^"]*\bhidden lg:block\b[^"]*"><button[^>]*>.*?Account/);
     expect(html).not.toMatch(/\bmd:/);
   });
@@ -226,7 +232,7 @@ describe("the layout of the signed-in area", () => {
     expect(html).toContain('href="/en/dashboard/staffing?org=staff"');
     expect(html).not.toContain("/en/dashboard/employer");
     expect(mainLabels(html)).toEqual(["Dashboard", "Workforce profile", "Analytics", "Team", "Billing"]);
-    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>Team<\/a>/);
+    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Team<\/span><\/a>/);
     expect(html).not.toContain(">Vacancies<");
     navigation.pathname = "/en/org/staff/members";
     expect(mainLabels(renderToStaticMarkup(props.headerActions))).toEqual(["Dashboard", "Workforce profile", "Analytics", "Team"]);
@@ -247,7 +253,7 @@ describe("the layout of the signed-in area", () => {
     navigation.pathname = "/en/org/manila/invitations";
     const html = renderToStaticMarkup(props.headerActions);
     expect(mainLabels(html)).toEqual(["Dashboard", "Job orders", "Find employers", "Responses", "Workforce profile", "Analytics", "Team"]);
-    expect(html, "Job orders stays current on its Invitations tab").toMatch(/<a [^>]*aria-current="page"[^>]*>Job orders<\/a>/);
+    expect(html, "Job orders stays current on its Invitations tab").toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Job orders<\/span><\/a>/);
     navigation.pathname = "/en/org/acme/requirements";
     expect(mainLabels(renderToStaticMarkup(props.headerActions))).toEqual(["Dashboard", "Vacancies", "Applicants", "Requirements", "Analytics", "Team"]);
   });
@@ -259,7 +265,7 @@ describe("the layout of the signed-in area", () => {
     navigation.pathname = "/en/submissions";
     let html = renderToStaticMarkup((await shell()).headerActions);
     expect(mainLabels(html)).toContain("Submissions");
-    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>Submissions<\/a>/);
+    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Submissions<\/span><\/a>/);
     userMock.mockResolvedValue({ ...user, accountKind: "company", intendedOrganizationType: "recruitment_company" });
     organizationsMock.mockResolvedValue([
       { id: "o3", slug: "manila", displayName: "Manila Skills", type: "recruitment_company", role: "member", suspended: false },
@@ -267,7 +273,7 @@ describe("the layout of the signed-in area", () => {
     navigation.pathname = "/en/org/manila/submissions";
     html = renderToStaticMarkup((await shell()).headerActions);
     expect(mainLabels(html)).toEqual(["Dashboard", "Job orders", "Find employers", "Responses", "Workforce profile", "Analytics", "Team"]);
-    expect(html, "Responses stays current on its Submissions tab").toMatch(/<a [^>]*aria-current="page"[^>]*>Responses<\/a>/);
+    expect(html, "Responses stays current on its Submissions tab").toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Responses<\/span><\/a>/);
     releasedMock.mockImplementation(async (key: string) => key !== "release_candidate_submissions");
     userMock.mockResolvedValue({ ...user, accountKind: "worker" });
     expect(mainLabels(renderToStaticMarkup((await shell()).headerActions))).not.toContain("Submissions");
@@ -280,7 +286,7 @@ describe("the layout of the signed-in area", () => {
     navigation.pathname = "/en/messages";
     let html = renderToStaticMarkup((await shell()).headerActions);
     expect(mainLabels(html)).toEqual(["Dashboard", "Find jobs", "Saved", "Applications", "Submissions", "Contact requests", "Messages", "Passport"]);
-    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>Messages<\/a>/);
+    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*>Messages<\/span><\/a>/);
     userMock.mockResolvedValue({ ...user, accountKind: "company", intendedOrganizationType: "recruitment_company" });
     organizationsMock.mockResolvedValue([
       { id: "o3", slug: "manila", displayName: "Manila Skills", type: "recruitment_company", role: "member", suspended: false },
@@ -380,7 +386,7 @@ describe("the layout of the signed-in area", () => {
   it("gives a suspended account the way out and nothing else, and the public home as home", async () => {
     userMock.mockResolvedValue({ ...user, accountKind: "worker", suspended: true });
     const props = await shell();
-    expect(props.homeHref).toBe("/");
+    expect(props.homeHref).toBe("/en");
     expect(props.headerActions?.props.accountKind).toBeNull();
     expect(organizationsMock).not.toHaveBeenCalled();
   });
@@ -388,7 +394,7 @@ describe("the layout of the signed-in area", () => {
   it("does the same for an account whose kind is not committed yet", async () => {
     userMock.mockResolvedValue({ ...user, accountKind: null });
     const props = await shell();
-    expect(props.homeHref).toBe("/");
+    expect(props.homeHref).toBe("/en");
     expect(props.headerActions?.props.accountKind).toBeNull();
   });
 
@@ -433,7 +439,7 @@ describe("the layout of onboarding", () => {
 });
 
 describe("the footer links", () => {
-  const html = renderToStaticMarkup(<FooterLinks lang="en" label="Legal" links={appFooterLinks} />);
+  const html = renderToStaticMarkup(<FooterLinks lang="en" links={appFooterLinks("en")} />);
 
   it("are one named list: Terms, Privacy, Imprint and the index of all legal documents", () => {
     expect(html).toContain('aria-label="Legal"');

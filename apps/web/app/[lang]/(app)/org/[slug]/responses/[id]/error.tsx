@@ -1,11 +1,13 @@
 "use client";
 
 import { LoadError } from "@/components/feedback/load-error";
+import { responseErrorMessages } from "@/lib/i18n/messages/network/response-errors";
+import { useLang } from "@/lib/i18n/use-lang";
 
 export default function ResponseError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <div className="grid w-full max-w-3xl gap-section">
-      <LoadError title="The response could not be loaded" retry={retry} />
+      <LoadError title={responseErrorMessages(useLang()).response} retry={retry} />
     </div>
   );
 }

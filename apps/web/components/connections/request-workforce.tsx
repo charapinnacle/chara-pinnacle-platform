@@ -15,7 +15,9 @@ import { useCitySuggestions } from "@/components/forms/use-city-suggestions";
 import { useServerFormSubmit } from "@/components/forms/use-server-form-submit";
 import { requestWorkforce } from "@/lib/actions/connection-actions";
 import { agencyWorkRulesFor, type AgencyWorkRule } from "@/lib/compliance/agency-work";
-import { characterCount } from "@/lib/i18n/format";
+import { characterCount } from "@/lib/i18n/character-count";
+import { connectionFormsMessages } from "@/lib/i18n/messages/network/connections-forms";
+import { useLang } from "@/lib/i18n/use-lang";
 import { characters } from "@/lib/utils";
 import {
   NOTE_MAX,
@@ -50,13 +52,15 @@ type RequestWorkforceProps = {
 // SOP step Request workforce): one occupation, how many workers, where and from when. The platform writes a private
 // draft requirement and invites the partner to it; the employer completes and publishes it later (FR-M1).
 export function RequestWorkforce(props: RequestWorkforceProps) {
+  const t = connectionFormsMessages(useLang()).workforce;
   const [open, setOpen] = useState(false);
   return (
     <>
       <FormButton type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setOpen(true)}>
-        Request workforce<span className="sr-only normal-case"> from {props.partnerName}</span>
+        {t.button}
+        <span className="sr-only normal-case">{t.from(props.partnerName)}</span>
       </FormButton>
-      <ModalDialog open={open} onClose={() => setOpen(false)} title={`Request workforce from ${props.partnerName}`}>
+      <ModalDialog open={open} onClose={() => setOpen(false)} title={t.title(props.partnerName)}>
         <RequestForm {...props} onClose={() => setOpen(false)} />
       </ModalDialog>
     </>
@@ -73,15 +77,18 @@ function RequestForm({
   agencyWorkRules,
   onClose,
 }: RequestWorkforceProps & { onClose: () => void }) {
+  const lang = useLang();
+  const messages = connectionFormsMessages(lang);
+  const t = messages.workforce;
   const router = useRouter();
   const pathname = usePathname();
   const form = useForm<WorkforceRequestFormInput, undefined, WorkforceRequestFormOutput>({
-    resolver: zodResolver(workforceRequestFormSchema()),
+    resolver: zodResolver(workforceRequestFormSchema(lang)),
     defaultValues: { occupation: "", quantity: "", destination: defaultDestination, cityRegion: "", startDate: "", body: "" },
     shouldFocusError: false,
   });
   const { control, formState, handleSubmit } = form;
-  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: "The workforce request was not sent" });
+  const { summaryRef, submit } = useServerFormSubmit(form, { failureTitle: t.failure });
   const length = characters(useWatch({ control, name: "body" }));
   const destination = useWatch({ control, name: "destination" });
   const [cityQuery, setCityQuery] = useState("");
@@ -93,10 +100,7 @@ function RequestForm({
       (result) => {
         if (!result.done) return;
         onClose();
-        toast({
-          title: "Workforce request sent",
-          description: "A draft requirement was created. Complete and publish it so the partner can respond.",
-        });
+        toast({ title: t.sentTitle, description: t.sentDescription });
         router.push(result.done.href);
       },
     );
@@ -105,57 +109,54 @@ function RequestForm({
   return (
     <form noValidate className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
       <FormErrorSummary form={form} summaryRef={summaryRef} ids={IDS} />
-      <p className="text-body leading-relaxed">
-        {partnerName} is invited to a private draft requirement with these details and sees your organisation&apos;s name. It
-        can reply in the conversation and responds once you publish the requirement.
-      </p>
+      <p className="text-body leading-relaxed">{t.intro(partnerName)}</p>
       <ComboboxField
         control={control}
         name="occupation"
         id={IDS.occupation}
-        label="Occupation"
-        placeholder="Select an occupation"
+        label={t.occupation}
+        placeholder={t.occupationPlaceholder}
         options={occupations}
-        emptyText="No matching occupation"
+        emptyText={t.noOccupation}
       />
-      <InputField control={control} name="quantity" id={IDS.quantity} label="Number of workers" inputMode="numeric" />
+      <InputField control={control} name="quantity" id={IDS.quantity} label={t.quantity} inputMode="numeric" />
       <ComboboxField
         control={control}
         name="destination"
         id={IDS.destination}
-        label="Country of work"
-        placeholder="Select a country"
+        label={t.destination}
+        placeholder={t.destinationPlaceholder}
         options={countries}
-        emptyText="No matching country"
+        emptyText={t.noCountry}
       />
       <AgencyWorkNotice rules={agencyWorkRulesFor(agencyWorkRules, destination)} />
       <ComboboxField
         control={control}
         name="cityRegion"
         id={IDS.cityRegion}
-        label="City or region"
-        placeholder="Type a city or region"
-        emptyText="No suggestion"
+        label={t.city}
+        placeholder={t.cityPlaceholder}
+        emptyText={t.noSuggestion}
         options={cities}
         maxLength={100}
         prefiltered
         onQueryChange={setCityQuery}
         freeText
       />
-      <InputField control={control} name="startDate" id={IDS.startDate} label="Start date" type="date" />
+      <InputField control={control} name="startDate" id={IDS.startDate} label={t.startDate} type="date" />
       <TextareaField
         control={control}
         name="body"
         id={IDS.body}
-        label="Message (optional)"
-        description={`${characterCount(length, NOTE_MAX)}`}
+        label={messages.messageOptional}
+        description={characterCount(length, NOTE_MAX, lang)}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormButton type="button" variant="secondary" onClick={onClose}>
-          Cancel
+          {messages.cancel}
         </FormButton>
         <FormButton type="submit" busy={formState.isSubmitting}>
-          Send request
+          {t.submit}
         </FormButton>
       </div>
     </form>

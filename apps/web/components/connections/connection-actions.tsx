@@ -2,6 +2,7 @@ import { Bell } from "lucide-react";
 import { ConnectionToggle } from "@/components/connections/connection-toggle";
 import { LinkButton } from "@/components/layout/link-button";
 import type { ConnectionAccess } from "@/lib/connections/access";
+import { connectionListMessages } from "@/lib/i18n/messages/network/connections-list";
 import { loginPath } from "@/lib/routes";
 
 type ConnectionActionsProps = {
@@ -16,7 +17,7 @@ type ConnectionActionsProps = {
   next: string;
   // What Follow says to a visitor: "Follow" on partner profiles and cards (FR-L4 AC9), "Log in to follow" on a company
   // page (FR-K5 AC8 says "Sign up to follow", but sign-up cannot bring the visitor back to the page). Both lead to log in
-  // with the way back, and the login page links to sign-up.
+  // with the way back, and the login page links to sign-up. Shown in the page's language.
   visitorLabel?: "Follow" | "Log in to follow";
 };
 
@@ -24,10 +25,11 @@ type ConnectionActionsProps = {
 export function ConnectionActions({ lang, organizationId, name, access, saved, following, next, visitorLabel = "Follow" }: ConnectionActionsProps) {
   if (access.kind === "none") return null;
   if (access.kind === "visitor") {
+    const t = connectionListMessages(lang);
     return (
       <LinkButton href={loginPath(lang, next)} variant="secondary" size="default">
         <Bell aria-hidden className="size-4" />
-        {visitorLabel}
+        {visitorLabel === "Follow" ? t.visitorFollow : t.visitorLogInToFollow}
         <span className="sr-only normal-case"> {name}</span>
       </LinkButton>
     );

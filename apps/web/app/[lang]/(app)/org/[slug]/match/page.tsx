@@ -15,6 +15,8 @@ import { getMatchRun } from "@/lib/dal/chara-match";
 import { getCountries, getIndustries, getLanguages, getOccupations } from "@/lib/dal/reference";
 import { isReleased } from "@/lib/dal/release";
 import { getCurrentUser, requireOrgRole } from "@/lib/dal/session";
+import { asLocale } from "@/lib/i18n/locale";
+import { insightsMatchMessages } from "@/lib/i18n/messages/company/insights-match";
 import { billingPath } from "@/lib/routes";
 import { charaMatchPrefill } from "@/lib/validation/chara-match";
 
@@ -39,7 +41,9 @@ function firstKind(summary: MatchSummary, findWorkers: boolean): MatchKind {
 // of one kind with why each matched. Every member may run it; chara_match decides the plan, the limit and the matches.
 // A link may prefill the form (a workforce requirement's Find matches); a run shown again fills it with what was asked.
 export default async function CharaMatchPage({ params, searchParams }: PageProps<"/[lang]/org/[slug]/match">) {
-  const [{ lang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const [{ lang: rawLang, slug }, rawParams] = await Promise.all([params, searchParams]);
+  const lang = asLocale(rawLang);
+  const t = insightsMatchMessages(lang);
   const [released, directories, findWorkers] = await Promise.all([
     isReleased("release_chara_match"),
     isReleased("release_partner_directories"),
@@ -55,9 +59,9 @@ export default async function CharaMatchPage({ params, searchParams }: PageProps
   const [run, occupations, industries, countries, languages] = await Promise.all([
     runParam ? getMatchRun(organization.id, runParam) : null,
     getOccupations(),
-    getIndustries(),
-    getCountries(),
-    findWorkers ? getLanguages() : [],
+    getIndustries(lang),
+    getCountries(lang),
+    findWorkers ? getLanguages(lang) : [],
   ]);
   const names = {
     countries: toRecord(countries),
@@ -69,14 +73,11 @@ export default async function CharaMatchPage({ params, searchParams }: PageProps
   return (
     <div className="grid w-full gap-section">
       <PageHeader title="CHARA Match" breadcrumb={<Breadcrumbs items={[organizationCrumb(lang, organization), { label: "CHARA Match" }]} />}>
-        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">
-          Tell us what you need and see the workers and partner companies on the platform that fit it, and why. Matching uses
-          the structured data of profiles and listings with documented rules, the same for every company.
-        </p>
+        <p className="max-w-[65ch] text-body leading-relaxed text-muted-foreground">{t.intro}</p>
       </PageHeader>
       {runParam && !run ? (
         <Notice tone="info" role="status">
-          This match is no longer available. Matches are kept for 90 days; run it again below.
+          {t.runGone}
         </Notice>
       ) : null}
       <CharaMatchForm
@@ -90,7 +91,14 @@ export default async function CharaMatchPage({ params, searchParams }: PageProps
       />
       {run ? (
         <>
-          <MatchSummaryPanel lang={lang} slug={slug} runId={run.id} summary={run.summary} firstKind={firstKind(run.summary, findWorkers)} />
+          <MatchSummaryPanel
+            lang={lang}
+            slug={slug}
+            runId={run.id}
+            summary={run.summary}
+            countries={names.countries}
+            firstKind={firstKind(run.summary, findWorkers)}
+          />
           {view ? (
             <Suspense key={`${view}-${cursor ?? ""}`} fallback={<LoadingSkeleton rows={4} />}>
               <MatchResults

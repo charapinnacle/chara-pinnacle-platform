@@ -1,10 +1,11 @@
 "use client";
 
+import { navigationMessages } from "@/lib/i18n/messages/common/navigation";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AccountMenu, AccountPanel } from "@/components/layout/account-panel";
-import { HeaderMenu } from "@/components/layout/header-menu";
-import { NavLink } from "@/components/layout/nav-link";
+import { AccountMenu } from "@/components/layout/account-panel";
+import { navItems } from "@/components/layout/nav-items";
+import { PhoneMenu } from "@/components/layout/phone-menu";
 import { MessagesBadge } from "@/components/messaging/messages-badge";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { accountLinks, currentOrganization, isGatePage, organizationLinks, workerLinks, type NavOrganization } from "@/lib/app/navigation";
@@ -38,7 +39,8 @@ export function useAppNavigation({ lang, name, accountKind, organizations, submi
   const organization = accountKind === "company" ? currentOrganization(lang, pathname, orgParam, organizations) : undefined;
   const offered = accountKind === "worker" ? workerLinks(lang, { submissions, contactRequests, messaging: messages }) : organization ? organizationLinks(lang, organization) : [];
   const links = isGatePage(lang, pathname) ? [] : offered;
-  const roleLabel = accountKind === "worker" ? "Worker" : accountKind === "company" ? (organization?.roleLabel ?? "Company account") : undefined;
+  const t = navigationMessages(lang).app;
+  const roleLabel = accountKind === "worker" ? t.worker : accountKind === "company" ? (organization?.roleLabel ?? t.companyAccount) : undefined;
   const switcher = organizations.length > 1 ? organization : undefined;
   const account = { name, roleLabel, links: accountKind ? accountLinks(lang, accountKind, switcher?.slug, organization && organization.role !== "member" ? organization.slug : undefined) : [] };
   return { pathname, organization, links, switcher, account };
@@ -65,12 +67,11 @@ export function OrganizationList({ lang, organizations, current }: { lang: strin
   );
 }
 
-// The header of the signed-in area. Below 1024 px the links, the organisations and the account are in the menu panel
-// (visible without JavaScript), since a partner's row of links does not fit next to the account menu on a tablet; from
+// The header of the signed-in area. Below 1024 px the links, the organisations and the account are in the phone menu; from
 // 1024 px the sidebar has the links and the switcher, and the header keeps the account menu.
-export function AppNav(props: AppNavProps) {
+export function AppNav({ homeHref, ...props }: AppNavProps & { homeHref: string }) {
   const { lang, organizations, notifications, unreadMessages } = props;
-  const { organization, links, switcher, account } = useAppNavigation(props);
+  const { pathname, organization, links, switcher, account } = useAppNavigation(props);
   // A candidate's Messages is in the menu; an organisation's conversations are only behind this button, not in the sidebar.
   const messagesHref =
     links.find((link) => link.icon === "messages")?.href ?? (organization?.messaging ? messagesPath(lang, organization.slug) : undefined);
@@ -83,42 +84,27 @@ export function AppNav(props: AppNavProps) {
         organizationId={organization ? (unreadMessages.organizationIds[organization.slug] ?? null) : null}
       />
     ) : null;
-  const bell = notifications ? <NotificationBell lang={lang} {...notifications} /> : null;
 
   return (
-    <HeaderMenu
-      actions={
-        badge || bell ? (
-          <>
-            {badge}
-            {bell}
-          </>
-        ) : null
-      }
-    >
-      <div className="grid gap-2 lg:flex lg:items-center lg:gap-1">
-        {links.length > 0 ? (
-          <nav aria-label="Main" className="lg:hidden">
-            <ul className="grid">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <NavLink link={link} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
+    <div className="flex items-center gap-1">
+      {badge}
+      {notifications ? <NotificationBell lang={lang} {...notifications} /> : null}
+      <PhoneMenu
+        homeHref={homeHref}
+        label={navigationMessages(lang).main}
+        items={navItems(pathname, links)}
+        name={account.name}
+        roleLabel={account.roleLabel}
+        accountItems={navItems(pathname, account.links)}
+      >
         {switcher ? (
-          <div className="grid gap-1 border-t pt-2 lg:hidden">
-            <p className="px-3 text-small text-muted-foreground">Your organisations</p>
+          <div className="grid gap-1 border-t pt-4">
+            <p className="px-3 text-small text-muted-foreground">{navigationMessages(lang).app.yourOrganisations}</p>
             <OrganizationList lang={lang} organizations={organizations} current={switcher.slug} />
           </div>
         ) : null}
-        <AccountMenu {...account} className="hidden lg:block" />
-        <div className="border-t pt-2 lg:hidden">
-          <AccountPanel {...account} />
-        </div>
-      </div>
-    </HeaderMenu>
+      </PhoneMenu>
+      <AccountMenu lang={lang} {...account} className="hidden lg:block" />
+    </div>
   );
 }
