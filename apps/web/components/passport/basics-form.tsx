@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { ComboboxField } from "@/components/forms/combobox-field";
 import { FormButton } from "@/components/forms/form-button";
@@ -25,8 +26,9 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
     saved: t.saved,
   });
   const { control, formState } = form;
-  const [country, city] = useWatch({ control, name: ["country", "city"] });
-  const cities = useCitySuggestions(country ?? "", city ?? "");
+  const country = useWatch({ control, name: "country" });
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(country ?? "", cityQuery);
 
   return (
     <form noValidate className="grid gap-5" onSubmit={onSubmit}>
@@ -55,6 +57,7 @@ export function BasicsForm({ initial, countries }: BasicsFormProps) {
         options={cities}
         maxLength={100}
         prefiltered
+        onQueryChange={setCityQuery}
         freeText
       />
       <FormButton type="submit" busy={formState.isSubmitting}>

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm, useWatch, type FieldErrors, type FieldPath } from "react-hook-form";
 import { toast, toastError } from "@/components/feedback/toast-store";
 import { CheckboxField } from "@/components/forms/checkbox-field";
@@ -83,8 +84,9 @@ export function JobForm({ slug, occupations, industries, countries, currencies, 
     defaultValues: edit?.values ?? defaultValues,
   });
   const { control, formState, handleSubmit } = form;
-  const [country, city] = useWatch({ control, name: ["country", "city"] });
-  const cities = useCitySuggestions(country ?? "", city ?? "");
+  const country = useWatch({ control, name: "country" });
+  const [cityQuery, setCityQuery] = useState("");
+  const cities = useCitySuggestions(country ?? "", cityQuery);
   // Read during render: the formState proxy only tracks isDirty once it has been read here.
   const { isDirty } = formState;
   const { submit } = useServerFormSubmit(form, { failureTitle: t.couldNotSave });
@@ -176,6 +178,7 @@ export function JobForm({ slug, occupations, industries, countries, currencies, 
         options={cities}
         maxLength={100}
         prefiltered
+        onQueryChange={setCityQuery}
         freeText
       />
       <SelectField

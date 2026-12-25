@@ -16,7 +16,7 @@ type ComboboxFieldProps<T extends FieldValues, N extends FieldPath<T>> = Omit<
   emptyText?: string;
   freeText?: boolean;
   noScriptSelect?: boolean;
-} & Pick<React.ComponentProps<typeof Combobox>, "inputName" | "maxLength" | "prefiltered">;
+} & Pick<React.ComponentProps<typeof Combobox>, "inputName" | "maxLength" | "prefiltered" | "onQueryChange">;
 
 export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
   placeholder,
@@ -27,6 +27,7 @@ export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
   inputName,
   maxLength,
   prefiltered,
+  onQueryChange,
   ...fieldProps
 }: ComboboxFieldProps<T, N>) {
   const t = formsMessages(useLang());
@@ -46,6 +47,7 @@ export function ComboboxField<T extends FieldValues, N extends FieldPath<T>>({
           inputName={inputName}
           maxLength={maxLength}
           prefiltered={prefiltered}
+          onQueryChange={onQueryChange}
         />
       )}
     </FormField>
