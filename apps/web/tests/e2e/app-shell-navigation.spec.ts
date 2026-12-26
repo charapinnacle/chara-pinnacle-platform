@@ -1,5 +1,6 @@
 import { accountButton, linkLabels, mainNavigation, openAccountMenu, signedInPage } from "./support/app-shell";
 import { seedApplicationAgo, HOUR } from "./support/dashboard";
+import { execute, literal } from "./support/db";
 import { seedJob } from "./support/jobs";
 import { createCommittedUser } from "./support/login";
 import { logIn } from "./support/login-page";
@@ -112,6 +113,22 @@ test.describe("the header of the signed-in area (UX-01, UX-08)", () => {
     await expect(page).toHaveURL(/\/en\/dashboard\/employer\?org=/);
     await expect(page.getByRole("button", { name: second })).toBeVisible();
     await expect(mainNavigation(page).getByRole("link", { name: "Vacancies" })).toHaveAttribute("href", new RegExp(`/en/org/.*second-bau.*/jobs`));
+    await context.close();
+  });
+
+  test("a person whose first organisation is suspended starts in the active one, and still finds the suspended one in the switcher", async ({ browser }) => {
+    const first = uniqueName("First Bau");
+    const second = uniqueName("Second Bau");
+    const team = await newTeam(first);
+    await registerOrganization(team.owner, `${second} GmbH`, second);
+    execute(`update public.organizations set status = 'suspended' where id = ${literal(team.id)}`);
+    const { context, page } = await signedInPage(browser, team.owner);
+    await page.goto("/en/dashboard/employer");
+    const switcher = page.getByRole("button", { name: second });
+    await waitForHydration(switcher);
+    await expect(mainNavigation(page).getByRole("link", { name: "Vacancies" })).toHaveAttribute("href", new RegExp("second-bau"));
+    await switcher.click();
+    await expect(page.getByRole("link", { name: first, exact: true }).first()).toBeVisible();
     await context.close();
   });
 

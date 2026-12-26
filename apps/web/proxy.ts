@@ -64,6 +64,7 @@ export async function proxy(request: NextRequest) {
               .select("organizations(slug, type)")
               .eq("user_id", userId)
               .not("accepted_at", "is", null)
+              .order("organizations(status)")
               .order("accepted_at")
               .limit(1)
               .maybeSingle()
