@@ -61,7 +61,8 @@ export async function proxy(request: NextRequest) {
         profile.account_kind === "company"
           ? await supabase
               .from("organization_members")
-              .select("organizations(slug, type)")
+              // The status is selected because the database sorts only by a selected column.
+              .select("organizations(slug, type, status)")
               .eq("user_id", userId)
               .not("accepted_at", "is", null)
               .order("organizations(status)")
